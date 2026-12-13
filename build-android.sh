@@ -40,6 +40,9 @@ FLUTTER="$(resolve_flutter)"
 VERSION_LINE=$(grep '^version:' "$REPO_ROOT/pubspec.yaml" | sed 's/version:[[:space:]]*//' | tr -d '[:space:]')
 APP_VERSION=$(printf '%s' "$VERSION_LINE" | cut -d'+' -f1)
 APP_BUILD_NUMBER=$(printf '%s' "$VERSION_LINE" | cut -d'+' -f2)
+# CI stamps its own version so the in-app updater can compare builds.
+APP_VERSION="${EMBX_VERSION_NAME:-$APP_VERSION}"
+APP_BUILD_NUMBER="${EMBX_VERSION_CODE:-$APP_BUILD_NUMBER}"
 if [ -z "$APP_VERSION" ] || [ -z "$APP_BUILD_NUMBER" ]; then
   echo "Error: could not read semantic version and build number from pubspec.yaml (expected x.y.z+build)" >&2
   exit 1

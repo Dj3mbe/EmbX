@@ -239,6 +239,17 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx2G
           EOF
 
+      # The build code goes into versionCode and the release notes, where the
+      # in-app updater reads it. It rises with every run.
+      - name: Stamp build
+        run: |
+          code=$((210000000 + GITHUB_RUN_NUMBER))
+          {
+            echo "EMBX_VERSION_CODE=$code"
+            echo "EMBX_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER"
+            echo "EMBX_LABEL=EmbX $(TZ=America/Toronto date '+%b %-d') build $GITHUB_RUN_NUMBER"
+          } >> "$GITHUB_ENV"
+
       - name: Build
         run: |
           chmod +x build-android.sh
@@ -259,19 +270,29 @@ jobs:
           name: android
           path: EmbX_Android_v*.apk
 
-      # Replaces the lab pre-release so the download link stays fixed for Downloader.
-      - name: Publish lab pre-release
-        if: github.ref == 'refs/heads/lab'
+      # Every signed build becomes a pre-release. Unticking pre-release makes it
+      # Latest, which is what the in-app updater and the Downloader link serve.
+      - name: Publish pre-release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp EmbX_Android_v*.apk EmbX-lab.apk
-          gh release delete lab --yes --cleanup-tag || true
-          gh release create lab EmbX-lab.apk \
+          if [ ! -f android/app/release.keystore ]; then
+            echo "::notice::Debug-signed build, so no release is published."
+            exit 0
+          fi
+          tag="build-$GITHUB_RUN_NUMBER"
+          cp EmbX_Android_v*.apk EmbX-tv.apk
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" EmbX-tv.apk \
             --prerelease \
             --target "$GITHUB_SHA" \
-            --title "Lab build ${GITHUB_SHA::7}" \
-            --notes "Lab test build from commit $GITHUB_SHA."
+            --title "$EMBX_LABEL" \
+            --notes "$EMBX_LABEL: ${GITHUB_REF_NAME} at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE)."
+          {
+            echo "### Pre-release $tag (code $EMBX_VERSION_CODE)"
+            echo "Test link: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # iOS: an unsigned IPA for releases, or a TestFlight upload. It builds with
   # the iOS 27 SDK so the app fills an iPhone Duo's screen and gets its hinge.

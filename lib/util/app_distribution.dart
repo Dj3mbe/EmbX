@@ -69,10 +69,10 @@ class AppDistribution {
 
   /// Whether this build prompts about updates (linking to the releases page).
   /// Returns false for store/managed distributions (AAB, AUR, PKG, Microsoft
-  /// Store, signed IPA), which update through their store.
+  /// Store, signed IPA), which update through their store, and for the APK,
+  /// which the native EmbxUpdater updates.
   static bool get supportsInAppUpdates {
     switch (channel) {
-      case DistributionChannel.apk:
       case DistributionChannel.macosDmg:
       case DistributionChannel.windows:
       case DistributionChannel.linux:

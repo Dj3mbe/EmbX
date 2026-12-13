@@ -321,6 +321,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
         rememberLeanbackLaunch(this, intent)
         discardHeadlessEngine()
         super.onCreate(savedInstanceState)
+        EmbxUpdater.checkOnLaunch(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             runCatching { window.colorMode = ActivityInfo.COLOR_MODE_HDR }
         }
