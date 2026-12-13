@@ -1148,15 +1148,15 @@ class DeviceProfileBuilder {
   static String _profileName() {
     if (PlatformDetection.isWeb) {
       return webRuntimeConfig.pluginMode
-          ? 'EmbX Moon for Web'
-          : 'EmbX Moon on Github';
+          ? 'EmbX for Web'
+          : 'EmbX on Github';
     }
-    if (PlatformDetection.isAndroid) return 'EmbX Moon for Android';
-    if (PlatformDetection.isIOS) return 'EmbX Moon iOS';
-    if (PlatformDetection.isMacOS) return 'EmbX Moon macOS';
-    if (PlatformDetection.isWindows) return 'EmbX Moon Windows';
-    if (PlatformDetection.isLinux) return 'EmbX Moon Linux';
-    return 'EmbX Moon';
+    if (PlatformDetection.isAndroid) return 'EmbX for Android';
+    if (PlatformDetection.isIOS) return 'EmbX iOS';
+    if (PlatformDetection.isMacOS) return 'EmbX macOS';
+    if (PlatformDetection.isWindows) return 'EmbX Windows';
+    if (PlatformDetection.isLinux) return 'EmbX Linux';
+    return 'EmbX';
   }
 
   static List<Map<String, dynamic>> _codecProfiles({

@@ -1,6 +1,6 @@
 {
     "@@locale": "hu",
-    "appTitle": "EmbX Moon",
+    "appTitle": "EmbX",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "EmbX Moon verzió {version}",
+    "appVersionFooter": "EmbX verzió {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "A EmbX Moon nem tudott hozzáférni a rendszer kulcstartójához. A bejelentkezés folytatódhat, de előfordulhat, hogy a biztonságos tokentároló nem érhető el, amíg a kulcstartót fel nem oldják.",
+    "secureStorageUnavailableMessage": "A EmbX nem tudott hozzáférni a rendszer kulcstartójához. A bejelentkezés folytatódhat, de előfordulhat, hogy a biztonságos tokentároló nem érhető el, amíg a kulcstartót fel nem oldják.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -172,13 +172,13 @@
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "EmbX Moon",
+    "themeMoonfin": "EmbX",
     "@themeMoonfin": {
-        "description": "Display name for the EmbX Moon theme"
+        "description": "Display name for the EmbX theme"
     },
-    "themeMoonfinSubtitle": "Az eredeti, letisztult EmbX Moon alapértelmezés.",
+    "themeMoonfinSubtitle": "Az eredeti, letisztult EmbX alapértelmezés.",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the EmbX Moon theme"
+        "description": "Preview description for the EmbX theme"
     },
     "themeNeonPulse": "Neon Pulse",
     "@themeNeonPulse": {
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Nincs beállítva. A EmbX Moon megpróbálja az alapértelmezett mpv.conf fájlt az alkalmazás/adat mappákban.",
+    "notSetMpvConf": "Nincs beállítva. A EmbX megpróbálja az alapértelmezett mpv.conf fájlt az alkalmazás/adat mappákban.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "A kezdőlap láthatóságának váltása könyvtáronként. A módosítások életbe lépéséhez indítsd újra a EmbX Moon alkalmazást.",
+    "libraryVisibilityDescription": "A kezdőlap láthatóságának váltása könyvtáronként. A módosítások életbe lépéséhez indítsd újra a EmbX alkalmazást.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "EmbX Moon",
+    "mediaBarModeMoonfin": "EmbX",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: EmbX Moon"
+        "description": "Media bar style option: EmbX"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4084,7 +4084,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Dj3mbe/Embx-Moon",
+    "sourceCodeUrl": "https://github.com/Dj3mbe/EmbX",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -4254,7 +4254,7 @@
     },
     "playInMoonfin": "Lejátszás a Moonfinben",
     "@playInMoonfin": {
-        "description": "Button to play available media in EmbX Moon"
+        "description": "Button to play available media in EmbX"
     },
     "requestedByName": "Igényelte: {name}",
     "@requestedByName": {
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Műfajok gomb megjelenítése a navigációs sávban",
     "settingsShowFavoritesButtonInNavigation": "Kedvencek gomb megjelenítése a navigációs sávban",
     "settingsShowLibrariesButtonInNavigation": "Könyvtárak gomb megjelenítése a navigációs sávban",
-    "settingsLibraryVisibilitySubtitle": "A kezdőlap láthatóságának váltása könyvtáronként. Indítsd újra a EmbX Moon alkalmazást, hogy a változtatások életbe lépjenek.",
+    "settingsLibraryVisibilitySubtitle": "A kezdőlap láthatóságának váltása könyvtáronként. Indítsd újra a EmbX alkalmazást, hogy a változtatások életbe lépjenek.",
     "settingsMediaBarAndLocalPreviews": "Médiasáv és helyi előnézetek",
     "settingsVisualOverlays": "Vizuális fedvények",
     "settingsSeasonalSurprise": "Szezonális meglepetés",
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "Csatlakozz a Discordhoz",
     "settingsJoinDiscordSubtitle": "Csevegés a közösséggel",
     "settingsJoinTheDiscord": "Csatlakozz a Discordhoz",
-    "settingsSupportMoonfin": "EmbX Moon támogatása",
+    "settingsSupportMoonfin": "EmbX támogatása",
     "settingsLegal": "JOGI",
     "settingsLicenses": "Licencek",
     "settingsOpenSourceLicenseNotices": "Nyílt forráskódú licencnyilatkozatok",
     "settingsPrivacyPolicy": "Adatvédelmi szabályzat",
-    "settingsPrivacyPolicySubtitle": "Hogyan kezeli a EmbX Moon az adataidat",
+    "settingsPrivacyPolicySubtitle": "Hogyan kezeli a EmbX az adataidat",
     "settingsCheckForUpdates": "Frissítések ellenőrzése",
-    "settingsCheckForUpdatesSubtitle": "A legújabb EmbX Moon kiadás ellenőrzése",
+    "settingsCheckForUpdatesSubtitle": "A legújabb EmbX kiadás ellenőrzése",
     "settingsPoweredByFlutter": "Flutterrel készült",
     "settingsLicenseNoticesCount": "{count, plural, one {# licencnyilatkozat} other {# licencnyilatkozat}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Mentett témák",
-    "savedThemesDescription": "Ezek a jelenlegi szerverhez a EmbX Moon beépülő modulból letöltött témák. A törlés csak ezt a helyi másolatot távolítja el.",
+    "savedThemesDescription": "Ezek a jelenlegi szerverhez a EmbX beépülő modulból letöltött témák. A törlés csak ezt a helyi másolatot távolítja el.",
     "savedThemesEmpty": "Nem találhatók mentett témák ehhez a szerverhez.",
     "savedThemesCurrentThemeId": "{themeId} • Jelenleg aktív",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Mentett téma törlése",
     "savedThemesManageSubtitle": "A letöltött beépülőmodul-témák kezelése ezen az eszközön",
     "themeEditor": "Témaszerkesztő",
-    "themeEditorSubtitle": "Nyisd meg a EmbX Moon témaszerkesztőt a böngésződben",
+    "themeEditorSubtitle": "Nyisd meg a EmbX témaszerkesztőt a böngésződben",
     "homeScreen": "Kezdőképernyő",
     "bottomBar": "Alsó sáv",
     "homeRowsStyleClassic": "Klasszikus",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "SDH feliratok előnyben részesítése",
     "preferSdhSubtitlesSubtitle": "Sorold előre az SDH/CC feliratsávokat az automatikus kiválasztás során.",
     "webDiagnostics": "Webes diagnosztika",
-    "webDiagnosticsTitle": "EmbX Moon webes diagnosztika",
+    "webDiagnosticsTitle": "EmbX webes diagnosztika",
     "webDiagnosticsIntro": "Használd ezt az oldalt a böngésző csatlakozási problémáinak diagnosztizálására (CORS, vegyes tartalom és felderítési beállítások).",
     "webDiagnosticsDetectedMixedContentFailure": "Vegyes tartalom miatti hiba észlelve",
     "webDiagnosticsDetectedCorsPreflightFailure": "CORS/Preflight hiba észlelve",
-    "webDiagnosticsMixedContentFailureBody": "A EmbX Moon észlelte, hogy egy HTTPS-oldal próbál hívni egy HTTP-szerver URL-t. A böngészők blokkolják ezt a kérést, mielőtt az elérné a szerveredet.",
-    "webDiagnosticsCorsFailureBody": "A EmbX Moon böngészőszintű kéréshibát észlelt, amelyet általában a CORS- vagy preflight-fejlécek hiánya okoz a médiaszerveren.",
+    "webDiagnosticsMixedContentFailureBody": "A EmbX észlelte, hogy egy HTTPS-oldal próbál hívni egy HTTP-szerver URL-t. A böngészők blokkolják ezt a kérést, mielőtt az elérné a szerveredet.",
+    "webDiagnosticsCorsFailureBody": "A EmbX böngészőszintű kéréshibát észlelt, amelyet általában a CORS- vagy preflight-fejlécek hiánya okoz a médiaszerveren.",
     "webDiagnosticsTargetUrl": "Cél-URL: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7841,7 +7841,7 @@
         }
     },
     "adminMetadataIdentify": "Azonosítás",
-    "detailScreenStyleSubtitle": "A Klasszikus az eredeti, középre igazított EmbX Moon elrendezés. A Modern egy reszponzív, moziszerű elrendezés. A Kiemelt egy tartalomközpontú elrendezés felugró tartalomkártyákkal. Az Újszerű egy teljesképernyős elrendezés, egymás alá rendezett szekciókkal. A Minimalista csak a borítóképet, lejátszási gombot és epizódlistát tartalmaz.",
+    "detailScreenStyleSubtitle": "A Klasszikus az eredeti, középre igazított EmbX elrendezés. A Modern egy reszponzív, moziszerű elrendezés. A Kiemelt egy tartalomközpontú elrendezés felugró tartalomkártyákkal. Az Újszerű egy teljesképernyős elrendezés, egymás alá rendezett szekciókkal. A Minimalista csak a borítóképet, lejátszási gombot és epizódlistát tartalmaz.",
     "@detailScreenStyleSubtitle": {
         "description": "Explanation under the detail screen style setting"
     },
@@ -7878,7 +7878,7 @@
     "adminBlockedTagsHint": "Az ilyen címkékkel rendelkező tartalmak el lesznek rejtve a felhasználó elől.",
     "adminLoginAttemptsHint": "Állítsd 0-ra az alapértelmezetthez, vagy -1-re a kizárás letiltásához.",
     "adminSyncPlayAccess": "SyncPlay-hozzáférés",
-    "recommendationsApplyParentalRatingCapSubtitle": "Korlátozd a „EmbX Moon ajánlásai” javaslatait a célmédia szülői korhatár-besorolása alapján",
+    "recommendationsApplyParentalRatingCapSubtitle": "Korlátozd a „EmbX ajánlásai” javaslatait a célmédia szülői korhatár-besorolása alapján",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -8242,9 +8242,9 @@
     "@adminLibChapterImageResolutionMatchSource": {
         "description": "Chapter image resolution option that matches the source resolution"
     },
-    "recommendationSystemMoonfin": "EmbX Moon ajánlásai",
+    "recommendationSystemMoonfin": "EmbX ajánlásai",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: EmbX Moon Recommends"
+        "description": "Recommendation system option: EmbX Recommends"
     },
     "glassQualityReduced": "Csökkentett",
     "@glassQualityReduced": {
@@ -8276,7 +8276,7 @@
     "@impellerCloseNow": {
         "description": "Button that closes the app so the new rendering engine takes effect on next launch."
     },
-    "recommendationSystemSubtitle": "Használd a EmbX Moon helyi könyvtárhoz készült ajánlóalgoritmusát, a Jellyfin ajánlóalgoritmusát vagy a TMDb online hasonlósági mutatóit. Megjegyzés: Az online ajánlásokhoz Seerr-integráció szükséges.",
+    "recommendationSystemSubtitle": "Használd a EmbX helyi könyvtárhoz készült ajánlóalgoritmusát, a Jellyfin ajánlóalgoritmusát vagy a TMDb online hasonlósági mutatóit. Megjegyzés: Az online ajánlásokhoz Seerr-integráció szükséges.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
@@ -8298,7 +8298,7 @@
     "@glassQualityFull": {
         "description": "Glass quality option: force real blur"
     },
-    "customThemeSubtitle": "Az egyedi témák módosítják a EmbX Moon vizuális elemeit. Válassz egyet a stílusodhoz illő lehetőségek közül.",
+    "customThemeSubtitle": "Az egyedi témák módosítják a EmbX vizuális elemeit. Válassz egyet a stílusodhoz illő lehetőségek közül.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -9988,7 +9988,7 @@
     "@loadingAnimation": {
         "description": "Setting title for custom loading animation"
     },
-    "loadingAnimationDescription": "A EmbX Moon alkalmazásban használt betöltési animációk testreszabása",
+    "loadingAnimationDescription": "A EmbX alkalmazásban használt betöltési animációk testreszabása",
     "@loadingAnimationDescription": {
         "description": "Description for loading animation customization settings"
     },
@@ -10000,9 +10000,9 @@
     "@loadingAnimationImage": {
         "description": "Title for loading animation image selection"
     },
-    "loadingAnimationImageMoonfinLogo": "EmbX Moon logo",
+    "loadingAnimationImageMoonfinLogo": "EmbX logo",
     "@loadingAnimationImageMoonfinLogo": {
-        "description": "Loading animation image option: EmbX Moon Logo"
+        "description": "Loading animation image option: EmbX Logo"
     },
     "loadingAnimationImageSpinner": "Forgó betöltésjelző",
     "@loadingAnimationImageSpinner": {
@@ -10016,9 +10016,9 @@
     "@loadingAnimationImageMoonPhases": {
         "description": "Loading animation image option: Moon Phases"
     },
-    "loadingAnimationImageMoonfinPhases": "EmbX Moon fázisok",
+    "loadingAnimationImageMoonfinPhases": "EmbX fázisok",
     "@loadingAnimationImageMoonfinPhases": {
-        "description": "Loading animation image option: EmbX Moon Phases in brand gradient"
+        "description": "Loading animation image option: EmbX Phases in brand gradient"
     },
     "loadingAnimationImageNeonfinPhases": "Neonfin fázisok",
     "@loadingAnimationImageNeonfinPhases": {
@@ -10918,9 +10918,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "EmbX Moon",
+    "screensaverBackdropMoonfin": "EmbX",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: EmbX Moon"
+        "description": "Screensaver backdrop: EmbX"
     },
     "autoDownloadKeepAll": "Összes",
     "@autoDownloadKeepAll": {
@@ -11150,9 +11150,9 @@
     "@screensaverBackdropNeonPulse": {
         "description": "Screensaver backdrop: Neon Pulse"
     },
-    "screensaverComponentMoonfinLogo": "EmbX Moon logo",
+    "screensaverComponentMoonfinLogo": "EmbX logo",
     "@screensaverComponentMoonfinLogo": {
-        "description": "Screensaver component: EmbX Moon Logo"
+        "description": "Screensaver component: EmbX Logo"
     },
     "screensaverComponentRunner": "Futó",
     "@screensaverComponentRunner": {
@@ -11255,7 +11255,7 @@
     "@detailsBackdropFullScreen": {
         "description": "Backdrop Size option that zooms the backdrop to fill the whole details screen"
     },
-    "sinceYouWatchedSourceLocal": "EmbX Moon ajánlásai",
+    "sinceYouWatchedSourceLocal": "EmbX ajánlásai",
     "sinceYouWatchedSourceServer": "Szerver ajánlások",
     "sinceYouWatchedSourceOnline": "TMDb hasonlóság",
     "calendarSettingsView": "Megtekintés",

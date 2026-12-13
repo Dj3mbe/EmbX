@@ -42,7 +42,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 subtitle: Text(l10n.sourceCodeUrl),
                 onTap: () => showQrOrLaunch(
                   context,
-                  url: 'https://github.com/Dj3mbe/Embx-Moon',
+                  url: 'https://github.com/Dj3mbe/EmbX',
                   title: l10n.sourceCode,
                 ),
               ),
@@ -52,7 +52,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 subtitle: Text(l10n.settingsReportAnIssueSubtitle),
                 onTap: () => showQrOrLaunch(
                   context,
-                  url: 'https://github.com/Dj3mbe/Embx-Moon/issues',
+                  url: 'https://github.com/Dj3mbe/EmbX/issues',
                   title: l10n.settingsReportAnIssue,
                 ),
               ),
@@ -114,7 +114,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 onTap: () => showQrOrLaunch(
                   context,
                   url:
-                      'https://github.com/Dj3mbe/Embx-Moon/blob/main/LICENSE',
+                      'https://github.com/Dj3mbe/EmbX/blob/main/LICENSE',
                   title: l10n.settingsLicenses,
                 ),
               ),

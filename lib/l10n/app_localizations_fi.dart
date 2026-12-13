@@ -10,7 +10,7 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
-  String get appTitle => 'EmbX Moon';
+  String get appTitle => 'EmbX';
 
   @override
   String get animeMarkerFiller => 'Täytejakso';
@@ -245,7 +245,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'EmbX Moon versio $version';
+    return 'EmbX versio $version';
   }
 
   @override
@@ -299,7 +299,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'EmbX Moon ei voinut käyttää järjestelmän avainketjua. \tVoit kirjautua, mutta suojatun tunnuksen tallennus ei välttämättä ole käytettävissä, ennen kuin avainketju on avattu.';
+      'EmbX ei voinut käyttää järjestelmän avainketjua. \tVoit kirjautua, mutta suojatun tunnuksen tallennus ei välttämättä ole käytettävissä, ennen kuin avainketju on avattu.';
 
   @override
   String get ok => 'OK';
@@ -586,10 +586,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      'Käytä EmbX Moon Recommends algoritmia paikalliskirjastosta, Server Recommends toimintoa mediakoneeltasi tai TMDb:n verkkopalvelun Similarity Metrics toimintoa. Huomautus: Verkkosuositukset edellyttävät Seerr integraatiota.';
+      'Käytä EmbX Recommends algoritmia paikalliskirjastosta, Server Recommends toimintoa mediakoneeltasi tai TMDb:n verkkopalvelun Similarity Metrics toimintoa. Huomautus: Verkkosuositukset edellyttävät Seerr integraatiota.';
 
   @override
-  String get recommendationSystemMoonfin => 'EmbX Moon Suositukset';
+  String get recommendationSystemMoonfin => 'EmbX Suositukset';
 
   @override
   String get recommendationSystemJellyfin => 'Palvelin suosittelee';
@@ -606,7 +606,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      'Rajoita EmbX Moon suosittelee ehdotuksia kohdemedian ikärajan mukaan';
+      'Rajoita EmbX suosittelee ehdotuksia kohdemedian ikärajan mukaan';
 
   @override
   String get interfaceStyle => 'Käyttöliittymätyyli';
@@ -656,7 +656,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'EmbX Moon sulkeutuu, jotta sen kuvake voidaan vaihtaa. Avaa se uudelleen uudesta kuvakkeesta.';
+      'EmbX sulkeutuu, jotta sen kuvake voidaan vaihtaa. Avaa se uudelleen uudesta kuvakkeesta.';
 
   @override
   String get interfaceStyleAutomatic => 'Automaattinen';
@@ -672,7 +672,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get interfaceLayoutSubtitle =>
-      'Ohita havaittu asettelu, jos laitteen tiedot on luettu virheellisesti. Käynnistä EmbX Moon uudelleen, jotta muutokset astuvat voimaan.';
+      'Ohita havaittu asettelu, jos laitteen tiedot on luettu virheellisesti. Käynnistä EmbX uudelleen, jotta muutokset astuvat voimaan.';
 
   @override
   String get interfaceLayoutAutomatic => 'Automaattinen';
@@ -798,11 +798,11 @@ class AppLocalizationsFi extends AppLocalizations {
       'Annetaan liitetyn peliohjaimen siirtää kohdistusta ja valita kohteita';
 
   @override
-  String get themeMoonfin => 'EmbX Moon';
+  String get themeMoonfin => 'EmbX';
 
   @override
   String get themeMoonfinSubtitle =>
-      'Alkuperäinen puhdas EmbX Moon oletusasetus.';
+      'Alkuperäinen puhdas EmbX oletusasetus.';
 
   @override
   String get themeNeonPulse => 'Neon pulssi';
@@ -3473,7 +3473,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Mukauta EmbX Moon sovelluksessa käytettyjä latausanimaatioita';
+      'Mukauta EmbX sovelluksessa käytettyjä latausanimaatioita';
 
   @override
   String get loadingAnimationConfiguration => 'Ladataan Animaation Asetuksia';
@@ -3482,7 +3482,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get loadingAnimationImage => 'Kuva';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'EmbX Moon Logo';
+  String get loadingAnimationImageMoonfinLogo => 'EmbX Logo';
 
   @override
   String get loadingAnimationImageSpinner => 'Pyörivä';
@@ -3494,7 +3494,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => 'Kuun Vaiheet';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'EmbX Moon Sykli';
+  String get loadingAnimationImageMoonfinPhases => 'EmbX Sykli';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Neonfin Sykli';
@@ -4669,7 +4669,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get notSetMpvConf =>
-      'Ei asetettu. EmbX Moon yrittää oletusarvoista mpv.conf tiedostoa app/data kansioissa.';
+      'Ei asetettu. EmbX yrittää oletusarvoista mpv.conf tiedostoa app/data kansioissa.';
 
   @override
   String get selectMpvConf => 'Valitse mpv.conf';
@@ -5301,7 +5301,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get libraryVisibilityDescription =>
-      'Vaihda etusivun näkyvyys kirjastoittain. Käynnistä EmbX Moon uudelleen, jotta muutokset tulevat voimaan.';
+      'Vaihda etusivun näkyvyys kirjastoittain. Käynnistä EmbX uudelleen, jotta muutokset tulevat voimaan.';
 
   @override
   String get showInNavigation => 'Näytä navigoinnissa';
@@ -5372,7 +5372,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Näytä ensimmäisen rivin yläpuoli mediapalkin alareunassa';
 
   @override
-  String get mediaBarModeMoonfin => 'EmbX Moon';
+  String get mediaBarModeMoonfin => 'EmbX';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5798,11 +5798,11 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sleepAfterIdleDescriptionAndroid =>
-      'Sulje EmbX Moon, kun olet ollut näin kauan painamatta mitään painiketta, jotta television oma näytönsäästäjä ja lepotila voivat ottaa ohjat. Kaikki keskeytetyt toistot pysäytetään ensin, jolloin niiden jatkokohta säilyy.';
+      'Sulje EmbX, kun olet ollut näin kauan painamatta mitään painiketta, jotta television oma näytönsäästäjä ja lepotila voivat ottaa ohjat. Kaikki keskeytetyt toistot pysäytetään ensin, jolloin niiden jatkokohta säilyy.';
 
   @override
   String get sleepAfterIdleDescriptionAppleTv =>
-      'Kun näytöllä ei ole tapahtunut mitään pitkään aikaan, näyttö palaa Apple TV:n omaan näytönsäästäjään ja lepotilaan. EmbX Moon pysyy auki, joten voit jatkaa juuri siitä, mihin jäit.';
+      'Kun näytöllä ei ole tapahtunut mitään pitkään aikaan, näyttö palaa Apple TV:n omaan näytönsäästäjään ja lepotilaan. EmbX pysyy auki, joten voit jatkaa juuri siitä, mihin jäit.';
 
   @override
   String get maxAgeRating => 'Max ikäluokitus';
@@ -5847,7 +5847,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get screensaverBackdropBlack => 'Musta';
 
   @override
-  String get screensaverBackdropMoonfin => 'EmbX Moon';
+  String get screensaverBackdropMoonfin => 'EmbX';
 
   @override
   String get screensaverBackdropCalm => 'Rauhallinen';
@@ -5862,7 +5862,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get screensaverAdditionalComponent => 'Lisäkomponentti';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'EmbX Moon Logo';
+  String get screensaverComponentMoonfinLogo => 'EmbX Logo';
 
   @override
   String get screensaverComponentRunner => 'Juokseva';
@@ -6674,7 +6674,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Pyyntöä ei voitu poistaa. Yritä uudelleen.';
 
   @override
-  String get itemNotFoundInLibrary => 'Kohdetta ei löydy EmbX Moon kirjastostasi';
+  String get itemNotFoundInLibrary => 'Kohdetta ei löydy EmbX kirjastostasi';
 
   @override
   String get errorSearchingLibrary => 'Virhe haettaessa kirjastoa';
@@ -8796,7 +8796,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get adminServerRebootMessage =>
-      'Palvelimen uudelleenkäynnistys käynnissä, käynnistä EmbX Moon uudelleen';
+      'Palvelimen uudelleenkäynnistys käynnissä, käynnistä EmbX uudelleen';
 
   @override
   String get adminActiveSessions => 'Aktiiviset istunnot';
@@ -12735,7 +12735,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      'Vaihda etusivun näkyvyys kirjastoittain. Käynnistä EmbX Moon uudelleen, jotta muutokset tulevat voimaan.';
+      'Vaihda etusivun näkyvyys kirjastoittain. Käynnistä EmbX uudelleen, jotta muutokset tulevat voimaan.';
 
   @override
   String get settingsMediaBarAndLocalPreviews =>
@@ -12858,7 +12858,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Liity Discordiin';
 
   @override
-  String get settingsSupportMoonfin => 'Tue EmbX Moon:ä';
+  String get settingsSupportMoonfin => 'Tue EmbX:ä';
 
   @override
   String get settingsSupportMoonfinSubtitle => 'Tarjoa kahvi kehittäjälle';
@@ -12878,14 +12878,14 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsPrivacyPolicySubtitle =>
-      'Kuinka EmbX Moon käsittelee tietojasi';
+      'Kuinka EmbX käsittelee tietojasi';
 
   @override
   String get settingsCheckForUpdates => 'Tarkista päivitykset';
 
   @override
   String get settingsCheckForUpdatesSubtitle =>
-      'Tarkista viimeisin EmbX Moon julkaisu';
+      'Tarkista viimeisin EmbX julkaisu';
 
   @override
   String get settingsBoth => 'Molemmat';
@@ -13420,7 +13420,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get themeEditor => 'Teeman editori';
 
   @override
-  String get themeEditorSubtitle => 'Avaa EmbX Moon teemaeditori selaimessasi';
+  String get themeEditorSubtitle => 'Avaa EmbX teemaeditori selaimessasi';
 
   @override
   String get homeScreen => 'Kotinäyttö';
@@ -13645,7 +13645,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Valitse suosituslähde (Moonfinin suositukset mukautettu paikallinen algoritmi, palvelimen suositukset mediakoneeltasi tai TMDb:n samankaltaisuusmittarit. Huomautus: Verkkosuositukset edellyttävät Seerr-integraatiota).';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'EmbX Moon suosittelee';
+  String get sinceYouWatchedSourceLocal => 'EmbX suosittelee';
 
   @override
   String get sinceYouWatchedSourceServer => 'Palvelin suosittelee';
@@ -14094,7 +14094,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get webDiagnostics => 'Verkkodiagnostiikka';
 
   @override
-  String get webDiagnosticsTitle => 'EmbX Moon Verkkodiagnostiikka';
+  String get webDiagnosticsTitle => 'EmbX Verkkodiagnostiikka';
 
   @override
   String get webDiagnosticsIntro =>
@@ -14110,11 +14110,11 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'EmbX Moon havaitsi HTTPS sivun, joka yritti kutsua HTTP palvelimen URL osoitetta. Selaimet estävät tämän pyynnön ennen kuin se saavuttaa palvelimesi.';
+      'EmbX havaitsi HTTPS sivun, joka yritti kutsua HTTP palvelimen URL osoitetta. Selaimet estävät tämän pyynnön ennen kuin se saavuttaa palvelimesi.';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'EmbX Moon havaitsi selaintason pyyntövirheen, joka johtuu yleensä puuttuvista CORS tai esitarkastusotsikoista mediapalvelimelta.';
+      'EmbX havaitsi selaintason pyyntövirheen, joka johtuu yleensä puuttuvista CORS tai esitarkastusotsikoista mediapalvelimelta.';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -14164,7 +14164,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      'Korjaus: palvele mediapalvelinta tai välityspalvelinta HTTPS:n kautta tai lataa EmbX Moon HTTP:n kautta vain luotetuissa paikallisverkoissa.';
+      'Korjaus: palvele mediapalvelinta tai välityspalvelinta HTTPS:n kautta tai lataa EmbX HTTP:n kautta vain luotetuissa paikallisverkoissa.';
 
   @override
   String get webDiagnosticsNoMixedContentDetected =>
@@ -16344,7 +16344,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get impellerRenderingSubtitle =>
-      'Impeller on Flutterin moderni GPU renderöijä, joka tuo sulavammat animaatiot ja vähemmän nykimistä. Joissakin TV bokseissa ja vanhemmissa GPU:issa se voi aiheuttaa häiriöitä tai mustan kuvan; valitse silloin Ei käytössä. Automaattinen valitsee laitteellesi parhaan oletuksen. Ota muutos käyttöön käynnistämällä EmbX Moon uudelleen.';
+      'Impeller on Flutterin moderni GPU renderöijä, joka tuo sulavammat animaatiot ja vähemmän nykimistä. Joissakin TV bokseissa ja vanhemmissa GPU:issa se voi aiheuttaa häiriöitä tai mustan kuvan; valitse silloin Ei käytössä. Automaattinen valitsee laitteellesi parhaan oletuksen. Ota muutos käyttöön käynnistämällä EmbX uudelleen.';
 
   @override
   String get impellerAuto => 'Automaattinen';
@@ -16360,7 +16360,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get impellerRestartMessage =>
-      'EmbX Moon on käynnistettävä uudelleen renderöintimoottorin vaihtamiseksi. Sulje sovellus nyt ja avaa se uudelleen, niin muutos tulee voimaan.';
+      'EmbX on käynnistettävä uudelleen renderöintimoottorin vaihtamiseksi. Sulje sovellus nyt ja avaa se uudelleen, niin muutos tulee voimaan.';
 
   @override
   String get impellerCloseNow => 'Sulje sovellus nyt';
@@ -17094,7 +17094,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get setupMoonbaseIntro =>
-      'Moonbase on ilmainen ja toimii omalla palvelimellasi. Sen avulla EmbX Moon saa:';
+      'Moonbase on ilmainen ja toimii omalla palvelimellasi. Sen avulla EmbX saa:';
 
   @override
   String get setupMoonbaseAskAdmin =>
@@ -17247,7 +17247,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get autoDownloadTranscodedForegroundNote =>
-      'Transkoodatut versiot ladataan vain silloin, kun EmbX Moon on auki. Alkuperäinen versio ladataan myös taustalla.';
+      'Transkoodatut versiot ladataan vain silloin, kun EmbX on auki. Alkuperäinen versio ladataan myös taustalla.';
 
   @override
   String get autoDownloadTranscodedRunningNote =>
@@ -17255,7 +17255,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get autoDownloadForegroundOnly =>
-      'Lataaminen on mahdollista vain, kun EmbX Moon on auki';
+      'Lataaminen on mahdollista vain, kun EmbX on auki';
 
   @override
   String get autoDownloadQualityTitle => 'Automaattisen latauksen laatu';
@@ -17278,7 +17278,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get smartDownloadsEnableDescription =>
-      'Kun olet katsonut jakson loppuun millä tahansa laitteella, EmbX Moon lataa seuraavat jaksot. Ladatut jaksot poistetaan, kun ne on katsottu.';
+      'Kun olet katsonut jakson loppuun millä tahansa laitteella, EmbX lataa seuraavat jaksot. Ladatut jaksot poistetaan, kun ne on katsottu.';
 
   @override
   String get smartDownloadsKeepReady => 'Lataa tallennettavat jaksot';
@@ -18478,7 +18478,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String siloNativeOfferMessage(String serverName, String address) {
-    return 'Tämä osoite on $serverName:n Jellyfin-yhteensopiva palvelu. EmbX Moon voi muodostaa yhteyden Siloon suoraan osoitteessa $address ja käyttää Silon omia ominaisuuksia.';
+    return 'Tämä osoite on $serverName:n Jellyfin-yhteensopiva palvelu. EmbX voi muodostaa yhteyden Siloon suoraan osoitteessa $address ja käyttää Silon omia ominaisuuksia.';
   }
 
   @override
@@ -18489,7 +18489,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get siloAppUpdateRequired =>
-      'Tämä Silo-palvelin vaatii uudemman Moonfin-version. Päivitä EmbX Moon, jotta voit käyttää sitä.';
+      'Tämä Silo-palvelin vaatii uudemman Moonfin-version. Päivitä EmbX, jotta voit käyttää sitä.';
 
   @override
   String get siloServerUpdateRequired =>
@@ -18649,7 +18649,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get rommUnreachable =>
-      'EmbX Moon ei saanut yhteyttä RomM:ään. Yritä uudelleen hetken kuluttua.';
+      'EmbX ei saanut yhteyttä RomM:ään. Yritä uudelleen hetken kuluttua.';
 
   @override
   String get rommNotAvailable => 'Tällä palvelimella ei ole RomM-kirjastoa.';

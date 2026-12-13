@@ -432,7 +432,7 @@ class PlatformDetection {
       ? 'mobile'
       : 'desktop';
 
-  /// EmbX Moon ships without offline downloads.
+  /// EmbX ships without offline downloads.
   static bool get supportsOfflineDownloads => false;
 
   static bool get useNativeVideoSurface => isAndroid && isTV;

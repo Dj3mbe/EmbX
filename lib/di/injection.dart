@@ -47,21 +47,21 @@ bool _legacyStereoAacFallbackDefaultForPlatform() {
 }
 
 String _clientName() {
-  if (PlatformDetection.isAppleTV) return 'EmbX Moon for tvOS';
+  if (PlatformDetection.isAppleTV) return 'EmbX for tvOS';
   if (PlatformDetection.isAndroid && PlatformDetection.isTV) {
-    return 'EmbX Moon for Android TV';
+    return 'EmbX for Android TV';
   }
   if (PlatformDetection.isWeb) {
     return webRuntimeConfig.pluginMode
-        ? 'EmbX Moon for Web'
-        : 'EmbX Moon on Github';
+        ? 'EmbX for Web'
+        : 'EmbX on Github';
   }
-  if (PlatformDetection.isAndroid) return 'EmbX Moon for Android';
-  if (PlatformDetection.isIOS) return 'EmbX Moon for iOS';
-  if (PlatformDetection.isMacOS) return 'EmbX Moon for macOS';
-  if (PlatformDetection.isWindows) return 'EmbX Moon for Windows';
-  if (PlatformDetection.isLinux) return 'EmbX Moon for Linux';
-  return 'EmbX Moon';
+  if (PlatformDetection.isAndroid) return 'EmbX for Android';
+  if (PlatformDetection.isIOS) return 'EmbX for iOS';
+  if (PlatformDetection.isMacOS) return 'EmbX for macOS';
+  if (PlatformDetection.isWindows) return 'EmbX for Windows';
+  if (PlatformDetection.isLinux) return 'EmbX for Linux';
+  return 'EmbX';
 }
 
 String _joinNonEmpty(List<String?> parts, String separator) {

@@ -1,6 +1,6 @@
 {
     "@@locale": "sq",
-    "appTitle": "EmbX Moon",
+    "appTitle": "EmbX",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "EmbX Moon versioni {version}",
+    "appVersionFooter": "EmbX versioni {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "EmbX Moon nuk mund të hynte në çelësin e sistemit tuaj. Identifikimi mund të vazhdojë, por ruajtja e sigurt e shenjave mund të mos jetë e disponueshme derisa tastiera të shkyçet.",
+    "secureStorageUnavailableMessage": "EmbX nuk mund të hynte në çelësin e sistemit tuaj. Identifikimi mund të vazhdojë, por ruajtja e sigurt e shenjave mund të mos jetë e disponueshme derisa tastiera të shkyçet.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -168,17 +168,17 @@
     "@settingsAppearanceTheme": {
         "description": "Title for the theme selection screen and theme settings entry"
     },
-    "settingsAppearanceThemeSubtitle": "Kalo midis EmbX Moon dhe Neon Pulse pa e rifilluar aplikacionin",
+    "settingsAppearanceThemeSubtitle": "Kalo midis EmbX dhe Neon Pulse pa e rifilluar aplikacionin",
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "EmbX Moon",
+    "themeMoonfin": "EmbX",
     "@themeMoonfin": {
-        "description": "Display name for the EmbX Moon theme"
+        "description": "Display name for the EmbX theme"
     },
-    "themeMoonfinSubtitle": "Pamja aktuale EmbX Moon që të gjithë e keni dashuruar",
+    "themeMoonfinSubtitle": "Pamja aktuale EmbX që të gjithë e keni dashuruar",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the EmbX Moon theme"
+        "description": "Preview description for the EmbX theme"
     },
     "themeNeonPulse": "Pulsi neoni",
     "@themeNeonPulse": {
@@ -249,7 +249,7 @@
             }
         }
     },
-    "exitApp": "Dilni nga EmbX Moon?",
+    "exitApp": "Dilni nga EmbX?",
     "@exitApp": {
         "description": "Title of exit confirmation dialog"
     },
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Nuk është vendosur. EmbX Moon do të provojë një mpv.conf të paracaktuar në dosjet e aplikacioneve/të dhënave.",
+    "notSetMpvConf": "Nuk është vendosur. EmbX do të provojë një mpv.conf të paracaktuar në dosjet e aplikacioneve/të dhënave.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "Ndrysho dukshmërinë e faqes kryesore për bibliotekë. Rinisni EmbX Moon që ndryshimet të hyjnë në fuqi.",
+    "libraryVisibilityDescription": "Ndrysho dukshmërinë e faqes kryesore për bibliotekë. Rinisni EmbX që ndryshimet të hyjnë në fuqi.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "EmbX Moon",
+    "mediaBarModeMoonfin": "EmbX",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: EmbX Moon"
+        "description": "Media bar style option: EmbX"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4084,7 +4084,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Dj3mbe/Embx-Moon",
+    "sourceCodeUrl": "https://github.com/Dj3mbe/EmbX",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -4252,9 +4252,9 @@
     "@cancelRequest": {
         "description": "Button/dialog title to cancel a media request"
     },
-    "playInMoonfin": "Luaj në EmbX Moon",
+    "playInMoonfin": "Luaj në EmbX",
     "@playInMoonfin": {
-        "description": "Button to play available media in EmbX Moon"
+        "description": "Button to play available media in EmbX"
     },
     "requestedByName": "Kërkuar nga {name}",
     "@requestedByName": {
@@ -4306,7 +4306,7 @@
     "@keep": {
         "description": "Button to keep/dismiss a cancel dialog"
     },
-    "itemNotFoundInLibrary": "Artikulli nuk u gjet në bibliotekën tuaj EmbX Moon",
+    "itemNotFoundInLibrary": "Artikulli nuk u gjet në bibliotekën tuaj EmbX",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -4610,7 +4610,7 @@
         }
     },
     "adminServerRebootInProgress": "Rinisja e serverit në vazhdim e sipër",
-    "adminServerRebootMessage": "Rinisja e serverit është në progres, ju lutemi rinisni EmbX Moon",
+    "adminServerRebootMessage": "Rinisja e serverit është në progres, ju lutemi rinisni EmbX",
     "adminActiveSessions": "Seancat aktive",
     "adminSessionsLoadFailed": "Ngarkimi i seancave dështoi",
     "adminNoActiveSessions": "Nuk ka seanca aktive",
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Shfaq butonin e zhanreve në shiritin e navigimit",
     "settingsShowFavoritesButtonInNavigation": "Shfaq butonin e të preferuarave në shiritin e navigimit",
     "settingsShowLibrariesButtonInNavigation": "Shfaq butonin e bibliotekave në shiritin e navigimit",
-    "settingsLibraryVisibilitySubtitle": "Ndrysho dukshmërinë e faqes kryesore për bibliotekë. Rinisni EmbX Moon që ndryshimet të hyjnë në fuqi.",
+    "settingsLibraryVisibilitySubtitle": "Ndrysho dukshmërinë e faqes kryesore për bibliotekë. Rinisni EmbX që ndryshimet të hyjnë në fuqi.",
     "settingsMediaBarAndLocalPreviews": "Shiriti i medias dhe pamjet paraprake lokale",
     "settingsVisualOverlays": "Mbivendosjet vizuale",
     "settingsSeasonalSurprise": "Surpriza sezonale",
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "Bashkohuni me Discord",
     "settingsJoinDiscordSubtitle": "Bisedoni me komunitetin",
     "settingsJoinTheDiscord": "Bashkohuni me Discord",
-    "settingsSupportMoonfin": "Mbështet EmbX Moon",
+    "settingsSupportMoonfin": "Mbështet EmbX",
     "settingsLegal": "LIGJORE",
     "settingsLicenses": "Licencat",
     "settingsOpenSourceLicenseNotices": "Njoftimet e licencës me burim të hapur",
     "settingsPrivacyPolicy": "Politika e privatësisë",
-    "settingsPrivacyPolicySubtitle": "Si i trajton EmbX Moon të dhënat tuaja",
+    "settingsPrivacyPolicySubtitle": "Si i trajton EmbX të dhënat tuaja",
     "settingsCheckForUpdates": "Kontrolloni për përditësime",
-    "settingsCheckForUpdatesSubtitle": "Kontrolloni për versionin më të fundit të EmbX Moon",
+    "settingsCheckForUpdatesSubtitle": "Kontrolloni për versionin më të fundit të EmbX",
     "settingsPoweredByFlutter": "Mundësuar nga Flutter",
     "settingsLicenseNoticesCount": "{count, plural, one {# njoftim licence} other {# njoftime licencash}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Temat e ruajtura",
-    "savedThemesDescription": "Këto janë tema të shkarkuara nga shtojca EmbX Moon për serverin aktual. Fshirja heq vetëm këtë kopje lokale.",
+    "savedThemesDescription": "Këto janë tema të shkarkuara nga shtojca EmbX për serverin aktual. Fshirja heq vetëm këtë kopje lokale.",
     "savedThemesEmpty": "Nuk u gjet asnjë temë e ruajtur për këtë server.",
     "savedThemesCurrentThemeId": "{themeId} • Aktualisht aktive",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Fshi temën e ruajtur",
     "savedThemesManageSubtitle": "Menaxho temat e shkarkuara të shtojcës në këtë pajisje",
     "themeEditor": "Redaktuesi i temave",
-    "themeEditorSubtitle": "Hap Redaktuesin e temave të EmbX Moon në shfletuesin tuaj",
+    "themeEditorSubtitle": "Hap Redaktuesin e temave të EmbX në shfletuesin tuaj",
     "homeScreen": "Ekrani kryesor",
     "bottomBar": "Shiriti i poshtëm",
     "homeRowsStyleClassic": "Klasik",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "Parapëlqe titrat SDH",
     "preferSdhSubtitlesSubtitle": "Jepu përparësi pistave të titrave SDH/CC gjatë zgjedhjes automatike.",
     "webDiagnostics": "Diagnostikimi i uebit",
-    "webDiagnosticsTitle": "Diagnostikimi i uebit të EmbX Moon",
+    "webDiagnosticsTitle": "Diagnostikimi i uebit të EmbX",
     "webDiagnosticsIntro": "Përdore këtë faqe për të diagnostikuar problemet e lidhjes së shfletuesit (CORS, përmbajtje e përzier dhe cilësimet e zbulimit).",
     "webDiagnosticsDetectedMixedContentFailure": "U zbulua dështim për shkak të përmbajtjes së përzier",
     "webDiagnosticsDetectedCorsPreflightFailure": "U zbulua dështim CORS/Preflight",
-    "webDiagnosticsMixedContentFailureBody": "EmbX Moon zbuloi një faqe HTTPS që po përpiqet të thërrasë një URL serveri HTTP. Shfletuesit e bllokojnë këtë kërkesë para se të arrijë te serveri juaj.",
-    "webDiagnosticsCorsFailureBody": "EmbX Moon zbuloi një dështim kërkese në nivel shfletuesi, që zakonisht shkaktohet nga mungesa e kokave CORS ose preflight në serverin e medias.",
+    "webDiagnosticsMixedContentFailureBody": "EmbX zbuloi një faqe HTTPS që po përpiqet të thërrasë një URL serveri HTTP. Shfletuesit e bllokojnë këtë kërkesë para se të arrijë te serveri juaj.",
+    "webDiagnosticsCorsFailureBody": "EmbX zbuloi një dështim kërkese në nivel shfletuesi, që zakonisht shkaktohet nga mungesa e kokave CORS ose preflight në serverin e medias.",
     "webDiagnosticsTargetUrl": "URL-ja e synuar: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7092,7 +7092,7 @@
     "notConfigured": "nuk është konfiguruar",
     "webDiagnosticsMixedContent": "Përmbajtje e përzier",
     "webDiagnosticsMixedContentDetected": "Kjo faqe është ngarkuar përmes HTTPS, por një ose më shumë URL të konfiguruara janë HTTP. Shfletuesit i bllokojnë faqet HTTPS që thërrasin API HTTP.",
-    "webDiagnosticsMixedContentFix": "Zgjidhja: shërbeje serverin e medias ose pikëmbarimin e proxy-t përmes HTTPS, ose ngarkoje EmbX Moon përmes HTTP vetëm në rrjete lokale të besuara.",
+    "webDiagnosticsMixedContentFix": "Zgjidhja: shërbeje serverin e medias ose pikëmbarimin e proxy-t përmes HTTPS, ose ngarkoje EmbX përmes HTTP vetëm në rrjete lokale të besuara.",
     "webDiagnosticsNoMixedContentDetected": "Nuk u zbulua asnjë konfigurim i dukshëm me përmbajtje të përzier nga cilësimet aktuale të ekzekutimit.",
     "webDiagnosticsCorsChecklist": "Lista e kontrollit CORS",
     "webDiagnosticsCorsChecklistItem1": "• Lejo origjinën e shfletuesit në Access-Control-Allow-Origin.",
@@ -7288,7 +7288,7 @@
     "@detailScreenStyle": {
         "description": "Label for the media detail screen layout style setting"
     },
-    "detailScreenStyleSubtitle": "Klasik është paraqitja origjinale e centruar e EmbX Moon. Moderne është një paraqitje kinematike përshtatëse.",
+    "detailScreenStyleSubtitle": "Klasik është paraqitja origjinale e centruar e EmbX. Moderne është një paraqitje kinematike përshtatëse.",
     "@detailScreenStyleSubtitle": {
         "description": "Explanation under the detail screen style setting"
     },
@@ -7320,13 +7320,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "Përdor algoritmin e bibliotekës lokale EmbX Moon Recommends ose Metrikat e Ngjashmërisë online të TMDb. Shënim: rekomandimet online kërkojnë integrimin me Seerr.",
+    "recommendationSystemSubtitle": "Përdor algoritmin e bibliotekës lokale EmbX Recommends ose Metrikat e Ngjashmërisë online të TMDb. Shënim: rekomandimet online kërkojnë integrimin me Seerr.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "EmbX Moon Recommends",
+    "recommendationSystemMoonfin": "EmbX Recommends",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: EmbX Moon Recommends"
+        "description": "Recommendation system option: EmbX Recommends"
     },
     "recommendationSystemTmdb": "Ngjashmëria TMDb",
     "@recommendationSystemTmdb": {
@@ -7336,7 +7336,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "Kufizo sugjerimet e EmbX Moon Recommends sipas klasifikimit prindëror të medias së synuar",
+    "recommendationsApplyParentalRatingCapSubtitle": "Kufizo sugjerimet e EmbX Recommends sipas klasifikimit prindëror të medias së synuar",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -7384,7 +7384,7 @@
     "@customThemeTitle": {
         "description": "Title for the custom theme settings section"
     },
-    "customThemeSubtitle": "Temat e personalizuara ndryshojnë elementet vizuale në të gjithë EmbX Moon. Zgjidh një nga këto opsione që t'i përshtatet stilit tuaj.",
+    "customThemeSubtitle": "Temat e personalizuara ndryshojnë elementet vizuale në të gjithë EmbX. Zgjidh një nga këto opsione që t'i përshtatet stilit tuaj.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -7557,7 +7557,7 @@
     "@shuffleAllMusic": {
         "description": "Car browse action that shuffles the whole music library"
     },
-    "carSignInPrompt": "Hyni në EmbX Moon në telefonin tuaj",
+    "carSignInPrompt": "Hyni në EmbX në telefonin tuaj",
     "@carSignInPrompt": {
         "description": "Shown in the car when no account is signed in"
     },
@@ -8897,7 +8897,7 @@
     "@impellerRendering": {
         "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
     },
-    "impellerRenderingSubtitle": "Impeller është renderuesi modern i GPU-së i Flutter për animacione më të buta dhe më pak ndërprerje. Në disa TV box dhe GPU të vjetra mund të shkaktojë defekte ose video të zezë; çaktivizoje nëse i vëren. Automatik zgjedh parazgjedhjen më të mirë për pajisjen tuaj. Rinis EmbX Moon për ta zbatuar.",
+    "impellerRenderingSubtitle": "Impeller është renderuesi modern i GPU-së i Flutter për animacione më të buta dhe më pak ndërprerje. Në disa TV box dhe GPU të vjetra mund të shkaktojë defekte ose video të zezë; çaktivizoje nëse i vëren. Automatik zgjedh parazgjedhjen më të mirë për pajisjen tuaj. Rinis EmbX për ta zbatuar.",
     "@impellerRenderingSubtitle": {
         "description": "Explanatory description under the rendering engine setting."
     },
@@ -8908,7 +8908,7 @@
     "@impellerRestartTitle": {
         "description": "Title of the dialog shown after changing the rendering engine."
     },
-    "impellerRestartMessage": "EmbX Moon duhet të rinisë për të ndryshuar motorin e renderimit. Mbylle aplikacionin tani, pastaj hape sërish për ta zbatuar.",
+    "impellerRestartMessage": "EmbX duhet të rinisë për të ndryshuar motorin e renderimit. Mbylle aplikacionin tani, pastaj hape sërish për ta zbatuar.",
     "@impellerRestartMessage": {
         "description": "Body of the dialog shown after changing the rendering engine."
     },
@@ -9065,9 +9065,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "EmbX Moon",
+    "screensaverBackdropMoonfin": "EmbX",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: EmbX Moon"
+        "description": "Screensaver backdrop: EmbX"
     },
     "autoDownloadKeepAll": "Të gjitha",
     "@autoDownloadKeepAll": {
@@ -9419,7 +9419,7 @@
     "@keyboardStyleGlass": {
         "description": "Keyboard style option: a frosted glass panel with larger keys"
     },
-    "sinceYouWatchedSourceLocal": "EmbX Moon Recommends",
+    "sinceYouWatchedSourceLocal": "EmbX Recommends",
     "sinceYouWatchedSourceOnline": "Ngjashmëria TMDb",
     "calendarSettingsView": "Shiko",
     "@calendarSettingsView": {

@@ -1,6 +1,6 @@
 {
     "@@locale": "cs",
-    "appTitle": "EmbX Moon",
+    "appTitle": "EmbX",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "EmbX Moon verze {version}",
+    "appVersionFooter": "EmbX verze {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "EmbX Moon nemá přístup k vaší systémové klíčence. Přihlášení může pokračovat, ale bezpečné úložiště tokenů nemusí být dostupné, dokud nebude klíčenka odemčena.",
+    "secureStorageUnavailableMessage": "EmbX nemá přístup k vaší systémové klíčence. Přihlášení může pokračovat, ale bezpečné úložiště tokenů nemusí být dostupné, dokud nebude klíčenka odemčena.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -168,17 +168,17 @@
     "@settingsAppearanceTheme": {
         "description": "Title for the theme selection screen and theme settings entry"
     },
-    "settingsAppearanceThemeSubtitle": "Přepínejte mezi EmbX Moon a Neon Pulse bez restartování aplikace",
+    "settingsAppearanceThemeSubtitle": "Přepínejte mezi EmbX a Neon Pulse bez restartování aplikace",
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "EmbX Moon",
+    "themeMoonfin": "EmbX",
     "@themeMoonfin": {
-        "description": "Display name for the EmbX Moon theme"
+        "description": "Display name for the EmbX theme"
     },
-    "themeMoonfinSubtitle": "Současný vzhled EmbX Moon, který jste si všichni zamilovali",
+    "themeMoonfinSubtitle": "Současný vzhled EmbX, který jste si všichni zamilovali",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the EmbX Moon theme"
+        "description": "Preview description for the EmbX theme"
     },
     "themeNeonPulse": "Neonový puls",
     "@themeNeonPulse": {
@@ -249,7 +249,7 @@
             }
         }
     },
-    "exitApp": "Ukončit EmbX Moon?",
+    "exitApp": "Ukončit EmbX?",
     "@exitApp": {
         "description": "Title of exit confirmation dialog"
     },
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Není nastaveno. EmbX Moon zkusí výchozí mpv.conf ve složkách app/data.",
+    "notSetMpvConf": "Není nastaveno. EmbX zkusí výchozí mpv.conf ve složkách app/data.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "Přepnout viditelnost domovské stránky podle knihovny. Restartujte EmbX Moon, aby se změny projevily.",
+    "libraryVisibilityDescription": "Přepnout viditelnost domovské stránky podle knihovny. Restartujte EmbX, aby se změny projevily.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "EmbX Moon",
+    "mediaBarModeMoonfin": "EmbX",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: EmbX Moon"
+        "description": "Media bar style option: EmbX"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4084,7 +4084,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Dj3mbe/Embx-Moon",
+    "sourceCodeUrl": "https://github.com/Dj3mbe/EmbX",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -4252,9 +4252,9 @@
     "@cancelRequest": {
         "description": "Button/dialog title to cancel a media request"
     },
-    "playInMoonfin": "Hrajte v EmbX Moon",
+    "playInMoonfin": "Hrajte v EmbX",
     "@playInMoonfin": {
-        "description": "Button to play available media in EmbX Moon"
+        "description": "Button to play available media in EmbX"
     },
     "requestedByName": "Požadováno {name}",
     "@requestedByName": {
@@ -4306,7 +4306,7 @@
     "@keep": {
         "description": "Button to keep/dismiss a cancel dialog"
     },
-    "itemNotFoundInLibrary": "Položka nebyla nalezena ve vaší knihovně EmbX Moon",
+    "itemNotFoundInLibrary": "Položka nebyla nalezena ve vaší knihovně EmbX",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -4610,7 +4610,7 @@
         }
     },
     "adminServerRebootInProgress": "Probíhá restart serveru",
-    "adminServerRebootMessage": "Probíhá restart serveru, restartujte prosím EmbX Moon",
+    "adminServerRebootMessage": "Probíhá restart serveru, restartujte prosím EmbX",
     "adminActiveSessions": "Aktivní relace",
     "adminSessionsLoadFailed": "Načtení relací se nezdařilo",
     "adminNoActiveSessions": "Žádné aktivní relace",
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Zobrazit tlačítko žánry v navigační liště",
     "settingsShowFavoritesButtonInNavigation": "Zobrazit tlačítko oblíbených v navigační liště",
     "settingsShowLibrariesButtonInNavigation": "Zobrazit tlačítko knihoven v navigační liště",
-    "settingsLibraryVisibilitySubtitle": "Přepnout viditelnost domovské stránky podle knihovny. Restartujte EmbX Moon, aby se změny projevily.",
+    "settingsLibraryVisibilitySubtitle": "Přepnout viditelnost domovské stránky podle knihovny. Restartujte EmbX, aby se změny projevily.",
     "settingsMediaBarAndLocalPreviews": "Panel médií a místní náhledy",
     "settingsVisualOverlays": "Vizuální překryvy",
     "settingsSeasonalSurprise": "Sezónní překvapení",
@@ -6522,9 +6522,9 @@
     "settingsLicenses": "licence",
     "settingsOpenSourceLicenseNotices": "Oznámení o licenci s otevřeným zdrojovým kódem",
     "settingsPrivacyPolicy": "Zásady ochrany osobních údajů",
-    "settingsPrivacyPolicySubtitle": "Jak EmbX Moon nakládá s vašimi daty",
+    "settingsPrivacyPolicySubtitle": "Jak EmbX nakládá s vašimi daty",
     "settingsCheckForUpdates": "Zkontrolujte aktualizace",
-    "settingsCheckForUpdatesSubtitle": "Podívejte se na nejnovější vydání EmbX Moon",
+    "settingsCheckForUpdatesSubtitle": "Podívejte se na nejnovější vydání EmbX",
     "settingsPoweredByFlutter": "Běží na Flutter",
     "settingsLicenseNoticesCount": "{count, plural, one {# licenční upozornění} few {# licenční upozornění} many {# licenčního upozornění} other {# licenčních upozornění}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Uložená témata",
-    "savedThemesDescription": "Toto jsou témata stažená z pluginu EmbX Moon pro aktuální server. Odstraněním se odstraní pouze tato místní kopie.",
+    "savedThemesDescription": "Toto jsou témata stažená z pluginu EmbX pro aktuální server. Odstraněním se odstraní pouze tato místní kopie.",
     "savedThemesEmpty": "Pro tento server nebyly nalezeny žádné uložené motivy.",
     "savedThemesCurrentThemeId": "{themeId} • Aktuálně aktivní",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Smazat uložené téma",
     "savedThemesManageSubtitle": "Spravujte stažená témata pluginů na tomto zařízení",
     "themeEditor": "Editor motivů",
-    "themeEditorSubtitle": "Otevřete ve svém prohlížeči editor motivů EmbX Moon",
+    "themeEditorSubtitle": "Otevřete ve svém prohlížeči editor motivů EmbX",
     "homeScreen": "Domovská obrazovka",
     "bottomBar": "Spodní lišta",
     "homeRowsStyleClassic": "Klasický",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "Preferujte titulky SDH",
     "preferSdhSubtitlesSubtitle": "Při automatickém výběru upřednostněte stopy titulků SDH/CC.",
     "webDiagnostics": "Webová diagnostika",
-    "webDiagnosticsTitle": "EmbX Moon Webová diagnostika",
+    "webDiagnosticsTitle": "EmbX Webová diagnostika",
     "webDiagnosticsIntro": "Tato stránka slouží k diagnostice problémů s připojením prohlížeče (CORS, smíšený obsah a nastavení zjišťování).",
     "webDiagnosticsDetectedMixedContentFailure": "Zjištěno selhání smíšeného obsahu",
     "webDiagnosticsDetectedCorsPreflightFailure": "Zjištěno selhání CORS/předletové kontroly",
-    "webDiagnosticsMixedContentFailureBody": "EmbX Moon zjistil HTTPS stránku, která se pokouší volat URL HTTP serveru. Prohlížeče zablokují tento požadavek dříve, než se dostane na váš server.",
-    "webDiagnosticsCorsFailureBody": "EmbX Moon zjistil selhání požadavku na úrovni prohlížeče, které je běžně způsobeno chybějícími hlavičkami CORS nebo preflight na serveru médií.",
+    "webDiagnosticsMixedContentFailureBody": "EmbX zjistil HTTPS stránku, která se pokouší volat URL HTTP serveru. Prohlížeče zablokují tento požadavek dříve, než se dostane na váš server.",
+    "webDiagnosticsCorsFailureBody": "EmbX zjistil selhání požadavku na úrovni prohlížeče, které je běžně způsobeno chybějícími hlavičkami CORS nebo preflight na serveru médií.",
     "webDiagnosticsTargetUrl": "Cílová adresa URL: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7092,7 +7092,7 @@
     "notConfigured": "není nakonfigurováno",
     "webDiagnosticsMixedContent": "Smíšený obsah",
     "webDiagnosticsMixedContentDetected": "Tato stránka se načítá přes HTTPS, ale jedna nebo více nakonfigurovaných adres URL je HTTP. Prohlížeče blokují stránky HTTPS ve volání rozhraní API HTTP.",
-    "webDiagnosticsMixedContentFix": "Oprava: obsluhovat váš mediální server nebo proxy koncový bod přes HTTPS nebo načíst EmbX Moon přes HTTP pouze v důvěryhodných místních sítích.",
+    "webDiagnosticsMixedContentFix": "Oprava: obsluhovat váš mediální server nebo proxy koncový bod přes HTTPS nebo načíst EmbX přes HTTP pouze v důvěryhodných místních sítích.",
     "webDiagnosticsNoMixedContentDetected": "Z aktuálního nastavení runtime nebyla zjištěna žádná zjevná konfigurace se smíšeným obsahem.",
     "webDiagnosticsCorsChecklist": "Kontrolní seznam CORS",
     "webDiagnosticsCorsChecklistItem1": "• Povolit původ prohlížeče v Access-Control-Allow-Origin.",
@@ -7320,13 +7320,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "Použijte algoritmus EmbX Moon doporučuje pro místní knihovnu, nebo online metriky podobnosti z TMDb. Poznámka: Online doporučení vyžadují integraci Seerr.",
+    "recommendationSystemSubtitle": "Použijte algoritmus EmbX doporučuje pro místní knihovnu, nebo online metriky podobnosti z TMDb. Poznámka: Online doporučení vyžadují integraci Seerr.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "EmbX Moon doporučuje",
+    "recommendationSystemMoonfin": "EmbX doporučuje",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: EmbX Moon Recommends"
+        "description": "Recommendation system option: EmbX Recommends"
     },
     "recommendationSystemTmdb": "Podobnost podle TMDb",
     "@recommendationSystemTmdb": {
@@ -7336,7 +7336,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "Omezit návrhy EmbX Moon doporučuje podle rodičovského hodnocení cílového média",
+    "recommendationsApplyParentalRatingCapSubtitle": "Omezit návrhy EmbX doporučuje podle rodičovského hodnocení cílového média",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -8908,7 +8908,7 @@
     "@impellerRestartTitle": {
         "description": "Title of the dialog shown after changing the rendering engine."
     },
-    "impellerRestartMessage": "Ke změně vykreslovacího jádra je nutné EmbX Moon restartovat. Zavřete aplikaci a znovu ji otevřete, aby se změna projevila.",
+    "impellerRestartMessage": "Ke změně vykreslovacího jádra je nutné EmbX restartovat. Zavřete aplikaci a znovu ji otevřete, aby se změna projevila.",
     "@impellerRestartMessage": {
         "description": "Body of the dialog shown after changing the rendering engine."
     },
@@ -9392,9 +9392,9 @@
     "@screensaverBackdrop": {
         "description": "Setting for screensaver backdrop"
     },
-    "screensaverBackdropMoonfin": "EmbX Moon",
+    "screensaverBackdropMoonfin": "EmbX",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: EmbX Moon"
+        "description": "Screensaver backdrop: EmbX"
     },
     "adminMetadataFieldAlbum": "Album",
     "adminMetadataSectionRatings": "Hodnocení",
@@ -9576,7 +9576,7 @@
     "@keyboardStyleGlass": {
         "description": "Keyboard style option: a frosted glass panel with larger keys"
     },
-    "sinceYouWatchedSourceLocal": "EmbX Moon doporučuje",
+    "sinceYouWatchedSourceLocal": "EmbX doporučuje",
     "sinceYouWatchedSourceOnline": "Podobnost podle TMDb",
     "calendarSettingsView": "Pohled",
     "@calendarSettingsView": {

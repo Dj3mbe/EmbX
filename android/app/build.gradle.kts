@@ -40,8 +40,8 @@ android {
 
     flavorDimensions += "device"
     productFlavors {
-        val baseAppId = "com.bingekings.embx.moon"
-        val baseAppName = "EmbX Moon"
+        val baseAppId = "com.bingekings.embx"
+        val baseAppName = "EmbX"
         // Optional application-id suffix for on-device testing, set through the
         // environment so an unset build is byte-identical to before:
         //   MOONFIN_TEST_ID_SUFFIX=.hwtest flutter build apk --flavor mobile --debug

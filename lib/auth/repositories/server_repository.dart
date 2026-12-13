@@ -142,7 +142,7 @@ class ServerRepository {
     for (final candidate in candidates) {
       try {
         var (info, serverType, resolvedUrl) = await _probeServer(candidate);
-        // EmbX Moon connects to Emby servers only.
+        // EmbX connects to Emby servers only.
         if (serverType != ServerType.emby) continue;
         if (serverType == ServerType.jellyfin && offerSiloNative != null) {
           final jellyfinAddress = resolvedUrl.isNotEmpty

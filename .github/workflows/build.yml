@@ -246,7 +246,7 @@ jobs:
 
       - name: APK size breakdown
         run: |
-          apk=$(ls EmbX_Moon_Android_v*.apk)
+          apk=$(ls EmbX_Android_v*.apk)
           {
             echo "### APK: $(du -h "$apk" | cut -f1)"
             echo '```'
@@ -257,7 +257,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: android
-          path: EmbX_Moon_Android_v*.apk
+          path: EmbX_Android_v*.apk
 
       # Replaces the lab pre-release so the download link stays fixed for Downloader.
       - name: Publish lab pre-release
@@ -265,9 +265,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp EmbX_Moon_Android_v*.apk EmbX-Moon-lab.apk
+          cp EmbX_Android_v*.apk EmbX-lab.apk
           gh release delete lab --yes --cleanup-tag || true
-          gh release create lab EmbX-Moon-lab.apk \
+          gh release create lab EmbX-lab.apk \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Lab build ${GITHUB_SHA::7}" \

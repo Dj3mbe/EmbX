@@ -1,6 +1,6 @@
 {
     "@@locale": "ar",
-    "appTitle": "EmbX Moon",
+    "appTitle": "EmbX",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "EmbX Moon الإصدار {version}",
+    "appVersionFooter": "EmbX الإصدار {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "EmbX Moon تعذر الوصول إلى حلقة مفاتيح النظام. يمكن متابعة تسجيل الدخول، ولكن قد لا يكون تخزين الرمز المميز متاحًا حتى يتم إلغاء قفل حلقة المفاتيح.",
+    "secureStorageUnavailableMessage": "EmbX تعذر الوصول إلى حلقة مفاتيح النظام. يمكن متابعة تسجيل الدخول، ولكن قد لا يكون تخزين الرمز المميز متاحًا حتى يتم إلغاء قفل حلقة المفاتيح.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -168,17 +168,17 @@
     "@settingsAppearanceTheme": {
         "description": "Title for the theme selection screen and theme settings entry"
     },
-    "settingsAppearanceThemeSubtitle": "قم بالتبديل بين EmbX Moon وNeon Pulse دون إعادة تشغيل التطبيق",
+    "settingsAppearanceThemeSubtitle": "قم بالتبديل بين EmbX وNeon Pulse دون إعادة تشغيل التطبيق",
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "EmbX Moon",
+    "themeMoonfin": "EmbX",
     "@themeMoonfin": {
-        "description": "Display name for the EmbX Moon theme"
+        "description": "Display name for the EmbX theme"
     },
-    "themeMoonfinSubtitle": "مظهر EmbX Moon الأصلي والبسيط.",
+    "themeMoonfinSubtitle": "مظهر EmbX الأصلي والبسيط.",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the EmbX Moon theme"
+        "description": "Preview description for the EmbX theme"
     },
     "themeNeonPulse": "نبض النيون",
     "@themeNeonPulse": {
@@ -249,7 +249,7 @@
             }
         }
     },
-    "exitApp": "هل تريد الخروج من EmbX Moon؟",
+    "exitApp": "هل تريد الخروج من EmbX؟",
     "@exitApp": {
         "description": "Title of exit confirmation dialog"
     },
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "لم يتم ضبطه. EmbX Moon سيحاول mpv.conf الافتراضي في مجلدات التطبيق/البيانات.",
+    "notSetMpvConf": "لم يتم ضبطه. EmbX سيحاول mpv.conf الافتراضي في مجلدات التطبيق/البيانات.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "تبديل رؤية الصفحة الرئيسية لكل مكتبة. أعد تشغيل EmbX Moon لتصبح التغييرات سارية المفعول.",
+    "libraryVisibilityDescription": "تبديل رؤية الصفحة الرئيسية لكل مكتبة. أعد تشغيل EmbX لتصبح التغييرات سارية المفعول.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "EmbX Moon",
+    "mediaBarModeMoonfin": "EmbX",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: EmbX Moon"
+        "description": "Media bar style option: EmbX"
     },
     "mediaBarModeMakd": "ماكد",
     "@mediaBarModeMakd": {
@@ -4084,7 +4084,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Dj3mbe/Embx-Moon",
+    "sourceCodeUrl": "https://github.com/Dj3mbe/EmbX",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -4252,9 +4252,9 @@
     "@cancelRequest": {
         "description": "Button/dialog title to cancel a media request"
     },
-    "playInMoonfin": "العب في EmbX Moon",
+    "playInMoonfin": "العب في EmbX",
     "@playInMoonfin": {
-        "description": "Button to play available media in EmbX Moon"
+        "description": "Button to play available media in EmbX"
     },
     "requestedByName": "تم الطلب بواسطة {name}",
     "@requestedByName": {
@@ -4306,7 +4306,7 @@
     "@keep": {
         "description": "Button to keep/dismiss a cancel dialog"
     },
-    "itemNotFoundInLibrary": "لم يتم العثور على العنصر في مكتبة EmbX Moon الخاصة بك",
+    "itemNotFoundInLibrary": "لم يتم العثور على العنصر في مكتبة EmbX الخاصة بك",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -4610,7 +4610,7 @@
         }
     },
     "adminServerRebootInProgress": "جاري إعادة تشغيل الخادم",
-    "adminServerRebootMessage": "جاري إعادة تشغيل الخادم، يرجى إعادة التشغيل EmbX Moon",
+    "adminServerRebootMessage": "جاري إعادة تشغيل الخادم، يرجى إعادة التشغيل EmbX",
     "adminActiveSessions": "الجلسات النشطة",
     "adminSessionsLoadFailed": "فشل تحميل الجلسات",
     "adminNoActiveSessions": "لا توجد جلسات نشطة",
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "إظهار زر الأنواع في شريط التنقل",
     "settingsShowFavoritesButtonInNavigation": "إظهار زر المفضلة في شريط التنقل",
     "settingsShowLibrariesButtonInNavigation": "إظهار زر المكتبات في شريط التنقل",
-    "settingsLibraryVisibilitySubtitle": "تبديل رؤية الصفحة الرئيسية لكل مكتبة. أعد تشغيل EmbX Moon لتصبح التغييرات سارية المفعول.",
+    "settingsLibraryVisibilitySubtitle": "تبديل رؤية الصفحة الرئيسية لكل مكتبة. أعد تشغيل EmbX لتصبح التغييرات سارية المفعول.",
     "settingsMediaBarAndLocalPreviews": "شريط الوسائط والمعاينة المحلية",
     "settingsVisualOverlays": "التراكبات المرئية",
     "settingsSeasonalSurprise": "مفاجأة موسمية",
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "انضم إلى Discord",
     "settingsJoinDiscordSubtitle": "الدردشة مع المجتمع",
     "settingsJoinTheDiscord": "انضم إلى Discord",
-    "settingsSupportMoonfin": "الدعم EmbX Moon",
+    "settingsSupportMoonfin": "الدعم EmbX",
     "settingsLegal": "قانوني",
     "settingsLicenses": "التراخيص",
     "settingsOpenSourceLicenseNotices": "إشعارات الترخيص مفتوحة المصدر",
     "settingsPrivacyPolicy": "سياسة الخصوصية",
-    "settingsPrivacyPolicySubtitle": "كيف يتعامل EmbX Moon مع بياناتك",
+    "settingsPrivacyPolicySubtitle": "كيف يتعامل EmbX مع بياناتك",
     "settingsCheckForUpdates": "التحقق من وجود تحديثات",
-    "settingsCheckForUpdatesSubtitle": "تحقق من وجود أحدث إصدار EmbX Moon",
+    "settingsCheckForUpdatesSubtitle": "تحقق من وجود أحدث إصدار EmbX",
     "settingsPoweredByFlutter": "مدعوم من رفرفة",
     "settingsLicenseNoticesCount": "{count, plural, zero{# إشعارات ترخيص} one{# إشعار ترخيص} two{# إشعارا ترخيص} few{# إشعارات ترخيص} many{# إشعار ترخيص} other{# إشعار ترخيص}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "المواضيع المحفوظة",
-    "savedThemesDescription": "هذه هي السمات التي تم تنزيلها من المكون الإضافي EmbX Moon للخادم الحالي. يؤدي الحذف إلى إزالة هذه النسخة المحلية فقط.",
+    "savedThemesDescription": "هذه هي السمات التي تم تنزيلها من المكون الإضافي EmbX للخادم الحالي. يؤدي الحذف إلى إزالة هذه النسخة المحلية فقط.",
     "savedThemesEmpty": "لم يتم العثور على سمات محفوظة لهذا الخادم.",
     "savedThemesCurrentThemeId": "{themeId} • نشط حاليًا",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "حذف الموضوع المحفوظ",
     "savedThemesManageSubtitle": "إدارة سمات المكونات الإضافية التي تم تنزيلها على هذا الجهاز",
     "themeEditor": "محرر الموضوع",
-    "themeEditorSubtitle": "افتح EmbX Moon محرر السمات في متصفحك",
+    "themeEditorSubtitle": "افتح EmbX محرر السمات في متصفحك",
     "homeScreen": "الشاشة الرئيسية",
     "bottomBar": "شريط أسفل",
     "homeRowsStyleClassic": "كلاسيكي",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "تفضل ترجمات SDH",
     "preferSdhSubtitlesSubtitle": "قم بإعطاء الأولوية لمسارات الترجمة SDH/CC عند التحديد التلقائي.",
     "webDiagnostics": "تشخيص الويب",
-    "webDiagnosticsTitle": "EmbX Moon تشخيص الويب",
+    "webDiagnosticsTitle": "EmbX تشخيص الويب",
     "webDiagnosticsIntro": "استخدم هذه الصفحة لتشخيص مشكلات اتصال المتصفح (CORS والمحتوى المختلط وإعدادات الاكتشاف).",
     "webDiagnosticsDetectedMixedContentFailure": "تم اكتشاف فشل المحتوى المختلط",
     "webDiagnosticsDetectedCorsPreflightFailure": "تم اكتشاف فشل CORS/التجربة المبدئية",
-    "webDiagnosticsMixedContentFailureBody": "اكتشف EmbX Moon صفحة HTTPS تحاول الاتصال بعنوان URL لخادم HTTP. تقوم المتصفحات بحظر هذا الطلب قبل أن يصل إلى الخادم الخاص بك.",
-    "webDiagnosticsCorsFailureBody": "اكتشف EmbX Moon فشل طلب على مستوى المستعرض والذي يحدث عادةً بسبب فقدان CORS أو رؤوس الاختبار المبدئي على خادم الوسائط.",
+    "webDiagnosticsMixedContentFailureBody": "اكتشف EmbX صفحة HTTPS تحاول الاتصال بعنوان URL لخادم HTTP. تقوم المتصفحات بحظر هذا الطلب قبل أن يصل إلى الخادم الخاص بك.",
+    "webDiagnosticsCorsFailureBody": "اكتشف EmbX فشل طلب على مستوى المستعرض والذي يحدث عادةً بسبب فقدان CORS أو رؤوس الاختبار المبدئي على خادم الوسائط.",
     "webDiagnosticsTargetUrl": "عنوان URL المستهدف: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7092,7 +7092,7 @@
     "notConfigured": "لم يتم تكوينه",
     "webDiagnosticsMixedContent": "محتوى مختلط",
     "webDiagnosticsMixedContentDetected": "تم تحميل هذه الصفحة عبر HTTPS، ولكن هناك عنوان URL واحد أو أكثر تم تكوينه هو HTTP. تمنع المتصفحات صفحات HTTPS من الاتصال بواجهات برمجة تطبيقات HTTP.",
-    "webDiagnosticsMixedContentFix": "الإصلاح: خدمة خادم الوسائط أو نقطة نهاية الوكيل عبر HTTPS، أو تحميل EmbX Moon عبر HTTP على الشبكات المحلية الموثوقة فقط.",
+    "webDiagnosticsMixedContentFix": "الإصلاح: خدمة خادم الوسائط أو نقطة نهاية الوكيل عبر HTTPS، أو تحميل EmbX عبر HTTP على الشبكات المحلية الموثوقة فقط.",
     "webDiagnosticsNoMixedContentDetected": "لم يتم اكتشاف أي تكوين واضح للمحتوى المختلط من إعدادات وقت التشغيل الحالية.",
     "webDiagnosticsCorsChecklist": "قائمة مراجعة CORS",
     "webDiagnosticsCorsChecklistItem1": "• السماح بأصل المتصفح في Access-Control-Allow-Origin.",
@@ -7288,7 +7288,7 @@
     "@detailScreenStyle": {
         "description": "Label for the media detail screen layout style setting"
     },
-    "detailScreenStyleSubtitle": "الكلاسيكي هو تخطيط EmbX Moon الأصلي المتمركز. الحديث تخطيط سينمائي متجاوب.",
+    "detailScreenStyleSubtitle": "الكلاسيكي هو تخطيط EmbX الأصلي المتمركز. الحديث تخطيط سينمائي متجاوب.",
     "@detailScreenStyleSubtitle": {
         "description": "Explanation under the detail screen style setting"
     },
@@ -7320,13 +7320,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "استخدم خوارزمية المكتبة المحلية EmbX Moon Recommends أو مقاييس التشابه من TMDb عبر الإنترنت. ملاحظة: تتطلب التوصيات عبر الإنترنت تكامل Seerr.",
+    "recommendationSystemSubtitle": "استخدم خوارزمية المكتبة المحلية EmbX Recommends أو مقاييس التشابه من TMDb عبر الإنترنت. ملاحظة: تتطلب التوصيات عبر الإنترنت تكامل Seerr.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "EmbX Moon Recommends",
+    "recommendationSystemMoonfin": "EmbX Recommends",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: EmbX Moon Recommends"
+        "description": "Recommendation system option: EmbX Recommends"
     },
     "recommendationSystemTmdb": "تشابه TMDb",
     "@recommendationSystemTmdb": {
@@ -7336,7 +7336,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "تقييد اقتراحات EmbX Moon Recommends حسب التصنيف العمري للوسائط المستهدفة",
+    "recommendationsApplyParentalRatingCapSubtitle": "تقييد اقتراحات EmbX Recommends حسب التصنيف العمري للوسائط المستهدفة",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -7384,7 +7384,7 @@
     "@customThemeTitle": {
         "description": "Title for the custom theme settings section"
     },
-    "customThemeSubtitle": "تغيّر السمات المخصصة العناصر المرئية في EmbX Moon. اختر أحد هذه الخيارات بما يناسب ذوقك.",
+    "customThemeSubtitle": "تغيّر السمات المخصصة العناصر المرئية في EmbX. اختر أحد هذه الخيارات بما يناسب ذوقك.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -7557,7 +7557,7 @@
     "@shuffleAllMusic": {
         "description": "Car browse action that shuffles the whole music library"
     },
-    "carSignInPrompt": "سجّل الدخول إلى EmbX Moon من هاتفك",
+    "carSignInPrompt": "سجّل الدخول إلى EmbX من هاتفك",
     "@carSignInPrompt": {
         "description": "Shown in the car when no account is signed in"
     },
@@ -8897,7 +8897,7 @@
     "@impellerRendering": {
         "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
     },
-    "impellerRenderingSubtitle": "Impeller هو محرك التصيير الحديث في Flutter الذي يعتمد على GPU لحركات أكثر سلاسة وتقطّع أقل. قد يسبب خللاً في الصورة أو فيديو أسود على بعض أجهزة التلفزيون وبطاقات GPU الأقدم؛ اضبطه على إيقاف إذا واجهت ذلك. يختار الوضع التلقائي أفضل إعداد افتراضي لجهازك. أعد تشغيل EmbX Moon للتطبيق.",
+    "impellerRenderingSubtitle": "Impeller هو محرك التصيير الحديث في Flutter الذي يعتمد على GPU لحركات أكثر سلاسة وتقطّع أقل. قد يسبب خللاً في الصورة أو فيديو أسود على بعض أجهزة التلفزيون وبطاقات GPU الأقدم؛ اضبطه على إيقاف إذا واجهت ذلك. يختار الوضع التلقائي أفضل إعداد افتراضي لجهازك. أعد تشغيل EmbX للتطبيق.",
     "@impellerRenderingSubtitle": {
         "description": "Explanatory description under the rendering engine setting."
     },
@@ -8908,7 +8908,7 @@
     "@impellerRestartTitle": {
         "description": "Title of the dialog shown after changing the rendering engine."
     },
-    "impellerRestartMessage": "يحتاج EmbX Moon إلى إعادة التشغيل لتغيير محرك التصيير. أغلق التطبيق الآن ثم أعد فتحه للتطبيق.",
+    "impellerRestartMessage": "يحتاج EmbX إلى إعادة التشغيل لتغيير محرك التصيير. أغلق التطبيق الآن ثم أعد فتحه للتطبيق.",
     "@impellerRestartMessage": {
         "description": "Body of the dialog shown after changing the rendering engine."
     },
@@ -8963,7 +8963,7 @@
     "@interfaceLayout": {
         "description": "Setting to override which UI layout the app uses"
     },
-    "interfaceLayoutSubtitle": "غير شكل الواجهة إذا تم التعرّف على الجهاز بشكل خاطئ. أعد تشغيل EmbX Moon حتى تظهر التغييرات.",
+    "interfaceLayoutSubtitle": "غير شكل الواجهة إذا تم التعرّف على الجهاز بشكل خاطئ. أعد تشغيل EmbX حتى تظهر التغييرات.",
     "@interfaceLayoutSubtitle": {
         "description": "Subtitle for the interface layout setting"
     },
@@ -9078,7 +9078,7 @@
             }
         }
     },
-    "recordSeries": "إقتراحات EmbX Moon",
+    "recordSeries": "إقتراحات EmbX",
     "@recordSeries": {
         "description": "Button label to record every showing of a live TV series"
     },
@@ -9587,9 +9587,9 @@
     "@screensaverBackdrop": {
         "description": "Setting for screensaver backdrop"
     },
-    "screensaverBackdropMoonfin": "EmbX Moon",
+    "screensaverBackdropMoonfin": "EmbX",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: EmbX Moon"
+        "description": "Screensaver backdrop: EmbX"
     },
     "audioPlaylistsSection": "قوائم تشغيل الصوت",
     "@audioPlaylistsSection": {
@@ -9706,7 +9706,7 @@
     "@settingsPreviewSaved": {
         "description": "Tag on the option that is saved while another option is being tried in the Settings live preview"
     },
-    "sinceYouWatchedSourceLocal": "EmbX Moon Recommends",
+    "sinceYouWatchedSourceLocal": "EmbX Recommends",
     "sinceYouWatchedSourceOnline": "تشابه TMDb",
     "calendarSettingsSpecials": "العروض الخاصة",
     "@calendarSettingsSpecials": {

@@ -10,7 +10,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'EmbX Moon';
+  String get appTitle => 'EmbX';
 
   @override
   String get animeMarkerFiller => 'Filler';
@@ -245,7 +245,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'EmbX Moon version $version';
+    return 'EmbX version $version';
   }
 
   @override
@@ -297,7 +297,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'EmbX Moon n\'a pas pu accéder au trousseau de votre système. La connexion peut continuer, mais le stockage sécurisé des jetons peut rester indisponible tant que le trousseau n\'est pas déverrouillé.';
+      'EmbX n\'a pas pu accéder au trousseau de votre système. La connexion peut continuer, mais le stockage sécurisé des jetons peut rester indisponible tant que le trousseau n\'est pas déverrouillé.';
 
   @override
   String get ok => 'OK';
@@ -585,10 +585,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      'Utilisez l\'algorithme local « EmbX Moon recommande », le serveur « Jellyfin recommande » ou les mesures de similarité TMDb en ligne. Remarque : les recommandations en ligne nécessitent l\'intégration Seerr.';
+      'Utilisez l\'algorithme local « EmbX recommande », le serveur « Jellyfin recommande » ou les mesures de similarité TMDb en ligne. Remarque : les recommandations en ligne nécessitent l\'intégration Seerr.';
 
   @override
-  String get recommendationSystemMoonfin => 'EmbX Moon recommande';
+  String get recommendationSystemMoonfin => 'EmbX recommande';
 
   @override
   String get recommendationSystemJellyfin => 'Recommandé par le serveur';
@@ -605,7 +605,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      'Limiter les suggestions de « EmbX Moon recommande » selon la classification parentale du média ciblé';
+      'Limiter les suggestions de « EmbX recommande » selon la classification parentale du média ciblé';
 
   @override
   String get interfaceStyle => 'Style de l\'interface';
@@ -655,7 +655,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'EmbX Moon will close to change its icon. Open it again from the new icon.';
+      'EmbX will close to change its icon. Open it again from the new icon.';
 
   @override
   String get interfaceStyleAutomatic => 'Automatique';
@@ -671,7 +671,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get interfaceLayoutSubtitle =>
-      'Remplacer le type détecté si votre appareil n\'est pas reconnu correctement. Redémarrez EmbX Moon pour appliquer les modifications.';
+      'Remplacer le type détecté si votre appareil n\'est pas reconnu correctement. Redémarrez EmbX pour appliquer les modifications.';
 
   @override
   String get interfaceLayoutAutomatic => 'Automatique';
@@ -756,14 +756,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get customThemeSubtitle =>
-      'Les thèmes personnalisés modifient les éléments visuels dans tout EmbX Moon. Choisissez l\'une de ces options selon votre style.';
+      'Les thèmes personnalisés modifient les éléments visuels dans tout EmbX. Choisissez l\'une de ces options selon votre style.';
 
   @override
   String get keyboardStyle => 'Style du clavier';
 
   @override
   String get keyboardStyleDescription =>
-      'Natif utilise le clavier de votre téléviseur. Classique correspond au clavier EmbX Moon d\'origine. Glass est un panneau dépoli avec de plus grandes touches. Dock occupe le bas de l\'écran et affiche ce que vous saisissez au-dessus des touches.';
+      'Natif utilise le clavier de votre téléviseur. Classique correspond au clavier EmbX d\'origine. Glass est un panneau dépoli avec de plus grandes touches. Dock occupe le bas de l\'écran et affiche ce que vous saisissez au-dessus des touches.';
 
   @override
   String get keyboardStyleNative => 'Natif';
@@ -797,11 +797,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Permettre à une manette de jeu connectée de déplacer le curseur et de sélectionner des éléments';
 
   @override
-  String get themeMoonfin => 'EmbX Moon';
+  String get themeMoonfin => 'EmbX';
 
   @override
   String get themeMoonfinSubtitle =>
-      'Le look actuel de EmbX Moon que vous aimez tous.';
+      'Le look actuel de EmbX que vous aimez tous.';
 
   @override
   String get themeNeonPulse => 'Neon Pulse';
@@ -898,7 +898,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get exitApp => 'Quitter EmbX Moon ?';
+  String get exitApp => 'Quitter EmbX ?';
 
   @override
   String get exitAppConfirmation => 'Voulez-vous vraiment quitter ?';
@@ -2118,7 +2118,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shuffleAllMusic => 'Lire toute la musique en aléatoire';
 
   @override
-  String get carSignInPrompt => 'Connectez-vous à EmbX Moon sur votre téléphone';
+  String get carSignInPrompt => 'Connectez-vous à EmbX sur votre téléphone';
 
   @override
   String get carServerUnreachable => 'Impossible de joindre votre serveur';
@@ -2443,7 +2443,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shortcutToggleFullscreen => 'Activer ou quitter le plein écran';
 
   @override
-  String get shortcutQuit => 'Quitter EmbX Moon';
+  String get shortcutQuit => 'Quitter EmbX';
 
   @override
   String get shortcutPlayPause => 'Lecture ou pause';
@@ -2619,7 +2619,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookReadingUnavailableMessage =>
-      'Ouvrez ce titre dans EmbX Moon sur un téléphone, une tablette ou un ordinateur pour le lire. La lecture des livres audio reste possible ici.';
+      'Ouvrez ce titre dans EmbX sur un téléphone, une tablette ou un ordinateur pour le lire. La lecture des livres audio reste possible ici.';
 
   @override
   String formatCannotRenderInApp(String extension) {
@@ -3490,7 +3490,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Personnalisez les animations de chargement utilisées dans EmbX Moon';
+      'Personnalisez les animations de chargement utilisées dans EmbX';
 
   @override
   String get loadingAnimationConfiguration =>
@@ -3500,7 +3500,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loadingAnimationImage => 'Image';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'Logo EmbX Moon';
+  String get loadingAnimationImageMoonfinLogo => 'Logo EmbX';
 
   @override
   String get loadingAnimationImageSpinner => 'Roue de chargement';
@@ -3512,7 +3512,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => 'Phases Moon';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'Phases EmbX Moon';
+  String get loadingAnimationImageMoonfinPhases => 'Phases EmbX';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Phases Neonfin';
@@ -4693,7 +4693,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notSetMpvConf =>
-      'Non défini. EmbX Moon tentera d’utiliser un mpv.conf par défaut dans les dossiers app/data.';
+      'Non défini. EmbX tentera d’utiliser un mpv.conf par défaut dans les dossiers app/data.';
 
   @override
   String get selectMpvConf => 'Sélectionner mpv.conf';
@@ -4996,7 +4996,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get downloadLocationLimitedByAndroid =>
-      'Android autorise EmbX Moon à écrire uniquement dans ses propres dossiers, et cet appareil n\'a pas de stockage amovible. Activez « Enregistrer dans le dossier Téléchargements » ci-dessus pour que vos téléchargements soient accessibles.';
+      'Android autorise EmbX à écrire uniquement dans ses propres dossiers, et cet appareil n\'a pas de stockage amovible. Activez « Enregistrer dans le dossier Téléchargements » ci-dessus pour que vos téléchargements soient accessibles.';
 
   @override
   String get saveToDownloadsFolder =>
@@ -5332,7 +5332,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get libraryVisibilityDescription =>
-      'Affichez ou masquez chaque bibliothèque sur la page d\'accueil. Redémarrez EmbX Moon pour appliquer les modifications.';
+      'Affichez ou masquez chaque bibliothèque sur la page d\'accueil. Redémarrez EmbX pour appliquer les modifications.';
 
   @override
   String get showInNavigation => 'Afficher dans la navigation';
@@ -5403,7 +5403,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Affiche la moitié supérieure de la première rangée en bas de la barre média';
 
   @override
-  String get mediaBarModeMoonfin => 'EmbX Moon';
+  String get mediaBarModeMoonfin => 'EmbX';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5835,11 +5835,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sleepAfterIdleDescriptionAndroid =>
-      'Ferme EmbX Moon après ce délai sans appui sur une touche, pour laisser l\'économiseur d\'écran et le minuteur de veille de votre téléviseur prendre le relais. Toute lecture en pause est d\'abord arrêtée, pour conserver son point de reprise.';
+      'Ferme EmbX après ce délai sans appui sur une touche, pour laisser l\'économiseur d\'écran et le minuteur de veille de votre téléviseur prendre le relais. Toute lecture en pause est d\'abord arrêtée, pour conserver son point de reprise.';
 
   @override
   String get sleepAfterIdleDescriptionAppleTv =>
-      'Après ce délai sans appui sur une touche, rend la main à l\'économiseur d\'écran et au réglage de veille de votre Apple TV. EmbX Moon reste ouvert, vous reprenez donc exactement là où vous en étiez.';
+      'Après ce délai sans appui sur une touche, rend la main à l\'économiseur d\'écran et au réglage de veille de votre Apple TV. EmbX reste ouvert, vous reprenez donc exactement là où vous en étiez.';
 
   @override
   String get maxAgeRating => 'Classification d’âge maximale';
@@ -5884,7 +5884,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get screensaverBackdropBlack => 'Noir';
 
   @override
-  String get screensaverBackdropMoonfin => 'EmbX Moon';
+  String get screensaverBackdropMoonfin => 'EmbX';
 
   @override
   String get screensaverBackdropCalm => 'Apaisé';
@@ -5899,7 +5899,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get screensaverAdditionalComponent => 'Composant supplémentaire';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'Logo EmbX Moon';
+  String get screensaverComponentMoonfinLogo => 'Logo EmbX';
 
   @override
   String get screensaverComponentRunner => 'Runner';
@@ -6418,7 +6418,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sourceCode => 'Code source';
 
   @override
-  String get sourceCodeUrl => 'https://github.com/Dj3mbe/Embx-Moon';
+  String get sourceCodeUrl => 'https://github.com/Dj3mbe/EmbX';
 
   @override
   String get checkForUpdatesNow => 'Vérifier les mises à jour';
@@ -6646,7 +6646,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelRequest4k => 'Annuler la demande 4K';
 
   @override
-  String get playInMoonfin => 'Lire dans EmbX Moon';
+  String get playInMoonfin => 'Lire dans EmbX';
 
   @override
   String get requestedByLabel => 'Demandé par';
@@ -6713,7 +6713,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get itemNotFoundInLibrary =>
-      'Élément introuvable dans votre bibliothèque EmbX Moon';
+      'Élément introuvable dans votre bibliothèque EmbX';
 
   @override
   String get errorSearchingLibrary =>
@@ -8839,7 +8839,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get adminServerRebootMessage =>
-      'Redémarrage du serveur en cours, veuillez redémarrer EmbX Moon';
+      'Redémarrage du serveur en cours, veuillez redémarrer EmbX';
 
   @override
   String get adminActiveSessions => 'Sessions actives';
@@ -12818,7 +12818,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      'Affichez ou masquez chaque bibliothèque sur la page d\'accueil. Redémarrez EmbX Moon pour appliquer les modifications.';
+      'Affichez ou masquez chaque bibliothèque sur la page d\'accueil. Redémarrez EmbX pour appliquer les modifications.';
 
   @override
   String get settingsMediaBarAndLocalPreviews =>
@@ -12943,7 +12943,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Rejoignez le Discord';
 
   @override
-  String get settingsSupportMoonfin => 'Soutenir EmbX Moon';
+  String get settingsSupportMoonfin => 'Soutenir EmbX';
 
   @override
   String get settingsSupportMoonfinSubtitle => 'Offrez un café au développeur';
@@ -12962,14 +12962,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsPrivacyPolicySubtitle =>
-      'Comment EmbX Moon gère vos données';
+      'Comment EmbX gère vos données';
 
   @override
   String get settingsCheckForUpdates => 'Vérifier les mises à jour';
 
   @override
   String get settingsCheckForUpdatesSubtitle =>
-      'Recherchez la dernière version de EmbX Moon';
+      'Recherchez la dernière version de EmbX';
 
   @override
   String get settingsBoth => 'Les deux';
@@ -13511,7 +13511,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get themeEditorSubtitle =>
-      'Ouvrez l\'éditeur de thème EmbX Moon dans votre navigateur';
+      'Ouvrez l\'éditeur de thème EmbX dans votre navigateur';
 
   @override
   String get homeScreen => 'Écran d\'accueil';
@@ -13737,10 +13737,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sinceYouWatchedSourceDescription =>
-      'Choisissez la source des recommandations (l\'algorithme local « EmbX Moon recommande », le serveur « Jellyfin recommande » ou les mesures de similarité TMDb. Remarque : les recommandations en ligne nécessitent l\'intégration Seerr).';
+      'Choisissez la source des recommandations (l\'algorithme local « EmbX recommande », le serveur « Jellyfin recommande » ou les mesures de similarité TMDb. Remarque : les recommandations en ligne nécessitent l\'intégration Seerr).';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'EmbX Moon recommande';
+  String get sinceYouWatchedSourceLocal => 'EmbX recommande';
 
   @override
   String get sinceYouWatchedSourceServer => 'Recommandé par le serveur';
@@ -14054,7 +14054,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hdrToneMappingDescription =>
-      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in EmbX Moon instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
+      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in EmbX instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
 
   @override
   String get binauralHeadphones => 'Binaural audio for headphones';
@@ -14102,7 +14102,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cadenceTipSlowdownHint =>
-      'Ou activez « 24 fps fluide sur un téléviseur 60 Hz » dans EmbX Moon, sous Lecture > Qualité et décodage.';
+      'Ou activez « 24 fps fluide sur un téléviseur 60 Hz » dans EmbX, sous Lecture > Qualité et décodage.';
 
   @override
   String get useExternalPlayer => 'Toujours utiliser un lecteur externe';
@@ -14186,7 +14186,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get webDiagnostics => 'Diagnostic Web';
 
   @override
-  String get webDiagnosticsTitle => 'EmbX Moon Diagnostic Web';
+  String get webDiagnosticsTitle => 'EmbX Diagnostic Web';
 
   @override
   String get webDiagnosticsIntro =>
@@ -14202,11 +14202,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'EmbX Moon a détecté une page HTTPS essayant d\'appeler une URL de serveur HTTP. Les navigateurs bloquent cette demande avant qu\'elle n\'atteigne votre serveur.';
+      'EmbX a détecté une page HTTPS essayant d\'appeler une URL de serveur HTTP. Les navigateurs bloquent cette demande avant qu\'elle n\'atteigne votre serveur.';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'EmbX Moon a détecté un échec de requête au niveau du navigateur, généralement provoqué par l\'absence d\'en-têtes CORS ou de contrôle en amont sur le serveur multimédia.';
+      'EmbX a détecté un échec de requête au niveau du navigateur, généralement provoqué par l\'absence d\'en-têtes CORS ou de contrôle en amont sur le serveur multimédia.';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -14255,7 +14255,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      'Correctif : servez votre serveur multimédia ou point de terminaison proxy via HTTPS, ou chargez EmbX Moon via HTTP sur les réseaux locaux de confiance uniquement.';
+      'Correctif : servez votre serveur multimédia ou point de terminaison proxy via HTTPS, ou chargez EmbX via HTTP sur les réseaux locaux de confiance uniquement.';
 
   @override
   String get webDiagnosticsNoMixedContentDetected =>
@@ -14580,7 +14580,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      'Vous pouvez aussi coller un lien d\'invitation ici. Sur téléphone, le lien ouvre EmbX Moon directement dans la Watch Party.';
+      'Vous pouvez aussi coller un lien d\'invitation ici. Sur téléphone, le lien ouvre EmbX directement dans la Watch Party.';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -14638,7 +14638,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get watchPartyInviteHint =>
-      'Collez-le dans n\'importe quelle conversation. Il ouvre une page sur ce serveur avec un bouton « Ouvrir dans EmbX Moon ».';
+      'Collez-le dans n\'importe quelle conversation. Il ouvre une page sur ce serveur avec un bouton « Ouvrir dans EmbX ».';
 
   @override
   String get watchPartySendInvite => 'Envoyer l\'invitation';
@@ -16440,7 +16440,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get impellerRenderingSubtitle =>
-      'Impeller est le moteur de rendu GPU moderne de Flutter : animations plus fluides et moins de saccades. Sur certains boîtiers TV et GPU anciens, il peut provoquer des artefacts ou une image noire ; désactivez-le si vous constatez ces problèmes. Automatique choisit le meilleur réglage pour votre appareil. Redémarrez EmbX Moon pour appliquer.';
+      'Impeller est le moteur de rendu GPU moderne de Flutter : animations plus fluides et moins de saccades. Sur certains boîtiers TV et GPU anciens, il peut provoquer des artefacts ou une image noire ; désactivez-le si vous constatez ces problèmes. Automatique choisit le meilleur réglage pour votre appareil. Redémarrez EmbX pour appliquer.';
 
   @override
   String get impellerAuto => 'Automatique';
@@ -16456,7 +16456,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get impellerRestartMessage =>
-      'EmbX Moon doit redémarrer pour changer de moteur de rendu. Fermez l\'application maintenant, puis rouvrez-la pour appliquer le changement.';
+      'EmbX doit redémarrer pour changer de moteur de rendu. Fermez l\'application maintenant, puis rouvrez-la pour appliquer le changement.';
 
   @override
   String get impellerCloseNow => 'Fermer l\'application immédiatement';
@@ -17191,11 +17191,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get setupMoonbaseHint =>
-      'Un plugin serveur gratuit qui débloque d\'autres fonctionnalités de EmbX Moon';
+      'Un plugin serveur gratuit qui débloque d\'autres fonctionnalités de EmbX';
 
   @override
   String get setupMoonbaseIntro =>
-      'Moonbase est gratuit et fonctionne sur votre serveur. Avec lui, EmbX Moon gagne :';
+      'Moonbase est gratuit et fonctionne sur votre serveur. Avec lui, EmbX gagne :';
 
   @override
   String get setupMoonbaseAskAdmin =>
@@ -17355,7 +17355,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoDownloadTranscodedForegroundNote =>
-      'Les qualités transcodées ne se téléchargent que lorsque EmbX Moon est ouvert. La qualité d\'origine se télécharge aussi en arrière-plan.';
+      'Les qualités transcodées ne se téléchargent que lorsque EmbX est ouvert. La qualité d\'origine se télécharge aussi en arrière-plan.';
 
   @override
   String get autoDownloadTranscodedRunningNote =>
@@ -17363,7 +17363,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoDownloadForegroundOnly =>
-      'Télécharge uniquement lorsque EmbX Moon est ouvert';
+      'Télécharge uniquement lorsque EmbX est ouvert';
 
   @override
   String get autoDownloadQualityTitle =>
@@ -17387,7 +17387,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartDownloadsEnableDescription =>
-      'Lorsque vous terminez un épisode sur n\'importe quel appareil, EmbX Moon télécharge les suivants. Les épisodes qu\'il télécharge sont supprimés une fois vus.';
+      'Lorsque vous terminez un épisode sur n\'importe quel appareil, EmbX télécharge les suivants. Les épisodes qu\'il télécharge sont supprimés une fois vus.';
 
   @override
   String get smartDownloadsKeepReady => 'Épisodes à garder téléchargés';
@@ -17475,15 +17475,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoDownloadBackgroundRefreshSubtitle =>
-      'Autorise le système à rechercher périodiquement de nouveaux épisodes lorsque EmbX Moon est fermé';
+      'Autorise le système à rechercher périodiquement de nouveaux épisodes lorsque EmbX est fermé';
 
   @override
   String get autoDownloadBackgroundRefreshDenied =>
-      'L\'actualisation en arrière-plan est désactivée pour EmbX Moon. Activez-la dans les réglages iOS.';
+      'L\'actualisation en arrière-plan est désactivée pour EmbX. Activez-la dans les réglages iOS.';
 
   @override
   String get autoDownloadBackgroundRestrictedAndroid =>
-      'L\'utilisation en arrière-plan est restreinte pour EmbX Moon dans les paramètres Android.';
+      'L\'utilisation en arrière-plan est restreinte pour EmbX dans les paramètres Android.';
 
   @override
   String get autoDownloadCheckNow => 'Vérifier maintenant';
@@ -17695,13 +17695,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      'Ce que l\'écran d\'accueil de l\'Apple TV affiche au-dessus de l\'icône EmbX Moon lorsqu\'elle est sélectionnée. Ce paramètre ne s\'applique qu\'à cet appareil.';
+      'Ce que l\'écran d\'accueil de l\'Apple TV affiche au-dessus de l\'icône EmbX lorsqu\'elle est sélectionnée. Ce paramètre ne s\'applique qu\'à cet appareil.';
 
   @override
   String get topShelfLatestMedia => 'Médias récemment ajoutés';
 
   @override
-  String get topShelfAppBanner => 'Bannière EmbX Moon';
+  String get topShelfAppBanner => 'Bannière EmbX';
 
   @override
   String get keepVideoClearOfDynamicIsland =>
@@ -18599,7 +18599,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String siloNativeOfferMessage(String serverName, String address) {
-    return 'Cette adresse est le service compatible Jellyfin de $serverName. EmbX Moon peut se connecter directement à Silo sur $address, avec les fonctions propres à Silo.';
+    return 'Cette adresse est le service compatible Jellyfin de $serverName. EmbX peut se connecter directement à Silo sur $address, avec les fonctions propres à Silo.';
   }
 
   @override
@@ -18610,11 +18610,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get siloAppUpdateRequired =>
-      'Ce serveur Silo nécessite une version plus récente de EmbX Moon. Mettez EmbX Moon à jour pour l\'utiliser.';
+      'Ce serveur Silo nécessite une version plus récente de EmbX. Mettez EmbX à jour pour l\'utiliser.';
 
   @override
   String get siloServerUpdateRequired =>
-      'Ce serveur Silo est trop ancien pour cette version de EmbX Moon. Mettez Silo à jour pour l\'utiliser.';
+      'Ce serveur Silo est trop ancien pour cette version de EmbX. Mettez Silo à jour pour l\'utiliser.';
 
   @override
   String get siloTooManyAttempts => 'Trop de tentatives. Réessayez plus tard.';
@@ -18661,7 +18661,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get siloPlaybackUpdateRequired =>
-      'Ce serveur Silo nécessite une version plus récente de EmbX Moon pour la lecture.';
+      'Ce serveur Silo nécessite une version plus récente de EmbX pour la lecture.';
 
   @override
   String get siloPlaybackEndedOnServer =>
@@ -18755,7 +18755,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rommUnlinkNote =>
-      'La dissociation empêche EmbX Moon d\'utiliser votre clé RomM. La clé reste dans RomM jusqu\'à ce que vous la supprimiez de vos jetons d\'API.';
+      'La dissociation empêche EmbX d\'utiliser votre clé RomM. La clé reste dans RomM jusqu\'à ce que vous la supprimiez de vos jetons d\'API.';
 
   @override
   String get rommUnlink => 'Dissocier';
@@ -18769,7 +18769,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rommUnreachable =>
-      'EmbX Moon n\'a pas pu joindre RomM. Réessayez dans un instant.';
+      'EmbX n\'a pas pu joindre RomM. Réessayez dans un instant.';
 
   @override
   String get rommNotAvailable => 'Ce serveur n\'a aucune bibliothèque RomM.';
@@ -19172,7 +19172,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calendarProblemNeedsSeerr =>
-      'Un administrateur doit se connecter à Seerr dans EmbX Moon avant que le calendrier puisse se charger.';
+      'Un administrateur doit se connecter à Seerr dans EmbX avant que le calendrier puisse se charger.';
 
   @override
   String get calendarProblemNotConfigured =>
@@ -19710,10 +19710,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Show system media controls when watching on another device';
 
   @override
-  String get remoteActivityWatching => 'Watching on EmbX Moon';
+  String get remoteActivityWatching => 'Watching on EmbX';
 
   @override
-  String get remoteActivityListening => 'Listening on EmbX Moon';
+  String get remoteActivityListening => 'Listening on EmbX';
 
   @override
   String get clickpadSeeking => 'Allow Clickpad Seeking';

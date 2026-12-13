@@ -1,11 +1,11 @@
-# EmbX Moon
+# EmbX
 
 A lightweight Emby client for Android TV and Fire TV, built for fast, smooth
 browsing on TV boxes and streaming sticks.
 
 ## Origin and licence
 
-EmbX Moon is a modified version of [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core),
+EmbX is a modified version of [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core),
 copyright the Moonfin contributors. Like Moonfin, it is free software under the
 [GNU General Public License v3.0](LICENSE). The original copyright and licence
 notices are kept in the source.

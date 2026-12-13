@@ -29,7 +29,7 @@ enum AppIconVariant {
 class AppIconService {
   static const _channel = MethodChannel('moonfin/app_icon');
 
-  /// EmbX Moon ships a single launcher icon.
+  /// EmbX ships a single launcher icon.
   static bool get isAvailable => false;
 
   static Future<AppIconVariant> current() async {

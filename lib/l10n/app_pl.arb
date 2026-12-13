@@ -1,6 +1,6 @@
 {
     "@@locale": "pl",
-    "appTitle": "EmbX Moon",
+    "appTitle": "EmbX",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "Wersja EmbX Moon {version}",
+    "appVersionFooter": "Wersja EmbX {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "EmbX Moon nie mógł uzyskać dostępu do pęku kluczy systemowych. Logowanie może być kontynuowane, ale bezpieczne przechowywanie tokenów może być niedostępne do czasu odblokowania pęku kluczy.",
+    "secureStorageUnavailableMessage": "EmbX nie mógł uzyskać dostępu do pęku kluczy systemowych. Logowanie może być kontynuowane, ale bezpieczne przechowywanie tokenów może być niedostępne do czasu odblokowania pęku kluczy.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -172,13 +172,13 @@
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "EmbX Moon",
+    "themeMoonfin": "EmbX",
     "@themeMoonfin": {
-        "description": "Display name for the EmbX Moon theme"
+        "description": "Display name for the EmbX theme"
     },
-    "themeMoonfinSubtitle": "Klasyczny, czysty styl EmbX Moon.",
+    "themeMoonfinSubtitle": "Klasyczny, czysty styl EmbX.",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the EmbX Moon theme"
+        "description": "Preview description for the EmbX theme"
     },
     "themeNeonPulse": "Neon Pulse",
     "@themeNeonPulse": {
@@ -249,7 +249,7 @@
             }
         }
     },
-    "exitApp": "Wyjść z EmbX Moon?",
+    "exitApp": "Wyjść z EmbX?",
     "@exitApp": {
         "description": "Title of exit confirmation dialog"
     },
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Nie ustawiono. EmbX Moon spróbuje użyć domyślnego pliku mpv.conf z folderów aplikacji lub danych.",
+    "notSetMpvConf": "Nie ustawiono. EmbX spróbuje użyć domyślnego pliku mpv.conf z folderów aplikacji lub danych.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "Ustaw widoczność każdej biblioteki na ekranie głównym. Uruchom ponownie EmbX Moon, aby zastosować zmiany.",
+    "libraryVisibilityDescription": "Ustaw widoczność każdej biblioteki na ekranie głównym. Uruchom ponownie EmbX, aby zastosować zmiany.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "EmbX Moon",
+    "mediaBarModeMoonfin": "EmbX",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: EmbX Moon"
+        "description": "Media bar style option: EmbX"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4084,7 +4084,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Dj3mbe/Embx-Moon",
+    "sourceCodeUrl": "https://github.com/Dj3mbe/EmbX",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -4252,9 +4252,9 @@
     "@cancelRequest": {
         "description": "Button/dialog title to cancel a media request"
     },
-    "playInMoonfin": "Odtwórz w EmbX Moon",
+    "playInMoonfin": "Odtwórz w EmbX",
     "@playInMoonfin": {
-        "description": "Button to play available media in EmbX Moon"
+        "description": "Button to play available media in EmbX"
     },
     "requestedByName": "Prośba od {name}",
     "@requestedByName": {
@@ -4306,7 +4306,7 @@
     "@keep": {
         "description": "Button to keep/dismiss a cancel dialog"
     },
-    "itemNotFoundInLibrary": "Nie znaleziono tego tytułu w bibliotece EmbX Moon",
+    "itemNotFoundInLibrary": "Nie znaleziono tego tytułu w bibliotece EmbX",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -4610,7 +4610,7 @@
         }
     },
     "adminServerRebootInProgress": "Trwa ponowne uruchamianie serwera",
-    "adminServerRebootMessage": "Trwa ponowne uruchamianie serwera. Uruchom ponownie EmbX Moon",
+    "adminServerRebootMessage": "Trwa ponowne uruchamianie serwera. Uruchom ponownie EmbX",
     "adminActiveSessions": "Aktywne sesje",
     "adminSessionsLoadFailed": "Nie udało się wczytać sesji",
     "adminNoActiveSessions": "Brak aktywnych sesji",
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Pokaż przycisk gatunków na pasku nawigacyjnym",
     "settingsShowFavoritesButtonInNavigation": "Pokaż przycisk ulubionych na pasku nawigacyjnym",
     "settingsShowLibrariesButtonInNavigation": "Pokaż przycisk bibliotek na pasku nawigacyjnym",
-    "settingsLibraryVisibilitySubtitle": "Ustaw widoczność każdej biblioteki na ekranie głównym. Uruchom ponownie EmbX Moon, aby zastosować zmiany.",
+    "settingsLibraryVisibilitySubtitle": "Ustaw widoczność każdej biblioteki na ekranie głównym. Uruchom ponownie EmbX, aby zastosować zmiany.",
     "settingsMediaBarAndLocalPreviews": "Pasek multimediów i lokalne podglądy",
     "settingsVisualOverlays": "Nakładki wizualne",
     "settingsSeasonalSurprise": "Sezonowa niespodzianka",
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "Dołącz do Discorda",
     "settingsJoinDiscordSubtitle": "Czatuj ze społecznością",
     "settingsJoinTheDiscord": "Dołącz do Discorda",
-    "settingsSupportMoonfin": "Wesprzyj EmbX Moon",
+    "settingsSupportMoonfin": "Wesprzyj EmbX",
     "settingsLegal": "PRAWNE",
     "settingsLicenses": "Licencje",
     "settingsOpenSourceLicenseNotices": "Informacje o licencjach open source",
     "settingsPrivacyPolicy": "Polityka prywatności",
-    "settingsPrivacyPolicySubtitle": "Jak EmbX Moon obchodzi się z Twoimi danymi",
+    "settingsPrivacyPolicySubtitle": "Jak EmbX obchodzi się z Twoimi danymi",
     "settingsCheckForUpdates": "Sprawdź aktualizacje",
-    "settingsCheckForUpdatesSubtitle": "Sprawdź najnowszą wersję EmbX Moon",
+    "settingsCheckForUpdatesSubtitle": "Sprawdź najnowszą wersję EmbX",
     "settingsPoweredByFlutter": "Oparte na Flutterze",
     "settingsLicenseNoticesCount": "{count, plural, one {# informacja licencyjna} few {# informacje licencyjne} many {# informacji licencyjnych} other {# informacji licencyjnej}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Zapisane motywy",
-    "savedThemesDescription": "To motywy pobrane z wtyczki EmbX Moon dla bieżącego serwera. Usunięcie kasuje wyłącznie tę lokalną kopię.",
+    "savedThemesDescription": "To motywy pobrane z wtyczki EmbX dla bieżącego serwera. Usunięcie kasuje wyłącznie tę lokalną kopię.",
     "savedThemesEmpty": "Nie znaleziono zapisanych motywów dla tego serwera.",
     "savedThemesCurrentThemeId": "{themeId} • Obecnie aktywny",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Usuń zapisany motyw",
     "savedThemesManageSubtitle": "Zarządzaj pobranymi motywami wtyczki na tym urządzeniu",
     "themeEditor": "Edytor motywów",
-    "themeEditorSubtitle": "Otwórz edytor motywów EmbX Moon w przeglądarce",
+    "themeEditorSubtitle": "Otwórz edytor motywów EmbX w przeglądarce",
     "homeScreen": "Ekran główny",
     "bottomBar": "Dolny pasek",
     "homeRowsStyleClassic": "Klasyczny",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "Preferuj napisy SDH",
     "preferSdhSubtitlesSubtitle": "Priorytetowo wybieraj ścieżki napisów SDH/CC przy automatycznym wyborze.",
     "webDiagnostics": "Diagnostyka przeglądarki",
-    "webDiagnosticsTitle": "Diagnostyka EmbX Moon w przeglądarce",
+    "webDiagnosticsTitle": "Diagnostyka EmbX w przeglądarce",
     "webDiagnosticsIntro": "Użyj tej strony, aby zdiagnozować problemy z połączeniem w przeglądarce, takie jak CORS, Mixed Content i ustawienia wykrywania.",
     "webDiagnosticsDetectedMixedContentFailure": "Wykryto problem z Mixed Content",
     "webDiagnosticsDetectedCorsPreflightFailure": "Wykryto błąd CORS/preflight",
-    "webDiagnosticsMixedContentFailureBody": "EmbX Moon wykrył, że strona HTTPS próbuje połączyć się z serwerem przez HTTP. Przeglądarka blokuje takie połączenie, zanim dotrze ono do serwera.",
-    "webDiagnosticsCorsFailureBody": "EmbX Moon wykrył błąd żądania na poziomie przeglądarki, zwykle spowodowany brakiem wymaganych nagłówków CORS lub preflight na serwerze multimediów.",
+    "webDiagnosticsMixedContentFailureBody": "EmbX wykrył, że strona HTTPS próbuje połączyć się z serwerem przez HTTP. Przeglądarka blokuje takie połączenie, zanim dotrze ono do serwera.",
+    "webDiagnosticsCorsFailureBody": "EmbX wykrył błąd żądania na poziomie przeglądarki, zwykle spowodowany brakiem wymaganych nagłówków CORS lub preflight na serwerze multimediów.",
     "webDiagnosticsTargetUrl": "Docelowy URL: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7092,7 +7092,7 @@
     "notConfigured": "nie skonfigurowano",
     "webDiagnosticsMixedContent": "Mixed Content",
     "webDiagnosticsMixedContentDetected": "Ta strona jest wczytana przez HTTPS, ale co najmniej jeden ze skonfigurowanych adresów URL używa HTTP. Przeglądarki blokują wywołania API po HTTP ze stron HTTPS.",
-    "webDiagnosticsMixedContentFix": "Rozwiązanie: udostępnij serwer multimediów lub adres proxy przez HTTPS albo wczytuj EmbX Moon przez HTTP wyłącznie w zaufanych sieciach lokalnych.",
+    "webDiagnosticsMixedContentFix": "Rozwiązanie: udostępnij serwer multimediów lub adres proxy przez HTTPS albo wczytuj EmbX przez HTTP wyłącznie w zaufanych sieciach lokalnych.",
     "webDiagnosticsNoMixedContentDetected": "Na podstawie bieżących ustawień nie wykryto oczywistej konfiguracji z mieszaną treścią.",
     "webDiagnosticsCorsChecklist": "Lista kontrolna CORS",
     "webDiagnosticsCorsChecklistItem1": "• Zezwól na origin przeglądarki w Access-Control-Allow-Origin.",
@@ -7288,7 +7288,7 @@
     "@detailScreenStyle": {
         "description": "Label for the media detail screen layout style setting"
     },
-    "detailScreenStyleSubtitle": "Klasyczny to oryginalny, wyśrodkowany układ EmbX Moon. Nowoczesny to responsywny układ w stylu kinowym. Spotlight to układ z dużą grafiką na pierwszym planie i wyskakującymi kartami treści. Nouveau to pełnoekranowy układ z sekcjami ułożonymi jedna pod drugą. Minimalistyczny to układ z grafiką, jednym przyciskiem odtwarzania i odcinkami.",
+    "detailScreenStyleSubtitle": "Klasyczny to oryginalny, wyśrodkowany układ EmbX. Nowoczesny to responsywny układ w stylu kinowym. Spotlight to układ z dużą grafiką na pierwszym planie i wyskakującymi kartami treści. Nouveau to pełnoekranowy układ z sekcjami ułożonymi jedna pod drugą. Minimalistyczny to układ z grafiką, jednym przyciskiem odtwarzania i odcinkami.",
     "@detailScreenStyleSubtitle": {
         "description": "Explanation under the detail screen style setting"
     },
@@ -7312,13 +7312,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "Użyj algorytmu „EmbX Moon poleca” działającego na lokalnej bibliotece, silnika „Jellyfin poleca” na serwerze lub internetowych metryk podobieństwa TMDb. Uwaga: rekomendacje online wymagają integracji z Seerr.",
+    "recommendationSystemSubtitle": "Użyj algorytmu „EmbX poleca” działającego na lokalnej bibliotece, silnika „Jellyfin poleca” na serwerze lub internetowych metryk podobieństwa TMDb. Uwaga: rekomendacje online wymagają integracji z Seerr.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "EmbX Moon poleca",
+    "recommendationSystemMoonfin": "EmbX poleca",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: EmbX Moon Recommends"
+        "description": "Recommendation system option: EmbX Recommends"
     },
     "recommendationSystemTmdb": "Podobieństwo TMDb",
     "@recommendationSystemTmdb": {
@@ -7328,7 +7328,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "Ogranicz sugestie EmbX Moon do klasyfikacji wiekowej wybranego materiału",
+    "recommendationsApplyParentalRatingCapSubtitle": "Ogranicz sugestie EmbX do klasyfikacji wiekowej wybranego materiału",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -7376,7 +7376,7 @@
     "@customThemeTitle": {
         "description": "Title for the custom theme settings section"
     },
-    "customThemeSubtitle": "Niestandardowe motywy zmieniają wygląd EmbX Moon. Wybierz opcję najlepiej pasującą do Twojego stylu.",
+    "customThemeSubtitle": "Niestandardowe motywy zmieniają wygląd EmbX. Wybierz opcję najlepiej pasującą do Twojego stylu.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -7545,7 +7545,7 @@
     "@shuffleAllMusic": {
         "description": "Car browse action that shuffles the whole music library"
     },
-    "carSignInPrompt": "Zaloguj się do EmbX Moon na telefonie",
+    "carSignInPrompt": "Zaloguj się do EmbX na telefonie",
     "@carSignInPrompt": {
         "description": "Shown in the car when no account is signed in"
     },
@@ -8897,7 +8897,7 @@
     "@impellerRendering": {
         "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
     },
-    "impellerRenderingSubtitle": "Impeller to nowoczesny renderer GPU we Flutterze, zapewniający płynniejsze animacje i mniej zacięć. Na niektórych przystawkach TV i starszych GPU może powodować błędy obrazu lub czarny ekran — wtedy wyłącz tę opcję. Tryb automatyczny wybiera najlepsze ustawienie dla Twojego urządzenia. Uruchom EmbX Moon ponownie, aby zastosować zmiany.",
+    "impellerRenderingSubtitle": "Impeller to nowoczesny renderer GPU we Flutterze, zapewniający płynniejsze animacje i mniej zacięć. Na niektórych przystawkach TV i starszych GPU może powodować błędy obrazu lub czarny ekran — wtedy wyłącz tę opcję. Tryb automatyczny wybiera najlepsze ustawienie dla Twojego urządzenia. Uruchom EmbX ponownie, aby zastosować zmiany.",
     "@impellerRenderingSubtitle": {
         "description": "Explanatory description under the rendering engine setting."
     },
@@ -8908,7 +8908,7 @@
     "@impellerRestartTitle": {
         "description": "Title of the dialog shown after changing the rendering engine."
     },
-    "impellerRestartMessage": "EmbX Moon musi zostać uruchomiony ponownie, aby zmienić silnik renderowania. Zamknij teraz aplikację, a następnie otwórz ją ponownie, aby zastosować zmiany.",
+    "impellerRestartMessage": "EmbX musi zostać uruchomiony ponownie, aby zmienić silnik renderowania. Zamknij teraz aplikację, a następnie otwórz ją ponownie, aby zastosować zmiany.",
     "@impellerRestartMessage": {
         "description": "Body of the dialog shown after changing the rendering engine."
     },
@@ -9147,7 +9147,7 @@
     "@sdCard": {
         "description": "Download location option for a removable storage volume"
     },
-    "downloadLocationLimitedByAndroid": "Android pozwala EmbX Moon zapisywać pliki tylko w folderach aplikacji, a to urządzenie nie ma wymiennej pamięci. Włącz powyżej opcję „Zapisuj w folderze Pobrane”, aby inne aplikacje miały dostęp do pobranych plików.",
+    "downloadLocationLimitedByAndroid": "Android pozwala EmbX zapisywać pliki tylko w folderach aplikacji, a to urządzenie nie ma wymiennej pamięci. Włącz powyżej opcję „Zapisuj w folderze Pobrane”, aby inne aplikacje miały dostęp do pobranych plików.",
     "@downloadLocationLimitedByAndroid": {
         "description": "Note shown when the only download location Android allows is the default one"
     },
@@ -9620,7 +9620,7 @@
     "@interfaceLayout": {
         "description": "Setting to override which UI layout the app uses"
     },
-    "interfaceLayoutSubtitle": "Zmień wykryty układ, jeśli urządzenie zostało rozpoznane nieprawidłowo. Uruchom EmbX Moon ponownie, aby zastosować zmiany.",
+    "interfaceLayoutSubtitle": "Zmień wykryty układ, jeśli urządzenie zostało rozpoznane nieprawidłowo. Uruchom EmbX ponownie, aby zastosować zmiany.",
     "@interfaceLayoutSubtitle": {
         "description": "Subtitle for the interface layout setting"
     },
@@ -9848,7 +9848,7 @@
     "@setupDetailQuestion": {
         "description": "Setup wizard question for the detail screen style"
     },
-    "setupTourQuestion": "Gotowe. Zobacz, co jeszcze znajdziesz w EmbX Moon.",
+    "setupTourQuestion": "Gotowe. Zobacz, co jeszcze znajdziesz w EmbX.",
     "@setupTourQuestion": {
         "description": "Heading of the final setup wizard screen"
     },
@@ -10579,7 +10579,7 @@
     "@shortcutToggleFullscreen": {
         "description": "F11 and Alt+Enter anywhere, F in the player"
     },
-    "shortcutQuit": "Zamknij EmbX Moon",
+    "shortcutQuit": "Zamknij EmbX",
     "@shortcutQuit": {
         "description": "What Ctrl+Q does on desktop"
     },
@@ -10724,7 +10724,7 @@
     "@loadingAnimation": {
         "description": "Setting title for custom loading animation"
     },
-    "loadingAnimationDescription": "Dostosuj animacje wczytywania używane w EmbX Moon",
+    "loadingAnimationDescription": "Dostosuj animacje wczytywania używane w EmbX",
     "@loadingAnimationDescription": {
         "description": "Description for loading animation customization settings"
     },
@@ -10736,9 +10736,9 @@
     "@loadingAnimationImage": {
         "description": "Title for loading animation image selection"
     },
-    "loadingAnimationImageMoonfinLogo": "Logo EmbX Moon",
+    "loadingAnimationImageMoonfinLogo": "Logo EmbX",
     "@loadingAnimationImageMoonfinLogo": {
-        "description": "Loading animation image option: EmbX Moon Logo"
+        "description": "Loading animation image option: EmbX Logo"
     },
     "loadingAnimationImageSpinner": "Wskaźnik",
     "@loadingAnimationImageSpinner": {
@@ -10752,9 +10752,9 @@
     "@loadingAnimationImageMoonPhases": {
         "description": "Loading animation image option: Moon Phases"
     },
-    "loadingAnimationImageMoonfinPhases": "Fazy EmbX Moon",
+    "loadingAnimationImageMoonfinPhases": "Fazy EmbX",
     "@loadingAnimationImageMoonfinPhases": {
-        "description": "Loading animation image option: EmbX Moon Phases in brand gradient"
+        "description": "Loading animation image option: EmbX Phases in brand gradient"
     },
     "loadingAnimationImageNeonfinPhases": "Fazy Neonfin",
     "@loadingAnimationImageNeonfinPhases": {
@@ -10971,9 +10971,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "EmbX Moon",
+    "screensaverBackdropMoonfin": "EmbX",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: EmbX Moon"
+        "description": "Screensaver backdrop: EmbX"
     },
     "screensaverBackdropCalm": "Spokój",
     "@screensaverBackdropCalm": {
@@ -10991,9 +10991,9 @@
     "@screensaverAdditionalComponent": {
         "description": "Setting for screensaver additional component"
     },
-    "screensaverComponentMoonfinLogo": "Logo EmbX Moon",
+    "screensaverComponentMoonfinLogo": "Logo EmbX",
     "@screensaverComponentMoonfinLogo": {
-        "description": "Screensaver component: EmbX Moon Logo"
+        "description": "Screensaver component: EmbX Logo"
     },
     "screensaverComponentRunner": "Biegacz",
     "@screensaverComponentRunner": {
@@ -11165,7 +11165,7 @@
             }
         }
     },
-    "autoDownloadTranscodedForegroundNote": "Wersje transkodowane są pobierane tylko przy otwartej aplikacji EmbX Moon. Oryginalna jakość może być pobierana również w tle.",
+    "autoDownloadTranscodedForegroundNote": "Wersje transkodowane są pobierane tylko przy otwartej aplikacji EmbX. Oryginalna jakość może być pobierana również w tle.",
     "@autoDownloadTranscodedForegroundNote": {
         "description": "Shown under transcoded options when choosing the quality of an auto-download subscription"
     },
@@ -11173,7 +11173,7 @@
     "@autoDownloadTranscodedRunningNote": {
         "description": "Shown under a running transcoded download that a subscription queued"
     },
-    "autoDownloadForegroundOnly": "Pobieranie tylko przy otwartej aplikacji EmbX Moon",
+    "autoDownloadForegroundOnly": "Pobieranie tylko przy otwartej aplikacji EmbX",
     "@autoDownloadForegroundOnly": {
         "description": "Short note next to a followed series in a transcoded quality"
     },
@@ -11243,15 +11243,15 @@
     "@autoDownloadBackgroundRefresh": {
         "description": "Setting that lets the system wake the app to check for new episodes"
     },
-    "autoDownloadBackgroundRefreshSubtitle": "Zezwalaj systemowi na okresowe sprawdzanie nowych odcinków, gdy aplikacja EmbX Moon jest zamknięta",
+    "autoDownloadBackgroundRefreshSubtitle": "Zezwalaj systemowi na okresowe sprawdzanie nowych odcinków, gdy aplikacja EmbX jest zamknięta",
     "@autoDownloadBackgroundRefreshSubtitle": {
         "description": "Explains the background refresh setting"
     },
-    "autoDownloadBackgroundRefreshDenied": "Odświeżanie aplikacji w tle jest wyłączone dla EmbX Moon. Włącz je w Ustawieniach iOS.",
+    "autoDownloadBackgroundRefreshDenied": "Odświeżanie aplikacji w tle jest wyłączone dla EmbX. Włącz je w Ustawieniach iOS.",
     "@autoDownloadBackgroundRefreshDenied": {
         "description": "Shown when iOS forbids background refresh for the app"
     },
-    "autoDownloadBackgroundRestrictedAndroid": "Działanie EmbX Moon w tle jest ograniczone w ustawieniach Androida.",
+    "autoDownloadBackgroundRestrictedAndroid": "Działanie EmbX w tle jest ograniczone w ustawieniach Androida.",
     "@autoDownloadBackgroundRestrictedAndroid": {
         "description": "Shown when Android restricts the app from running in the background"
     },
@@ -13496,9 +13496,9 @@
     },
     "topShelf": "Top Shelf",
     "@topShelf": {
-        "description": "Apple TV settings label for what the tvOS home screen shows above the EmbX Moon icon. Top Shelf is Apple's name for that area"
+        "description": "Apple TV settings label for what the tvOS home screen shows above the EmbX icon. Top Shelf is Apple's name for that area"
     },
-    "topShelfDescription": "Określa, co pojawia się nad ikoną EmbX Moon na ekranie głównym Apple TV po jej zaznaczeniu. To ustawienie dotyczy tylko tego urządzenia.",
+    "topShelfDescription": "Określa, co pojawia się nad ikoną EmbX na ekranie głównym Apple TV po jej zaznaczeniu. To ustawienie dotyczy tylko tego urządzenia.",
     "@topShelfDescription": {
         "description": "Apple TV settings subtitle for the Top Shelf option"
     },
@@ -13506,9 +13506,9 @@
     "@topShelfLatestMedia": {
         "description": "Top Shelf option that shows a carousel of the newest items from the home screen's Latest rows"
     },
-    "topShelfAppBanner": "Baner EmbX Moon",
+    "topShelfAppBanner": "Baner EmbX",
     "@topShelfAppBanner": {
-        "description": "Top Shelf option that shows only the static EmbX Moon logo banner, nothing from the library"
+        "description": "Top Shelf option that shows only the static EmbX logo banner, nothing from the library"
     },
     "detailsPage": "Strona szczegółów",
     "@detailsPage": {
@@ -13941,7 +13941,7 @@
         "description": "Settings screen for the Radarr and Sonarr calendar home rows"
     },
     "sinceYouWatchedSource": "Źródło rekomendacji",
-    "sinceYouWatchedSourceLocal": "EmbX Moon poleca",
+    "sinceYouWatchedSourceLocal": "EmbX poleca",
     "sinceYouWatchedSourceServer": "Serwer poleca",
     "sinceYouWatchedSourceOnline": "Podobieństwo TMDb",
     "sinceYouWatchedSourceType": "Typ źródła",
@@ -14095,7 +14095,7 @@
     },
     "recommendationSystemHybrid": "Hybrydowy",
     "@recommendationSystemHybrid": {
-        "description": "Recommendation system option that puts the server's picks first and fills the rest from EmbX Moon Recommends"
+        "description": "Recommendation system option that puts the server's picks first and fills the rest from EmbX Recommends"
     },
     "downloadQualityMedium": "Średnie",
     "@downloadQualityMedium": {
