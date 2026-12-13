@@ -103,7 +103,8 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha)
           branch=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_branch)
           day=$(TZ=America/Toronto date -d "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .created_at)" '+%b %-d')
-          label="EmbX $day build $number"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].name' | grep -c "^EmbX $day v" || true)
+          label="EmbX $day v$((n + 1))"
           tag="build-$number"
           cp "$apk" EmbX-tv.apk
           gh release create "$tag" EmbX-tv.apk \
@@ -275,12 +276,18 @@ jobs:
       # The build code goes into versionCode and the release notes, where the
       # in-app updater reads it. It rises with every run.
       - name: Stamp build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           code=$((210000000 + GITHUB_RUN_NUMBER))
+          # Named like the BK builds: the date plus v1, v2... for that day.
+          day=$(TZ=America/Toronto date '+%b %-d')
+          n=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].name' | grep -c "^EmbX $day v" || true)
+          short="$day v$((n + 1))"
           {
             echo "EMBX_VERSION_CODE=$code"
             echo "EMBX_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER"
-            echo "EMBX_LABEL=EmbX $(TZ=America/Toronto date '+%b %-d') build $GITHUB_RUN_NUMBER"
+            echo "EMBX_LABEL=EmbX $short"
           } >> "$GITHUB_ENV"
 
       - name: Build
