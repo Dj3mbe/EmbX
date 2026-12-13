@@ -49,8 +49,8 @@ android {
 
     flavorDimensions += "device"
     productFlavors {
-        val baseAppId = "org.moonfin.androidtv"
-        val baseAppName = "Moonfin"
+        val baseAppId = "com.bingekings.embx.moon"
+        val baseAppName = "EmbX Moon"
         // Optional application-id suffix for on-device testing, set through the
         // environment so an unset build is byte-identical to before:
         //   MOONFIN_TEST_ID_SUFFIX=.hwtest flutter build apk --flavor mobile --debug
@@ -62,7 +62,7 @@ android {
         // the server, so an uninstall can lose real game progress. A distinct id
         // installs alongside instead and touches nothing.
         val testIdSuffix = System.getenv("MOONFIN_TEST_ID_SUFFIX").orEmpty()
-        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        val abis = listOf("arm64-v8a", "armeabi-v7a")
         // Phones, tablets and TVs share this package, and the app picks the TV
         // UI and the renderer at runtime.
         create("mobile") {
