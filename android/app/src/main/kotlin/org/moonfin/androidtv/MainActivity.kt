@@ -127,6 +127,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
     private var externalPlayerPendingResult: MethodChannel.Result? = null
     private var gamepadChannel: MethodChannel? = null
     private var libretroBridge: LibretroBridge? = null
+    private val themeMusicPlayer = ThemeMusicPlayer()
     // Native path: constructed alongside libretroBridge in configureFlutterEngine
     // (it needs that instance to reach nativeSetMask). Nullable rather than
     // lateinit since dispatchKeyEvent can run before the engine is configured.
@@ -417,6 +418,10 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
             flutterEngine.dartExecutor.binaryMessenger,
             AppIconSwitcher.CHANNEL,
         ).setMethodCallHandler(AppIconSwitcher(applicationContext))
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ThemeMusicPlayer.CHANNEL,
+        ).setMethodCallHandler(themeMusicPlayer)
 
         val exitHistory = ProcessExitHistory.get(this)
         MethodChannel(
@@ -1175,6 +1180,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
     }
 
     override fun onDestroy() {
+        themeMusicPlayer.releaseAll()
         discoveryMulticastLock?.let { if (it.isHeld) it.release() }
         val shouldTerminateProcess = isFinishing && !isChangingConfigurations
         // Process-wide InputManager registration: without this the listener

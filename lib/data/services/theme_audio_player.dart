@@ -13,8 +13,10 @@ abstract class ThemeAudioPlayer {
   Future<void> dispose();
   double get currentVolume;
 
-  factory ThemeAudioPlayer.create() => PlatformDetection.useApplePreviewPlayer
-      ? AppleTvThemeAudioPlayer()
+  factory ThemeAudioPlayer.create() => PlatformDetection.isAndroid
+      ? NativeThemeAudioPlayer('embx/theme_music', loops: true)
+      : PlatformDetection.useApplePreviewPlayer
+      ? NativeThemeAudioPlayer('moonfin/appletv_theme_music')
       : MediaKitThemeAudioPlayer();
 }
 
@@ -50,10 +52,16 @@ class MediaKitThemeAudioPlayer implements ThemeAudioPlayer {
   Future<void> dispose() => MpvPlayerRegistry.instance.dispose(_player);
 }
 
-class AppleTvThemeAudioPlayer implements ThemeAudioPlayer {
-  static const _channel = MethodChannel('moonfin/appletv_theme_music');
+/// Theme music through the platform's own player: MediaPlayer on Android,
+/// AVPlayer on Apple TV. Only the Android side can loop.
+class NativeThemeAudioPlayer implements ThemeAudioPlayer {
+  NativeThemeAudioPlayer(String channel, {this.loops = false})
+    : _channel = MethodChannel(channel);
+
   static int _nextToken = 0;
 
+  final MethodChannel _channel;
+  final bool loops;
   final int _token = _nextToken++;
   double _volume = 0;
 
@@ -76,7 +84,9 @@ class AppleTvThemeAudioPlayer implements ThemeAudioPlayer {
   Future<void> open(String url) => _send('open', {'url': url});
 
   @override
-  Future<void> setLoop() async {}
+  Future<void> setLoop() async {
+    if (loops) await _send('setLoop');
+  }
 
   @override
   Future<void> pause() => _send('stop');
