@@ -96,9 +96,12 @@ typedef LegacyHomeRows = ({
 
 /// The image type a row shows when neither it nor All rows picked one.
 ImageType homeRowsDefaultImageType(HomeSectionType section) =>
-    section == HomeSectionType.libraryTilesSmall
-    ? ImageType.thumb
-    : ImageType.poster;
+    switch (section) {
+      HomeSectionType.libraryTilesSmall ||
+      HomeSectionType.resume ||
+      HomeSectionType.nextUp => ImageType.thumb,
+      _ => ImageType.poster,
+    };
 
 /// How every Home row looks: All rows, and the rows that chose for
 /// themselves, kept under each row's [HomeSectionConfig.stableId] so plugin

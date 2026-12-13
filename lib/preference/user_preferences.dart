@@ -2853,7 +2853,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final screensaverEnabled = Preference(
     key: 'pref_screensaver_enabled',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final screensaverBackdrop = EnumPreference(
@@ -3775,7 +3775,7 @@ class UserPreferences extends ChangeNotifier {
   );
   static final mediaBarEnabled = Preference(
     key: 'mediaBarEnabled',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final mediaBarMode = Preference(

@@ -203,12 +203,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     icon: Icons.push_pin_outlined,
     open: () => push(const _BottomNavTabsScreen()),
   );
-  final screensaver = _SearchSection(
-    slug: 'screensaver',
-    path: [l10n.appearance, l10n.screensaver],
-    icon: Icons.wallpaper,
-    open: () => push(const ScreensaverSettingsScreen()),
-  );
   final seasonal = _SearchSection(
     slug: 'seasonal',
     path: [l10n.appearance, l10n.seasonalEffects],
@@ -1066,38 +1060,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         subtitle: l10n.friendsShowButtonSubtitle,
         keywords: ['chat', 'messages', 'achievements'],
       ),
-
-    if (PlatformDetection.isTV) ...[
-      screensaver.screen(keywords: ['idle', 'dim', 'burn in']),
-      screensaver.leaf(
-        'pref_screensaver_enabled',
-        l10n.inAppScreensaver,
-        subtitle: l10n.enableBuiltInScreensaver,
-      ),
-      screensaver.leaf('pref_screensaver_timeout', l10n.timeout, keywords: [
-        'screensaver delay',
-      ]),
-      screensaver.leaf(
-        'pref_screensaver_dimming',
-        l10n.dimmingLevel,
-        keywords: ['brightness'],
-      ),
-      screensaver.leaf(
-        'pref_screensaver_during_audio',
-        l10n.screensaverDuringAudio,
-        subtitle: l10n.screensaverDuringAudioDescription,
-        keywords: ['music', 'audiobook', 'burn in', 'now playing'],
-      ),
-      if (ScreensaverController.sleepAfterIdleSupported)
-        screensaver.leaf(
-          'pref_sleep_after_idle',
-          l10n.sleepAfterIdle,
-          subtitle: PlatformDetection.isAppleTV
-              ? l10n.sleepAfterIdleDescriptionAppleTv
-              : l10n.sleepAfterIdleDescriptionAndroid,
-          keywords: ['close', 'quit', 'idle', 'auto exit', 'power'],
-        ),
-    ],
 
     home.screen(keywords: ['home page', 'rows']),
     if (!PlatformDetection.useMobileUi)

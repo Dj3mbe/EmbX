@@ -58,7 +58,6 @@ import '../screens/playback/appletv_player_host_screen.dart';
 import '../screens/search/kids_shows_screen.dart';
 import '../screens/search/search_screen.dart';
 import '../screens/settings/settings_side_panel.dart';
-import '../screens/setup/setup_wizard_gate.dart';
 import '../screens/setup/setup_wizard_screen.dart';
 import 'destinations.dart';
 import 'focus_route_observer.dart';
@@ -72,20 +71,8 @@ const _authRoutes = {
   Destinations.login,
 };
 
-/// Whether first-run setup still has something to ask about.
-///
-/// Runs on every navigation, so it does no more than read preferences. It
-/// answers false for anything it can't decide cheaply, since letting somebody
-/// through to Home costs nothing next to stranding them outside it.
-bool _shouldRunSetupWizard() {
-  try {
-    final client = SetupWizardGate.activeClient();
-    if (client == null) return false;
-    return GetIt.instance<SetupWizardGate>().shouldRun(client);
-  } catch (_) {
-    return false;
-  }
-}
+/// EmbX skips Moonfin's first-run setup and starts on its own defaults.
+bool _shouldRunSetupWizard() => false;
 
 /// The admin area has no TV layout. The settings tile is hidden there and on
 /// servers it doesn't cover, and this stops deep links too.
