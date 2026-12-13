@@ -48,7 +48,6 @@ import '../../data/services/item_membership_service.dart';
 import '../../data/utils/merged_copies.dart';
 import '../../data/services/plex_tv_service.dart';
 import '../../data/services/plugin_sync_service.dart';
-import '../../data/services/push_messaging_service.dart';
 import '../../data/services/remote_search_session.dart';
 import '../../data/services/server_messages_service.dart';
 import '../../data/services/silo_playback_control_socket.dart';
@@ -538,16 +537,6 @@ class SessionRepository {
 
     await _pluginSyncService.syncOnLogin(client, serverId: serverId);
 
-    // Register the FCM token now that a session exists. This is where Firebase
-    // first starts, and only when the plugin can deliver push.
-    if (PlatformDetection.isMobile) {
-      try {
-        if (GetIt.instance.isRegistered<PushMessagingService>()) {
-          await GetIt.instance<PushMessagingService>()
-              .registerWithCurrentToken();
-        }
-      } catch (_) {}
-    }
     await _pluginSyncService.syncNotificationPrefs(client);
 
     final seerrCameUp = await _pluginSyncService.configureSeerr(
@@ -825,15 +814,6 @@ class SessionRepository {
     }());
   }
 
-  bool _hasOtherSignedInUser(String? serverId, String? userId) =>
-      _authStore.getServers().any(
-        (server) => _authStore.getUsers(server.id).any(
-          (u) =>
-              u.accessToken.isNotEmpty &&
-              !(u.serverId == serverId && u.id == userId),
-        ),
-      );
-
   /// The other stored profiles of [userId]'s Silo account on [serverId].
   /// Empty for Jellyfin and Emby users and for a lone profile.
   List<PrivateUser> _siloSiblings(String serverId, String? userId) {
@@ -1059,18 +1039,6 @@ class SessionRepository {
 
     _cancelSocketIdleTimer();
     _socketSuspended = false;
-
-    // Drop this device's push registration while the session/token is still
-    // live, otherwise the plugin keeps sending closed-app pushes after logout.
-    if (PlatformDetection.isMobile && !tokenKnownInvalid) {
-      try {
-        if (GetIt.instance.isRegistered<PushMessagingService>()) {
-          await GetIt.instance<PushMessagingService>().unregister(
-            deleteToken: !_hasOtherSignedInUser(serverId, userId),
-          );
-        }
-      } catch (_) {}
-    }
 
     _pluginSyncService.resetState();
     ItemMembershipService.instance.clearCache();

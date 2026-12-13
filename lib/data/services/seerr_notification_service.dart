@@ -12,7 +12,6 @@ import '../../util/platform_detection.dart';
 import 'kids_ask.dart';
 import 'local_notification_bootstrap.dart';
 import 'plugin_sync_service.dart';
-import 'push_messaging_service.dart';
 
 class SeerrNotificationService {
   SeerrNotificationService({bool Function()? systemDrawsPush})
@@ -30,17 +29,8 @@ class SeerrNotificationService {
   final Map<String, DateTime> _pushShown = {};
   final bool Function() _systemDrawsPush;
 
-  // In the background the system draws the push copy itself, and quiet hours
-  // hold the push but not the stream, so the stream copy has to stay quiet.
-  static bool _pushedInBackground() {
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (state == null || state == AppLifecycleState.resumed) return false;
-    final getIt = GetIt.instance;
-    return getIt.isRegistered<PushMessagingService>() &&
-        getIt<PushMessagingService>().isRegistered &&
-        getIt.isRegistered<PluginSyncService>() &&
-        getIt<PluginSyncService>().pushSupported;
-  }
+  // This build has no push messaging, so the stream copy always shows.
+  static bool _pushedInBackground() => false;
 
   Future<void> initialize() async {
     await LocalNotificationBootstrap.instance.initialize();

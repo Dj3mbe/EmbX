@@ -11,7 +11,6 @@ import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../../data/services/local_notification_bootstrap.dart';
 import '../../../data/services/plugin_sync_service.dart';
-import '../../../data/services/push_messaging_service.dart';
 import '../../../data/services/seerr/seerr_api_models.dart';
 import '../../../data/services/server_messages_service.dart';
 import '../../../l10n/app_localizations.dart';
@@ -57,11 +56,6 @@ class _NotificationSettingsScreenState
   final _messages = GetIt.instance.isRegistered<ServerMessagesService>()
       ? GetIt.instance<ServerMessagesService>()
       : null;
-  final _push =
-      PlatformDetection.isMobile &&
-          GetIt.instance.isRegistered<PushMessagingService>()
-      ? GetIt.instance<PushMessagingService>()
-      : null;
   final _firstNode = FocusNode(debugLabel: 'notifications_new_media');
 
   // Made once, since each one keys on the signed-in user and a tile rebinds
@@ -94,7 +88,6 @@ class _NotificationSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _push?.addListener(_refresh);
     _messages?.addListener(_refresh);
     unawaited(_loadLibraries());
     unawaited(_loadCanManageRequests());
@@ -104,7 +97,6 @@ class _NotificationSettingsScreenState
 
   @override
   void dispose() {
-    _push?.removeListener(_refresh);
     _messages?.removeListener(_refresh);
     _firstNode.dispose();
     super.dispose();
@@ -392,13 +384,6 @@ class _NotificationSettingsScreenState
                           l10n.enabled,
                           l10n.unavailable,
                         ),
-                        if (_push != null)
-                          _pushStatus(
-                            l10n.seerrPushDeviceStatus,
-                            _push.isRegistered,
-                            l10n.seerrPushDeviceRegistered,
-                            l10n.seerrPushDeviceNotRegistered,
-                          ),
                       ],
                     ),
                   ),
