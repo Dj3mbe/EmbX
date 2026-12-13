@@ -8,8 +8,6 @@ import '../../../data/services/recording_owners_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/button_layout.dart';
 import '../../../preference/user_preferences.dart';
-import '../../../syncplay/syncplay_manager.dart';
-import '../../../watch_party/silo_watch_party_manager.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/signed_in_server_features.dart';
 import '../../widgets/live_tv/incomplete_recording.dart';
@@ -75,7 +73,10 @@ enum DetailButton {
       return false;
     }
     return switch (this) {
-      DetailButton.cast => !PlatformDetection.isTV,
+      DetailButton.cast ||
+      DetailButton.trailer ||
+      DetailButton.watchWithGroup ||
+      DetailButton.admin => false,
       DetailButton.download ||
       DetailButton.deleteFiles => PlatformDetection.supportsOfflineDownloads,
       DetailButton.seerrRequest ||
@@ -87,7 +88,6 @@ enum DetailButton {
       DetailButton.seerrReportIssue =>
         GetIt.instance<PluginSyncService>().seerrAvailable ||
             mediaIssuesOnAnySignedInServer(),
-      DetailButton.watchWithGroup => _syncPlayAvailable,
       // Only merged libraries put several servers' copies of a title on one
       // card, so only they give the page another server to switch to.
       DetailButton.server => MultiServerRepository.mergesLibraries,
@@ -118,7 +118,7 @@ enum DetailButton {
   /// own order is the order.
   static List<DetailButton> get kidsModeOrder => _kidsModeAllowed.toList();
 
-  /// Defensive like [_syncPlayAvailable], because [isOffered] is reached from
+  /// Defensive, because [isOffered] is reached from
   /// widgets that can build before the preferences are registered. No
   /// preferences means no Kids Mode to be in.
   static bool get _kidsModeOn {
@@ -146,22 +146,6 @@ enum DetailButton {
   static bool get _recordingOwnersSupported {
     try {
       return supportedRecordingOwners() != null;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static bool get _syncPlayAvailable {
-    try {
-      if (GetIt.instance.isRegistered<SyncPlayManager>()) {
-        final syncPlay = GetIt.instance<SyncPlayManager>();
-        // Silo and Moonbase have their own rooms, under the same switch.
-        final party = GetIt.instance<SiloWatchPartyManager>();
-        return syncPlay.syncPlayEnabled ||
-            (syncPlay.syncPlayConfigured &&
-                (party.activeSiloClient != null || party.moonbaseAvailable));
-      }
-      return GetIt.instance<UserPreferences>().get(UserPreferences.syncPlayEnabled);
     } catch (_) {
       return false;
     }

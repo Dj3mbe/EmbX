@@ -415,15 +415,13 @@ void registerPlaybackModule() {
       nativeApplePlayerBackend = NativeApplePlayerBackend(prefs);
       _getIt.registerSingleton<NativeApplePlayerBackend>(nativeApplePlayerBackend);
     }
+  } else if (PlatformDetection.isAndroid) {
+    // Android plays everything through Media3; libmpv is not bundled.
+    media3Backend = Media3PlayerBackend(prefs);
+    _getIt.registerSingleton<Media3PlayerBackend>(media3Backend);
   } else {
     backend = MediaKitPlayerBackend(prefs);
     _getIt.registerSingleton<MediaKitPlayerBackend>(backend);
-    // The constructor subscribes to moonfin/media3_video_events, which only
-    // Android implements, so building this anywhere else raises on its own.
-    if (PlatformDetection.isAndroid) {
-      media3Backend = Media3PlayerBackend(prefs);
-      _getIt.registerSingleton<Media3PlayerBackend>(media3Backend);
-    }
   }
 
   HtmlVideoBackend? htmlBackend;
@@ -432,10 +430,7 @@ void registerPlaybackModule() {
     _getIt.registerSingleton<HtmlVideoBackend>(htmlBackend);
   }
 
-  final useMedia3ByDefault =
-      PlatformDetection.isAndroid &&
-      prefs.get(UserPreferences.playbackEnginePreference) ==
-          PlaybackEnginePreference.media3;
+  final useMedia3ByDefault = PlatformDetection.isAndroid;
   final PlayerBackend initialBackend = PlatformDetection.isAppleTV
       ? nativeApplePlayerBackend!
       : (PlatformDetection.isIOS || PlatformDetection.isMacOS)
@@ -611,15 +606,8 @@ void registerPlaybackModule() {
     }
 
     if (PlatformDetection.isAndroid) {
-      final preferMedia3 =
-          prefs.get(UserPreferences.playbackEnginePreference) ==
-          PlaybackEnginePreference.media3;
-      if (preferMedia3) {
-        if (currentBackend is Media3PlayerBackend) return currentBackend;
-        return _getIt<Media3PlayerBackend>();
-      }
-      if (currentBackend is MediaKitPlayerBackend) return currentBackend;
-      return _getIt<MediaKitPlayerBackend>();
+      if (currentBackend is Media3PlayerBackend) return currentBackend;
+      return _getIt<Media3PlayerBackend>();
     }
 
     if (currentBackend is MediaKitPlayerBackend) return currentBackend;

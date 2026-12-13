@@ -39,13 +39,9 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
         PlatformDetection.isDesktop;
   }
 
-  /// The packer choice only exists on the Media3 engine on Android TV.
-  /// Everywhere else the tile is hidden and the preference is inert.
+  /// The packer choice only exists on Android TV, where Media3 plays.
   bool get _showPassthroughOutputTile =>
-      PlatformDetection.isAndroid &&
-      PlatformDetection.isTV &&
-      _prefs.get(UserPreferences.playbackEnginePreference) ==
-          PlaybackEnginePreference.media3;
+      PlatformDetection.isAndroid && PlatformDetection.isTV;
 
   /// Only the Media3 and mpv engines read the saved audio delays, and those
   /// cover Android, Windows and Linux.

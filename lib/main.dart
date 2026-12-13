@@ -929,11 +929,12 @@ void main() async {
     await windowManager.ensureInitialized();
   }
 
-  // Apple runs entirely on AetherEngine, so media_kit isn't initialized there
-  // and its native libs are out of those builds.
+  // Apple runs entirely on AetherEngine and Android on Media3, so media_kit
+  // isn't initialized there and its native libs are out of those builds.
   if (!PlatformDetection.isAppleTV &&
       !PlatformDetection.isIOS &&
-      !PlatformDetection.isMacOS) {
+      !PlatformDetection.isMacOS &&
+      !PlatformDetection.isAndroid) {
     MediaKit.ensureInitialized();
   }
 

@@ -99,7 +99,11 @@ class ThemeMusicService implements AudioOwnable {
   }
 
   Future<void> playForItem(AggregatedItem item) async {
-    if (!_prefs.get(UserPreferences.themeMusicEnabled)) return;
+    // Theme music plays through libmpv, which the Android build doesn't bundle.
+    if (PlatformDetection.isAndroid ||
+        !_prefs.get(UserPreferences.themeMusicEnabled)) {
+      return;
+    }
     final activeItem = _playbackManager.queueService.currentItem;
     if (activeItem != null) return;
     if (_playbackManager.state.isPlaying) return;

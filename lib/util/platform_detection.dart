@@ -432,10 +432,8 @@ class PlatformDetection {
       ? 'mobile'
       : 'desktop';
 
-  /// Offline media is available on phones, tablets, desktops in any layout,
-  /// and Android TV. Other TV platforms don't provide the download backend.
-  static bool get supportsOfflineDownloads =>
-      !isTV || isAndroid || isDesktop || isForcedTv;
+  /// EmbX Moon ships without offline downloads.
+  static bool get supportsOfflineDownloads => false;
 
   static bool get useNativeVideoSurface => isAndroid && isTV;
 

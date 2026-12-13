@@ -47,19 +47,12 @@ dependencies:
   sqlite3_flutter_libs: 0.5.42
   sqlite3: ^2.7.0
 
-  # Media Playback (Android, desktop and web. Apple runs on AetherEngine)
+  # Android plays through Media3. media_kit stays for its Dart API only; no
+  # libmpv libs package is listed, so libmpv is not bundled.
   # mpv_frame_sampler_native.dart imports media_kit's NativeLibrary and libmpv
   # bindings from src/, so check that file when moving this pin.
   media_kit: 1.2.6
   media_kit_video: 2.0.1
-  # media_kit_libs_video would pull in the Apple libs packages, and
-  # media_kit_video's podspecs link -framework Mpv whenever they find one in
-  # pubspec.lock. Two FFmpeg builds in one binary let the engine bind a call
-  # to the wrong one, which aborts playback, so Apple keeps libmpv out
-  # entirely. The platforms that need it are listed individually instead.
-  media_kit_libs_android_video: 1.3.8
-  media_kit_libs_windows_video: 1.0.12
-  media_kit_libs_linux: 1.2.1
 
   # Image Loading
   # Vendored fork of cached_network_image 3.4.1 that skips decoding an image
@@ -225,18 +218,6 @@ dependency_overrides:
   # native_toolchain_c, which stopped compiling on the Flutter 3.47 SDK and takes
   # `flutter test` down with it. 9.4.1 drops that import.
   objective_c: ^9.4.1
-  media_kit_libs_android_video:
-    path: packages/media_kit_libs_android_video_full
-  # Fork of 1.0.12 keeping shinchiro's newer libmpv over the media-kit archives,
-  # which build with a decoder allowlist that leaves out pgssub and so listed
-  # PGS tracks that could never render. Also carries the ARM64 ANGLE build and
-  # the libc++ it links, neither of which upstream ships. Meant to go upstream,
-  # so drop this once a published version covers it.
-  media_kit_libs_windows_video:
-    git:
-      url: https://github.com/RadicalMuffinMan/media-kit.git
-      path: libs/windows/media_kit_libs_windows_video
-      ref: cbef4b5fb4bf745450c62ba3fc0db2357eacacad
   # Vendored 0.6.0 with a Windows texture_bridge.cc fix for scroll/resize and
   # tab-switch crashes (null-visual guard + WGC Recreate moved off the
   # capture-thread mutex), and an exit crash fix in in_app_webview_manager.cpp

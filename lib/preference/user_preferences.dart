@@ -3944,7 +3944,10 @@ class UserPreferences extends ChangeNotifier {
 
   /// The preview a focused home card plays, off when the switch is off.
   String resolveMediaPreviewMode() {
-    if (!get(episodePreviewEnabled)) return mediaPreviewOff;
+    // Previews play through libmpv, which the Android build doesn't bundle.
+    if (PlatformDetection.isAndroid || !get(episodePreviewEnabled)) {
+      return mediaPreviewOff;
+    }
     return get(mediaPreviewMode) == mediaPreviewTrailer
         ? mediaPreviewTrailer
         : mediaPreviewMedia;

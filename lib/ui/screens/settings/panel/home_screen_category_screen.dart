@@ -52,16 +52,6 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
     }
   }
 
-  // Older apps only read the switch, so it follows the mode.
-  Future<void> _onMediaPreviewModeChanged() async {
-    await _prefs.set(
-      UserPreferences.episodePreviewEnabled,
-      _prefs.get(UserPreferences.mediaPreviewMode) !=
-          UserPreferences.mediaPreviewOff,
-    );
-    _pushPersonalizationSync();
-  }
-
   Future<void> _onHomeBackdropStyleChanged() async {
     await _prefs.set(
       UserPreferences.homeBackdropEnabled,
@@ -373,36 +363,6 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                 subtitle: l10n.hideHomeUnwatchedCountSubtitle,
                 icon: Icons.filter_9_plus_outlined,
                 onChanged: _pushPersonalizationSync,
-              ),
-              StringPickerPreferenceTile(
-                preference: UserPreferences.mediaPreviewMode,
-                title: l10n.mediaPreview,
-                description: l10n.mediaPreviewDescription,
-                icon: Icons.ondemand_video,
-                options: {
-                  UserPreferences.mediaPreviewOff: l10n.off,
-                  UserPreferences.mediaPreviewMedia: l10n.mediaPreview,
-                  UserPreferences.mediaPreviewTrailer: l10n.trailerPreview,
-                },
-                onChanged: _onMediaPreviewModeChanged,
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.previewAudioEnabled,
-                title: l10n.previewAudio,
-                subtitle: l10n.enablePreviewAudio,
-                icon: Icons.volume_up,
-                onChanged: _pushPersonalizationSync,
-              ),
-              SliderPreferenceTile(
-                preference: UserPreferences.previewVolume,
-                title: l10n.previewVolume,
-                description: l10n.previewVolumeDescription,
-                icon: Icons.volume_down,
-                min: 0,
-                max: 100,
-                divisions: 20,
-                labelOf: (v) => '$v%',
-                onChangeEnd: _pushPersonalizationSync,
               ),
             ],
           ),
