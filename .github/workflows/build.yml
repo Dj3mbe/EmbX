@@ -247,7 +247,21 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: android
-          path: Moonfin_Android_v*.*
+          path: EmbX_Moon_Android_v*.apk
+
+      # Replaces the lab pre-release so the download link stays fixed for Downloader.
+      - name: Publish lab pre-release
+        if: github.ref == 'refs/heads/lab'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp EmbX_Moon_Android_v*.apk EmbX-Moon-lab.apk
+          gh release delete lab --yes --cleanup-tag || true
+          gh release create lab EmbX-Moon-lab.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Lab build ${GITHUB_SHA::7}" \
+            --notes "Lab test build from commit $GITHUB_SHA."
 
   # iOS: an unsigned IPA for releases, or a TestFlight upload. It builds with
   # the iOS 27 SDK so the app fills an iPhone Duo's screen and gets its hinge.
