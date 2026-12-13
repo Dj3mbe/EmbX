@@ -148,22 +148,10 @@ dependencies:
   file_picker: ^11.0.2
   emoji_picker_flutter: ^4.5.4
   webview_flutter: ^4.13.1
-  flutter_inappwebview: ^6.1.5
-  webview_win_floating: ^3.0.3
   webview_flutter_android: ^4.12.0
   webview_flutter_wkwebview: ^3.25.1
-  youtube_player_iframe: ^6.0.0
-  pdfrx: ^2.6.1
   flutter_widget_from_html_core: ^0.17.4
-  # Vendored fork of kindle_unpack 0.1.1 (MOBI/AZW/AZW3 -> EPUB), patched to
-  # build against archive 4.x. See packages/kindle_unpack/pubspec.yaml.
-  kindle_unpack:
-    path: packages/kindle_unpack
   archive: ^4.2.0
-  rar:
-    path: packages/rar_fork
-  archive_extract:
-    path: packages/archive_extract
   screen_brightness_platform_interface: ^2.1.0
   screen_brightness_android: ^2.1.3
   screen_brightness_ios: ^2.1.2
@@ -184,7 +172,6 @@ dependencies:
   sqflite_tvos: any
   connectivity_plus_tvos: 0.0.2
   wakelock_plus_tvos: 0.0.2
-  pointer_interceptor: ^0.10.1+2
   flutter_markdown_plus: ^1.0.12
   markdown: ^7.3.1
 
@@ -204,7 +191,6 @@ dev_dependencies:
   # stands in for a disk hit has to build one. Keep in step with what the
   # cache manager resolves.
   file: ^7.0.1
-  msix: ^3.16.12
   wakelock_plus_platform_interface: ^1.5.1
   # Lets a test stand in for the Android side of path_provider.
   path_provider_platform_interface: ^2.1.2
@@ -215,16 +201,6 @@ dependency_overrides:
   # native_toolchain_c, which stopped compiling on the Flutter 3.47 SDK and takes
   # `flutter test` down with it. 9.4.1 drops that import.
   objective_c: ^9.4.1
-  # Vendored 0.6.0 with a Windows texture_bridge.cc fix for scroll/resize and
-  # tab-switch crashes (null-visual guard + WGC Recreate moved off the
-  # capture-thread mutex), and an exit crash fix in in_app_webview_manager.cpp
-  # that releases the manager's WinRT statics in its destructor. Each changed
-  # site carries its reasoning inline under
-  # packages/flutter_inappwebview_windows/windows/. On upgrade, re-vendor the
-  # matching version and diff those files against the pub.dev release to carry
-  # the fixes forward.
-  flutter_inappwebview_windows:
-    path: packages/flutter_inappwebview_windows
   # Vendored 0.1.2 that degrades instead of throwing from its detached input
   # thread, which aborted the app at startup when /dev/input was missing or
   # could not be watched. The changed sites carry their reasoning inline in
@@ -335,15 +311,3 @@ flutter:
     - family: Jersey10
       fonts:
         - asset: assets/fonts/Jersey10-Regular.ttf
-
-# The identity has to match Partner Center's Product identity page or the Store
-# rejects the upload.
-msix_config:
-  display_name: Moonfin
-  publisher_display_name: Moonfin
-  identity_name: Moonfin.Moonfin
-  publisher: CN=4E670673-D47F-4792-94F7-65B4918F6E4C
-  logo_path: assets/icons/app_icon.png
-  capabilities: internetClient, internetClientServer, privateNetworkClientServer
-  languages: en-us
-  protocol_activation: moonfin
