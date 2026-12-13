@@ -69,12 +69,6 @@ class ServerRepository {
 
   static const _defaultPorts = [8096, 8920];
 
-  /// Where Silo's native API listens next to its Jellyfin-compatible service
-  /// (8096): 8090 is the port Silo's Docker Compose file publishes, 8080 the
-  /// listener's own default. Tried in this order.
-  @visibleForTesting
-  List<int> siloNativePorts = const [8090, 8080];
-
   Future<void> loadStoredServers() async {
     final stored = _authStore.getServers();
     _servers.clear();
@@ -138,33 +132,18 @@ class ServerRepository {
     String? clientCertCandidate;
     String? possibleClientCertCandidate;
     SiloApiUnsupported? unsupportedSilo;
+    ServerType? notEmby;
 
     for (final candidate in candidates) {
       try {
-        var (info, serverType, resolvedUrl) = await _probeServer(candidate);
-        // EmbX connects to Emby servers only.
-        if (serverType != ServerType.emby) continue;
-        if (serverType == ServerType.jellyfin && offerSiloNative != null) {
-          final jellyfinAddress = resolvedUrl.isNotEmpty
-              ? resolvedUrl
-              : candidate;
-          final native = await _findSiloNative(jellyfinAddress);
-          if (native != null &&
-              await offerSiloNative(
-                SiloNativeOffer(
-                  jellyfinAddress: jellyfinAddress,
-                  siloAddress: native.$3,
-                  serverName: native.$1['ServerName'] as String? ?? 'Silo',
-                ),
-              )) {
-            (info, serverType, resolvedUrl) = native;
-          }
-        }
-        if (serverType == ServerType.silo) {
-          final apiMajor = info['SiloApiMajor'];
-          if (apiMajor is num && apiMajor.toInt() != siloSupportedApiMajor) {
-            throw SiloApiUnsupported(apiMajor: apiMajor.toInt());
-          }
+        final (info, serverType, resolvedUrl) = await _probeServer(candidate);
+        // EmbX connects to Emby servers only. Other addresses on the same
+        // host would only find the same server again.
+        if (serverType != ServerType.emby) {
+          lastCandidate = candidate;
+          lastErrorType = 'not_emby';
+          notEmby = serverType;
+          break;
         }
         final serverAddress = resolvedUrl.isNotEmpty ? resolvedUrl : candidate;
 
@@ -254,6 +233,7 @@ class ServerRepository {
       clientCertCandidate: clientCertCandidate,
       possibleClientCertCandidate: possibleClientCertCandidate,
       unsupportedSilo: unsupportedSilo,
+      notEmby: notEmby,
     );
     _lastFailure = failure;
     _stateController.add(failure);
@@ -370,66 +350,6 @@ class ServerRepository {
     61, 50, 51, 65, 60, // macOS, iOS
     10061, 10050, 10051, 10065, 10060, 1225, 1231, 1232, // Windows
   };
-
-  /// The native Silo server behind Silo's Jellyfin-compatible service at
-  /// [jellyfinBaseUrl], or null. Only looked for when the compat service
-  /// identifies itself as Silo's (its branding disclaimer), so adding a real
-  /// Jellyfin server costs one extra request. The native ports are then
-  /// probed in parallel with a short timeout, on the compat address's scheme
-  /// only: an HTTPS address is never swapped for plain HTTP, which would send
-  /// the password in the clear.
-  Future<(Map<String, dynamic>, ServerType, String)?> _findSiloNative(
-    String jellyfinBaseUrl,
-  ) async {
-    final jellyfin = Uri.tryParse(jellyfinBaseUrl);
-    if (jellyfin == null || jellyfin.host.isEmpty) return null;
-
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 3),
-        receiveTimeout: const Duration(seconds: 5),
-        followRedirects: false,
-        validateStatus: (status) => status != null && status < 400,
-      ),
-    );
-    configureServerDio(dio);
-
-    try {
-      if (!await looksLikeSiloJellyfinCompat(dio, jellyfinBaseUrl)) {
-        return null;
-      }
-      final candidates = [
-        for (final port in siloNativePorts)
-          if (port != jellyfin.port)
-            Uri(
-              scheme: jellyfin.scheme,
-              host: jellyfin.host,
-              port: port,
-            ).toString(),
-      ];
-      final found = await Future.wait(
-        candidates.map((candidate) async {
-          try {
-            return await probeSiloServer(dio, candidate);
-          } catch (_) {
-            return null;
-          }
-        }),
-      );
-      for (final result in found) {
-        if (result != null) {
-          return (
-            result.info,
-            result.serverType,
-            normalizeServerBaseUrl(result.resolvedBaseUrl),
-          );
-        }
-      }
-      return null;
-    } finally {
-      dio.close();
-    }
-  }
 
   List<String> _buildCandidates(String address) {
     final candidates = <String>{};

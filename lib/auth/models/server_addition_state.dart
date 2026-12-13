@@ -34,6 +34,9 @@ class ServerUnableToConnect extends ServerAdditionState {
   /// (update Moonfin) or older (update Silo). Nothing else is tried after it.
   final SiloApiUnsupported? unsupportedSilo;
 
+  /// A server that answered but isn't Emby, which EmbX doesn't connect to.
+  final ServerType? notEmby;
+
   const ServerUnableToConnect({
     required this.candidatesTried,
     this.lastCandidate,
@@ -44,6 +47,7 @@ class ServerUnableToConnect extends ServerAdditionState {
     this.clientCertCandidate,
     this.possibleClientCertCandidate,
     this.unsupportedSilo,
+    this.notEmby,
   });
 }
 

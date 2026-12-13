@@ -268,7 +268,7 @@ class _AddServerButtonState extends State<AddServerButton> {
 
 enum _Step { choose, address, found }
 
-enum _Failure { none, unreachable, untrusted, clientCert, siloUpdate }
+enum _Failure { none, unreachable, untrusted, clientCert, siloUpdate, notEmby }
 
 class AddServerDialog extends StatefulWidget {
   final AppLocalizations l10n;
@@ -303,6 +303,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
   String? _untrustedAddress;
   String? _clientCertAddress;
   String? _siloUpdateMessage;
+  ServerType? _notEmbyType;
   Server? _found;
   bool _foundIsNew = false;
   bool _dismissed = false;
@@ -428,6 +429,12 @@ class _AddServerDialogState extends State<AddServerDialog> {
         return;
       }
       final failure = widget.serverRepo.lastFailure;
+      final notEmby = failure?.notEmby;
+      if (notEmby != null) {
+        _notEmbyType = notEmby;
+        _fail(_Failure.notEmby);
+        return;
+      }
       final unsupportedSilo = failure?.unsupportedSilo;
       if (unsupportedSilo != null) {
         _siloUpdateMessage = SiloUpdateRequired.of(
@@ -792,6 +799,16 @@ class _AddServerDialogState extends State<AddServerDialog> {
             warning: true,
             body: l10n.clientCertRequired,
             actions: [_clientCertButton(l10n)],
+          ),
+        ],
+        if (_failure == _Failure.notEmby) ...[
+          const SizedBox(height: 14),
+          _Notice(
+            warning: true,
+            title: l10n.syncPlayServerUnsupportedTitle,
+            body:
+                'This is a ${_brand(_notEmbyType!)} server. '
+                'EmbX connects to Emby servers only.',
           ),
         ],
         if (_failure == _Failure.siloUpdate) ...[
