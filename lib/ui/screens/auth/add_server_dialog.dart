@@ -7,7 +7,6 @@ import 'package:server_core/server_core.dart';
 
 import '../../../auth/models/server.dart';
 import '../../../auth/repositories/server_repository.dart';
-import '../../../data/services/plex_tv_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/focus/dpad_keys.dart';
@@ -28,13 +27,6 @@ class AddServerSaved extends AddServerOutcome {
   const AddServerSaved(this.serverId);
 
   final String serverId;
-}
-
-/// The Plex sign-in, with [address] when the one typed in was a Plex server.
-class AddServerPlexSignIn extends AddServerOutcome {
-  const AddServerPlexSignIn([this.address]);
-
-  final String? address;
 }
 
 class AddServerEmbyConnect extends AddServerOutcome {
@@ -435,16 +427,6 @@ class _AddServerDialogState extends State<AddServerDialog> {
         _focusLater(_continueFocus);
         return;
       }
-      // Only Jellyfin, Emby and Silo answer that probe, so a Plex server goes
-      // to its plex.tv sign-in.
-      final plexUri = GetIt.instance.isRegistered<PlexTvService>()
-          ? await GetIt.instance<PlexTvService>().findServerAt(address)
-          : null;
-      if (!mounted) return;
-      if (plexUri != null) {
-        _close(AddServerPlexSignIn(plexUri));
-        return;
-      }
       final failure = widget.serverRepo.lastFailure;
       final unsupportedSilo = failure?.unsupportedSilo;
       if (unsupportedSilo != null) {
@@ -696,7 +678,6 @@ class _AddServerDialogState extends State<AddServerDialog> {
 
   Widget _chooseStep(AppLocalizations l10n) {
     final accent = AppColorScheme.accent;
-    final plex = _serverTint(ServerType.plex);
     final emby = _serverTint(ServerType.emby);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -715,18 +696,6 @@ class _AddServerDialogState extends State<AddServerDialog> {
           title: l10n.serverAddress,
           subtitle: l10n.addServerAddressChoice,
           onTap: () => _goTo(_Step.address),
-        ),
-        const SizedBox(height: 10),
-        _ChoiceCard(
-          tileColor: plex.tile,
-          icon: ServerTypeIcon(
-            serverType: ServerType.plex,
-            size: 22,
-            color: plex.glyph,
-          ),
-          title: l10n.signInWithPlex,
-          subtitle: l10n.addServerPlexChoice,
-          onTap: () => _close(const AddServerPlexSignIn()),
         ),
         const SizedBox(height: 10),
         _ChoiceCard(

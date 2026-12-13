@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:media_kit/media_kit.dart';
@@ -35,7 +34,6 @@ import 'data/services/storage_path_service.dart';
 import 'util/macos_touch_input.dart';
 import 'util/scroll_sensitivity_binding.dart';
 import 'util/silo_image_hooks.dart';
-import 'util/webview_environment.dart';
 import 'data/services/theme_store_service.dart';
 import 'di/injection.dart';
 import 'playback/appletv_audio_now_playing_feeder.dart';
@@ -59,11 +57,9 @@ import 'util/fullscreen_helper.dart';
 import 'util/window_geometry.dart';
 import 'util/http_overrides_stub.dart'
     if (dart.library.io) 'util/http_overrides_io.dart';
-import 'util/game_core_licenses.dart';
 import 'util/device_performance.dart';
 import 'ui/navigation/app_router.dart';
 import 'ui/screensaver/screensaver_controller.dart';
-import 'ui/widgets/reader/epub_js_view.dart';
 import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
 import 'util/process_exit_reporter.dart';
@@ -881,26 +877,6 @@ void main() async {
   // renderer is disabled, and the Impeller pipeline warm-up is deferred
   // past the first frame internally.
   await LiquidGlassWidgets.initialize();
-
-  registerGameCoreLicenses();
-  registerEpubJsLicenses();
-
-  if (!PlatformDetection.isWeb && PlatformDetection.isWindows) {
-    try {
-      final appDataDir = await getApplicationSupportDirectory();
-      final customPath = '${appDataDir.path}\\WebView2Data';
-      gWebViewEnvironment = await WebViewEnvironment.create(
-        settings: WebViewEnvironmentSettings(
-          userDataFolder: customPath,
-          // mediaPlaybackRequiresUserGesture doesn't lift WebView2's audio
-          // block, so N64 in EmulatorJS sits on a black screen until a click,
-          // which a controller never sends.
-          additionalBrowserArguments:
-              '--autoplay-policy=no-user-gesture-required',
-        ),
-      );
-    } catch (_) {}
-  }
 
   if (PlatformDetection.isAppleTV) {
     ErrorWidget.builder = (FlutterErrorDetails details) {

@@ -32,6 +32,7 @@ import 'search_repository.dart';
 import 'user_views_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
+import '../../util/game_library.dart';
 
 /// One server's library inside a merged library.
 typedef MergedLibrarySource = ({ServerUserSession session, String libraryId});
@@ -298,10 +299,11 @@ class MultiServerRepository {
     required bool withServerName,
   }) async {
     final response = await loadVisibleUserViews(session.client);
-    final items = response['Items'] as List? ?? [];
+    final items = (response['Items'] as List? ?? [])
+        .cast<Map<String, dynamic>>()
+        .where(_isSupportedLibrary);
 
-    return items.map((item) {
-      final data = item as Map<String, dynamic>;
+    return items.map((data) {
       final name = data['Name'] as String? ?? '';
       return AggregatedLibrary(
         id: data['Id']?.toString() ?? '',
@@ -320,6 +322,19 @@ class MultiServerRepository {
             .toList(),
       );
     }).toList();
+  }
+
+  /// Live TV, books, audiobooks and games are not part of this app.
+  static const _unsupportedCollectionTypes = {'livetv', 'books', 'audiobooks'};
+
+  static bool _isSupportedLibrary(Map<String, dynamic> view) {
+    final collectionType = view['CollectionType'] as String? ?? '';
+    return !_unsupportedCollectionTypes.contains(collectionType.toLowerCase()) &&
+        !isGameLibrary(
+          view['Id']?.toString() ?? '',
+          collectionType,
+          view['Name'] as String?,
+        );
   }
 
   /// Whether one library stands for each kind across every server, which is
@@ -1553,7 +1568,7 @@ class MultiServerRepository {
           final collectionType = view.collectionType.toLowerCase();
           if (collectionType == 'playlists' ||
               collectionType == 'boxsets' ||
-              collectionType == 'livetv') {
+              _unsupportedCollectionTypes.contains(collectionType)) {
             continue;
           }
           if (latestExcludes.contains(id)) continue;

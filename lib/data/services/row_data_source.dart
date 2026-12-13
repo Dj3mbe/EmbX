@@ -177,14 +177,8 @@ class RowDataSource {
   static bool _shouldRetryWithoutFields(DioException e) =>
       e.response?.statusCode == 400 || worthLighterRetry(e);
 
-  Future<bool> hasLiveTvChannels() async {
-    final response = await _client.liveTvApi.getChannels(
-      limit: 1,
-      enableTotalRecordCount: true,
-    );
-    final total = response['TotalRecordCount'] as int? ?? 0;
-    return total > 0;
-  }
+  /// Live TV is not part of this app, so its rows never load.
+  Future<bool> hasLiveTvChannels() async => false;
 
   /// Ordered the same way as the guide, so a channel sits where the user
   /// expects to find it.
@@ -213,19 +207,12 @@ class RowDataSource {
     );
   }
 
-  Future<HomeRow> loadOnNow(String serverId) async {
-    final response = await _client.liveTvApi.getRecommendedPrograms(
-      limit: _defaultLimit,
-      isAiring: true,
-    );
-    return _buildRow(
-      id: 'liveTvOnNow',
-      title: _l10n.onNow,
-      response: response,
-      serverId: serverId,
-      rowType: HomeRowType.liveTvOnNow,
-    );
-  }
+  Future<HomeRow> loadOnNow(String serverId) async => HomeRow(
+    id: 'liveTvOnNow',
+    title: _l10n.onNow,
+    items: const [],
+    rowType: HomeRowType.liveTvOnNow,
+  );
 
   Future<HomeRow> loadResume(String serverId, {int? startIndex}) async {
     final response = await _getResumeItemsWithFallback(
