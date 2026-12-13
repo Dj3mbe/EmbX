@@ -35,6 +35,10 @@ on:
         description: Run tvOS job
         type: boolean
         default: false
+      release_probe:
+        description: Test whether this run can create releases (no build)
+        type: boolean
+        default: false
       distribution:
         description: Where the Apple builds go. release keeps the artifacts, testflight uploads to App Store Connect and skips every other platform
         type: choice
@@ -75,6 +79,27 @@ env:
   FLUTTER_TVOS_REF: 'v3.47.9-tvos.1.11.5'
 
 jobs:
+  release_probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_probe
+    runs-on: ubuntu-26.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Create and delete test releases
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          for target in "$main_sha" "$GITHUB_SHA"; do
+            tag="probe-$GITHUB_RUN_NUMBER-${target::7}"
+            if gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --target "$target" --title "$tag" --notes probe; then
+              echo "OK at ${target::7}"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" || true
+              id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[]|select(.tag_name==\"$tag\")|.id")
+              [ -n "$id" ] && gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
+            else
+              echo "FAILED at ${target::7}"
+            fi
+          done
+
   # Decides which platform jobs run. Job-level if can't read env, so this one
   # job decides and the platform jobs need it. A manual run follows its inputs
   # exactly as before. Tags and the merge queue build everything. A pull
