@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-import '../../util/platform_detection.dart';
 
 /// The home screen icons, named as the Apple asset catalogs name them. Android
 /// maps each name to a launcher alias in its manifest.
@@ -30,10 +29,8 @@ enum AppIconVariant {
 class AppIconService {
   static const _channel = MethodChannel('moonfin/app_icon');
 
-  static bool get isAvailable =>
-      PlatformDetection.isIOS ||
-      PlatformDetection.isAppleTV ||
-      PlatformDetection.isAndroid;
+  /// EmbX Moon ships a single launcher icon.
+  static bool get isAvailable => false;
 
   static Future<AppIconVariant> current() async {
     final name = await _channel.invokeMethod<String>('current');

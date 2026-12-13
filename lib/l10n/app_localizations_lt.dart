@@ -10,7 +10,7 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => 'EmbX Moon';
 
   @override
   String get animeMarkerFiller => 'Filler';
@@ -245,7 +245,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin versija $version';
+    return 'EmbX Moon versija $version';
   }
 
   @override
@@ -297,7 +297,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'Moonfin negalėjo pasiekti jūsų sistemos raktų pakabuko. Prisijungimas gali būti tęsiamas, tačiau saugi žetonų saugykla gali būti nepasiekiama, kol nebus atrakintas raktų pakabukas.';
+      'EmbX Moon negalėjo pasiekti jūsų sistemos raktų pakabuko. Prisijungimas gali būti tęsiamas, tačiau saugi žetonų saugykla gali būti nepasiekiama, kol nebus atrakintas raktų pakabukas.';
 
   @override
   String get ok => 'OK';
@@ -598,10 +598,10 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      'Naudokite „Moonfin rekomenduoja“ vietinės bibliotekos algoritmą, „Serverio rekomendacijas“ iš savo medijos serverio arba internetinius TMDb panašumo rodiklius. Pastaba: internetinėms rekomendacijoms reikalinga Seerr integracija.';
+      'Naudokite „EmbX Moon rekomenduoja“ vietinės bibliotekos algoritmą, „Serverio rekomendacijas“ iš savo medijos serverio arba internetinius TMDb panašumo rodiklius. Pastaba: internetinėms rekomendacijoms reikalinga Seerr integracija.';
 
   @override
-  String get recommendationSystemMoonfin => 'Moonfin rekomenduoja';
+  String get recommendationSystemMoonfin => 'EmbX Moon rekomenduoja';
 
   @override
   String get recommendationSystemJellyfin => 'Serveris rekomenduoja';
@@ -618,7 +618,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      'Riboti Moonfin Recommends pasiūlymus pagal pasirinktos medijos amžiaus cenzą';
+      'Riboti EmbX Moon Recommends pasiūlymus pagal pasirinktos medijos amžiaus cenzą';
 
   @override
   String get interfaceStyle => 'Sąsajos stilius';
@@ -668,7 +668,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'Moonfin will close to change its icon. Open it again from the new icon.';
+      'EmbX Moon will close to change its icon. Open it again from the new icon.';
 
   @override
   String get interfaceStyleAutomatic => 'Automatinis';
@@ -684,7 +684,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get interfaceLayoutSubtitle =>
-      'Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.';
+      'Override the detected layout when this device is read wrong. Restart EmbX Moon for changes to take effect.';
 
   @override
   String get interfaceLayoutAutomatic => 'Automatinis';
@@ -769,14 +769,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get customThemeSubtitle =>
-      'Pasirinktinės temos keičia vaizdinius elementus visoje Moonfin programoje. Pasirinkite vieną iš šių parinkčių pagal savo stilių.';
+      'Pasirinktinės temos keičia vaizdinius elementus visoje EmbX Moon programoje. Pasirinkite vieną iš šių parinkčių pagal savo stilių.';
 
   @override
   String get keyboardStyle => 'Keyboard Style';
 
   @override
   String get keyboardStyleDescription =>
-      'Native uses your TV\'s own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
+      'Native uses your TV\'s own keyboard. Classic is the original EmbX Moon keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
 
   @override
   String get keyboardStyleNative => 'Sistemos';
@@ -810,10 +810,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Let a connected game controller move focus and select items';
 
   @override
-  String get themeMoonfin => 'Moonfin';
+  String get themeMoonfin => 'EmbX Moon';
 
   @override
-  String get themeMoonfinSubtitle => 'Originalus švarus Moonfin numatytasis.';
+  String get themeMoonfinSubtitle => 'Originalus švarus EmbX Moon numatytasis.';
 
   @override
   String get themeNeonPulse => 'Neoninis pulsas';
@@ -910,7 +910,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get exitApp => 'Išeiti iš Moonfin?';
+  String get exitApp => 'Išeiti iš EmbX Moon?';
 
   @override
   String get exitAppConfirmation => 'Ar tikrai norite išeiti?';
@@ -2119,7 +2119,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get shuffleAllMusic => 'Maišyti visą muziką';
 
   @override
-  String get carSignInPrompt => 'Prisijunkite prie Moonfin telefone';
+  String get carSignInPrompt => 'Prisijunkite prie EmbX Moon telefone';
 
   @override
   String get carServerUnreachable => 'Nepavyksta pasiekti serverio';
@@ -2440,7 +2440,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get shortcutToggleFullscreen => 'Fullscreen on or off';
 
   @override
-  String get shortcutQuit => 'Quit Moonfin';
+  String get shortcutQuit => 'Quit EmbX Moon';
 
   @override
   String get shortcutPlayPause => 'Play or pause';
@@ -2613,7 +2613,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get bookReadingUnavailableMessage =>
-      'Open it in Moonfin on a phone, tablet or computer to read it. Audiobooks still play here.';
+      'Open it in EmbX Moon on a phone, tablet or computer to read it. Audiobooks still play here.';
 
   @override
   String formatCannotRenderInApp(String extension) {
@@ -3481,7 +3481,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Tinkinkite įkėlimo animacijas, naudojamas visoje Moonfin programoje';
+      'Tinkinkite įkėlimo animacijas, naudojamas visoje EmbX Moon programoje';
 
   @override
   String get loadingAnimationConfiguration => 'Loading Animation Configuration';
@@ -3490,7 +3490,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get loadingAnimationImage => 'Image';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'Moonfin Logo';
+  String get loadingAnimationImageMoonfinLogo => 'EmbX Moon Logo';
 
   @override
   String get loadingAnimationImageSpinner => 'Spinner';
@@ -3502,7 +3502,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => 'Moon Phases';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'Moonfin Phases';
+  String get loadingAnimationImageMoonfinPhases => 'EmbX Moon Phases';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Neonfin Phases';
@@ -4676,7 +4676,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get notSetMpvConf =>
-      'Nenustatyta. „Moonfin“ išbandys numatytąjį mpv.conf failą programų / duomenų aplankuose.';
+      'Nenustatyta. „EmbX Moon“ išbandys numatytąjį mpv.conf failą programų / duomenų aplankuose.';
 
   @override
   String get selectMpvConf => 'Pasirinkite mpv.conf';
@@ -4978,14 +4978,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get downloadLocationLimitedByAndroid =>
-      'Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
+      'Android only lets EmbX Moon write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
 
   @override
   String get saveToDownloadsFolder => 'Išsaugoti atsisiuntimų aplanke';
 
   @override
   String get downloadsVisibleToOtherApps =>
-      'Atsisiuntimai / Moonfin – matoma kitoms programoms';
+      'Atsisiuntimai / EmbX Moon – matoma kitoms programoms';
 
   @override
   String get dangerZone => 'Pavojaus zona';
@@ -5311,7 +5311,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get libraryVisibilityDescription =>
-      'Perjungti pagrindinio puslapio matomumą pagal biblioteką. Iš naujo paleiskite „Moonfin“, kad pakeitimai įsigaliotų.';
+      'Perjungti pagrindinio puslapio matomumą pagal biblioteką. Iš naujo paleiskite „EmbX Moon“, kad pakeitimai įsigaliotų.';
 
   @override
   String get showInNavigation => 'Rodyti navigacijoje';
@@ -5381,7 +5381,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Show the top half of the first row along the bottom of the media bar';
 
   @override
-  String get mediaBarModeMoonfin => 'Moonfin';
+  String get mediaBarModeMoonfin => 'EmbX Moon';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5805,11 +5805,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get sleepAfterIdleDescriptionAndroid =>
-      'Close Moonfin after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
+      'Close EmbX Moon after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
 
   @override
   String get sleepAfterIdleDescriptionAppleTv =>
-      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. Moonfin stays open, so you pick up right where you left off.';
+      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. EmbX Moon stays open, so you pick up right where you left off.';
 
   @override
   String get maxAgeRating => 'Maksimalus amžiaus įvertinimas';
@@ -5854,7 +5854,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get screensaverBackdropBlack => 'Juoda';
 
   @override
-  String get screensaverBackdropMoonfin => 'Moonfin';
+  String get screensaverBackdropMoonfin => 'EmbX Moon';
 
   @override
   String get screensaverBackdropCalm => 'Calm';
@@ -5869,7 +5869,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get screensaverAdditionalComponent => 'Papildomas komponentas';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'Moonfin Logo';
+  String get screensaverComponentMoonfinLogo => 'EmbX Moon Logo';
 
   @override
   String get screensaverComponentRunner => 'Runner';
@@ -6393,7 +6393,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get sourceCode => 'Šaltinio kodas';
 
   @override
-  String get sourceCodeUrl => 'https://github.com/Moonfin-Client/Moonfin-Core';
+  String get sourceCodeUrl => 'https://github.com/Dj3mbe/Embx-Moon';
 
   @override
   String get checkForUpdatesNow => 'Patikrinti, ar nėra atnaujinimų dabar';
@@ -6620,7 +6620,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get cancelRequest4k => 'Cancel 4K Request';
 
   @override
-  String get playInMoonfin => 'Leisti per Moonfin';
+  String get playInMoonfin => 'Leisti per EmbX Moon';
 
   @override
   String get requestedByLabel => 'Requested by';
@@ -6687,7 +6687,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get itemNotFoundInLibrary =>
-      'Elementas nerastas jūsų Moonfin bibliotekoje';
+      'Elementas nerastas jūsų EmbX Moon bibliotekoje';
 
   @override
   String get errorSearchingLibrary => 'Klaida ieškant bibliotekoje';
@@ -8771,7 +8771,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get adminServerRebootMessage =>
-      'Serveris perkraunamas, paleiskite Moonfin iš naujo';
+      'Serveris perkraunamas, paleiskite EmbX Moon iš naujo';
 
   @override
   String get adminActiveSessions => 'Aktyvios sesijos';
@@ -12710,7 +12710,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      'Perjungti pagrindinio puslapio matomumą pagal biblioteką. Iš naujo paleiskite „Moonfin“, kad pakeitimai įsigaliotų.';
+      'Perjungti pagrindinio puslapio matomumą pagal biblioteką. Iš naujo paleiskite „EmbX Moon“, kad pakeitimai įsigaliotų.';
 
   @override
   String get settingsMediaBarAndLocalPreviews =>
@@ -12833,7 +12833,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Prisijunkite prie Discord';
 
   @override
-  String get settingsSupportMoonfin => 'Palaikykite Moonfin';
+  String get settingsSupportMoonfin => 'Palaikykite EmbX Moon';
 
   @override
   String get settingsSupportMoonfinSubtitle => 'Pavaišinkite kūrėją kava';
@@ -12853,14 +12853,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsPrivacyPolicySubtitle =>
-      'Kaip Moonfin tvarko jūsų duomenis';
+      'Kaip EmbX Moon tvarko jūsų duomenis';
 
   @override
   String get settingsCheckForUpdates => 'Patikrinti, ar nėra atnaujinimų';
 
   @override
   String get settingsCheckForUpdatesSubtitle =>
-      'Patikrinti naujausią Moonfin leidimą';
+      'Patikrinti naujausią EmbX Moon leidimą';
 
   @override
   String get settingsBoth => 'Abu';
@@ -13401,7 +13401,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get themeEditorSubtitle =>
-      'Naršyklėje atidarykite Moonfin temų rengyklę';
+      'Naršyklėje atidarykite EmbX Moon temų rengyklę';
 
   @override
   String get homeScreen => 'Pagrindinis ekranas';
@@ -13625,10 +13625,10 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get sinceYouWatchedSourceDescription =>
-      'Pasirinkite rekomendacijų šaltinį (Moonfin rekomenduoja – pasirinktinis vietinis algoritmas, Serverio rekomendacijos iš jūsų medijos serverio arba TMDb panašumo rodikliai). Pastaba: internetinėms rekomendacijoms reikalinga Seerr integracija.';
+      'Pasirinkite rekomendacijų šaltinį (EmbX Moon rekomenduoja – pasirinktinis vietinis algoritmas, Serverio rekomendacijos iš jūsų medijos serverio arba TMDb panašumo rodikliai). Pastaba: internetinėms rekomendacijoms reikalinga Seerr integracija.';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'Moonfin rekomenduoja';
+  String get sinceYouWatchedSourceLocal => 'EmbX Moon rekomenduoja';
 
   @override
   String get sinceYouWatchedSourceServer => 'Serveris rekomenduoja';
@@ -13940,7 +13940,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get hdrToneMappingDescription =>
-      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in Moonfin instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
+      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in EmbX Moon instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
 
   @override
   String get binauralHeadphones => 'Binaural audio for headphones';
@@ -13988,7 +13988,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get cadenceTipSlowdownHint =>
-      'Arba Moonfin skiltyje Atkūrimas > Kokybė ir dekodavimas įjunkite „Sklandus 24 kadrų/s 60 Hz televizoriuje“.';
+      'Arba EmbX Moon skiltyje Atkūrimas > Kokybė ir dekodavimas įjunkite „Sklandus 24 kadrų/s 60 Hz televizoriuje“.';
 
   @override
   String get useExternalPlayer => 'Visada naudoti išorinį leistuvą';
@@ -14072,7 +14072,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get webDiagnostics => 'Žiniatinklio diagnostika';
 
   @override
-  String get webDiagnosticsTitle => 'Moonfin žiniatinklio diagnostika';
+  String get webDiagnosticsTitle => 'EmbX Moon žiniatinklio diagnostika';
 
   @override
   String get webDiagnosticsIntro =>
@@ -14088,11 +14088,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'Moonfin aptiko HTTPS puslapį, bandantį iškviesti HTTP serverio URL. Naršyklės blokuoja šią užklausą, kol ji pasiekia jūsų serverį.';
+      'EmbX Moon aptiko HTTPS puslapį, bandantį iškviesti HTTP serverio URL. Naršyklės blokuoja šią užklausą, kol ji pasiekia jūsų serverį.';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'Moonfin aptiko naršyklės lygio užklausos gedimą, kurį dažniausiai sukelia trūkstamos CORS arba išankstinio patikrinimo antraštės medijos serveryje.';
+      'EmbX Moon aptiko naršyklės lygio užklausos gedimą, kurį dažniausiai sukelia trūkstamos CORS arba išankstinio patikrinimo antraštės medijos serveryje.';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -14142,7 +14142,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      'Pataisymas: aptarnaukite medijos serverį arba tarpinį serverį per HTTPS arba įkelkite Moonfin per HTTP tik patikimuose vietiniuose tinkluose.';
+      'Pataisymas: aptarnaukite medijos serverį arba tarpinį serverį per HTTPS arba įkelkite EmbX Moon per HTTP tik patikimuose vietiniuose tinkluose.';
 
   @override
   String get webDiagnosticsNoMixedContentDetected =>
@@ -14463,7 +14463,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      'Pasting an invite link here works too. On a phone, the link opens Moonfin straight into the party.';
+      'Pasting an invite link here works too. On a phone, the link opens EmbX Moon straight into the party.';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -14520,7 +14520,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get watchPartyInviteHint =>
-      'Paste it in any chat. It opens a page on this server with an Open in Moonfin button.';
+      'Paste it in any chat. It opens a page on this server with an Open in EmbX Moon button.';
 
   @override
   String get watchPartySendInvite => 'Send the invite';
@@ -16323,7 +16323,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get impellerRenderingSubtitle =>
-      'Impeller – modernus Flutter GPU atvaizdavimo variklis, užtikrinantis sklandesnes animacijas ir mažiau trūkčiojimų. Kai kuriuose TV priedėliuose ir senesniuose GPU jis gali sukelti trikdžius ar juodą vaizdą; tokiu atveju jį išjunkite. „Automatinis“ parenka geriausią numatytąjį variantą jūsų įrenginiui. Kad pakeitimai įsigaliotų, paleiskite Moonfin iš naujo.';
+      'Impeller – modernus Flutter GPU atvaizdavimo variklis, užtikrinantis sklandesnes animacijas ir mažiau trūkčiojimų. Kai kuriuose TV priedėliuose ir senesniuose GPU jis gali sukelti trikdžius ar juodą vaizdą; tokiu atveju jį išjunkite. „Automatinis“ parenka geriausią numatytąjį variantą jūsų įrenginiui. Kad pakeitimai įsigaliotų, paleiskite EmbX Moon iš naujo.';
 
   @override
   String get impellerAuto => 'Automatinis';
@@ -16339,7 +16339,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get impellerRestartMessage =>
-      'Kad būtų pakeistas atvaizdavimo variklis, Moonfin reikia paleisti iš naujo. Uždarykite programą dabar ir vėl ją atidarykite.';
+      'Kad būtų pakeistas atvaizdavimo variklis, EmbX Moon reikia paleisti iš naujo. Uždarykite programą dabar ir vėl ją atidarykite.';
 
   @override
   String get impellerCloseNow => 'Uždaryti programą dabar';
@@ -17067,11 +17067,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get setupMoonbaseHint =>
-      'A free server plugin that unlocks more of Moonfin';
+      'A free server plugin that unlocks more of EmbX Moon';
 
   @override
   String get setupMoonbaseIntro =>
-      'Moonbase is free and runs on your server. With it, Moonfin gets:';
+      'Moonbase is free and runs on your server. With it, EmbX Moon gets:';
 
   @override
   String get setupMoonbaseAskAdmin =>
@@ -17221,7 +17221,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get autoDownloadTranscodedForegroundNote =>
-      'Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.';
+      'Transcoded qualities only download while EmbX Moon is open. Original quality also downloads in the background.';
 
   @override
   String get autoDownloadTranscodedRunningNote =>
@@ -17229,7 +17229,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get autoDownloadForegroundOnly =>
-      'Downloads only while Moonfin is open';
+      'Downloads only while EmbX Moon is open';
 
   @override
   String get autoDownloadQualityTitle => 'Auto-download quality';
@@ -17252,7 +17252,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get smartDownloadsEnableDescription =>
-      'Kai baigiate žiūrėti epizodą bet kuriame įrenginyje, Moonfin atsisiunčia kitus epizodus. Atsisiųsti epizodai ištrinami, kai juos peržiūrite.';
+      'Kai baigiate žiūrėti epizodą bet kuriame įrenginyje, EmbX Moon atsisiunčia kitus epizodus. Atsisiųsti epizodai ištrinami, kai juos peržiūrite.';
 
   @override
   String get smartDownloadsKeepReady =>
@@ -17342,15 +17342,15 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get autoDownloadBackgroundRefreshSubtitle =>
-      'Leisti sistemai periodiškai tikrinti, ar yra naujų epizodų, kai Moonfin uždaryta';
+      'Leisti sistemai periodiškai tikrinti, ar yra naujų epizodų, kai EmbX Moon uždaryta';
 
   @override
   String get autoDownloadBackgroundRefreshDenied =>
-      'Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.';
+      'Background App Refresh is disabled for EmbX Moon. Enable it in iOS Settings.';
 
   @override
   String get autoDownloadBackgroundRestrictedAndroid =>
-      'Background usage is restricted for Moonfin in Android Settings.';
+      'Background usage is restricted for EmbX Moon in Android Settings.';
 
   @override
   String get autoDownloadCheckNow => 'Check Now';
@@ -17565,13 +17565,13 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      'What the Apple TV home screen shows above the Moonfin icon when it is selected. This setting stays on this device.';
+      'What the Apple TV home screen shows above the EmbX Moon icon when it is selected. This setting stays on this device.';
 
   @override
   String get topShelfLatestMedia => 'Latest media';
 
   @override
-  String get topShelfAppBanner => 'Moonfin banner';
+  String get topShelfAppBanner => 'EmbX Moon banner';
 
   @override
   String get keepVideoClearOfDynamicIsland =>
@@ -18465,7 +18465,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String siloNativeOfferMessage(String serverName, String address) {
-    return 'This address is the Jellyfin-compatible service of $serverName. Moonfin can connect to Silo directly at $address, with Silo\'s own features.';
+    return 'This address is the Jellyfin-compatible service of $serverName. EmbX Moon can connect to Silo directly at $address, with Silo\'s own features.';
   }
 
   @override
@@ -18476,11 +18476,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get siloAppUpdateRequired =>
-      'This Silo server needs a newer version of Moonfin. Update Moonfin to use it.';
+      'This Silo server needs a newer version of EmbX Moon. Update EmbX Moon to use it.';
 
   @override
   String get siloServerUpdateRequired =>
-      'This Silo server is too old for this version of Moonfin. Update Silo to use it.';
+      'This Silo server is too old for this version of EmbX Moon. Update Silo to use it.';
 
   @override
   String get siloTooManyAttempts => 'Too many attempts. Try again later.';
@@ -18529,7 +18529,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get siloPlaybackUpdateRequired =>
-      'This Silo server needs a newer version of Moonfin to play.';
+      'This Silo server needs a newer version of EmbX Moon to play.';
 
   @override
   String get siloPlaybackEndedOnServer =>
@@ -18623,7 +18623,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get rommUnlinkNote =>
-      'Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
+      'Unlinking stops EmbX Moon from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
 
   @override
   String get rommUnlink => 'Unlink';
@@ -18637,7 +18637,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get rommUnreachable =>
-      'Moonfin couldn\'t reach RomM. Try again in a moment.';
+      'EmbX Moon couldn\'t reach RomM. Try again in a moment.';
 
   @override
   String get rommNotAvailable => 'This server has no RomM library.';
@@ -19043,7 +19043,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get calendarProblemNeedsSeerr =>
-      'An admin needs to sign in to Seerr in Moonfin before the calendar can load.';
+      'An admin needs to sign in to Seerr in EmbX Moon before the calendar can load.';
 
   @override
   String get calendarProblemNotConfigured =>
@@ -19576,10 +19576,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Show system media controls when watching on another device';
 
   @override
-  String get remoteActivityWatching => 'Watching on Moonfin';
+  String get remoteActivityWatching => 'Watching on EmbX Moon';
 
   @override
-  String get remoteActivityListening => 'Listening on Moonfin';
+  String get remoteActivityListening => 'Listening on EmbX Moon';
 
   @override
   String get clickpadSeeking => 'Leisti prasukimą spaudžiant jutiklinį skydelį';

@@ -82,12 +82,8 @@ class GlassSettings {
     }
   }
 
-  /// Sigma for decorative blurs of a widget's own image, where the blur is
-  /// part of the artwork treatment. Blur tiers get the normal cap; sheen
-  /// keeps a reduced blur instead of dropping the effect, because these
-  /// images look broken when shown sharp.
-  static double decorativeSigma(double requested) {
-    if (blursBackdrop) return capSigma(requested);
-    return requested > 12 ? 12 : requested;
-  }
+  /// Sigma for decorative blurs of a widget's own image. Blur tiers get the
+  /// normal cap; sheen and solid show the artwork sharp.
+  static double decorativeSigma(double requested) =>
+      blursBackdrop ? capSigma(requested) : 0;
 }

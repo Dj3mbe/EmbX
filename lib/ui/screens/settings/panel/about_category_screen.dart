@@ -33,7 +33,6 @@ class _AboutCategoryScreen extends StatelessWidget {
                 title: Text(l10n.version),
                 subtitle: Text(appVersion),
                 trailing: const SizedBox.shrink(),
-                onTap: () => AfterHoursTrigger.press(context),
               ),
               if (AppDistribution.supportsInAppUpdates)
                 const _CheckForUpdatesTile(),
@@ -43,7 +42,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 subtitle: Text(l10n.sourceCodeUrl),
                 onTap: () => showQrOrLaunch(
                   context,
-                  url: 'https://github.com/Moonfin-Client/Moonfin-Core',
+                  url: 'https://github.com/Dj3mbe/Embx-Moon',
                   title: l10n.sourceCode,
                 ),
               ),
@@ -53,7 +52,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 subtitle: Text(l10n.settingsReportAnIssueSubtitle),
                 onTap: () => showQrOrLaunch(
                   context,
-                  url: 'https://github.com/Moonfin-Client/Moonfin-Core/issues',
+                  url: 'https://github.com/Dj3mbe/Embx-Moon/issues',
                   title: l10n.settingsReportAnIssue,
                 ),
               ),
@@ -115,7 +114,7 @@ class _AboutCategoryScreen extends StatelessWidget {
                 onTap: () => showQrOrLaunch(
                   context,
                   url:
-                      'https://github.com/Moonfin-Client/Moonfin-Core/blob/main/LICENSE',
+                      'https://github.com/Dj3mbe/Embx-Moon/blob/main/LICENSE',
                   title: l10n.settingsLicenses,
                 ),
               ),

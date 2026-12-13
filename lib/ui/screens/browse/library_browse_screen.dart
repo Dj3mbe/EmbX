@@ -1292,7 +1292,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   }
 
   Widget _blurredImage(String imageUrl, double blur) {
-    final blurred = blur > 0;
+    final sigma = blur > 0 ? GlassSettings.decorativeSigma(blur) : 0.0;
+    final blurred = sigma > 0;
     final image = OfflineAwareImage(
       imageUrl: imageUrl,
       fit: BoxFit.cover,
@@ -1304,7 +1305,6 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       errorWidget: (_, _, _) => const SizedBox.shrink(),
     );
     if (!blurred) return image;
-    final sigma = GlassSettings.decorativeSigma(blur);
     return RepaintBoundary(
       child: ImageFiltered(
         imageFilter: ImageFilter.blur(

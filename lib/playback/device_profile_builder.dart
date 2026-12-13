@@ -1148,15 +1148,15 @@ class DeviceProfileBuilder {
   static String _profileName() {
     if (PlatformDetection.isWeb) {
       return webRuntimeConfig.pluginMode
-          ? 'Moonfin for Web'
-          : 'Moonfin on Github';
+          ? 'EmbX Moon for Web'
+          : 'EmbX Moon on Github';
     }
-    if (PlatformDetection.isAndroid) return 'Moonfin for Android';
-    if (PlatformDetection.isIOS) return 'Moonfin iOS';
-    if (PlatformDetection.isMacOS) return 'Moonfin macOS';
-    if (PlatformDetection.isWindows) return 'Moonfin Windows';
-    if (PlatformDetection.isLinux) return 'Moonfin Linux';
-    return 'Moonfin';
+    if (PlatformDetection.isAndroid) return 'EmbX Moon for Android';
+    if (PlatformDetection.isIOS) return 'EmbX Moon iOS';
+    if (PlatformDetection.isMacOS) return 'EmbX Moon macOS';
+    if (PlatformDetection.isWindows) return 'EmbX Moon Windows';
+    if (PlatformDetection.isLinux) return 'EmbX Moon Linux';
+    return 'EmbX Moon';
   }
 
   static List<Map<String, dynamic>> _codecProfiles({

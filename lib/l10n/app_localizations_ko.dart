@@ -10,7 +10,7 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => 'EmbX Moon';
 
   @override
   String get animeMarkerFiller => '필러';
@@ -241,7 +241,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin 버전 $version';
+    return 'EmbX Moon 버전 $version';
   }
 
   @override
@@ -306,7 +306,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get detailScreenStyleSubtitle =>
-      '클래식은 기존의 가운데 정렬 Moonfin 레이아웃입니다. 모던은 반응형 시네마틱 레이아웃입니다. Spotlight는 대표 이미지를 앞세우고 팝업 콘텐츠 카드를 사용하는 레이아웃입니다. Nouveau는 섹션이 페이지 아래로 차례로 쌓이는 전체 화면 레이아웃입니다. Minimalist는 아트워크, 재생 버튼 하나, 에피소드로만 구성됩니다.';
+      '클래식은 기존의 가운데 정렬 EmbX Moon 레이아웃입니다. 모던은 반응형 시네마틱 레이아웃입니다. Spotlight는 대표 이미지를 앞세우고 팝업 콘텐츠 카드를 사용하는 레이아웃입니다. Nouveau는 섹션이 페이지 아래로 차례로 쌓이는 전체 화면 레이아웃입니다. Minimalist는 아트워크, 재생 버튼 하나, 에피소드로만 구성됩니다.';
 
   @override
   String get detailScreenStyleMoonfin => '클래식';
@@ -578,10 +578,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      '로컬 라이브러리 기반 Moonfin 추천 알고리즘, Jellyfin 추천 서버 엔진 또는 온라인 TMDb 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.';
+      '로컬 라이브러리 기반 EmbX Moon 추천 알고리즘, Jellyfin 추천 서버 엔진 또는 온라인 TMDb 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.';
 
   @override
-  String get recommendationSystemMoonfin => 'Moonfin 추천';
+  String get recommendationSystemMoonfin => 'EmbX Moon 추천';
 
   @override
   String get recommendationSystemJellyfin => '서버 추천';
@@ -597,7 +597,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      '대상 미디어의 시청 등급에 따라 Moonfin 추천 항목을 제한합니다';
+      '대상 미디어의 시청 등급에 따라 EmbX Moon 추천 항목을 제한합니다';
 
   @override
   String get interfaceStyle => '인터페이스 스타일';
@@ -647,7 +647,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'Moonfin will close to change its icon. Open it again from the new icon.';
+      'EmbX Moon will close to change its icon. Open it again from the new icon.';
 
   @override
   String get interfaceStyleAutomatic => '자동';
@@ -747,14 +747,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get customThemeSubtitle =>
-      '사용자 지정 테마는 Moonfin 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.';
+      '사용자 지정 테마는 EmbX Moon 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.';
 
   @override
   String get keyboardStyle => '키보드 스타일';
 
   @override
   String get keyboardStyleDescription =>
-      '시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 Moonfin 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.';
+      '시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 EmbX Moon 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.';
 
   @override
   String get keyboardStyleNative => '시스템';
@@ -787,10 +787,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gamepadNavigationDescription => '연결된 게임 컨트롤러로 포커스를 이동하고 항목을 선택합니다';
 
   @override
-  String get themeMoonfin => 'Moonfin';
+  String get themeMoonfin => 'EmbX Moon';
 
   @override
-  String get themeMoonfinSubtitle => '깔끔한 기본 Moonfin 스타일입니다.';
+  String get themeMoonfinSubtitle => '깔끔한 기본 EmbX Moon 스타일입니다.';
 
   @override
   String get themeNeonPulse => '네온 펄스';
@@ -2385,7 +2385,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcutToggleFullscreen => '전체 화면 켜기/끄기';
 
   @override
-  String get shortcutQuit => 'Moonfin 종료';
+  String get shortcutQuit => 'EmbX Moon 종료';
 
   @override
   String get shortcutPlayPause => '재생/일시정지';
@@ -3397,7 +3397,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Moonfin 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다';
+      'EmbX Moon 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다';
 
   @override
   String get loadingAnimationConfiguration => '로딩 애니메이션 설정';
@@ -3406,7 +3406,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loadingAnimationImage => '이미지';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'Moonfin 로고';
+  String get loadingAnimationImageMoonfinLogo => 'EmbX Moon 로고';
 
   @override
   String get loadingAnimationImageSpinner => '스피너';
@@ -3418,7 +3418,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => '달의 위상';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'Moonfin 위상';
+  String get loadingAnimationImageMoonfinPhases => 'EmbX Moon 위상';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Neonfin 위상';
@@ -5241,7 +5241,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get peekHomeRowsDescription => '미디어 바 아래쪽에 첫 번째 행의 위쪽 절반을 표시합니다';
 
   @override
-  String get mediaBarModeMoonfin => 'Moonfin';
+  String get mediaBarModeMoonfin => 'EmbX Moon';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5651,11 +5651,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sleepAfterIdleDescriptionAndroid =>
-      'Close Moonfin after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
+      'Close EmbX Moon after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
 
   @override
   String get sleepAfterIdleDescriptionAppleTv =>
-      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. Moonfin stays open, so you pick up right where you left off.';
+      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. EmbX Moon stays open, so you pick up right where you left off.';
 
   @override
   String get maxAgeRating => '최대 연령 등급';
@@ -5699,7 +5699,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get screensaverBackdropBlack => '검은색';
 
   @override
-  String get screensaverBackdropMoonfin => 'Moonfin';
+  String get screensaverBackdropMoonfin => 'EmbX Moon';
 
   @override
   String get screensaverBackdropCalm => '차분함';
@@ -5714,7 +5714,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get screensaverAdditionalComponent => '추가 요소';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'Moonfin 로고';
+  String get screensaverComponentMoonfinLogo => 'EmbX Moon 로고';
 
   @override
   String get screensaverComponentRunner => '러너';
@@ -6220,7 +6220,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sourceCode => '소스 코드';
 
   @override
-  String get sourceCodeUrl => 'https://github.com/Moonfin-Client/Moonfin-Core';
+  String get sourceCodeUrl => 'https://github.com/Dj3mbe/Embx-Moon';
 
   @override
   String get checkForUpdatesNow => '지금 업데이트 확인';
@@ -6503,7 +6503,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'Couldn\'t remove the request. Try again.';
 
   @override
-  String get itemNotFoundInLibrary => 'Moonfin 라이브러리에서 항목을 찾을 수 없습니다.';
+  String get itemNotFoundInLibrary => 'EmbX Moon 라이브러리에서 항목을 찾을 수 없습니다.';
 
   @override
   String get errorSearchingLibrary => '라이브러리 검색 중 오류 발생';
@@ -12414,7 +12414,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Discord 참여하기';
 
   @override
-  String get settingsSupportMoonfin => 'Moonfin 후원';
+  String get settingsSupportMoonfin => 'EmbX Moon 후원';
 
   @override
   String get settingsSupportMoonfinSubtitle => '개발자에게 커피 한 잔 후원하기';
@@ -12438,7 +12438,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsCheckForUpdates => '업데이트 확인';
 
   @override
-  String get settingsCheckForUpdatesSubtitle => '최신 Moonfin 릴리스를 확인합니다';
+  String get settingsCheckForUpdatesSubtitle => '최신 EmbX Moon 릴리스를 확인합니다';
 
   @override
   String get settingsBoth => '둘 다';
@@ -12950,7 +12950,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeEditor => '테마 편집기';
 
   @override
-  String get themeEditorSubtitle => '브라우저에서 Moonfin 테마 편집기를 엽니다';
+  String get themeEditorSubtitle => '브라우저에서 EmbX Moon 테마 편집기를 엽니다';
 
   @override
   String get homeScreen => '홈 화면';
@@ -13167,10 +13167,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sinceYouWatchedSourceDescription =>
-      'Choose recommendation source (Moonfin Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
+      'Choose recommendation source (EmbX Moon Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'Moonfin 추천';
+  String get sinceYouWatchedSourceLocal => 'EmbX Moon 추천';
 
   @override
   String get sinceYouWatchedSourceServer => '서버 추천';
@@ -13467,7 +13467,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get hdrToneMappingDescription =>
-      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in Moonfin instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
+      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in EmbX Moon instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
 
   @override
   String get binauralHeadphones => 'Binaural audio for headphones';
@@ -13515,7 +13515,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cadenceTipSlowdownHint =>
-      'Or turn on Smooth 24 fps on a 60 Hz TV in Moonfin under Playback > Quality & Decoding.';
+      'Or turn on Smooth 24 fps on a 60 Hz TV in EmbX Moon under Playback > Quality & Decoding.';
 
   @override
   String get useExternalPlayer => '항상 외부 플레이어 사용';
@@ -13596,7 +13596,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get webDiagnostics => '웹 진단';
 
   @override
-  String get webDiagnosticsTitle => 'Moonfin 웹 진단';
+  String get webDiagnosticsTitle => 'EmbX Moon 웹 진단';
 
   @override
   String get webDiagnosticsIntro =>
@@ -13972,7 +13972,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      'Pasting an invite link here works too. On a phone, the link opens Moonfin straight into the party.';
+      'Pasting an invite link here works too. On a phone, the link opens EmbX Moon straight into the party.';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -14028,7 +14028,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get watchPartyInviteHint =>
-      'Paste it in any chat. It opens a page on this server with an Open in Moonfin button.';
+      'Paste it in any chat. It opens a page on this server with an Open in EmbX Moon button.';
 
   @override
   String get watchPartySendInvite => 'Send the invite';
@@ -16498,11 +16498,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setupMoonbaseHint =>
-      'A free server plugin that unlocks more of Moonfin';
+      'A free server plugin that unlocks more of EmbX Moon';
 
   @override
   String get setupMoonbaseIntro =>
-      'Moonbase is free and runs on your server. With it, Moonfin gets:';
+      'Moonbase is free and runs on your server. With it, EmbX Moon gets:';
 
   @override
   String get setupMoonbaseAskAdmin =>
@@ -16974,13 +16974,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      'Moonfin 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.';
+      'EmbX Moon 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.';
 
   @override
   String get topShelfLatestMedia => '최신 미디어';
 
   @override
-  String get topShelfAppBanner => 'Moonfin 배너';
+  String get topShelfAppBanner => 'EmbX Moon 배너';
 
   @override
   String get keepVideoClearOfDynamicIsland => 'Dynamic Island를 피해 영상 표시';
@@ -18386,7 +18386,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calendarProblemNeedsSeerr =>
-      'An admin needs to sign in to Seerr in Moonfin before the calendar can load.';
+      'An admin needs to sign in to Seerr in EmbX Moon before the calendar can load.';
 
   @override
   String get calendarProblemNotConfigured =>
@@ -18917,10 +18917,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'Show system media controls when watching on another device';
 
   @override
-  String get remoteActivityWatching => 'Watching on Moonfin';
+  String get remoteActivityWatching => 'Watching on EmbX Moon';
 
   @override
-  String get remoteActivityListening => 'Listening on Moonfin';
+  String get remoteActivityListening => 'Listening on EmbX Moon';
 
   @override
   String get clickpadSeeking => 'Allow Clickpad Seeking';

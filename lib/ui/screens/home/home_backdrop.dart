@@ -122,10 +122,11 @@ class HomeBackdrop extends StatelessWidget {
   }
 
   Widget _blurredImage(BuildContext context, String imageUrl, double blur) {
+    final sigma = blur > 0 ? GlassSettings.decorativeSigma(blur) : 0.0;
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
     final targetPxWidth =
-        (blur > 0
+        (sigma > 0
                 ? viewportWidth * pixelRatio * 0.6
                 : viewportWidth * pixelRatio)
             .round();
@@ -134,10 +135,10 @@ class HomeBackdrop extends StatelessWidget {
         : (targetPxWidth > 1280 ? 1280 : targetPxWidth);
     return BoundedNetworkImage(
       imageUrl: imageUrl,
-      scale: blur > 0 ? 0.3 : 1.0,
+      scale: sigma > 0 ? 0.3 : 1.0,
       minWidth: 320,
       maxWidth: maxWidth,
-      blurSigma: blur > 0 ? GlassSettings.decorativeSigma(blur) : 0,
+      blurSigma: sigma,
       priority: ImageFetchPriority.high,
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );

@@ -18,13 +18,13 @@ class _Backdrop extends StatelessWidget {
   }
 
   Widget _blurredImage(String imageUrl, double blur) {
-    final blurred = blur > 0;
+    final sigma = blur > 0 ? GlassSettings.decorativeSigma(blur) : 0.0;
     return BoundedNetworkImage(
       imageUrl: imageUrl,
-      memCacheWidth: blurred
+      memCacheWidth: sigma > 0
           ? BackgroundService.backdropBlurredDecodeWidth
           : BackgroundService.backdropMaxWidth,
-      blurSigma: blurred ? GlassSettings.decorativeSigma(blur) : 0,
+      blurSigma: sigma,
       priority: ImageFetchPriority.high,
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );

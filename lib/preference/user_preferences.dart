@@ -3999,7 +3999,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final browsingBackgroundBlurAmount = Preference(
     key: 'browsingBackgroundBlurAmount',
-    defaultValue: 10,
+    defaultValue: 0,
   );
   static final enableAdditionalRatings = Preference(
     key: 'enableAdditionalRatings',
