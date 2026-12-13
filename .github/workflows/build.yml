@@ -275,20 +275,52 @@ jobs:
 
       # The build code goes into versionCode and the release notes, where the
       # in-app updater reads it. It rises with every run.
+      # Like BK: the release branch builds EmbX, whose pre-releases become
+      # Latest once promoted; the lab branch builds EmbX Lab, a separate app
+      # that installs beside EmbX and updates from the fixed lab-latest
+      # pre-release. The build code goes into versionCode and the release
+      # notes, where the in-app updater reads it.
       - name: Stamp build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          code=$((210000000 + GITHUB_RUN_NUMBER))
-          # Named like the BK builds: the date plus v1, v2... for that day.
-          day=$(TZ=America/Toronto date '+%b %-d')
-          n=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].name' | grep -c "^EmbX $day v" || true)
-          short="$day v$((n + 1))"
+          case "$GITHUB_REF_NAME" in
+            lab)
+              channel=lab
+              code=$((230000000 + GITHUB_RUN_NUMBER))
+              label="EmbX Lab $(TZ=America/Toronto date '+%b %-d %H:%M')"
+              ;;
+            release)
+              channel=release
+              code=$((210000000 + GITHUB_RUN_NUMBER))
+              day=$(TZ=America/Toronto date '+%b %-d')
+              n=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].name' | grep -c "^EmbX $day v" || true)
+              label="EmbX $day v$((n + 1))"
+              ;;
+            *)
+              channel=none
+              code=$((210000000 + GITHUB_RUN_NUMBER))
+              label="EmbX $GITHUB_REF_NAME"
+              ;;
+          esac
           {
+            echo "EMBX_CHANNEL=$channel"
             echo "EMBX_VERSION_CODE=$code"
             echo "EMBX_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER"
-            echo "EMBX_LABEL=EmbX $short"
+            echo "EMBX_LABEL=$label"
           } >> "$GITHUB_ENV"
+
+      - name: Make this build EmbX Lab
+        if: env.EMBX_CHANNEL == 'lab'
+        run: |
+          gradle=android/app/build.gradle.kts
+          updater=android/app/src/main/kotlin/org/moonfin/androidtv/EmbxUpdater.kt
+          sed -i 's/val baseAppId = "com.bingekings.embx"/val baseAppId = "com.bingekings.embx.lab"/; s/val baseAppName = "EmbX"/val baseAppName = "EmbX Lab"/' "$gradle"
+          sed -i 's#releases/latest/download/#releases/download/lab-latest/#; s#/releases/latest")#/releases/tags/lab-latest")#' "$updater"
+          grep -q 'com.bingekings.embx.lab' "$gradle"
+          grep -q '"EmbX Lab"' "$gradle"
+          grep -q 'releases/download/lab-latest/' "$updater"
+          grep -q 'releases/tags/lab-latest")' "$updater"
 
       - name: Build
         run: |
@@ -310,10 +342,8 @@ jobs:
           name: android
           path: EmbX_Android_v*.apk
 
-      # Every signed build becomes a pre-release. Unticking pre-release makes it
-      # Latest, which is what the in-app updater and the Downloader link serve.
       - name: Publish pre-release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && env.EMBX_CHANNEL != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -321,18 +351,24 @@ jobs:
             echo "::notice::Debug-signed build, so no release is published."
             exit 0
           fi
-          tag="build-$GITHUB_RUN_NUMBER"
           cp EmbX_Android_v*.apk EmbX-tv.apk
+          if [ "$EMBX_CHANNEL" = lab ]; then
+            tag=lab-latest
+            notes="EmbX Lab build of lab at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE). Test build, not for everyone."
+            latest=false
+          else
+            tag="build-$GITHUB_RUN_NUMBER"
+            notes="$EMBX_LABEL: release at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE)."
+            latest=true
+          fi
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$tag" EmbX-tv.apk \
             --prerelease \
+            --latest="$latest" \
             --target "$GITHUB_SHA" \
             --title "$EMBX_LABEL" \
-            --notes "$EMBX_LABEL: ${GITHUB_REF_NAME} at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE)."
-          {
-            echo "### Pre-release $tag (code $EMBX_VERSION_CODE)"
-            echo "Test link: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk"
-          } >> "$GITHUB_STEP_SUMMARY"
+            --notes "$notes"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk" >> "$GITHUB_STEP_SUMMARY"
 
   # iOS: an unsigned IPA for releases, or a TestFlight upload. It builds with
   # the iOS 27 SDK so the app fills an iPhone Duo's screen and gets its hinge.
