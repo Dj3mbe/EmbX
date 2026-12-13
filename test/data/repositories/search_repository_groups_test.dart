@@ -117,7 +117,7 @@ void main() {
       '${type.name} keeps its one search even when the page is full',
       () async {
         when(() => client.serverType).thenReturn(type);
-        when(() => searchFor(null))
+        when(() => searchFor(null, exclude: any(named: 'excludeItemTypes')))
             .thenAnswer((_) async => {'Items': items('Episode', 240)});
 
         expect(await searchGroups(), {'Episode': 240});
@@ -127,7 +127,8 @@ void main() {
             exclude: captureAny(named: 'excludeItemTypes'),
           ),
         ).captured;
-        expect(asked, [null, null]);
+        expect(asked.first, isNull);
+        expect(asked.last, containsAll(['Book', 'Program', 'TvChannel']));
       },
     );
   }

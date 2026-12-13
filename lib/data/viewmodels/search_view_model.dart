@@ -225,8 +225,6 @@ class SearchViewModel extends ChangeNotifier {
   static List<SearchResultGroup> _searchGroups() {
     final l10n = currentAppLocalizations();
     return [
-      SearchResultGroup(title: l10n.books, itemTypes: const ['Book']),
-      SearchResultGroup(title: l10n.audiobooks, itemTypes: const ['AudioBook']),
       SearchResultGroup(title: l10n.movies, itemTypes: const ['Movie']),
       SearchResultGroup(title: l10n.series, itemTypes: const ['Series']),
       SearchResultGroup(title: l10n.seasons, itemTypes: const ['Season']),
@@ -234,11 +232,6 @@ class SearchViewModel extends ChangeNotifier {
       SearchResultGroup(title: l10n.videos, itemTypes: const ['Video']),
       SearchResultGroup(title: l10n.musicVideos, itemTypes: const ['MusicVideo']),
       SearchResultGroup(title: l10n.trailers, itemTypes: const ['Trailer']),
-      SearchResultGroup(title: l10n.programs, itemTypes: const ['Program']),
-      SearchResultGroup(
-        title: l10n.channels,
-        itemTypes: const ['LiveTvChannel', 'TvChannel'],
-      ),
       SearchResultGroup(title: l10n.playlists, itemTypes: const ['Playlist']),
       SearchResultGroup(
         title: l10n.artists,
@@ -435,22 +428,18 @@ class SearchViewModel extends ChangeNotifier {
           .timeout(_peopleTimeout),
       label: 'people search',
     ).then(_interleave).catchError((_) => <AggregatedItem>[]);
-    final channelsFuture = _channelMatches(query);
     final perServerItems = await _searchEachServer(
       (repository) => repository.searchGroups(
         query,
         [
           for (final group in activeGroups)
-            if (!group.itemTypes.contains('Person') &&
-                !group.itemTypes.contains('LiveTvChannel'))
-              group.itemTypes,
+            if (!group.itemTypes.contains('Person')) group.itemTypes,
         ],
         perGroup: _resultLimit,
         limit: _globalFetchLimit,
       ),
       label: 'search',
     );
-    final channels = await channelsFuture;
     final foldsCopies =
         _serverNames.isNotEmpty &&
         GetIt.instance.isRegistered<UserPreferences>() &&
@@ -460,10 +449,6 @@ class SearchViewModel extends ChangeNotifier {
     for (final group in activeGroups) {
       if (group.itemTypes.contains('Person')) {
         grouped.add(group);
-        continue;
-      }
-      if (group.itemTypes.contains('LiveTvChannel')) {
-        grouped.add(group.copyWith(items: channels));
         continue;
       }
       final matched = _interleave([
@@ -509,33 +494,6 @@ class SearchViewModel extends ChangeNotifier {
         for (final items in perServer)
           if (i < items.length) items[i],
     ];
-  }
-
-  // The lineup is fetched once per search session and reused across queries,
-  // since /LiveTv/Channels has no search parameter of its own.
-  Future<List<AggregatedItem>>? _channelsFuture;
-
-  Future<List<AggregatedItem>> _channelMatches(String query) async {
-    // Channels come back wholesale rather than through a search the server
-    // answers, so the folding it would have done has to happen here.
-    final q = foldForSearch(query.trim());
-    if (q.isEmpty || q.startsWith('studio:')) return const [];
-    _channelsFuture ??= _searchEachServer(
-      (repository) => repository.fetchLiveTvChannels(),
-      label: 'channel lineup',
-    ).then((perServer) => perServer.expand((channels) => channels).toList());
-    try {
-      final all = await _channelsFuture!;
-      return all
-          .where((c) => foldForSearch(c.name).contains(q))
-          .take(_resultLimit)
-          .toList();
-    } catch (_) {
-      // A server without Live TV shouldn't break search. Retry next query in
-      // case the failure was transient.
-      _channelsFuture = null;
-      return const [];
-    }
   }
 
   Future<List<SeerrDiscoverItem>> _fetchSeerrResults(String query) async {

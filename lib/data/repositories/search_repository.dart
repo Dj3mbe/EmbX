@@ -89,26 +89,6 @@ class SearchRepository {
     }).toList();
   }
 
-  /// Live TV channels never come back from the recursive items search, so
-  /// channel search fetches the lineup and filters by name client-side.
-  Future<List<AggregatedItem>> fetchLiveTvChannels() async {
-    final response = await _client.liveTvApi.getChannels(
-      fields: 'ImageTags',
-      enableTotalRecordCount: false,
-      userId: _client.userId,
-    );
-    final items = response['Items'] as List? ?? const [];
-    return items.map((item) {
-      final data = Map<String, dynamic>.from(item as Map);
-      data['Type'] ??= 'TvChannel';
-      return AggregatedItem(
-        id: data['Id']?.toString() ?? '',
-        serverId: data['ServerId']?.toString() ?? '',
-        rawData: data,
-      );
-    }).toList();
-  }
-
   Future<List<AggregatedItem>> search(
     String query, {
     List<String>? includeItemTypes,
@@ -133,6 +113,17 @@ class SearchRepository {
     'TvChannel',
   ];
 
+  // Types EmbX has no screen for, kept out so they don't fill the page.
+  static const _hiddenTypes = [
+    'Book',
+    'AudioBook',
+    'Game',
+    'GameSystem',
+    'Program',
+    'Recording',
+    'TvChannel',
+  ];
+
   /// One search across every library for the types in [groups].
   ///
   /// Jellyfin fills the page with whatever matched first, so lots of episodes
@@ -149,7 +140,9 @@ class SearchRepository {
     required int limit,
   }) async {
     if (_client.serverType != ServerType.jellyfin) {
-      return search(query, limit: limit);
+      return withoutBlockedItems(
+        await _search(query, excludeItemTypes: _hiddenTypes, limit: limit),
+      );
     }
     final page = await _search(
       query,

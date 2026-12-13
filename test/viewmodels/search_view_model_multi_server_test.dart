@@ -144,44 +144,6 @@ void main() {
     for (final item in vm.results.single.items) (item.id, item.serverId),
   ];
 
-  test(
-    'program search keeps the episode name from the server response',
-    () async {
-      when(() => itemsSearch(itemsApis['a']!)).thenAnswer(
-        (_) async => {
-          'Items': [
-            {
-              'Id': 'p1',
-              'Type': 'Program',
-              'Name': 'College Football',
-              'EpisodeTitle': 'South Alabama at Kentucky',
-              'ChannelId': 'c1',
-            },
-          ],
-        },
-      );
-      final vm = await search(query: 'Kentucky');
-      final item = vm.results.single.items.single;
-      expect(vm.results.single.itemTypes, ['Program']);
-      expect(item.name, 'College Football');
-      expect(item.subtitle, 'South Alabama at Kentucky');
-      expect(item.channelId, 'c1');
-    },
-  );
-
-  test('audiobooks get their own row', () async {
-    when(() => itemsSearch(itemsApis['a']!)).thenAnswer(
-      (_) async => {
-        'Items': [
-          {'Id': 'ab1', 'Type': 'AudioBook', 'Name': 'Chapter 01'},
-        ],
-      },
-    );
-    final vm = await search(query: 'chapter');
-    expect(vm.results.single.itemTypes, ['AudioBook']);
-    expect(vm.results.single.items.single.id, 'ab1');
-  });
-
   test('results come from every signed-in server, taking turns', () async {
     when(() => itemsSearch(itemsApis['a']!))
         .thenAnswer((_) async => movies(['a1', 'a2']));
