@@ -244,6 +244,16 @@ jobs:
           chmod +x build-android.sh
           ./build-android.sh
 
+      - name: APK size breakdown
+        run: |
+          apk=$(ls EmbX_Moon_Android_v*.apk)
+          {
+            echo "### APK: $(du -h "$apk" | cut -f1)"
+            echo '```'
+            unzip -lv "$apk" | awk 'NR>3 && $1 ~ /^[0-9]+$/ {printf "%9.1f KB  %s\n", $3/1024, $8}' | sort -rn | head -n 25
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v6
         with:
           name: android
