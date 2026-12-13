@@ -186,10 +186,10 @@ jobs:
       - name: Set up signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
+          ANDROID_KEYSTORE_SHA256: ${{ secrets.ANDROID_KEYSTORE_SHA256 }}
+          STORE_TYPE: pkcs12
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: embxmoon
         run: |
           # On PRs from forks the signing secrets are not available. Skip signing
           # setup so Gradle falls back to debug signing and the build still runs.
@@ -201,12 +201,24 @@ jobs:
           # Use printf (not echo) to avoid adding a trailing newline that can corrupt binary decode on some shells.
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
 
+          # Refuse to sign with a keystore that is not the one whose SHA-256 is stored in secrets.
+          expected_sha=$(printf '%s' "$ANDROID_KEYSTORE_SHA256" | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          if [ -z "$expected_sha" ]; then
+            echo "::error title=Keystore check failed::The ANDROID_KEYSTORE_SHA256 secret is missing or empty."
+            exit 1
+          fi
+          actual_sha=$(sha256sum android/app/release.keystore | cut -d' ' -f1)
+          if [ "$actual_sha" != "$expected_sha" ]; then
+            echo "::error title=Keystore check failed::Keystore SHA-256 is $actual_sha, expected $expected_sha. Re-copy ANDROID_KEYSTORE_BASE64 from the keystore .txt file and re-check ANDROID_KEYSTORE_SHA256."
+            exit 1
+          fi
+
           cat > android/keystore.properties <<EOF
           storeFile=../release.keystore
           storeType=$STORE_TYPE
           storePassword=$STORE_PASSWORD
           keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
+          keyPassword=$STORE_PASSWORD
           EOF
 
           # Fail fast with a clearer error if the keystore secret or type is wrong.
