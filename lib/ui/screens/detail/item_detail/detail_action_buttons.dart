@@ -5731,14 +5731,15 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       return;
     }
 
+    // Online trailers open in the YouTube app, as in Emby's own TV app.
     final trailerUrl = choice.url;
-    if (trailerUrl == null) return;
-    if (opensTrailersExternally() &&
-        await launchTrailerExternally(trailerUrl)) {
-      return;
-    }
+    if (trailerUrl == null || await launchTrailerExternally(trailerUrl)) return;
     if (!context.mounted) return;
-    await context.push(Destinations.trailer(url: trailerUrl));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).noPlayableTrailerFound),
+      ),
+    );
   }
 
   void _showAudioSelector(

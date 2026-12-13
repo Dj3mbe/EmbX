@@ -2621,6 +2621,11 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     }();
   }
 
+  static String _titleKey(AggregatedItem item) {
+    final seriesId = item.type == 'Episode' ? item.seriesId : null;
+    return seriesId == null || seriesId.isEmpty ? item.id : 'series:$seriesId';
+  }
+
   static String _lastPlayedOf(AggregatedItem item) =>
       item.rawData['UserData']?['LastPlayedDate'] as String? ?? '';
 
@@ -2628,8 +2633,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   static int _byLastPlayedDate(AggregatedItem a, AggregatedItem b) =>
       _lastPlayedOf(b).compareTo(_lastPlayedOf(a));
 
-  /// [existing] with the unseen items of [incoming] appended. The first id
-  /// wins, so Continue Watching keeps an episode Next Up also offers, unless
+  /// [existing] with the unseen titles of [incoming] appended, one card per
+  /// title: a series keeps a single episode, so an episode in progress and the
+  /// next one up don't both show. The first card for a title wins, so Continue
+  /// Watching keeps the episode in progress over the one Next Up offers, unless
   /// that copy has no last played date and a later one does. Emby's Resume
   /// repeats Next Up episodes without one.
   ///
@@ -2641,14 +2648,15 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     List<AggregatedItem> existing,
     List<AggregatedItem> incoming,
   ) {
-    final seen = {for (final item in existing) item.id};
+    final seen = {for (final item in existing) _titleKey(item)};
     final added = <String, AggregatedItem>{};
     for (final item in incoming) {
-      if (seen.contains(item.id)) continue;
-      final kept = added[item.id];
+      final key = _titleKey(item);
+      if (seen.contains(key)) continue;
+      final kept = added[key];
       if (kept == null ||
           (_lastPlayedOf(kept).isEmpty && _lastPlayedOf(item).isNotEmpty)) {
-        added[item.id] = item;
+        added[key] = item;
       }
     }
     final arrivals = added.values.toList()..sort(_byLastPlayedDate);

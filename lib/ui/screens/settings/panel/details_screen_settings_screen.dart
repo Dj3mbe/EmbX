@@ -282,13 +282,6 @@ class _DetailsScreenSettingsScreenState
                     onChanged: _pushPersonalizationSync,
                   ),
                   SwitchPreferenceTile(
-                    preference: UserPreferences.detailTrailersExternal,
-                    title: l10n.openTrailersExternally,
-                    subtitle: l10n.openTrailersExternallySubtitle,
-                    icon: Icons.open_in_new,
-                    onChanged: _pushPersonalizationSync,
-                  ),
-                  SwitchPreferenceTile(
                     preference: UserPreferences.mediaBarTrailerCaptions,
                     title: l10n.trailerCaptions,
                     subtitle: l10n.trailerCaptionsDescription,

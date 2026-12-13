@@ -797,12 +797,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       keywords: ['date', 'release date', 'air date', 'year'],
     ),
     details.leaf(
-      'pref_detail_trailers_external',
-      l10n.openTrailersExternally,
-      subtitle: l10n.openTrailersExternallySubtitle,
-      keywords: ['youtube', 'trailer', 'external app'],
-    ),
-    details.leaf(
       'mediaBarTrailerCaptions',
       l10n.trailerCaptions,
       subtitle: l10n.trailerCaptionsDescription,

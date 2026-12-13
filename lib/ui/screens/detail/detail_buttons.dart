@@ -74,7 +74,6 @@ enum DetailButton {
     }
     return switch (this) {
       DetailButton.cast ||
-      DetailButton.trailer ||
       DetailButton.watchWithGroup ||
       DetailButton.admin => false,
       DetailButton.download ||
