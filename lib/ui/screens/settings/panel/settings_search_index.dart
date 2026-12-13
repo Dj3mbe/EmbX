@@ -191,18 +191,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     icon: Icons.color_lens,
     open: () => push(const AppearanceThemeScreen()),
   );
-  final themeStore = _SearchSection(
-    slug: 'theme-store',
-    path: [l10n.appearance, l10n.themeStore],
-    icon: Icons.storefront,
-    open: () => push(const ThemeStoreScreen()),
-  );
-  final savedThemes = _SearchSection(
-    slug: 'saved-themes',
-    path: [l10n.appearance, l10n.savedThemesTitle],
-    icon: Icons.bookmark,
-    open: () => push(const SavedThemesScreen()),
-  );
   final navigation = _SearchSection(
     slug: 'navigation',
     path: [l10n.appearance, l10n.navigationBar],
@@ -654,8 +642,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         'blur',
         'performance',
       ]),
-    themeStore.screen(keywords: ['download themes', 'community']),
-    savedThemes.screen(keywords: ['custom themes', 'manage']),
     style.leaf('focus_color', l10n.focusBorderColor, keywords: [
       'highlight',
       'accent',

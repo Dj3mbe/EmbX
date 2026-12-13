@@ -142,27 +142,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         ? l10n.focusColorThemeDefault
                         : _formatCamelCaseLabel(v.name),
                   ),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.storefront_outlined),
-                    title: Text(l10n.themeStore),
-                    subtitle: Text(l10n.themeStoreSubtitle),
-                    onTap: () =>
-                        context.pushSettingsScreen(const ThemeStoreScreen()),
-                  ),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.download_outlined),
-                    title: Text(l10n.savedThemesTitle),
-                    subtitle: Text(l10n.savedThemesManageSubtitle),
-                    onTap: () =>
-                        context.pushSettingsScreen(const SavedThemesScreen()),
-                  ),
-                  if (_showThemeEditorEntry)
-                    _TvSettingsListTile(
-                      leading: const Icon(Icons.brush),
-                      title: Text(l10n.themeEditor),
-                      subtitle: Text(l10n.themeEditorSubtitle),
-                      onTap: () => unawaited(_openThemeEditor(context)),
-                    ),
                 ],
               ),
               _SectionHeader(l10n.display),

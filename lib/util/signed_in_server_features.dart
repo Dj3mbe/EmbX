@@ -58,8 +58,8 @@ bool playlistsOnAnySignedInServer({AuthenticationStore? store}) =>
 bool moonfinPluginOnAnySignedInServer({AuthenticationStore? store}) =>
     anySignedInServerSupports((f) => f.supportsMoonfinPlugin, store: store);
 
-bool seerrOnAnySignedInServer({AuthenticationStore? store}) =>
-    anySignedInServerSupports((f) => f.supportsJellyseerr, store: store);
+/// Seerr is hidden in EmbX for now.
+bool seerrOnAnySignedInServer({AuthenticationStore? store}) => false;
 
 bool mediaIssuesOnAnySignedInServer({AuthenticationStore? store}) =>
     anySignedInServerSupports((f) => f.supportsMediaIssues, store: store);

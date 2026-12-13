@@ -76,32 +76,6 @@ class _AboutCategoryScreen extends StatelessWidget {
                     const _KeyboardShortcutsScreen(),
                   ),
                 ),
-              _TvSettingsListTile(
-                leading: const Icon(Icons.auto_awesome),
-                title: Text(l10n.runSetupAgain),
-                // Asking again on purpose says more than the stored answers do,
-                // so a deliberate re-run offers every question back.
-                onTap: () {
-                  GetIt.instance<SetupWizardGate>().beginRerun();
-                  context.navigateTopLevel(Destinations.setup);
-                },
-              ),
-              _TvSettingsListTile(
-                leading: const Icon(Icons.forum),
-                title: Text(l10n.settingsJoinDiscord),
-                subtitle: Text(l10n.settingsJoinDiscordSubtitle),
-                onTap: () => showQrOrLaunch(
-                  context,
-                  url: 'https://discord.gg/moonfin',
-                  title: l10n.settingsJoinTheDiscord,
-                ),
-              ),
-              _TvSettingsListTile(
-                leading: const Icon(Icons.favorite),
-                title: Text(l10n.settingsSupportMoonfin),
-                subtitle: Text(l10n.settingsSupportMoonfinSubtitle),
-                onTap: () => showSupportDialog(context),
-              ),
             ],
           ),
           _SectionHeader(l10n.settingsLegal),
@@ -116,16 +90,6 @@ class _AboutCategoryScreen extends StatelessWidget {
                   url:
                       'https://github.com/Dj3mbe/EmbX/blob/main/LICENSE',
                   title: l10n.settingsLicenses,
-                ),
-              ),
-              _TvSettingsListTile(
-                leading: const Icon(Icons.privacy_tip),
-                title: Text(l10n.settingsPrivacyPolicy),
-                subtitle: Text(l10n.settingsPrivacyPolicySubtitle),
-                onTap: () => showQrOrLaunch(
-                  context,
-                  url: 'https://moonfin.io/privacy',
-                  title: l10n.settingsPrivacyPolicy,
                 ),
               ),
             ],
