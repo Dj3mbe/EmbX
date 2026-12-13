@@ -35,10 +35,6 @@ on:
         description: Run tvOS job
         type: boolean
         default: false
-      release_probe:
-        description: Diagnose release creation (no build)
-        type: boolean
-        default: false
       republish_run:
         description: Publish the APK from this earlier run ID as a pre-release (no build)
         type: string
@@ -83,35 +79,6 @@ env:
   FLUTTER_TVOS_REF: 'v3.47.9-tvos.1.11.5'
 
 jobs:
-  release_probe:
-    if: github.event_name == 'workflow_dispatch' && inputs.release_probe
-    environment: release
-    runs-on: ubuntu-26.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Diagnose
-        run: |
-          R=$GITHUB_REPOSITORY
-          drop() {
-            id=$(gh api "repos/$R/releases" --jq ".[]|select(.tag_name==\"$1\")|.id")
-            [ -n "$id" ] && gh api -X DELETE "repos/$R/releases/$id" >/dev/null
-            gh api -X DELETE "repos/$R/git/refs/tags/$1" >/dev/null 2>&1 || true
-          }
-          for t in $(gh api "repos/$R/releases" --jq '.[]|select(.tag_name|startswith("probe-"))|.tag_name'); do drop "$t"; echo "removed $t"; done
-          old=$(gh api "repos/$R/actions/runs/49161465209" --jq .head_sha)
-          try() {
-            if gh api -X POST "repos/$R/releases" -f tag_name="$1" -f target_commitish="$2" -f name="$3" -f body="$4" -F prerelease=true >/dev/null 2>err.txt; then
-              echo "OK   tag=$1 target=${2::7} name=$3"; drop "$1"
-            else
-              echo "FAIL tag=$1 target=${2::7} name=$3 :: $(cat err.txt | head -c 200)"
-            fi
-          }
-          try "probe-a-$GITHUB_RUN_NUMBER" "$GITHUB_SHA" probe probe
-          try "probe-b-$GITHUB_RUN_NUMBER" "$old" probe probe
-          try "build-9$GITHUB_RUN_NUMBER" "$GITHUB_SHA" probe probe
-          try "probe-c-$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "EmbX Dec 13 build 5" "EmbX Dec 13 build 5: lab at abc1234 (code 210000005)."
-
   republish:
     if: github.event_name == 'workflow_dispatch' && inputs.republish_run != ''
     environment: release
@@ -124,6 +91,14 @@ jobs:
           name: android
           run-id: ${{ inputs.republish_run }}
           github-token: ${{ github.token }}
+
+      - name: Remove test releases
+        run: |
+          for tag in probe-a-9 probe-c-9 build-99; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id 2>/dev/null) || true
+            [ -n "$id" ] && gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" 2>/dev/null || true
+          done
 
       - name: Publish pre-release
         env:
@@ -140,7 +115,7 @@ jobs:
           gh release create "$tag" EmbX-tv.apk \
             --repo "$GITHUB_REPOSITORY" \
             --prerelease \
-            --target "$sha" \
+            --target "$GITHUB_SHA" \
             --title "$label" \
             --notes "$label: $branch at ${sha::7} (code $((210000000 + number)))."
           echo "Test link: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk" >> "$GITHUB_STEP_SUMMARY"
