@@ -1,0 +1,47 @@
+name: Analyze
+
+on:
+  push:
+    branches: [lab]
+  workflow_dispatch:
+
+concurrency:
+  group: analyze-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Analyze app code
+        run: |
+          set +e
+          dart analyze --no-fatal-warnings lib > analyzer.txt 2>&1
+          rc=$?
+          errors=$(grep -E " error - " analyzer.txt || true)
+          count=$(printf '%s' "$errors" | grep -c . || true)
+          {
+            echo "### Analyzer errors: $count"
+            if [ -n "$errors" ]; then
+              echo '```'
+              printf '%s\n' "$errors" | head -n 300
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$errors"
+          if [ "$count" -gt 0 ] || [ $rc -gt 2 ]; then
+            echo "::error::dart analyze reported $count error(s), exit code $rc"
+            tail -n 40 analyzer.txt
+            exit 1
+          fi
