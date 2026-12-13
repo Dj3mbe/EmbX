@@ -355,16 +355,17 @@ jobs:
           if [ "$EMBX_CHANNEL" = lab ]; then
             tag=lab-latest
             notes="EmbX Lab build of lab at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE). Test build, not for everyone."
-            latest=false
+            latest=--latest=false
           else
             tag="build-$GITHUB_RUN_NUMBER"
             notes="$EMBX_LABEL: release at ${GITHUB_SHA::7} (code $EMBX_VERSION_CODE)."
-            latest=true
+            # A pre-release can't be Latest; promoting it later makes it Latest.
+            latest=
           fi
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$tag" EmbX-tv.apk \
             --prerelease \
-            --latest="$latest" \
+            $latest \
             --target "$GITHUB_SHA" \
             --title "$EMBX_LABEL" \
             --notes "$notes"
