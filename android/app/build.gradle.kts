@@ -9,8 +9,8 @@ plugins {
     // (see productFlavors) would fail with "No matching client found". Skipping
     // it there is safe because the initializeApp call is try/caught, so a test
     // build just runs without push.
-    id("com.google.gms.google-services")
-        .apply(System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty())
+    // Off in EmbX Moon: google-services.json has no client for its application id.
+    id("com.google.gms.google-services").apply(false)
     // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
