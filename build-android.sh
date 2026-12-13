@@ -70,9 +70,10 @@ echo "Cleaning previous Flutter outputs..."
 echo "Resolving packages..."
 "$FLUTTER" pub get
 
-echo "Building Android release APK for phones, tablets and TVs (arm64-v8a, armeabi-v7a, x86_64)..."
+echo "Building Android release APK (arm64-v8a and armeabi-v7a)..."
 "$FLUTTER" build apk --release \
   --flavor mobile \
+  --target-platform android-arm,android-arm64 \
   --build-name "$APP_VERSION" \
   --build-number "$APP_BUILD_NUMBER" \
   --dart-define=DISTRIBUTION_CHANNEL=apk
