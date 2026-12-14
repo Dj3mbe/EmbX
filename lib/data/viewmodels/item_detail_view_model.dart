@@ -513,6 +513,13 @@ class ItemDetailViewModel extends ChangeNotifier {
   AggregatedItem? _nextUp;
   AggregatedItem? get nextUp => _nextUp;
 
+  /// The first unplayed episode of a show Emby has no next up for, which is
+  /// any show not yet started. Carries the file versions the button row lists.
+  AggregatedItem? _firstUnplayed;
+
+  /// The episode Play will start: the next up, else the first unplayed.
+  AggregatedItem? get playEpisode => _nextUp ?? _firstUnplayed;
+
   /// Counts Next Up requests, so an older answer that arrives late can't
   /// replace the one a refresh asked for after it.
   int _nextUpRequest = 0;
@@ -1819,11 +1826,38 @@ class ItemDetailViewModel extends ChangeNotifier {
       return;
     }
 
+    final firstUnplayed = nextUp == null ? await _loadFirstUnplayed() : null;
+
     if (_isDisposed || request != _nextUpRequest) return;
-    final previousId = _nextUp?.id;
+    final previousId = playEpisode?.id;
     _nextUp = nextUp;
-    if (previousId != _nextUp?.id) {
+    _firstUnplayed = firstUnplayed;
+    if (previousId != playEpisode?.id) {
       notifyListeners();
+    }
+  }
+
+  Future<AggregatedItem?> _loadFirstUnplayed() async {
+    try {
+      final data = await _client.itemsApi.getItems(
+        parentId: itemId,
+        includeItemTypes: const ['Episode'],
+        recursive: true,
+        sortBy: 'ParentIndexNumber,IndexNumber',
+        sortOrder: 'Ascending',
+        filters: const ['IsUnplayed'],
+        limit: 3,
+        enableTotalRecordCount: false,
+        fields: '$_episodeOverviewFields,MediaSources',
+      );
+      final episodes = _mapItems((data['Items'] as List?) ?? const []);
+      // Specials sort first, and are not where a show starts.
+      return episodes
+              .where((e) => e.parentIndexNumber != 0)
+              .where(isEligibleNextEpisodeCandidate)
+              .firstOrNull;
+    } catch (_) {
+      return null;
     }
   }
 

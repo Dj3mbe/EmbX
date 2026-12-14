@@ -297,7 +297,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     // A show has no media of its own, so the line describes the episode Play
     // starts.
     final source = selectedMediaSourceForItem(
-      item.type == 'Series' ? (_vm.nextUp ?? item) : item,
+      item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
       widget.selectedMediaSourceId,
     );
     if (source == null) return const SizedBox.shrink();

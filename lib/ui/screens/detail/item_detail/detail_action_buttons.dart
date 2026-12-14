@@ -1878,7 +1878,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
     // A show has no media of its own, so its versions, audio and subtitles
     // are those of the episode Play starts.
-    final trackItem = isSeries ? (viewModel.nextUp ?? item) : item;
+    final trackItem = isSeries ? (viewModel.playEpisode ?? item) : item;
     final tracksFromEpisode = isSeries && trackItem.type == 'Episode';
     final hasTracks = isPlayableVideo || tracksFromEpisode;
     final selectedSource = selectedMediaSourceForItem(
