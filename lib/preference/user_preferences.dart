@@ -4076,7 +4076,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final detailsBackgroundBlurAmount = Preference(
     key: 'detailsBackgroundBlurAmount',
-    defaultValue: 10,
+    defaultValue: 0,
   );
 
   static final browsingBackgroundBlurAmount = Preference(

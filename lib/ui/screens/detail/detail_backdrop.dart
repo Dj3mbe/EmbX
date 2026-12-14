@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_backdrop_image.dart';
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
@@ -72,6 +73,8 @@ class DetailBackdropImage extends StatelessWidget {
         imageUrl: url,
         fit: BoxFit.cover,
         alignment: alignment,
+        imageBuilder: (_, image) =>
+            AdaptiveBackdropImage(image: image, alignment: alignment),
         fadeInDuration: Duration.zero,
         sourceAspectRatio: 16 / 9,
         maxDecodeWidth: ArtworkDecode.maxSourceWidth,

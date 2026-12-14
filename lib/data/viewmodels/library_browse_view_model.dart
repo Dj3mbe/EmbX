@@ -845,7 +845,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _state = LibraryBrowseState.error;
     }
     notifyListeners();
-    if (isGrouping || _prefs.get(UserPreferences.showAlphabeticalFilters)) {
+    if (isGrouping ||
+        !canSort ||
+        _prefs.get(UserPreferences.showAlphabeticalFilters)) {
       unawaited(ensureAllItemsLoaded());
     }
   }
@@ -1144,8 +1146,12 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     if (countsOnce && pageSizeOverride == null) {
       pageSize = _collapsedPageSize;
     }
+    // The server counts every collection in the library before it answers,
+    // which is most of the wait on a big one. The list pages through without a
+    // count and learns its size from the last page.
     final skipTotalCount =
-        countsOnce && startIndex > 0 && _serverTotalCount != null;
+        (countsOnce && startIndex > 0 && _serverTotalCount != null) ||
+        (!canSort && !isMergedBrowse);
 
     // Plain directories come in full with the first page and everything else
     // follows by name.
