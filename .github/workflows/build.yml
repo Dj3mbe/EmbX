@@ -373,6 +373,25 @@ jobs:
             --notes "$notes"
           echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Post to Discord
+        if: always() && github.event_name == 'workflow_dispatch' && env.EMBX_CHANNEL != 'none'
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          [ -n "$HOOK" ] || exit 0
+          repo="https://github.com/$GITHUB_REPOSITORY"
+          run="$repo/actions/runs/$GITHUB_RUN_ID"
+          if [ "$OUTCOME" != success ]; then
+            msg="${EMBX_LABEL:-EmbX build} failed: $run"
+          elif [ "$EMBX_CHANNEL" = lab ]; then
+            msg="$EMBX_LABEL is ready (code $EMBX_VERSION_CODE). Open EmbX Lab to update, or install: $repo/releases/download/lab-latest/EmbX-tv.apk"
+          else
+            msg="$EMBX_LABEL is built (code $EMBX_VERSION_CODE). Promote it to send it to everyone: $repo/releases/tag/build-$GITHUB_RUN_NUMBER"
+          fi
+          curl -sS -o /dev/null -H "Content-Type: application/json" \
+            -d "$(jq -n --arg c "$msg" '{content: $c}')" "$HOOK"
+
   # iOS: an unsigned IPA for releases, or a TestFlight upload. It builds with
   # the iOS 27 SDK so the app fills an iPhone Duo's screen and gets its hinge.
   ios:
