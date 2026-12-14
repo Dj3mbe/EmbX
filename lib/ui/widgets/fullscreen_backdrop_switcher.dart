@@ -1,4 +1,3 @@
-import 'adaptive_backdrop_image.dart';
 import 'offline_aware_image.dart';
 import 'package:flutter/widgets.dart';
 
@@ -124,10 +123,6 @@ class _FullscreenBackdropSwitcherState extends State<FullscreenBackdropSwitcher>
           imageUrl: imageUrl,
           fit: BoxFit.cover,
           alignment: widget.alignment,
-          imageBuilder: (_, image) => AdaptiveBackdropImage(
-            image: image,
-            alignment: widget.alignment,
-          ),
           fadeInDuration: widget.fadeInDuration,
           // A backdrop covers the whole screen, so on a portrait phone it
           // paints far wider than the screen. The aspect lets the decode
