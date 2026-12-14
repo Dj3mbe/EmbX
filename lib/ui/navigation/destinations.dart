@@ -401,6 +401,14 @@ class Destinations {
     }
     // Folders open their contents rather than a detail screen.
     if (isFolderType(type)) return folder(itemId, serverId: serverId);
+    // A collection opens as the same sortable grid a library does.
+    if (type == 'BoxSet') {
+      return library(
+        itemId,
+        includeItemTypes: const ['Movie', 'Series'],
+        serverId: serverId,
+      );
+    }
     return item(itemId, serverId: serverId);
   }
 

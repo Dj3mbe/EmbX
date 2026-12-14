@@ -2155,7 +2155,8 @@ class _AndroidTvExpandableLibrariesButtonState
     debugLabel: 'TopToolbarLibrariesTriggerInline',
   );
   final List<FocusNode> _libraryFocusNodes = [];
-  final List<GlobalKey> _libraryItemKeys = [];
+  final _link = LayerLink();
+  final _panel = OverlayPortalController();
 
   FocusNode get _triggerFocusNode =>
       widget.triggerFocusNode ?? _ownedTriggerFocusNode;
@@ -2194,11 +2195,15 @@ class _AndroidTvExpandableLibrariesButtonState
     while (_libraryFocusNodes.length > widget.libraries.length) {
       _libraryFocusNodes.removeLast().dispose();
     }
-    while (_libraryItemKeys.length < widget.libraries.length) {
-      _libraryItemKeys.add(GlobalKey());
-    }
-    while (_libraryItemKeys.length > widget.libraries.length) {
-      _libraryItemKeys.removeLast();
+  }
+
+  void _setExpanded(bool value) {
+    if (_expanded == value) return;
+    setState(() => _expanded = value);
+    if (value) {
+      _panel.show();
+    } else {
+      _panel.hide();
     }
   }
 
@@ -2207,26 +2212,10 @@ class _AndroidTvExpandableLibrariesButtonState
     _libraryFocusNodes[index].requestFocus();
   }
 
-  void _ensureLibraryVisible(int index) {
-    if (index < 0 || index >= _libraryItemKeys.length) return;
-    final ctx = _libraryItemKeys[index].currentContext;
-    if (ctx == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        alignment: 0.5,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
-    });
-  }
-
   void _moveFocusToNextAfterLibraries() {
     if (!mounted) return;
     if (_expanded) {
-      setState(() => _expanded = false);
+      _setExpanded(false);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -2241,21 +2230,52 @@ class _AndroidTvExpandableLibrariesButtonState
 
   @override
   Widget build(BuildContext context) {
-    final inlineLibrariesWidth = (MediaQuery.sizeOf(context).width * 0.36)
-        .clamp(280.0, 560.0);
-
+    final libraries = widget.libraries;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (hasFocus) {
-        if (!hasFocus && _expanded && mounted) {
-          setState(() => _expanded = false);
-        }
+        if (!hasFocus && mounted) _setExpanded(false);
       },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ToolbarLibrariesTriggerButton(
+      child: CompositedTransformTarget(
+        link: _link,
+        child: OverlayPortal(
+          controller: _panel,
+          overlayChildBuilder: (_) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 10),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: _LibraryPanel(
+                children: [
+                  for (final entry in libraries.indexed)
+                    _ToolbarLibraryLabelButton(
+                      key: ValueKey('toolbar_library_${entry.$2.id}'),
+                      focusNode: _libraryFocusNodes[entry.$1],
+                      label: entry.$2.name,
+                      onMoveUp: () {
+                        if (entry.$1 == 0) {
+                          _triggerFocusNode.requestFocus();
+                        } else {
+                          _focusLibraryAt(entry.$1 - 1);
+                        }
+                      },
+                      onMoveDown: () => _focusLibraryAt(entry.$1 + 1),
+                      onMoveLeft: _triggerFocusNode.requestFocus,
+                      onMoveRight: _moveFocusToNextAfterLibraries,
+                      onPressed: () {
+                        widget.onLibraryTap(entry.$2);
+                        if (!mounted) return;
+                        _setExpanded(false);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+          child: _ToolbarLibrariesTriggerButton(
             key: const ValueKey('toolbar_libraries_trigger'),
             focusNode: _triggerFocusNode,
             label: widget.label,
@@ -2264,73 +2284,42 @@ class _AndroidTvExpandableLibrariesButtonState
             iconColor: widget.iconColor,
             alwaysExpanded: widget.alwaysExpanded,
             onMoveRight: () {
-              if (!_expanded || _libraryFocusNodes.isEmpty) return;
+              if (!_expanded || libraries.isEmpty) return;
               _focusLibraryAt(0);
             },
             onPressed: () {
               if (!mounted) return;
-              setState(() => _expanded = !_expanded);
+              _setExpanded(!_expanded);
             },
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            child: _expanded
-                ? Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: SizedBox(
-                      width: inlineLibrariesWidth,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final entry in widget.libraries.indexed)
-                              Padding(
-                                key: _libraryItemKeys[entry.$1],
-                                padding: const EdgeInsets.only(right: 4),
-                                child: _ToolbarLibraryLabelButton(
-                                  key: ValueKey(
-                                    'toolbar_library_${entry.$2.id}',
-                                  ),
-                                  focusNode: _libraryFocusNodes[entry.$1],
-                                  label: entry.$2.name,
-                                  onFocusChanged: (focused) {
-                                    if (focused) {
-                                      _ensureLibraryVisible(entry.$1);
-                                    }
-                                  },
-                                  onMoveLeft: () {
-                                    final i = entry.$1;
-                                    if (i <= 0) {
-                                      _triggerFocusNode.requestFocus();
-                                      return;
-                                    }
-                                    _focusLibraryAt(i - 1);
-                                  },
-                                  onMoveRight: () {
-                                    final i = entry.$1;
-                                    if (i >= _libraryFocusNodes.length - 1) {
-                                      _moveFocusToNextAfterLibraries();
-                                      return;
-                                    }
-                                    _focusLibraryAt(i + 1);
-                                  },
-                                  onPressed: () {
-                                    widget.onLibraryTap(entry.$2);
-                                    if (!mounted) return;
-                                    setState(() => _expanded = false);
-                                  },
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The vertical list a Movies or Series button drops down.
+class _LibraryPanel extends StatelessWidget {
+  final List<Widget> children;
+
+  const _LibraryPanel({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusTraversalGroup(
+      child: Container(
+        width: 300,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xF2121216),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
       ),
     );
   }
@@ -2428,7 +2417,8 @@ class _ToolbarLibrariesTriggerButtonState
             return KeyEventResult.handled;
           }
           if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.arrowRight &&
+              (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+                  event.logicalKey == LogicalKeyboardKey.arrowDown) &&
               widget.expanded &&
               widget.onMoveRight != null) {
             widget.onMoveRight!.call();
@@ -2504,6 +2494,8 @@ class _ToolbarLibraryLabelButton extends StatefulWidget {
   final ValueChanged<bool>? onFocusChanged;
   final VoidCallback? onMoveLeft;
   final VoidCallback? onMoveRight;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
   final VoidCallback onPressed;
 
   const _ToolbarLibraryLabelButton({
@@ -2513,6 +2505,8 @@ class _ToolbarLibraryLabelButton extends StatefulWidget {
     this.onFocusChanged,
     this.onMoveLeft,
     this.onMoveRight,
+    this.onMoveUp,
+    this.onMoveDown,
     required this.onPressed,
   });
 
@@ -2579,6 +2573,18 @@ class _ToolbarLibraryLabelButtonState
               event.logicalKey == LogicalKeyboardKey.arrowRight &&
               widget.onMoveRight != null) {
             widget.onMoveRight!.call();
+            return KeyEventResult.handled;
+          }
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.arrowUp &&
+              widget.onMoveUp != null) {
+            widget.onMoveUp!.call();
+            return KeyEventResult.handled;
+          }
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.arrowDown &&
+              widget.onMoveDown != null) {
+            widget.onMoveDown!.call();
             return KeyEventResult.handled;
           }
           if (event is KeyDownEvent &&
