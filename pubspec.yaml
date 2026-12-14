@@ -277,6 +277,15 @@ flutter:
           weight: 500
         - asset: assets/fonts/Roboto-Bold.ttf
           weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-regular.otf
+        - asset: assets/fonts/Inter-medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-semibold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-bold.otf
+          weight: 700
     - family: NeonPulseDisplay
       fonts:
         - asset: assets/fonts/Orbitron-Regular.ttf

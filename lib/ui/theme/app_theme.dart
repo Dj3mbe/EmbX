@@ -14,6 +14,7 @@ class AppTheme {
   /// gets the app's default, where Flutter would pick the first fallback.
   static const _bundledFonts = {
     'Roboto',
+    'Inter',
     'ArchivoNarrow',
     'NeonPulseDisplay',
     'NeonPulseBody',
@@ -23,8 +24,12 @@ class AppTheme {
     'Jersey10',
   };
 
-  static String? _font(String? name) =>
-      _bundledFonts.contains(name) ? name : null;
+  /// Inter, the font BK uses, stands in wherever a theme asks for Roboto or
+  /// names no font of its own.
+  static String? _font(String? name) => switch (name) {
+    null || 'Roboto' => 'Inter',
+    _ => _bundledFonts.contains(name) ? name : null,
+  };
 
   static TextTheme _buildTextTheme(ThemeSpec spec) {
     final c = spec.colors;

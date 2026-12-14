@@ -979,7 +979,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   Widget _buildTablineStart() {
     final l10n = AppLocalizations.of(context);
     return _TablinePill(
-      child: NavButtonStyle(
+      highlightOnFocus: true,
+      builder: (context, lit) => NavButtonStyle(
         style: TopNavbarStyle.classic,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -988,11 +989,13 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
               'assets/icons/embx_crown.png',
               height: 26,
               filterQuality: FilterQuality.medium,
+              color: lit ? Colors.black : null,
             ),
-            const _TablinePillDivider(),
+            _TablinePillDivider(dark: lit),
             _orderButton(
               order: 0,
               child: _TablineIconButton(
+                dark: lit,
                 key: const ValueKey('toolbar_search'),
                 icon: Icons.search_rounded,
                 tooltip: l10n.search,
@@ -1013,7 +1016,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     final clock = showClock && !PlatformDetection.useMobileUi;
     if (!clock && !_showAvatar) return const SizedBox.shrink();
     return _TablinePill(
-      child: Row(
+      builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (clock) _buildEnd(fontSize: 15),
@@ -2344,13 +2347,13 @@ class _AndroidTvExpandableLibrariesButtonState
             expanded: _expanded,
             iconColor: widget.iconColor,
             alwaysExpanded: widget.alwaysExpanded,
-            onMoveRight: () {
-              if (!_expanded || libraries.isEmpty) return;
-              _focusLibraryAt(0);
+            onMoveDown: () {
+              if (libraries.isNotEmpty) _focusLibraryAt(0);
             },
+            onFocused: () => _setExpanded(true),
             onPressed: () {
-              if (!mounted) return;
-              _setExpanded(!_expanded);
+              _setExpanded(true);
+              if (libraries.isNotEmpty) _focusLibraryAt(0);
             },
           ),
         ),
@@ -2395,7 +2398,8 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
   final bool alwaysExpanded;
   final FocusNode? focusNode;
   final Color? iconColor;
-  final VoidCallback? onMoveRight;
+  final VoidCallback? onMoveDown;
+  final VoidCallback? onFocused;
   final VoidCallback onPressed;
 
   const _ToolbarLibrariesTriggerButton({
@@ -2406,7 +2410,8 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
     this.alwaysExpanded = false,
     this.focusNode,
     this.iconColor,
-    this.onMoveRight,
+    this.onMoveDown,
+    this.onFocused,
     required this.onPressed,
   });
 
@@ -2469,6 +2474,7 @@ class _ToolbarLibrariesTriggerButtonState
           if (_focused != focused && mounted) {
             setState(() => _focused = focused);
           }
+          if (focused) widget.onFocused?.call();
         },
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent &&
@@ -2478,11 +2484,10 @@ class _ToolbarLibrariesTriggerButtonState
             return KeyEventResult.handled;
           }
           if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-                  event.logicalKey == LogicalKeyboardKey.arrowDown) &&
+              event.logicalKey == LogicalKeyboardKey.arrowDown &&
               widget.expanded &&
-              widget.onMoveRight != null) {
-            widget.onMoveRight!.call();
+              widget.onMoveDown != null) {
+            widget.onMoveDown!.call();
             return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
@@ -3423,33 +3428,62 @@ typedef _LibraryGroup = ({
 });
 
 /// The rounded glass pill Tabline's start and end sit in.
-class _TablinePill extends StatelessWidget {
-  const _TablinePill({required this.child});
+class _TablinePill extends StatefulWidget {
+  const _TablinePill({required this.builder, this.highlightOnFocus = false});
 
-  final Widget child;
+  final Widget Function(BuildContext context, bool lit) builder;
+
+  /// Fills the whole pill white while anything inside it has focus.
+  final bool highlightOnFocus;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: kTablinePillHeight,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.35),
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-    ),
-    child: child,
-  );
+  State<_TablinePill> createState() => _TablinePillState();
+}
+
+class _TablinePillState extends State<_TablinePill> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit =
+        widget.highlightOnFocus &&
+        InputModeTracker.showFocusVisuals(context, _focused);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) {
+        if (widget.highlightOnFocus && mounted) {
+          setState(() => _focused = value);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: kTablinePillHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: lit ? Colors.white : Colors.black.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: lit ? Colors.white : Colors.white.withValues(alpha: 0.28),
+          ),
+        ),
+        child: widget.builder(context, lit),
+      ),
+    );
+  }
 }
 
 class _TablinePillDivider extends StatelessWidget {
-  const _TablinePillDivider();
+  const _TablinePillDivider({this.dark = false});
+
+  final bool dark;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 1.5,
     height: 20,
     margin: const EdgeInsets.symmetric(horizontal: 8),
-    color: Colors.white.withValues(alpha: 0.45),
+    color: (dark ? Colors.black : Colors.white).withValues(alpha: 0.45),
   );
 }
 
@@ -3461,8 +3495,11 @@ class _TablineIconButton extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.dark = false,
   });
 
+  /// True while the pill around the button is filled white.
+  final bool dark;
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -3497,12 +3534,12 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
             height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: focused ? Colors.white : Colors.transparent,
+              color: focused && !widget.dark ? Colors.white : Colors.transparent,
             ),
             child: Icon(
               widget.icon,
               size: 22,
-              color: focused ? Colors.black : Colors.white,
+              color: focused || widget.dark ? Colors.black : Colors.white,
             ),
           ),
         ),
