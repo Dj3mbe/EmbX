@@ -33,7 +33,7 @@ import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
 import '../../../../util/playback_time_label.dart';
-import '../item_detail/detail_playback_helpers.dart';
+import '../item_detail/detail_action_buttons.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
 
@@ -181,7 +181,11 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
   Widget _embxHeader(AggregatedItem item) {
     final width = MediaQuery.sizeOf(context).width * 0.52;
-    final overview = overviewText(item);
+    final overview = detailOverview(
+      item,
+      widget.prefs,
+      isSeerr: _vm.isSeerrOnly,
+    );
     final starring = [
       for (final person in item.people)
         if (person['Type'] == 'Actor' && person['Name'] != null)
