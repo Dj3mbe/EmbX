@@ -1385,7 +1385,7 @@ class _MarqueeDetailContentState extends State<MarqueeDetailContent>
         ? 1 +
               ((m.contentWidth - m.ticketWidth) / (m.iconCell + m.stripGap))
                   .floor()
-        : 6;
+        : 9;
     final buttons = DetailActionButtons(
       key: key ?? actionsKey,
       viewModel: rowVm,

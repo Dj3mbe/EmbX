@@ -911,7 +911,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
 
   Widget _actions({required bool phone}) {
     final prefLimit = widget.prefs.get(UserPreferences.detailButtonsMaxVisible);
-    final cap = phone ? 5 : 6;
+    final cap = phone ? 5 : 9;
     return DetailActionButtons(
       key: actionsKey,
       viewModel: _vm,

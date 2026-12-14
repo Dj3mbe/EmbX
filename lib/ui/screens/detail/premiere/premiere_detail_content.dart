@@ -562,7 +562,7 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
       fullWidthPrimary: !landscape,
       centerRow: true,
       overflowAsMenu: !kidsMode,
-      maxVisibleButtonsOverride: auto && landscape ? 6 : null,
+      maxVisibleButtonsOverride: auto && landscape ? 9 : null,
       actionsExpanded: widget.actionsExpanded,
       onActionsExpandedChanged: widget.onActionsExpandedChanged,
       omitTrackButtons: true,
