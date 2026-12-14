@@ -1221,7 +1221,7 @@ class UserPreferences extends ChangeNotifier {
 
   /// Bumped when EmbX's own look changes enough to put existing installs on
   /// it again.
-  static const _embxLookVersion = 1;
+  static const _embxLookVersion = 2;
 
   /// Puts an account that was signed in before EmbX had its own look onto
   /// it, once: the Home rows, card shapes, media bar, screensaver and frame
@@ -1245,7 +1245,7 @@ class UserPreferences extends ChangeNotifier {
     await drop(homeRowsUniversalImageType);
     await drop(homeRows);
     await drop(homeSectionsJson);
-    await drop(mediaBarEnabled);
+    await drop(mediaBarMode);
     await drop(screensaverEnabled);
     await drop(refreshRateSwitchingBehavior);
     await _store.set(applied, _embxLookVersion);
@@ -3822,7 +3822,7 @@ class UserPreferences extends ChangeNotifier {
     key: 'mediaBarMode',
     defaultValue: PlatformDetection.useMobileUi
         ? mediaBarModeGallery
-        : mediaBarModeMoonfin,
+        : mediaBarModeOff,
   );
 
   static final mediaBarContentType = Preference(
