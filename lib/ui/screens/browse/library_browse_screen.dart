@@ -2616,17 +2616,6 @@ class _LibraryHeader extends StatelessWidget {
                 ),
             ],
           ),
-          if (showMediaDetails) ...[
-            const SizedBox(height: 2),
-            _FocusedItemHud(
-              item: focusedItem,
-              ratings: focusedRatings,
-              enableAdditionalRatings: enableAdditionalRatings,
-              enabledRatings: enabledRatings,
-              showLabels: showLabels,
-              showBadges: showBadges,
-            ),
-          ],
           if (showAlpha) ...[
             const SizedBox(height: 6),
             AlphaPickerBar(
