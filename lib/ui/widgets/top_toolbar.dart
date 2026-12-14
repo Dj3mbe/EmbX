@@ -2372,17 +2372,19 @@ class _LibraryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusTraversalGroup(
       child: Container(
-        width: 260,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        constraints: const BoxConstraints(minWidth: 220, maxWidth: 380),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
         decoration: BoxDecoration(
           color: const Color(0xF2121216),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       ),
     );
@@ -2622,6 +2624,9 @@ class _ToolbarLibraryLabelButtonState
           : null,
       child: Focus(
         focusNode: widget.focusNode,
+        // Reached by the arrow keys the panel handles itself, never by the
+        // bar's own left and right traversal.
+        skipTraversal: true,
         onFocusChange: (focused) {
           if (_focused != focused && mounted) {
             setState(() => _focused = focused);
@@ -2664,15 +2669,26 @@ class _ToolbarLibraryLabelButtonState
         child: GestureDetector(
           onTap: widget.onPressed,
           child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: TablineTabLabel(
-                    label: widget.label,
-                    focused: InputModeTracker.showFocusVisuals(context, _focused),
-                    hovered: _hovered,
-                    fontSize: tablineFontSize(
-                      isMobile: PlatformDetection.useMobileUi,
-                      isTV: PlatformDetection.isTV,
+              ? AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: InputModeTracker.showFocusVisuals(context, _focused)
+                        ? AppColorScheme.accent
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 )
