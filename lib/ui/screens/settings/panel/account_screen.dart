@@ -89,15 +89,6 @@ class _AccountScreen extends StatelessWidget {
             _SectionHeader(l10n.settingsServersSection),
             adaptiveListSection(
               children: [
-                EnumPreferenceTile<UserSortBy>(
-                  preference: AuthenticationPreferences.sortBy,
-                  title: l10n.settingsSortServersBy,
-                  icon: Icons.swap_horiz,
-                  labelOf: (v) => switch (v) {
-                    UserSortBy.lastUsed => l10n.settingsLastUsed,
-                    UserSortBy.alphabetical => l10n.settingsAlphabetical,
-                  },
-                ),
                 SwitchPreferenceTile(
                   preference: UserPreferences.allowSelfSignedCerts,
                   title: l10n.settingsAllowSelfSignedCerts,

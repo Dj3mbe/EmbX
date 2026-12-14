@@ -2702,5 +2702,36 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     return true;
   }());
 
-  return entries;
+  return [
+    for (final entry in entries)
+      if (!_embxHiddenOptions.contains(entry.id) &&
+          !_embxHiddenScreens.contains(entry.id.split('.').first))
+        entry,
+  ];
 }
+
+/// Settings EmbX doesn't offer, kept out of search so it never opens what the
+/// settings panel no longer shows: whole screens by their slug, and single
+/// options by their full id.
+const _embxHiddenScreens = {
+  'seasonal',
+  'loading-animation',
+  'emulator-cores',
+  'downloaded-games',
+  'syncplay',
+};
+
+const _embxHiddenOptions = {
+  'account.pref_user_sort_by',
+  'appearance.pref_page_transition_speed',
+  'appearance.pref_navigation_animation_speed',
+  'navigation.pref_show_syncplay_button',
+  'libraries.enable_multi_server_libraries',
+  'libraries.merge_libraries_by_type',
+  'libraries.pref_show_book_discover_tab',
+  'libraries.pref_book_folders_as_series',
+  'libraries.pref_book_library_style',
+  'details.pref_recommendation_system_source',
+  'quality.pref_live_direct',
+  'advanced.external_player_live_tv_only',
+};

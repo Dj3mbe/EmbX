@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -10,6 +11,7 @@ import 'package:server_silo/server_silo.dart' show SiloMediaServerClient;
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/accent_folding.dart';
+import '../../util/embx_build.dart';
 import '../../util/network_errors.dart';
 import '../../util/parental_rating_severity.dart';
 import '../../util/trace.dart';
@@ -116,6 +118,37 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   /// What the grid showed when a reload started, kept on screen until the
   /// reload's first page arrives.
   List<AggregatedItem> _shownWhileLoading = const [];
+
+  /// The first screen of each plain library browse this session, so opening
+  /// a library again shows it at once while the fresh page loads.
+  static final Map<String, List<AggregatedItem>> _firstScreens = {};
+  static const _firstScreenItems = 40;
+  static const _firstScreensKept = 24;
+
+  /// Null for a browse that isn't kept: filtered, merged, or a playlist.
+  String? get _firstScreenKey {
+    if (isFilterBrowse ||
+        isMergedBrowse ||
+        isPlaylistBrowse ||
+        favoritesOnly ||
+        hasActiveFilters ||
+        libraryId.isEmpty) {
+      return null;
+    }
+    return [
+      _client.baseUrl,
+      _client.userId,
+      libraryId,
+      ...?includeItemTypes,
+      _sortBy.name,
+      _sortDirection.name,
+    ].join('|');
+  }
+
+  /// How long the last open took, on EmbX Lab builds: until the server's
+  /// answer was in, and until the grid was drawn. Posters load after that.
+  String? get labTiming => _labTiming;
+  String? _labTiming;
 
   // The grid reads this from its item builders, so a search would otherwise
   // rescan and reallocate the whole library several times a frame.
@@ -673,7 +706,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _shownWhileLoading = const [];
     } else if (_items.isNotEmpty) {
       _shownWhileLoading = _items;
+    } else if (_firstScreenKey case final key?) {
+      _shownWhileLoading = _firstScreens[key] ?? const [];
     }
+    final watch = isEmbxLab ? (Stopwatch()..start()) : null;
     _state = LibraryBrowseState.loading;
     _items = const [];
     _totalCount = 0;
@@ -731,6 +767,18 @@ class LibraryBrowseViewModel extends ChangeNotifier {
         }
       }
       if (!isFilterBrowse && !_libraryMetaResolved && libraryId.isNotEmpty) {
+        // The top bar and Home have the library list already, which saves a
+        // round trip before the first page.
+        final listed = GetIt.instance.isRegistered<MultiServerRepository>()
+            ? GetIt.instance<MultiServerRepository>().listedLibrary(libraryId)
+            : null;
+        if (listed != null) {
+          _libraryName = listed.name;
+          _collectionType = listed.collectionType.toLowerCase();
+          _libraryMetaResolved = true;
+        }
+      }
+      if (!isFilterBrowse && !_libraryMetaResolved && libraryId.isNotEmpty) {
         try {
           final parentData = await _client.itemsApi
               .getItem(libraryId, fields: _libraryMetaFields);
@@ -767,11 +815,23 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
       _refreshPosterSizeFromScope();
 
-      await imageTypeSync;
-      await _fetchPage(0, generation: generation);
+      // The image type only changes how cards draw, so the first page doesn't
+      // wait for it, and both land before anything shows.
+      await Future.wait([
+        imageTypeSync,
+        _fetchPage(0, generation: generation),
+      ]);
       if (generation != _listGeneration) return;
       _state = LibraryBrowseState.ready;
       _shownWhileLoading = const [];
+      if (_firstScreenKey case final key?) {
+        _firstScreens.remove(key);
+        _firstScreens[key] = _items.take(_firstScreenItems).toList();
+        if (_firstScreens.length > _firstScreensKept) {
+          _firstScreens.remove(_firstScreens.keys.first);
+        }
+      }
+      if (watch != null) _reportLabTiming(watch, generation);
     } catch (e) {
       if (generation != _listGeneration) return;
       _shownWhileLoading = const [];
@@ -783,6 +843,18 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     if (isGrouping || _prefs.get(UserPreferences.showAlphabeticalFilters)) {
       unawaited(ensureAllItemsLoaded());
     }
+  }
+
+  void _reportLabTiming(Stopwatch watch, int generation) {
+    final answered = watch.elapsedMilliseconds;
+    String seconds(int ms) => '${(ms / 1000).toStringAsFixed(1)}s';
+    SchedulerBinding.instance.endOfFrame.then((_) {
+      if (_disposed || generation != _listGeneration) return;
+      _labTiming =
+          'Server ${seconds(answered)} · '
+          'shown ${seconds(watch.elapsedMilliseconds)}';
+      notifyListeners();
+    });
   }
 
   Future<void> ensureAllItemsLoaded() async {

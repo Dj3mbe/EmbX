@@ -97,7 +97,7 @@ void main() {
         )).thenAnswer(byId);
   });
 
-  test('owned titles become the library items, in place', () async {
+  test('only owned titles stay, as the library items', () async {
     library = [_library('lib2', imdb: 'tt2', tmdb: '2')];
 
     final items = await dataSource.withLibraryCopies('srv', [
@@ -106,14 +106,13 @@ void main() {
       _outside('tt3'),
     ]);
 
-    expect(items.map((i) => i.id), ['tt1', 'lib2', 'tt3']);
-    final local = items[1];
+    expect(items.map((i) => i.id), ['lib2']);
+    final local = items.single;
     expect(local.serverId, 'srv');
     expect(local.name, 'Library lib2');
     expect(local.rawData['Popularity'], 42);
     expect(local.rawData['UserRating'], '4.5');
     expect(local.rawData['ShowUserRatings'], true);
-    expect(items[0].serverId, 'seerr');
   });
 
   test('a TMDB id only matches a title of the same type', () async {
@@ -124,7 +123,7 @@ void main() {
       _outside('', tmdbId: '603', type: 'Series'),
     ]);
 
-    expect(items.map((i) => i.serverId), ['seerr', 'srv']);
+    expect(items.map((i) => i.serverId), ['srv']);
   });
 
   test('IMDb ids match whatever case the server writes them in', () async {
@@ -168,12 +167,12 @@ void main() {
     expect(indexReads, 2);
   });
 
-  test('a failed read keeps the row as it was and is tried again next time', () async {
+  test('a failed read leaves the row empty and is tried again next time', () async {
     library = [_library('lib1', imdb: 'tt1')];
     indexFails = true;
     final row = [_outside('tt1')];
 
-    expect(await dataSource.withLibraryCopies('srv', row), same(row));
+    expect(await dataSource.withLibraryCopies('srv', row), isEmpty);
 
     indexFails = false;
     final items = await dataSource.withLibraryCopies('srv', row);
@@ -197,7 +196,7 @@ void main() {
     expect(items.map((i) => i.id), [for (var i = 0; i < 250; i++) 'lib$i']);
   });
 
-  test('a failed batch leaves only its own entries outside', () async {
+  test('a failed batch drops only its own entries', () async {
     library = [for (var i = 0; i < 150; i++) _library('lib$i', imdb: 'tt$i')];
     when(() => api.getItems(
           ids: any(named: 'ids'),
@@ -214,8 +213,8 @@ void main() {
       for (var i = 0; i < 150; i++) _outside('tt$i'),
     ]);
 
-    expect(items.take(100).map((i) => i.serverId).toSet(), {'seerr'});
-    expect(items.skip(100).map((i) => i.serverId).toSet(), {'srv'});
+    expect(items, hasLength(50));
+    expect(items.map((i) => i.serverId).toSet(), {'srv'});
   });
 
   test('Emby is asked by provider id in batches and never read whole', () async {
@@ -266,16 +265,16 @@ void main() {
       _outside('tt2'),
     ]);
 
-    expect(items.map((i) => i.id), ['101', 'tt2']);
+    expect(items.map((i) => i.id), ['101']);
     expect(indexReads, 1);
   });
 
-  test('a row without ids asks the server nothing', () async {
+  test('a row without ids asks the server nothing and keeps nothing', () async {
     final row = [
       AggregatedItem(id: 'x', serverId: 'seerr', rawData: const {'Name': 'No ids', 'Type': 'Movie'}),
     ];
 
-    expect(await dataSource.withLibraryCopies('srv', row), same(row));
+    expect(await dataSource.withLibraryCopies('srv', row), isEmpty);
     verifyZeroInteractions(api);
   });
 }

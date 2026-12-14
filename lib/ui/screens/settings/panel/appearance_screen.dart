@@ -243,62 +243,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     ),
                 ],
               ),
-              if (!PlatformDetection.useMobileUi) ...[
-                _SectionHeader(l10n.settingsMotionSection),
-                adaptiveListSection(
-                  children: [
-                    EnumPreferenceTile<PageTransitionSpeed>(
-                      preference: UserPreferences.pageTransitionSpeed,
-                      title: l10n.pageTransitions,
-                      description: l10n.pageTransitionsSubtitle,
-                      icon: Icons.animation_outlined,
-                      labelOf: (v) => switch (v) {
-                        PageTransitionSpeed.slow => l10n.pageTransitionFadeLong,
-                        PageTransitionSpeed.medium => l10n.pageTransitionFadeMedium,
-                        PageTransitionSpeed.fast => l10n.pageTransitionFadeShort,
-                        PageTransitionSpeed.off => l10n.pageTransitionFadeNone,
-                      },
-                    ),
-                    EnumPreferenceTile<NavigationAnimationSpeed>(
-                      preference: UserPreferences.navigationAnimationSpeed,
-                      title: l10n.navigationSpeed,
-                      description: l10n.navigationSpeedSubtitle,
-                      icon: Icons.speed_outlined,
-                      labelOf: (v) => switch (v) {
-                        NavigationAnimationSpeed.extraSlow =>
-                          l10n.animationSpeedExtraSlow,
-                        NavigationAnimationSpeed.slow =>
-                          l10n.animationSpeedSlow,
-                        NavigationAnimationSpeed.medium =>
-                          l10n.animationSpeedMedium,
-                        NavigationAnimationSpeed.fast =>
-                          l10n.animationSpeedFast,
-                      },
-                    ),
-                  ],
-                ),
-              ],
-              _SectionHeader(l10n.extras),
-              adaptiveListSection(
-                children: [
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.auto_awesome),
-                    title: Text(l10n.seasonalEffects),
-                    subtitle: Text(l10n.seasonalEffectsDescription),
-                    onTap: () => context.pushSettingsScreen(
-                      const _SeasonalEffectsScreen(),
-                    ),
-                  ),
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.motion_photos_on_outlined),
-                    title: Text(l10n.loadingAnimation),
-                    subtitle: Text(l10n.loadingAnimationDescription),
-                    onTap: () => context.pushSettingsScreen(
-                      const _LoadingAnimationScreen(),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),

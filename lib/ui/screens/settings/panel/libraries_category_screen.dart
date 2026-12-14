@@ -6,7 +6,6 @@ class _LibrariesCategoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final prefs = GetIt.instance<UserPreferences>();
     return Scaffold(
       appBar: buildSettingsAppBar(context, Text(l10n.libraries)),
       body: ListView(
@@ -28,42 +27,6 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                 onTap: () =>
                     context.pushSettingsScreen(const LibraryOrderScreen()),
               ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.enableMultiServerLibraries,
-                title: l10n.multiServerLibraries,
-                subtitle: l10n.showLibrariesFromAllServers,
-                icon: Icons.dns,
-                onChanged: _pushPersonalizationSync,
-              ),
-              // Rebuild on preference changes so this tile's enabled state
-              // follows the switch above, which writes through its own
-              // binding.
-              ListenableBuilder(
-                listenable: prefs,
-                builder: (context, _) => SwitchPreferenceTile(
-                  preference: UserPreferences.mergeLibrariesByType,
-                  title: l10n.mergeLibrariesByType,
-                  subtitle: l10n.mergeLibrariesByTypeDescription,
-                  icon: Icons.merge_type,
-                  enabled: prefs.get(
-                    UserPreferences.enableMultiServerLibraries,
-                  ),
-                ),
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.showBookDiscoverTab,
-                title: l10n.showBookDiscoverTab,
-                subtitle: l10n.showBookDiscoverTabDescription,
-                icon: Icons.explore,
-                onChanged: _pushPersonalizationSync,
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.bookFoldersAsSeries,
-                title: l10n.bookFoldersAsSeries,
-                subtitle: l10n.bookFoldersAsSeriesDescription,
-                icon: Icons.book,
-                onChanged: _pushPersonalizationSync,
-              ),
             ],
           ),
           _SectionHeader(l10n.libraryView),
@@ -81,20 +44,6 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                   LibraryStyle.classic => l10n.libraryStyleClassic,
                   LibraryStyle.modern => l10n.libraryStyleModern,
                   LibraryStyle.docked => l10n.libraryStyleDocked,
-                },
-                onChanged: _pushPersonalizationSync,
-              ),
-              EnumPreferenceTile<BookLibraryStyle>(
-                key: const ValueKey('pref_book_library_style'),
-                preference: UserPreferences.bookLibraryStyle,
-                title: l10n.bookLibraryStyle,
-                description: l10n.bookLibraryStyleDescription,
-                icon: Icons.auto_stories_outlined,
-                labelOf: (v) => switch (v) {
-                  BookLibraryStyle.classic => l10n.bookLibraryStyleClassic,
-                  BookLibraryStyle.readingRoom =>
-                    l10n.bookLibraryStyleReadingRoom,
-                  BookLibraryStyle.bookstore => l10n.bookLibraryStyleBookstore,
                 },
                 onChanged: _pushPersonalizationSync,
               ),

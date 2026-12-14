@@ -1212,7 +1212,44 @@ class UserPreferences extends ChangeNotifier {
   // so updating changes nobody's Home.
   void _migrateHomeRows() {
     final scope = _activeProfileScopeSuffix();
-    if (scope != null) unawaited(_migrateHomeRowsFor(scope));
+    if (scope != null) {
+      unawaited(
+        _applyEmbxLookFor(scope).then((_) => _migrateHomeRowsFor(scope)),
+      );
+    }
+  }
+
+  /// Bumped when EmbX's own look changes enough to put existing installs on
+  /// it again.
+  static const _embxLookVersion = 1;
+
+  /// Puts an account that was signed in before EmbX had its own look onto
+  /// it, once: the Home rows, card shapes, media bar, screensaver and frame
+  /// rate matching go back to EmbX's defaults. The old row settings go before
+  /// [homeRows], so a migration running alongside rebuilds from defaults.
+  Future<void> _applyEmbxLookFor(String scope) async {
+    final applied = Preference(key: 'embx_look_$scope', defaultValue: 0);
+    if (_store.get(applied) >= _embxLookVersion) return;
+    Future<void> drop<T>(Preference<T> pref) async {
+      await _store.delete(pref.withKey('${pref.key}_$scope'));
+      await _store.delete(pref);
+    }
+
+    for (final section in HomeSectionType.values) {
+      await drop(homeRowImageType(section));
+    }
+    await drop(homeRowsStyle);
+    await drop(homeRowInfoOverlay);
+    await drop(modernCardsOnMyMediaRow);
+    await drop(homeRowsUniversalOverride);
+    await drop(homeRowsUniversalImageType);
+    await drop(homeRows);
+    await drop(homeSectionsJson);
+    await drop(mediaBarEnabled);
+    await drop(screensaverEnabled);
+    await drop(refreshRateSwitchingBehavior);
+    await _store.set(applied, _embxLookVersion);
+    notifyListeners();
   }
 
   /// Moves every account in [scopes] (server id and user id, joined by an
@@ -2475,10 +2512,13 @@ class UserPreferences extends ChangeNotifier {
 
   /// The online source is an outside catalog no parental rating reaches, so
   /// Kids Mode keeps recommendations inside the server's own library.
+  /// EmbX only suggests titles from the library, since outside titles would
+  /// open Seerr's pages, which EmbX doesn't have.
   RecommendationSystemSource get effectiveRecommendationSystemSource =>
-      get(kidsModeEnabled)
-      ? RecommendationSystemSource.local
-      : get(recommendationSystemSource);
+      switch (get(recommendationSystemSource)) {
+        RecommendationSystemSource.server => RecommendationSystemSource.server,
+        _ => RecommendationSystemSource.local,
+      };
 
   bool get effectiveRecommendationsApplyParentalRatingCap => get(kidsModeEnabled)
       ? true
@@ -2970,7 +3010,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final refreshRateSwitchingBehavior = EnumPreference(
     key: 'refresh_rate_switching_behavior',
-    defaultValue: RefreshRateSwitchingBehavior.disabled,
+    defaultValue: RefreshRateSwitchingBehavior.scaleOnTv,
     values: RefreshRateSwitchingBehavior.values,
   );
 
@@ -4028,6 +4068,15 @@ class UserPreferences extends ChangeNotifier {
   );
 
   static final tmdbApiKey = Preference(key: 'tmdbApiKey', defaultValue: '');
+
+  /// The TMDB key EmbX is built with, from the TMDB_API_KEY build secret.
+  static const builtInTmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
+
+  /// The user's own TMDB key when they set one, else the built-in key.
+  String get effectiveTmdbApiKey {
+    final own = get(tmdbApiKey).trim();
+    return own.isNotEmpty ? own : builtInTmdbApiKey;
+  }
 
   static final showRatingLabels = Preference(
     key: 'showRatingLabels',

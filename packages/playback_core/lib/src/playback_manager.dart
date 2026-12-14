@@ -4284,7 +4284,9 @@ class PlaybackManager implements AudioOwnable {
     }
 
     final activeGeneration = generation;
-    _progressTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    // Pauses, seeks and stops report on their own, so this only keeps the
+    // server's resume point current, like Emby's own apps do.
+    _progressTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       _reportProgress(activeGeneration);
       unawaited(_refreshStreamCredentials());
     });

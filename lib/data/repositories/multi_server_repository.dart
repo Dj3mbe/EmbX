@@ -249,6 +249,22 @@ class MultiServerRepository {
 
   _PlayedRead? _playedOnHome;
 
+  /// The library with [id] from the last library list of this account, so a
+  /// screen that opens it can skip asking the server for its name and type.
+  AggregatedLibrary? listedLibrary(String id) {
+    final last = _lastLibraries;
+    if (last == null ||
+        last.generation != _sessionRepo.accountSelectionGeneration) {
+      return null;
+    }
+    for (final libraries in last.byServer.values) {
+      for (final library in libraries) {
+        if (library.id == id) return library;
+      }
+    }
+    return null;
+  }
+
   Future<List<AggregatedLibrary>> getAggregatedLibraries() {
     final generation = _sessionRepo.accountSelectionGeneration;
     if (generation == null) return Future.value(const []);

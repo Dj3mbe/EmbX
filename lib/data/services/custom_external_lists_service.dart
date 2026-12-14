@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/home_section_config.dart';
+import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import 'moonbase_endpoint.dart';
 
@@ -248,7 +249,9 @@ class CustomExternalListsService {
         ? null
         : await moonbaseEndpoint(client, _dio);
     if (ep == null) {
-      return loadCustomRowFromCache(config, language: language);
+      return source == 'tmdb_chart'
+          ? _fetchTmdbChart(config, type, scope, lang, throwOnError)
+          : loadCustomRowFromCache(config, language: language);
     }
     await _dropLegacyCacheFor(config, scope);
 
@@ -334,6 +337,76 @@ class CustomExternalListsService {
     } catch (e) {
       if (throwOnError) rethrow;
       debugPrint('[CustomService] Fetch failed from server. Falling back to local cache: $e');
+      return loadCustomRowFromCache(config, language: lang);
+    }
+  }
+
+  /// A TMDB chart asked of TMDB itself, for servers without Moonbase. Two
+  /// pages, since the Home row keeps only the titles the library holds.
+  Future<List<ImdbExternalListItem>> _fetchTmdbChart(
+    HomeSectionConfig config,
+    String path,
+    String? scope,
+    String lang,
+    bool throwOnError,
+  ) async {
+    final apiKey = GetIt.instance<UserPreferences>().effectiveTmdbApiKey;
+    if (apiKey.isEmpty) return loadCustomRowFromCache(config, language: lang);
+    final defaultType = path.startsWith('tv/') || path.contains('/tv/')
+        ? 'Series'
+        : 'Movie';
+    try {
+      final pages = await Future.wait([
+        for (final page in const [1, 2])
+          _dio.get<Map<String, dynamic>>(
+            'https://api.themoviedb.org/3/$path',
+            queryParameters: {
+              'api_key': apiKey,
+              'page': page,
+              if (lang.isNotEmpty) 'language': lang,
+            },
+          ),
+      ]);
+      if (_cacheScope() != scope) {
+        return loadCustomRowFromCache(config, language: lang);
+      }
+      final items = <ImdbExternalListItem>[];
+      for (final page in pages) {
+        for (final raw in page.data?['results'] as List? ?? const []) {
+          if (raw is! Map) continue;
+          final mediaType = raw['media_type'];
+          if (mediaType != null && mediaType != 'movie' && mediaType != 'tv') {
+            continue;
+          }
+          final id = raw['id']?.toString() ?? '';
+          if (id.isEmpty) continue;
+          final date =
+              (raw['release_date'] ?? raw['first_air_date']) as String? ?? '';
+          items.add(ImdbExternalListItem(
+            imdbId: '',
+            tmdbId: id,
+            title: (raw['title'] ?? raw['name']) as String? ?? '',
+            posterUrl: raw['poster_path'] as String?,
+            backdropUrl: raw['backdrop_path'] as String?,
+            year: date.length >= 4 ? int.tryParse(date.substring(0, 4)) : null,
+            type: switch (mediaType) {
+              'tv' => 'Series',
+              'movie' => 'Movie',
+              _ => defaultType,
+            },
+            rating: (raw['vote_average'] as num?)?.toDouble(),
+            popularity: (raw['popularity'] as num?)?.toDouble(),
+            overview: raw['overview'] as String?,
+          ));
+        }
+      }
+      if (items.isNotEmpty) {
+        await _saveCustomRowToCacheFor(config, items, scope, lang);
+      }
+      return _applySorting(items, config);
+    } catch (e) {
+      if (throwOnError) rethrow;
+      debugPrint('[CustomService] TMDB chart fetch failed, using the cache: $e');
       return loadCustomRowFromCache(config, language: lang);
     }
   }

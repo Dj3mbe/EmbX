@@ -260,14 +260,6 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                       icon: Icons.video_library,
                       onChanged: _pushPersonalizationSync,
                     ),
-                  if (prefs.get(UserPreferences.syncPlayEnabled))
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.showSyncPlayButton,
-                      title: l10n.settingsSyncplayButton,
-                      subtitle: l10n.settingsSyncplayButtonSubtitle,
-                      icon: Icons.groups,
-                      onChanged: _pushPersonalizationSync,
-                    ),
                   if (seerrEnabledOnAccount &&
                       _syncService.seerrEntryAvailable &&
                       !onBar.contains(BottomNavTab.discover))

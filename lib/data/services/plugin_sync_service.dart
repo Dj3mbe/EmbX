@@ -174,6 +174,11 @@ class PluginSyncService extends ChangeNotifier {
           : _tmdbAvailable ||
                 _prefs.get(UserPreferences.tmdbApiKey).trim().isNotEmpty;
     }
+    // EmbX asks TMDB for these charts itself when Moonbase isn't there.
+    if (prefs.tmdbChartPaths.containsKey(type) &&
+        _prefs.effectiveTmdbApiKey.isNotEmpty) {
+      return true;
+    }
     if (UserPreferences.isTmdbSectionType(type)) {
       return _pluginAvailable &&
           (_tmdbAvailable ||

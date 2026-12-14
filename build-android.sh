@@ -66,7 +66,9 @@ echo "Building Android release APK (arm64-v8a and armeabi-v7a)..."
   --target-platform android-arm,android-arm64 \
   --build-name "$APP_VERSION" \
   --build-number "$APP_BUILD_NUMBER" \
-  --dart-define=DISTRIBUTION_CHANNEL=apk
+  --dart-define=DISTRIBUTION_CHANNEL=apk \
+  --dart-define=TMDB_API_KEY="${TMDB_API_KEY:-}" \
+  --dart-define=EMBX_CHANNEL="${EMBX_CHANNEL:-}"
 
 if [ ! -f "$APK_SOURCE" ]; then
   echo "Error: APK not found at $APK_SOURCE" >&2

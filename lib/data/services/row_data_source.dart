@@ -2679,15 +2679,16 @@ class RowDataSource {
   /// Swaps the outside list entries the library has for the library items,
   /// matched by TMDB and IMDb id, so the card shows the server's own artwork
   /// and opens the library page without going through Seerr. Only titles the
-  /// user can see are matched. An entry the library lacks, or whose lookup
-  /// fails, stays the outside entry it was.
+  /// user can see are matched. EmbX has no pages for outside titles, so an
+  /// entry the library lacks is dropped, and so is the whole list when the
+  /// lookup fails.
   Future<List<AggregatedItem>> withLibraryCopies(
     String serverId,
     List<AggregatedItem> items,
   ) async {
     final keys = [for (final item in items) _providerKeys(item.rawData)];
     final wanted = {for (final itemKeys in keys) ...itemKeys};
-    if (wanted.isEmpty) return items;
+    if (wanted.isEmpty) return const [];
 
     final Map<String, Map<String, dynamic>> library;
     try {
@@ -2698,9 +2699,9 @@ class RowDataSource {
       };
     } catch (e) {
       debugPrint('[RowDataSource] Matching an outside list to the library failed: $e');
-      return items;
+      return const [];
     }
-    if (library.isEmpty) return items;
+    if (library.isEmpty) return const [];
 
     return [
       for (var i = 0; i < items.length; i++)
@@ -2714,9 +2715,9 @@ class RowDataSource {
                   if (items[i].rawData[key] != null) key: items[i].rawData[key],
               },
             ),
-          null => items[i],
+          null => null,
         },
-    ];
+    ].nonNulls.toList();
   }
 
   /// How many ids one lookup asks for. A hundred keep the query string near

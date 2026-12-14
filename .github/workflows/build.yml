@@ -323,6 +323,8 @@ jobs:
           grep -q 'releases/tags/lab-latest")' "$updater"
 
       - name: Build
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           chmod +x build-android.sh
           ./build-android.sh

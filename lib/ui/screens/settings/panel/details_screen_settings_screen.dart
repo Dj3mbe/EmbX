@@ -314,28 +314,6 @@ class _DetailsScreenSettingsScreenState
                     ),
                 ],
               ),
-              _SectionHeader(l10n.recommendations),
-              adaptiveListSection(
-                children: [
-                  EnumPreferenceTile<RecommendationSystemSource>(
-                    preference: UserPreferences.recommendationSystemSource,
-                    title: l10n.recommendationSystem,
-                    description: seerrBrand(l10n.recommendationSystemSubtitle),
-                    icon: Icons.auto_awesome,
-                    labelOf: (v) => switch (v) {
-                      RecommendationSystemSource.local =>
-                        l10n.recommendationSystemMoonfin,
-                      RecommendationSystemSource.server =>
-                        l10n.recommendationSystemJellyfin,
-                      RecommendationSystemSource.online =>
-                        l10n.recommendationSystemTmdb,
-                      RecommendationSystemSource.hybrid =>
-                        l10n.recommendationSystemHybrid,
-                    },
-                    onChanged: _pushPersonalizationSync,
-                  ),
-                ],
-              ),
               _SectionHeader(l10n.ratings),
               adaptiveListSection(
                 children: _ratingsSettingsTiles(

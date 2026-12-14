@@ -188,175 +188,187 @@ class HomeSectionConfig {
   bool get isBuiltin => kind == HomeSectionKind.builtin;
   bool get isPluginDynamic => kind == HomeSectionKind.pluginDynamic;
 
+  /// EmbX's Home: what you're watching, what's trending that you have, and
+  /// what's new. The trending rows only show once TMDB is set up.
   static List<HomeSectionConfig> defaults() => const [
+    HomeSectionConfig(type: HomeSectionType.resume, enabled: true, order: 0),
+    HomeSectionConfig(type: HomeSectionType.nextUp, enabled: true, order: 1),
     HomeSectionConfig(
-      type: HomeSectionType.libraryTilesSmall,
+      type: HomeSectionType.tmdbTrendingMovieWeekly,
       enabled: true,
-      order: 0,
+      order: 2,
     ),
-    HomeSectionConfig(type: HomeSectionType.resume, enabled: true, order: 1),
-    HomeSectionConfig(type: HomeSectionType.nextUp, enabled: true, order: 2),
     HomeSectionConfig(
       type: HomeSectionType.latestMedia,
       enabled: true,
       order: 3,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.recentlyReleased,
-      enabled: false,
+      type: HomeSectionType.tmdbTrendingTvWeekly,
+      enabled: true,
       order: 4,
     ),
-    HomeSectionConfig(type: HomeSectionType.liveTv, enabled: false, order: 5),
     HomeSectionConfig(
-      type: HomeSectionType.libraryButtons,
+      type: HomeSectionType.libraryTilesSmall,
+      enabled: false,
+      order: 5,
+    ),
+    HomeSectionConfig(
+      type: HomeSectionType.recentlyReleased,
       enabled: false,
       order: 6,
     ),
+    HomeSectionConfig(type: HomeSectionType.liveTv, enabled: false, order: 7),
     HomeSectionConfig(
-      type: HomeSectionType.resumeAudio,
-      enabled: false,
-      order: 7,
-    ),
-    HomeSectionConfig(
-      type: HomeSectionType.resumeBook,
+      type: HomeSectionType.libraryButtons,
       enabled: false,
       order: 8,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.activeRecordings,
+      type: HomeSectionType.resumeAudio,
       enabled: false,
       order: 9,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.collections,
+      type: HomeSectionType.resumeBook,
       enabled: false,
       order: 10,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteMovies,
+      type: HomeSectionType.activeRecordings,
       enabled: false,
       order: 11,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteSeries,
+      type: HomeSectionType.collections,
       enabled: false,
       order: 12,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteEpisodes,
+      type: HomeSectionType.favoriteMovies,
       enabled: false,
       order: 13,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoritePeople,
+      type: HomeSectionType.favoriteSeries,
       enabled: false,
       order: 14,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteArtists,
+      type: HomeSectionType.favoriteEpisodes,
       enabled: false,
       order: 15,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteMusicVideos,
+      type: HomeSectionType.favoritePeople,
       enabled: false,
       order: 16,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteAlbums,
+      type: HomeSectionType.favoriteArtists,
       enabled: false,
       order: 17,
     ),
     HomeSectionConfig(
-      type: HomeSectionType.favoriteSongs,
+      type: HomeSectionType.favoriteMusicVideos,
       enabled: false,
       order: 18,
     ),
-    HomeSectionConfig(type: HomeSectionType.genres, enabled: false, order: 19),
+    HomeSectionConfig(
+      type: HomeSectionType.favoriteAlbums,
+      enabled: false,
+      order: 19,
+    ),
+    HomeSectionConfig(
+      type: HomeSectionType.favoriteSongs,
+      enabled: false,
+      order: 20,
+    ),
+    HomeSectionConfig(type: HomeSectionType.genres, enabled: false, order: 21),
     HomeSectionConfig(
       type: HomeSectionType.playlists,
       enabled: false,
-      order: 20,
+      order: 22,
     ),
     HomeSectionConfig(
       type: HomeSectionType.studios,
       enabled: false,
-      order: 21,
+      order: 23,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrShortcuts,
       enabled: false,
-      order: 22,
+      order: 24,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrRecentRequests,
       enabled: false,
-      order: 21,
+      order: 23,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrWatchlist,
       enabled: false,
-      order: 22,
+      order: 24,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrRecentlyAdded,
       enabled: false,
-      order: 23,
+      order: 25,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrPopularMovies,
       enabled: false,
-      order: 24,
+      order: 26,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrUpcomingMovies,
       enabled: false,
-      order: 25,
+      order: 27,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrPopularSeries,
       enabled: false,
-      order: 26,
+      order: 28,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrUpcomingSeries,
       enabled: false,
-      order: 27,
+      order: 29,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrTrending,
       enabled: false,
-      order: 28,
+      order: 30,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrMovieGenres,
       enabled: false,
-      order: 29,
+      order: 31,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrStudios,
       enabled: false,
-      order: 30,
+      order: 32,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrSeriesGenres,
       enabled: false,
-      order: 31,
+      order: 33,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seerrNetworks,
       enabled: false,
-      order: 32,
+      order: 34,
     ),
     HomeSectionConfig(
       type: HomeSectionType.radarrCalendar,
       enabled: false,
-      order: 38,
+      order: 40,
     ),
     HomeSectionConfig(
       type: HomeSectionType.sonarrCalendar,
       enabled: false,
-      order: 39,
+      order: 41,
     ),
     // These carry a toggle preference too, but they still need a section entry.
     // Without one there was nowhere for turning the row off to persist, so the
@@ -364,47 +376,47 @@ class HomeSectionConfig {
     HomeSectionConfig(
       type: HomeSectionType.sinceYouWatched1,
       enabled: false,
-      order: 40,
+      order: 42,
     ),
     HomeSectionConfig(
       type: HomeSectionType.sinceYouWatched2,
       enabled: false,
-      order: 41,
+      order: 43,
     ),
     HomeSectionConfig(
       type: HomeSectionType.sinceYouWatched3,
       enabled: false,
-      order: 42,
+      order: 44,
     ),
     HomeSectionConfig(
       type: HomeSectionType.sinceYouWatched4,
       enabled: false,
-      order: 43,
+      order: 45,
     ),
     HomeSectionConfig(
       type: HomeSectionType.sinceYouWatched5,
       enabled: false,
-      order: 44,
+      order: 46,
     ),
     HomeSectionConfig(
       type: HomeSectionType.rewatch,
       enabled: false,
-      order: 45,
+      order: 47,
     ),
     HomeSectionConfig(
       type: HomeSectionType.seasonal,
       enabled: false,
-      order: 46,
+      order: 48,
     ),
     HomeSectionConfig(
       type: HomeSectionType.onNow,
       enabled: false,
-      order: 47,
+      order: 49,
     ),
     HomeSectionConfig(
       type: HomeSectionType.mdblistWatchingNow,
       enabled: false,
-      order: 48,
+      order: 50,
     ),
   ];
 

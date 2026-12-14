@@ -133,9 +133,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     debugLabel: 'TopToolbarServerMessages',
   );
   final _friendsFocus = FocusNode(debugLabel: 'TopToolbarFriends');
-  final _inlineLibrariesTriggerFocus = FocusNode(
-    debugLabel: 'TopToolbarInlineLibrariesTrigger',
-  );
+  /// The trigger of each inline library group, by group id.
+  final Map<String, FocusNode> _libraryGroupFocusNodes = {};
   final _toolbarScopeNode = FocusNode(
     debugLabel: 'TopToolbarScope',
     canRequestFocus: false,
@@ -289,7 +288,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     _settingsFocus.dispose();
     _serverMessagesFocus.dispose();
     _friendsFocus.dispose();
-    _inlineLibrariesTriggerFocus.dispose();
+    for (final node in _libraryGroupFocusNodes.values) {
+      node.dispose();
+    }
     _musicBarFocusNode.dispose();
     _atlasHoverTimer?.cancel();
     _atlasCloseTimer?.cancel();
@@ -575,12 +576,62 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   /// The row has collapsed by now, so its buttons are gone and the trigger is
   /// what sits in their place. Stepping from there lands on whatever is next,
   /// which is downloads or server messages before it reaches settings.
-  void _focusAfterInlineLibraries() {
+  void _focusAfterInlineLibraries(String groupId) {
     final moved = _moveWithinToolbar(
       TraversalDirection.right,
-      from: _inlineLibrariesTriggerFocus,
+      from: _libraryGroupFocus(groupId),
     );
     if (!moved) _settingsFocus.requestFocus();
+  }
+
+  FocusNode _libraryGroupFocus(String groupId) =>
+      _libraryGroupFocusNodes.putIfAbsent(
+        groupId,
+        () => FocusNode(debugLabel: 'TopToolbarLibraries:$groupId'),
+      );
+
+  /// Movie libraries, then TV libraries, then the rest, each under a button
+  /// of its own. A group of one library is a button for that library.
+  static List<_LibraryGroup> _libraryGroups(
+    AppLocalizations l10n,
+    List<AggregatedLibrary> libraries,
+  ) {
+    String typeOf(AggregatedLibrary lib) => lib.collectionType.toLowerCase();
+    final movies = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'movies') lib,
+    ];
+    final shows = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'tvshows') lib,
+    ];
+    final rest = [
+      for (final lib in libraries)
+        if (typeOf(lib) != 'movies' && typeOf(lib) != 'tvshows') lib,
+    ];
+    return [
+      if (movies.isNotEmpty)
+        (
+          id: 'movies',
+          label: l10n.movies,
+          icon: Icons.movie_outlined,
+          libraries: movies,
+        ),
+      if (shows.isNotEmpty)
+        (
+          id: 'shows',
+          label: l10n.tvShows,
+          icon: Icons.tv_outlined,
+          libraries: shows,
+        ),
+      if (rest.isNotEmpty)
+        (
+          id: 'more',
+          label: movies.isEmpty && shows.isEmpty ? l10n.libraries : l10n.more,
+          icon: null,
+          libraries: rest,
+        ),
+    ];
   }
 
   /// Renders nothing while there is nothing saved.
@@ -943,7 +994,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             // fallback for when nothing does, which is what keeps
             // the inline libraries reachable from the end of the row.
             if (!_moveWithinToolbar(TraversalDirection.left)) {
-              _inlineLibrariesTriggerFocus.requestFocus();
+              _libraryGroupFocusNodes.values.lastOrNull?.requestFocus();
             }
             return KeyEventResult.handled;
           }
@@ -1690,6 +1741,44 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                     ),
                   ),
                 ]
+              else if (showLibraries &&
+                  navLibraries.isNotEmpty &&
+                  useInlineLibraries)
+                for (final group in _libraryGroups(l10n, navLibraries)) ...[
+                  _gap(),
+                  _orderButton(
+                    order: (order++).toDouble(),
+                    child: group.libraries.length == 1
+                        ? _navButton(
+                            key: ObjectKey(group.libraries.single),
+                            selected: _isLibraryActive(group.libraries.single),
+                            atlasKey: 'lib:${group.id}',
+                            forceExpanded: alwaysExpanded,
+                            icon:
+                                group.icon ??
+                                libraryIcon(group.libraries.single),
+                            label: group.icon == null
+                                ? group.libraries.single.name
+                                : group.label,
+                            baseColor: nextNavColor(),
+                            onPressed: () =>
+                                _openLibrary(group.libraries.single),
+                          )
+                        : _AndroidTvExpandableLibrariesButton(
+                            key: ValueKey('toolbar_libraries_${group.id}'),
+                            activeRoute: widget.activeRoute,
+                            libraries: group.libraries,
+                            label: group.label,
+                            icon: group.icon,
+                            iconColor: nextNavColor(),
+                            alwaysExpanded: alwaysExpanded,
+                            triggerFocusNode: _libraryGroupFocus(group.id),
+                            onExitForward: () =>
+                                _focusAfterInlineLibraries(group.id),
+                            onLibraryTap: _openLibrary,
+                          ),
+                  ),
+                ]
               else if (showLibraries && navLibraries.isNotEmpty) ...[
                 _gap(),
                 _orderButton(
@@ -1711,12 +1800,6 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                           atlasSpec: atlasLibrariesSpec(l10n, navLibraries),
                           onPressed: () =>
                               _openAtlas('libraries', focusPanel: true),
-                        )
-                      : useInlineLibraries
-                      ? _buildInlineLibrariesButton(
-                          l10n,
-                          iconColor: nextNavColor(),
-                          alwaysExpanded: alwaysExpanded,
                         )
                       : _buildLibrariesButton(
                           iconColor: nextNavColor(),
@@ -1887,24 +1970,6 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     );
   }
 
-  Widget _buildInlineLibrariesButton(
-    AppLocalizations l10n, {
-    Color? iconColor,
-    bool alwaysExpanded = false,
-  }) {
-    return _AndroidTvExpandableLibrariesButton(
-      key: const ValueKey('toolbar_libraries_inline_tv'),
-      activeRoute: widget.activeRoute,
-      libraries: _navLibraries,
-      label: l10n.libraries,
-      iconColor: iconColor,
-      alwaysExpanded: alwaysExpanded,
-      triggerFocusNode: _inlineLibrariesTriggerFocus,
-      onExitForward: _focusAfterInlineLibraries,
-      onLibraryTap: _openLibrary,
-    );
-  }
-
   /// The messages button, or nothing when there is nothing to show. The nav
   /// colour is passed in so the caller decides which palette slot it takes.
   /// The gap to the next button travels with it, so it only takes up room when
@@ -2040,6 +2105,7 @@ class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
   final String? activeRoute;
   final List<AggregatedLibrary> libraries;
   final String label;
+  final IconData? icon;
   final Color? iconColor;
   final bool alwaysExpanded;
   final FocusNode? triggerFocusNode;
@@ -2053,6 +2119,7 @@ class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
     this.activeRoute,
     required this.libraries,
     required this.label,
+    this.icon,
     this.iconColor,
     this.alwaysExpanded = false,
     this.triggerFocusNode,
@@ -2176,6 +2243,7 @@ class _AndroidTvExpandableLibrariesButtonState
             key: const ValueKey('toolbar_libraries_trigger'),
             focusNode: _triggerFocusNode,
             label: widget.label,
+            icon: widget.icon,
             expanded: _expanded,
             iconColor: widget.iconColor,
             alwaysExpanded: widget.alwaysExpanded,
@@ -2254,6 +2322,9 @@ class _AndroidTvExpandableLibrariesButtonState
 
 class _ToolbarLibrariesTriggerButton extends StatefulWidget {
   final String label;
+
+  /// Drawn in place of the clapperboard when set.
+  final IconData? icon;
   final bool expanded;
   final bool alwaysExpanded;
   final FocusNode? focusNode;
@@ -2264,6 +2335,7 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
   const _ToolbarLibrariesTriggerButton({
     super.key,
     required this.label,
+    this.icon,
     required this.expanded,
     this.alwaysExpanded = false,
     this.focusNode,
@@ -2380,13 +2452,16 @@ class _ToolbarLibrariesTriggerButtonState
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(
-                  'assets/icons/clapperboard.png',
-                  width: 24,
-                  height: 24,
-                  color: fgColor,
-                  fit: BoxFit.contain,
-                ),
+                if (widget.icon case final icon?)
+                  Icon(icon, size: 24, color: fgColor)
+                else
+                  Image.asset(
+                    'assets/icons/clapperboard.png',
+                    width: 24,
+                    height: 24,
+                    color: fgColor,
+                    fit: BoxFit.contain,
+                  ),
                 if (showLabel) ...[
                   const SizedBox(width: 10),
                   Text(
@@ -3252,3 +3327,11 @@ class _TopMusicBarState extends State<TopMusicBar> {
     );
   }
 }
+
+/// One button's worth of libraries in the top bar.
+typedef _LibraryGroup = ({
+  String id,
+  String label,
+  IconData? icon,
+  List<AggregatedLibrary> libraries,
+});

@@ -62,13 +62,6 @@ class _QualityDecodingScreen extends StatelessWidget {
                     'whole': l10n.bufferAheadWholeVideo,
                   },
                 ),
-              if (liveTvOnAnySignedInServer())
-                SwitchPreferenceTile(
-                  preference: UserPreferences.liveTvDirectPlayEnabled,
-                  title: l10n.settingsLiveTvDirect,
-                  subtitle: l10n.settingsLiveTvDirectSubtitle,
-                  icon: Icons.live_tv,
-                ),
             ],
           ),
 

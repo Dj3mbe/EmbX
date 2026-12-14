@@ -23,6 +23,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../util/accent_folding.dart';
+import '../../../util/embx_build.dart';
 import '../../../util/original_title.dart';
 import '../../../util/artwork_request_size.dart';
 import '../home/home_row_prefetch.dart';
@@ -967,6 +968,39 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       screen = BottomNavInsetScope(
         height: _dockedBarInset(context),
         child: screen,
+      );
+    }
+    // Lab builds always wrap the screen, so the timing appearing doesn't
+    // rebuild the grid under a new parent and drop its focus.
+    if (isEmbxLab) {
+      final timing = _vm.labTiming;
+      screen = Stack(
+        children: [
+          screen,
+          if (timing != null)
+            Positioned(
+              left: 16,
+              bottom: 12,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      timing,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       );
     }
     return RequestInitialFocus(
