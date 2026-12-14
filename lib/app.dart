@@ -37,6 +37,7 @@ import 'di/providers.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/current_app_localizations.dart';
 import 'preference/preference_constants.dart' show GlassSettledQuality;
+import 'preference/accent_preset.dart' show AccentPreset;
 import 'preference/user_preferences.dart';
 import 'preview/preview_session.dart';
 import 'syncplay/syncplay_manager.dart';
