@@ -371,6 +371,8 @@ class _TrackRowState extends State<_TrackRow> {
       content = Colors.white.withValues(alpha: widget.dimmed ? 0.5 : 1);
     }
     final detailColor = content.withValues(alpha: 0.6);
+    final leading =
+        widget.option.icon ?? (widget.isSelected ? Icons.check : null);
 
     return Focus(
       focusNode: _focusNode,
@@ -403,11 +405,9 @@ class _TrackRowState extends State<_TrackRow> {
             children: [
               SizedBox(
                 width: 28,
-                child: widget.option.icon case final icon?
-                    ? Icon(icon, color: content, size: 20)
-                    : widget.isSelected
-                    ? Icon(Icons.check, color: content, size: 20)
-                    : null,
+                child: leading == null
+                    ? null
+                    : Icon(leading, color: content, size: 20),
               ),
               Expanded(
                 child: Column(
