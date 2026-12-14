@@ -294,8 +294,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
   /// What will play: the version, the audio and the subtitles.
   Widget _embxTrackLine(AggregatedItem item) {
+    // A show has no media of its own, so the line describes the episode Play
+    // starts.
     final source = selectedMediaSourceForItem(
-      item,
+      item.type == 'Series' ? (_vm.nextUp ?? item) : item,
       widget.selectedMediaSourceId,
     );
     if (source == null) return const SizedBox.shrink();

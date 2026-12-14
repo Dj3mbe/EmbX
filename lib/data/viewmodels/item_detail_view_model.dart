@@ -1800,7 +1800,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       final data = await _client.itemsApi.getNextUp(
         seriesId: itemId,
         limit: 1,
-        fields: _episodeOverviewFields,
+        fields: '$_episodeOverviewFields,MediaSources',
       );
       final items = (data['Items'] as List?) ?? [];
       if (items.isNotEmpty) {

@@ -1876,16 +1876,21 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         } catch (_) {}
       }
     }
+    // A show has no media of its own, so its versions, audio and subtitles
+    // are those of the episode Play starts.
+    final trackItem = isSeries ? (viewModel.nextUp ?? item) : item;
+    final tracksFromEpisode = isSeries && trackItem.type == 'Episode';
+    final hasTracks = isPlayableVideo || tracksFromEpisode;
     final selectedSource = selectedMediaSourceForItem(
-      item,
+      trackItem,
       widget.selectedMediaSourceId,
     );
-    final mediaStreams = mediaStreamsForItem(item, selectedSource);
+    final mediaStreams = mediaStreamsForItem(trackItem, selectedSource);
     final subtitleStreams = mediaStreams
         .where((s) => s['Type'] == 'Subtitle')
         .toList();
     final audioStreams = _streamsForTrackSelectors(
-      item,
+      trackItem,
       selectedSource,
     ).where((s) => s['Type'] == 'Audio').toList();
 
@@ -2015,7 +2020,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               : null,
         ),
       if (!widget.omitTrackButtons &&
-          isPlayableVideo &&
+          hasTracks &&
           audioStreams.length > 1 &&
           shows(DetailButton.audio))
         DetailButton.audio: _DetailActionButton(
@@ -2024,22 +2029,23 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           onPressed: () => _showAudioSelector(context, audioStreams),
         ),
       if (!widget.omitTrackButtons &&
-          isPlayableVideo &&
-          (subtitleStreams.isNotEmpty || _canDownloadRemoteSubtitles(item)) &&
+          hasTracks &&
+          (subtitleStreams.isNotEmpty ||
+              _canDownloadRemoteSubtitles(trackItem)) &&
           shows(DetailButton.subtitles))
         DetailButton.subtitles: _DetailActionButton(
           label: l10n.subtitles,
           icon: Icons.subtitles,
-          onPressed: () => _openSubtitleSelector(context, item),
+          onPressed: () => _openSubtitleSelector(context, trackItem),
         ),
       if (!widget.omitTrackButtons &&
-          isPlayableMedia &&
-          item.mediaSources.length > 1 &&
+          (isPlayableMedia || tracksFromEpisode) &&
+          trackItem.mediaSources.length > 1 &&
           shows(DetailButton.version))
         DetailButton.version: _DetailActionButton(
           label: l10n.version,
           icon: Icons.video_file,
-          onPressed: () => _showVersionSelector(context, item.mediaSources),
+          onPressed: () => _showVersionSelector(context, trackItem.mediaSources),
           isActive: widget.selectedMediaSourceId != null,
           activeColor: AppColorScheme.accent,
         ),
@@ -4813,6 +4819,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               startPosition: startPosition,
               audioStreamIndex: epAudioStreamIndex,
               subtitleStreamIndex: epSubtitleStreamIndex,
+              mediaSourceId: selectedEpisode.id == viewModel.nextUp?.id
+                  ? widget.selectedMediaSourceId
+                  : null,
               directAllowed: directAllowed,
             );
 
