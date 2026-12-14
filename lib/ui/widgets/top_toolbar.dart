@@ -2315,7 +2315,7 @@ class _AndroidTvExpandableLibrariesButtonState
                     _ToolbarLibraryLabelButton(
                       key: ValueKey('toolbar_panel_${entry.$2.id}'),
                       focusNode: _libraryFocusNodes[entry.$1],
-                      label: entry.$2.name,
+                      label: entry.$2.label,
                       onMoveUp: () {
                         if (entry.$1 == 0) {
                           _triggerFocusNode.requestFocus();
