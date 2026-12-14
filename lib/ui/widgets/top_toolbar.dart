@@ -3499,7 +3499,7 @@ class _TablinePillDivider extends StatelessWidget {
     width: 1.5,
     height: 20,
     margin: const EdgeInsets.symmetric(horizontal: 8),
-    color: (dark ? Colors.black : Colors.white).withValues(alpha: 0.45),
+    color: dark ? Colors.black87 : Colors.white.withValues(alpha: 0.45),
   );
 }
 
@@ -3554,7 +3554,8 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
             ),
             child: Icon(
               widget.icon,
-              size: 22,
+              size: 24,
+              weight: 700,
               color: focused || widget.dark ? Colors.black : Colors.white,
             ),
           ),
