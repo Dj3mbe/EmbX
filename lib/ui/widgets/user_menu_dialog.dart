@@ -536,6 +536,13 @@ class _AccountDialogState extends State<_AccountDialog> {
     );
 
     return [
+      // TV's top bar has no Settings tab, so settings live here.
+      if (PlatformDetection.isTV)
+        action(l10n.settings, () async {
+          Navigator.of(context).pop();
+          if (!context.mounted) return;
+          await SettingsPanel.open(context, const SettingsSidePanel());
+        }, icon: Icons.settings_outlined),
       // A remote may have no menu key to open the carousel's picture menu.
       if (PlatformDetection.isTV && _avatarsOffered)
         action(

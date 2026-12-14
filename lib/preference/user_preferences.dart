@@ -2236,7 +2236,9 @@ class UserPreferences extends ChangeNotifier {
   /// tier has to resolve before sign-in makes a scoped key readable.
   static final performanceMode = EnumPreference(
     key: 'pref_performance_mode',
-    defaultValue: DevicePerformanceMode.auto,
+    defaultValue: PlatformDetection.isTV
+        ? DevicePerformanceMode.standard
+        : DevicePerformanceMode.auto,
     values: DevicePerformanceMode.values,
   );
 

@@ -937,11 +937,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             const _TablinePillDivider(),
             _orderButton(
               order: 0,
-              child: ExpandableIconButton(
+              child: _TablineIconButton(
                 key: const ValueKey('toolbar_search'),
                 icon: Icons.search_rounded,
-                label: l10n.search,
-                baseColor: Colors.white.withValues(alpha: 0.9),
+                tooltip: l10n.search,
                 onPressed: () {
                   if (_isActive(Destinations.search)) return;
                   context.navigateTopLevel(Destinations.search);
@@ -1549,7 +1548,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     }
 
     return Align(
-      alignment: style == TopNavbarStyle.classic
+      alignment:
+          style == TopNavbarStyle.classic || style == TopNavbarStyle.tabline
           ? Alignment.center
           : AlignmentDirectional.centerStart,
       child: _wrapPill(
@@ -1861,10 +1861,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                     label: l10n.serverMessages,
                   ),
                 ),
-              // The TV avatar menu has no settings, so Tabline keeps a
-              // Settings tab there.
-              if (style == TopNavbarStyle.classic ||
-                  (tabline && PlatformDetection.isTV))
+              // Tabline reaches settings from the avatar menu.
+              if (style == TopNavbarStyle.classic)
                 _buildSettingsButton(
                   // Settings ends the classic row. Tabline has search and the
                   // avatar after it.
@@ -3362,7 +3360,7 @@ class _TablinePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 44,
+    height: kTablinePillHeight,
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
       color: Colors.black.withValues(alpha: 0.35),
@@ -3383,5 +3381,63 @@ class _TablinePillDivider extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 8),
     color: Colors.white.withValues(alpha: 0.45),
   );
+}
+
+/// A round icon button inside a Tabline pill: a white disc on focus, and
+/// pressing it acts at once.
+class _TablineIconButton extends StatefulWidget {
+  const _TablineIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  State<_TablineIconButton> createState() => _TablineIconButtonState();
+}
+
+class _TablineIconButtonState extends State<_TablineIconButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = InputModeTracker.showFocusVisuals(context, _focused);
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
+      child: Focus(
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent && event.logicalKey.isSelectKey) {
+            widget.onPressed();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: focused ? Colors.white : Colors.transparent,
+            ),
+            child: Icon(
+              widget.icon,
+              size: 22,
+              color: focused ? Colors.black : Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 

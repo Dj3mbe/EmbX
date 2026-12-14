@@ -93,16 +93,13 @@ class TablineTabLabel extends StatelessWidget {
 
   static const _duration = Duration(milliseconds: 150);
 
-  /// The selected tab's fill, BK's red.
-  static const selectedColor = Color(0xFFE0443C);
-
   @override
   Widget build(BuildContext context) {
     final Color fill;
     final Color border;
     if (selected) {
-      fill = selectedColor;
-      border = focused ? Colors.white : selectedColor;
+      fill = AppColorScheme.accent;
+      border = focused ? Colors.white : AppColorScheme.accent;
     } else if (focused) {
       fill = Colors.white.withValues(alpha: 0.22);
       border = Colors.white.withValues(alpha: 0.85);
@@ -117,10 +114,12 @@ class TablineTabLabel extends StatelessWidget {
       child: AnimatedContainer(
         duration: _duration,
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        height: kTablinePillHeight,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(kTablinePillHeight / 2),
           border: Border.all(color: border, width: 1.5),
         ),
         child: Row(
@@ -157,6 +156,9 @@ class TablineTabLabel extends StatelessWidget {
     );
   }
 }
+
+/// The height every Tabline pill shares: tabs and the start and end pills.
+const double kTablinePillHeight = 42;
 
 /// The Tabline label size, which follows the classic labels' platform split.
 double tablineFontSize({required bool isMobile, required bool isTV}) =>
