@@ -1,4 +1,5 @@
-import 'package:moonfin_design/moonfin_design.dart' show ThemeRegistry;
+import 'package:moonfin_design/moonfin_design.dart'
+    show AppColorScheme, ThemeRegistry;
 
 enum SubtitleMode {
   flagged,
@@ -395,7 +396,9 @@ enum AppTheme {
   final int? _colorValue;
 
   int get colorValue =>
-      _colorValue ?? ThemeRegistry.active.borders.focusBorder.color.toARGB32();
+      AppColorScheme.accentOverride?.toARGB32() ??
+      _colorValue ??
+      ThemeRegistry.active.borders.focusBorder.color.toARGB32();
 }
 
 enum VisualThemeId {

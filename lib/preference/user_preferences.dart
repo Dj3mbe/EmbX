@@ -2155,9 +2155,31 @@ class UserPreferences extends ChangeNotifier {
   );
 
   static final accentPreset = EnumPreference(
-    key: 'embx_accent',
-    defaultValue: AccentPreset.scarlet,
+    key: 'embx_accent_color',
+    defaultValue: AccentPreset.gold,
+    values: AccentPreset.forAccent,
+  );
+  static final accentCustomColor = Preference(
+    key: 'embx_accent_custom',
+    defaultValue: 0xFF8A4FFF,
+  );
+  static final selectedPreset = EnumPreference(
+    key: 'embx_selected_color',
+    defaultValue: AccentPreset.graphite,
     values: AccentPreset.values,
+  );
+  static final selectedCustomColor = Preference(
+    key: 'embx_selected_custom',
+    defaultValue: 0xFF4F7CE0,
+  );
+  static final selectedGlass = Preference(
+    key: 'embx_selected_glass',
+    defaultValue: true,
+  );
+  static final themeLook = EnumPreference(
+    key: 'embx_theme_look',
+    defaultValue: ThemeLook.gold,
+    values: ThemeLook.values,
   );
 
   static final focusColor = EnumPreference(

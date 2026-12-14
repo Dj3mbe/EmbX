@@ -98,11 +98,11 @@ class TablineTabLabel extends StatelessWidget {
     final Color fill;
     final Color border;
     if (selected) {
-      fill = AppColorScheme.accent;
-      border = focused ? Colors.white : AppColorScheme.accent;
+      fill = AppColorScheme.selectedFill;
+      border = focused ? AppColorScheme.accent : AppColorScheme.selectedStroke;
     } else if (focused) {
-      fill = Colors.white.withValues(alpha: 0.22);
-      border = Colors.white.withValues(alpha: 0.85);
+      fill = Colors.white.withValues(alpha: 0.08);
+      border = AppColorScheme.accent;
     } else if (hovered) {
       fill = Colors.white.withValues(alpha: 0.1);
       border = Colors.transparent;
@@ -120,7 +120,7 @@ class TablineTabLabel extends StatelessWidget {
         decoration: BoxDecoration(
           color: fill,
           borderRadius: BorderRadius.circular(kTablinePillHeight / 2),
-          border: Border.all(color: border, width: 1.5),
+          border: Border.all(color: border, width: focused ? 2.5 : 1.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -129,9 +129,9 @@ class TablineTabLabel extends StatelessWidget {
               label,
               maxLines: 1,
               style: TextStyle(
-                color: selected || focused
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.85),
+                color: selected
+                    ? AppColorScheme.selectedContent
+                    : (focused ? Colors.white : Colors.white.withValues(alpha: 0.85)),
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
                 shadows: selected || focused

@@ -194,9 +194,27 @@ class _MoonfinAppState extends State<MoonfinApp> {
   }
 
   void _syncAccentFromPrefs() {
-    final accent = _prefs.get(UserPreferences.accentPreset).color;
-    if (AppColorScheme.accentOverride == accent) return;
+    final accentChoice = _prefs.get(UserPreferences.accentPreset);
+    final accent =
+        accentChoice.color ??
+        Color(_prefs.get(UserPreferences.accentCustomColor));
+    final selectedChoice = _prefs.get(UserPreferences.selectedPreset);
+    final selected = switch (selectedChoice) {
+      AccentPreset.match => accent,
+      AccentPreset.custom => Color(
+        _prefs.get(UserPreferences.selectedCustomColor),
+      ),
+      _ => selectedChoice.color!,
+    };
+    final glass = _prefs.get(UserPreferences.selectedGlass);
+    if (AppColorScheme.accentOverride == accent &&
+        AppColorScheme.selectedBase == selected &&
+        AppColorScheme.selectedGlass == glass) {
+      return;
+    }
     AppColorScheme.accentOverride = accent;
+    AppColorScheme.selectedBase = selected;
+    AppColorScheme.selectedGlass = glass;
     if (mounted) setState(() {});
   }
 

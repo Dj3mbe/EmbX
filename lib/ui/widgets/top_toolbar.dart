@@ -989,13 +989,11 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
               'assets/icons/embx_crown.png',
               height: 26,
               filterQuality: FilterQuality.medium,
-              color: lit ? Colors.black : null,
             ),
-            _TablinePillDivider(dark: lit),
+            const _TablinePillDivider(),
             _orderButton(
               order: 0,
               child: _TablineIconButton(
-                dark: lit,
                 key: const ValueKey('toolbar_search'),
                 icon: Icons.search_rounded,
                 tooltip: l10n.search,
@@ -1016,6 +1014,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     final clock = showClock && !PlatformDetection.useMobileUi;
     if (!clock && !_showAvatar) return const SizedBox.shrink();
     return _TablinePill(
+      highlightOnFocus: true,
       builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1504,12 +1503,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: (avatarFocusVisible && !PlatformDetection.isTV)
-                  ? Border.fromBorderSide(
-                      ThemeRegistry.active.borders.focusBorder,
-                    )
-                  : null,
-              color: (avatarFocusVisible && PlatformDetection.isTV)
-                  ? Colors.white
+                  ? Border.all(color: AppColorScheme.accent, width: 2.5)
                   : null,
             ),
             child: ClipOval(
@@ -2677,8 +2671,14 @@ class _ToolbarLibraryLabelButtonState
                   ),
                   decoration: BoxDecoration(
                     color: InputModeTracker.showFocusVisuals(context, _focused)
-                        ? AppColorScheme.accent
+                        ? AppColorScheme.selectedFill
                         : Colors.transparent,
+                    border: Border.all(
+                      color: InputModeTracker.showFocusVisuals(context, _focused)
+                          ? AppColorScheme.accent
+                          : Colors.transparent,
+                      width: 2.5,
+                    ),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
@@ -3449,7 +3449,7 @@ class _TablinePill extends StatefulWidget {
 
   final Widget Function(BuildContext context, bool lit) builder;
 
-  /// Fills the whole pill white while anything inside it has focus.
+  /// Outlines the whole pill in the accent while anything inside it has focus.
   final bool highlightOnFocus;
 
   @override
@@ -3477,10 +3477,13 @@ class _TablinePillState extends State<_TablinePill> {
         height: kTablinePillHeight,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: lit ? Colors.white : Colors.black.withValues(alpha: 0.35),
+          color: Colors.black.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: lit ? Colors.white : Colors.white.withValues(alpha: 0.28),
+            color: lit
+                ? AppColorScheme.accent
+                : Colors.white.withValues(alpha: 0.28),
+            width: lit ? 2.5 : 1.5,
           ),
         ),
         child: widget.builder(context, lit),
@@ -3490,16 +3493,14 @@ class _TablinePillState extends State<_TablinePill> {
 }
 
 class _TablinePillDivider extends StatelessWidget {
-  const _TablinePillDivider({this.dark = false});
-
-  final bool dark;
+  const _TablinePillDivider();
 
   @override
   Widget build(BuildContext context) => Container(
     width: 1.5,
     height: 20,
     margin: const EdgeInsets.symmetric(horizontal: 8),
-    color: dark ? Colors.black87 : Colors.white.withValues(alpha: 0.45),
+    color: Colors.white.withValues(alpha: 0.45),
   );
 }
 
@@ -3511,11 +3512,8 @@ class _TablineIconButton extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.dark = false,
   });
 
-  /// True while the pill around the button is filled white.
-  final bool dark;
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -3550,13 +3548,13 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
             height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: focused && !widget.dark ? Colors.white : Colors.transparent,
+              color: Colors.transparent,
             ),
             child: Icon(
               widget.icon,
               size: 24,
               weight: 700,
-              color: focused || widget.dark ? Colors.black : Colors.white,
+              color: Colors.white,
             ),
           ),
         ),

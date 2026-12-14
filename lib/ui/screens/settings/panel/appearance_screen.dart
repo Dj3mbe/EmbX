@@ -134,19 +134,13 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         GlassQualityMode.reduced => l10n.glassQualityReduced,
                       },
                     ),
-                  EnumPreferenceTile<AccentPreset>(
-                    preference: UserPreferences.accentPreset,
-                    title: 'Accent color',
-                    icon: Icons.palette_outlined,
-                    labelOf: (v) => v.label,
-                  ),
-                  EnumPreferenceTile<AppTheme>(
-                    preference: UserPreferences.focusColor,
-                    title: l10n.focusBorderColor,
-                    icon: Icons.border_color,
-                    labelOf: (v) => v == AppTheme.themeDefault
-                        ? l10n.focusColorThemeDefault
-                        : _formatCamelCaseLabel(v.name),
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.palette_outlined),
+                    title: const Text('Theme Colors'),
+                    subtitle: const Text('Look, accent and selected colors'),
+                    onTap: () => context.pushSettingsScreen(
+                      const _ThemeColorsScreen(),
+                    ),
                   ),
                 ],
               ),

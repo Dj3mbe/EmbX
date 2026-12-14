@@ -54,6 +54,24 @@ class AppColorScheme {
   /// The viewer's own accent, which wins over the theme's.
   static Color? accentOverride;
 
+  /// The colour behind the current choice (the open tab, the chosen season),
+  /// and whether it is drawn as a see-through tint.
+  static Color? selectedBase;
+  static bool selectedGlass = true;
+
+  static Color get selected => selectedBase ?? accent;
+
+  static Color get selectedFill =>
+      selectedGlass ? selected.withValues(alpha: 0.38) : selected;
+
+  static Color get selectedStroke => selectedGlass
+      ? Colors.white.withValues(alpha: 0.75)
+      : Color.lerp(selected, Colors.white, 0.55)!;
+
+  static Color get selectedContent => !selectedGlass && selected.computeLuminance() > 0.4
+      ? const Color(0xFF111318)
+      : Colors.white;
+
   static Color get accent =>
       accentOverride ?? ThemeRegistry.active.colors.accent;
   static Color get onAccent => ThemeRegistry.active.colors.onAccent;

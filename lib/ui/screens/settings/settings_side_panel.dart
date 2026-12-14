@@ -136,6 +136,7 @@ part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';
 part 'panel/settings_search_index.dart';
 part 'panel/account_screen.dart';
+part 'panel/theme_colors_screen.dart';
 part 'panel/general_screen.dart';
 part 'panel/appearance_screen.dart';
 part 'panel/details_screen_settings_screen.dart';
