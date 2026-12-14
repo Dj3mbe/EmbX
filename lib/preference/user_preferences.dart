@@ -4803,7 +4803,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final loadingAnimationImage = EnumPreference(
     key: 'loading_animation_image',
-    defaultValue: LoadingAnimationImage.moonfinLogo,
+    defaultValue: LoadingAnimationImage.spinner,
     values: LoadingAnimationImage.values,
   );
 
@@ -4827,7 +4827,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final showLoadingAnimationText = Preference(
     key: 'show_loading_animation_text',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final autoLoginUserBehavior = EnumPreference(

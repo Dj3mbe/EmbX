@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:moonfin_design/moonfin_design.dart' show AppColorScheme;
 
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
@@ -31,12 +32,6 @@ class PlayerLoadingOverlay extends StatefulWidget {
 
 class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
     with SingleTickerProviderStateMixin {
-  static const _labelGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFAA5CC3), Color(0xFF00A4DC)],
-  );
-
   late final AnimationController _labelController;
   late final Animation<double> _labelOpacity;
   late final Animation<double> _labelScale;
@@ -71,7 +66,7 @@ class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
 
     final image = widget.customImage ??
         prefs?.get(UserPreferences.loadingAnimationImage) ??
-        LoadingAnimationImage.moonfinLogo;
+        LoadingAnimationImage.spinner;
 
     final sizePref = widget.customSize ??
         prefs?.get(UserPreferences.loadingAnimationSize) ??
@@ -83,7 +78,7 @@ class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
 
     final showText = widget.customShowText ??
         prefs?.get(UserPreferences.showLoadingAnimationText) ??
-        true;
+        false;
 
     final effectiveSpeed = widget.customSpeed ??
         prefs?.get(UserPreferences.loadingAnimationSpeed) ??
@@ -122,19 +117,14 @@ class _PlayerLoadingOverlayState extends State<PlayerLoadingOverlay>
             opacity: _labelOpacity,
             child: ScaleTransition(
               scale: _labelScale,
-              child: ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (bounds) {
-                  return _labelGradient.createShader(bounds);
-                },
-                child: Text(
-                  uppercaseLabel!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: letterSpacing,
-                  ),
+              child: Text(
+                uppercaseLabel!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: letterSpacing,
+                  color: AppColorScheme.accent,
                 ),
               ),
             ),

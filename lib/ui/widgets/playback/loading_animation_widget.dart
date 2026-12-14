@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:moonfin_design/moonfin_design.dart' show AppColorScheme;
 
 import '../../../preference/preference_constants.dart';
 
@@ -375,6 +376,7 @@ class _StockSpinnerAnimationState extends State<StockSpinnerAnimation>
             painter: _SpinnerPainter(
               progress: _controller.value,
               strokeWidth: strokeWidth,
+              color: AppColorScheme.accent,
             ),
           );
         },
@@ -386,8 +388,13 @@ class _StockSpinnerAnimationState extends State<StockSpinnerAnimation>
 class _SpinnerPainter extends CustomPainter {
   final double progress;
   final double strokeWidth;
+  final Color color;
 
-  _SpinnerPainter({required this.progress, required this.strokeWidth});
+  _SpinnerPainter({
+    required this.progress,
+    required this.strokeWidth,
+    required this.color,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -409,8 +416,8 @@ class _SpinnerPainter extends CustomPainter {
     final gradient = SweepGradient(
       startAngle: 0.0,
       endAngle: sweepAngle,
-      colors: const [Color(0x00AA5CC3), Color(0xFFAA5CC3), Color(0xFF00A4DC)],
-      stops: const [0.0, 0.45, 1.0],
+      colors: [color.withAlpha(0), color],
+      stops: const [0.0, 1.0],
       transform: GradientRotation(startAngle),
     );
 
@@ -426,7 +433,8 @@ class _SpinnerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SpinnerPainter oldDelegate) =>
       oldDelegate.progress != progress ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.color != color;
 }
 
 /// Dynamic stylized athletic stick figure sprinting animation.
