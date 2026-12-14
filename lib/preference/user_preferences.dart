@@ -1221,12 +1221,13 @@ class UserPreferences extends ChangeNotifier {
 
   /// Bumped when EmbX's own look changes enough to put existing installs on
   /// it again.
-  static const _embxLookVersion = 2;
+  static const _embxLookVersion = 3;
 
   /// Puts an account that was signed in before EmbX had its own look onto
-  /// it, once: the Home rows, card shapes, media bar, screensaver and frame
-  /// rate matching go back to EmbX's defaults. The old row settings go before
-  /// [homeRows], so a migration running alongside rebuilds from defaults.
+  /// it, once: the top bar, Home rows, card shapes, media bar, screensaver
+  /// and frame rate matching go back to EmbX's defaults. The old row settings
+  /// go before [homeRows], so a migration running alongside rebuilds from
+  /// defaults.
   Future<void> _applyEmbxLookFor(String scope) async {
     final applied = Preference(key: 'embx_look_$scope', defaultValue: 0);
     if (_store.get(applied) >= _embxLookVersion) return;
@@ -1246,6 +1247,14 @@ class UserPreferences extends ChangeNotifier {
     await drop(homeRows);
     await drop(homeSectionsJson);
     await drop(mediaBarMode);
+    await drop(topNavbarStyle);
+    await drop(navbarPosition);
+    await drop(showGenresButton);
+    await drop(showFavoritesButton);
+    await drop(showShuffleButton);
+    await drop(showPosterLabels);
+    await drop(homeBackdropEnabled);
+    await drop(homeBackdropStyle);
     await drop(screensaverEnabled);
     await drop(refreshRateSwitchingBehavior);
     await _store.set(applied, _embxLookVersion);
@@ -1726,7 +1735,7 @@ class UserPreferences extends ChangeNotifier {
     key: 'pref_home_rows_style',
     defaultValue: PlatformDetection.useMobileUi
         ? HomeRowsStyle.v1
-        : (PlatformDetection.isTV ? HomeRowsStyle.carousel : HomeRowsStyle.v2),
+        : (PlatformDetection.isTV ? HomeRowsStyle.v1 : HomeRowsStyle.v2),
     values: HomeRowsStyle.values,
   );
 
@@ -2123,7 +2132,7 @@ class UserPreferences extends ChangeNotifier {
   /// picks who gets them, and this lets each person turn them off for themselves.
   static final showPosterLabels = Preference(
     key: 'pref_show_poster_labels',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final mergeContinueWatchingNextUp = Preference(
@@ -2581,17 +2590,17 @@ class UserPreferences extends ChangeNotifier {
 
   static final showShuffleButton = Preference(
     key: 'pref_show_shuffle_button',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final showGenresButton = Preference(
     key: 'pref_show_genres_button',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final showFavoritesButton = Preference(
     key: 'pref_show_favorites_button',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static final showLiveTvButton = Preference(
@@ -2706,7 +2715,9 @@ class UserPreferences extends ChangeNotifier {
 
   static final topNavbarStyle = EnumPreference(
     key: 'pref_top_navbar_style',
-    defaultValue: TopNavbarStyle.classic,
+    defaultValue: PlatformDetection.isTV
+        ? TopNavbarStyle.tabline
+        : TopNavbarStyle.classic,
     values: TopNavbarStyle.values,
   );
 

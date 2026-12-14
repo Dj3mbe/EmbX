@@ -93,82 +93,65 @@ class TablineTabLabel extends StatelessWidget {
 
   static const _duration = Duration(milliseconds: 150);
 
+  /// The selected tab's fill, BK's red.
+  static const selectedColor = Color(0xFFE0443C);
+
   @override
   Widget build(BuildContext context) {
-    final Color color;
-    if (focused || selected) {
-      color = Colors.white;
+    final Color fill;
+    final Color border;
+    if (selected) {
+      fill = selectedColor;
+      border = focused ? Colors.white : selectedColor;
+    } else if (focused) {
+      fill = Colors.white.withValues(alpha: 0.22);
+      border = Colors.white.withValues(alpha: 0.85);
     } else if (hovered) {
-      color = Colors.white.withValues(alpha: 0.9);
+      fill = Colors.white.withValues(alpha: 0.1);
+      border = Colors.transparent;
     } else {
-      color = Colors.white.withValues(alpha: 0.68);
+      fill = Colors.transparent;
+      border = Colors.transparent;
     }
-    final underline = focused
-        ? Colors.white
-        : selected
-        ? AppColorScheme.accent
-        : hovered
-        ? Colors.white.withValues(alpha: 0.35)
-        : Colors.transparent;
     return Center(
-      child: AnimatedScale(
-        scale: focused ? 1.12 : 1.0,
+      child: AnimatedContainer(
         duration: _duration,
         curve: Curves.easeOut,
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 7),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: fontSize,
-                      fontWeight: focused
-                          ? FontWeight.w700
-                          : selected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      shadows: [
-                        const Shadow(color: Color(0x99000000), blurRadius: 6),
-                        if (focused)
-                          const Shadow(
-                            color: Color(0x73FFFFFF),
-                            blurRadius: 18,
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (badgeCount > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE53935),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ],
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: border, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: selected || focused
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.85),
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                shadows: selected || focused
+                    ? null
+                    : const [Shadow(color: Color(0x99000000), blurRadius: 6)],
               ),
-              const SizedBox(height: 4),
-              AnimatedContainer(
-                duration: _duration,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: underline,
-                  borderRadius: BorderRadius.circular(2),
+            ),
+            if (badgeCount > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE53935),
+                  shape: BoxShape.circle,
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

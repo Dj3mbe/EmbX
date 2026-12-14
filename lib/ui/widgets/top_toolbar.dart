@@ -920,35 +920,52 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     );
   }
 
-  Widget _buildTablineEnd({required bool showClock}) {
+  /// Tabline's start: the crown and search, in one pill.
+  Widget _buildTablineStart() {
     final l10n = AppLocalizations.of(context);
-    return NavButtonStyle(
-      style: TopNavbarStyle.classic,
+    return _TablinePill(
+      child: NavButtonStyle(
+        style: TopNavbarStyle.classic,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/icons/embx_crown.png',
+              height: 26,
+              filterQuality: FilterQuality.medium,
+            ),
+            const _TablinePillDivider(),
+            _orderButton(
+              order: 0,
+              child: ExpandableIconButton(
+                key: const ValueKey('toolbar_search'),
+                icon: Icons.search_rounded,
+                label: l10n.search,
+                baseColor: Colors.white.withValues(alpha: 0.9),
+                onPressed: () {
+                  if (_isActive(Destinations.search)) return;
+                  context.navigateTopLevel(Destinations.search);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Tabline's end: the clock and the avatar, in one pill.
+  Widget _buildTablineEnd({required bool showClock}) {
+    final clock = showClock && !PlatformDetection.useMobileUi;
+    if (!clock && !_showAvatar) return const SizedBox.shrink();
+    return _TablinePill(
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _orderButton(
-            order: 95,
-            child: ExpandableIconButton(
-              key: const ValueKey('toolbar_search'),
-              icon: Icons.search_rounded,
-              label: l10n.search,
-              baseColor: Colors.white.withValues(alpha: 0.85),
-              onPressed: () {
-                if (_isActive(Destinations.search)) return;
-                context.navigateTopLevel(Destinations.search);
-              },
-            ),
-          ),
-          if (showClock && !PlatformDetection.useMobileUi) ...[
-            const SizedBox(width: 18),
-            Center(child: _buildEnd()),
-          ],
-          if (_showAvatar) ...[
-            const SizedBox(width: 18),
-            _orderButton(order: 100, child: Center(child: _buildAvatar())),
-          ],
+          if (clock) _buildEnd(fontSize: 15),
+          if (clock && _showAvatar) const SizedBox(width: 10),
+          if (_showAvatar)
+            _orderButton(order: 100, child: _buildAvatar(size: 30)),
         ],
       ),
     );
@@ -1313,14 +1330,15 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       return SizedBox(
         height: rowHeight,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_showBackArrow) ...[
-              Center(child: _buildStart(avatar: false)),
+              _buildStart(avatar: false),
               const SizedBox(width: 12),
             ],
+            _buildTablineStart(),
+            const SizedBox(width: 24),
             Expanded(child: _buildCenter()),
-            const SizedBox(width: 16),
+            const SizedBox(width: 24),
             _buildTablineEnd(showClock: showClock),
           ],
         ),
@@ -1395,8 +1413,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     );
   }
 
-  Widget _buildAvatar() {
-    const avatarSize = _kAvatarSize;
+  Widget _buildAvatar({double size = _kAvatarSize}) {
+    final avatarSize = size;
     final avatarFocusVisible = InputModeTracker.showFocusVisuals(
       context,
       _avatarFocus.hasFocus,
@@ -2038,7 +2056,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     );
   }
 
-  Widget _buildEnd() {
+  Widget _buildEnd({double fontSize = 22}) {
     final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
     final showClock =
         clockBehavior == ClockBehavior.always ||
@@ -2057,7 +2075,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             color: AppColorScheme.accentTitles
                 ? AppColorScheme.accentSecondary
                 : Colors.white.withValues(alpha: 0.9),
-            fontSize: 22,
+            fontSize: fontSize,
             fontWeight: FontWeight.w500,
             shadows: glow.isEmpty ? null : glow,
           ),
@@ -2424,7 +2442,7 @@ class _ToolbarLibrariesTriggerButtonState
           onTap: widget.onPressed,
           child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
               ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: TablineTabLabel(
                     label: widget.label,
                     focused: InputModeTracker.showFocusVisuals(context, _focused),
@@ -3335,3 +3353,35 @@ typedef _LibraryGroup = ({
   IconData? icon,
   List<AggregatedLibrary> libraries,
 });
+
+/// The rounded glass pill Tabline's start and end sit in.
+class _TablinePill extends StatelessWidget {
+  const _TablinePill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 44,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.35),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+    ),
+    child: child,
+  );
+}
+
+class _TablinePillDivider extends StatelessWidget {
+  const _TablinePillDivider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1.5,
+    height: 20,
+    margin: const EdgeInsets.symmetric(horizontal: 8),
+    color: Colors.white.withValues(alpha: 0.45),
+  );
+}
+

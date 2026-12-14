@@ -217,7 +217,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
           onLongPress: widget.onLongPress,
           child: tabline
               ? Padding(
-                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 10),
+                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 2 : 4),
                   child: TablineTabLabel(
                     label: widget.label,
                     focused: focusVisible,

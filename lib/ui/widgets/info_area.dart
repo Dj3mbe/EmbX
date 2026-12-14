@@ -1,21 +1,22 @@
-import 'offline_aware_image.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
-import 'package:moonfin_design/moonfin_design.dart';
+import 'package:intl/intl.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
-import '../../data/repositories/mdblist_repository.dart';
 import '../../data/services/media_server_client_factory.dart';
+import '../../data/utils/video_range_label.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/user_preferences.dart';
+import '../../util/audio_labels.dart';
 import '../../util/overview_text.dart';
+import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
 import 'outside_title_details.dart';
-import 'rating_display.dart';
-import 'simple_info_row.dart';
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 const _myMediaSummarySeparator = ' \u2022 ';
@@ -90,8 +91,7 @@ class InfoArea extends StatelessWidget {
         child: OutsideTitleDetails(
           key: ValueKey('${item.serverId}:${item.id}'),
           item: item,
-          builder: (context, item, logoUrl) =>
-              _InfoAreaContent(item: item, logoUrl: logoUrl),
+          builder: (context, item, _) => _InfoAreaContent(item: item),
         ),
       ),
     );
@@ -101,10 +101,7 @@ class InfoArea extends StatelessWidget {
 class _InfoAreaContent extends StatefulWidget {
   final AggregatedItem item;
 
-  /// An outside title's logo, which has no server image to come from.
-  final String? logoUrl;
-
-  const _InfoAreaContent({required this.item, this.logoUrl});
+  const _InfoAreaContent({required this.item});
 
   @override
   State<_InfoAreaContent> createState() => _InfoAreaContentState();
@@ -112,7 +109,6 @@ class _InfoAreaContent extends StatefulWidget {
 
 class _InfoAreaContentState extends State<_InfoAreaContent> {
   final _prefs = GetIt.instance<UserPreferences>();
-  Map<String, double> _ratings = const {};
   String? _metadataSummary;
   String? _summaryLocaleName;
 
@@ -120,7 +116,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   void initState() {
     super.initState();
     _prefs.addListener(_onPrefsChanged);
-    _loadRatings();
+    _scheduleDetails();
   }
 
   @override
@@ -135,32 +131,13 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
 
   @override
   void dispose() {
+    _detailsTimer?.cancel();
     _prefs.removeListener(_onPrefsChanged);
     super.dispose();
   }
 
   void _onPrefsChanged() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _loadRatings() async {
-    if (!_prefs.get(UserPreferences.homeRowsEnableAdditionalRatings)) return;
-
-    final clientFactory = GetIt.instance<MediaServerClientFactory>();
-    final resolveClient =
-        clientFactory.getClientIfExists(widget.item.serverId) ??
-        clientFactory.getActiveClient();
-
-    final result = await GetIt.instance<MdbListRepository>().getRatingsForItem(
-      widget.item,
-      resolveClient: resolveClient,
-      episodeRatingsEnabled: _prefs.canFetchEpisodeRatingsFor(
-        UserPreferences.homeRowsRatings,
-      ),
-    );
-    if (mounted && result != null && result.isNotEmpty) {
-      setState(() => _ratings = result);
-    }
   }
 
   bool _isMyMediaLibraryItem(AggregatedItem item) {
@@ -232,19 +209,13 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
             label: _MyMediaSummaryLabel.video,
           ),
         ];
+      // Emby counts every collection again for each type asked of this
+      // folder, so it only counts the collections.
       case 'boxsets':
         return const [
           _MyMediaSummaryTypeQuery(
             itemTypes: ['BoxSet'],
             label: _MyMediaSummaryLabel.collection,
-          ),
-          _MyMediaSummaryTypeQuery(
-            itemTypes: ['Movie'],
-            label: _MyMediaSummaryLabel.movie,
-          ),
-          _MyMediaSummaryTypeQuery(
-            itemTypes: ['Series'],
-            label: _MyMediaSummaryLabel.series,
           ),
         ];
       case 'playlists':
@@ -488,18 +459,54 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     }
   }
 
+  /// The focused title's streams and people, which Home rows don't carry,
+  /// fetched once the hero has rested on it. Kept for the session.
+  static final Map<String, AggregatedItem> _details = {};
+  static const _detailsKept = 60;
+  static const _detailsDelay = Duration(milliseconds: 350);
+  Timer? _detailsTimer;
+
+  void _scheduleDetails() {
+    final item = widget.item;
+    if (item.serverId == 'seerr' || _isMyMediaLibraryItem(item)) return;
+    if (_details.containsKey(_detailsKey(item))) return;
+    _detailsTimer = Timer(_detailsDelay, _loadDetails);
+  }
+
+  static String _detailsKey(AggregatedItem item) =>
+      '${item.serverId}:${item.id}';
+
+  Future<void> _loadDetails() async {
+    final item = widget.item;
+    final factory = GetIt.instance<MediaServerClientFactory>();
+    final client =
+        factory.getClientIfExists(item.serverId) ?? factory.getActiveClient();
+    try {
+      final raw = await client.itemsApi.getItem(
+        item.id,
+        fields: 'MediaSources,MediaStreams,People,PremiereDate',
+      );
+      if (_details.length >= _detailsKept) {
+        _details.remove(_details.keys.first);
+      }
+      _details[_detailsKey(item)] = AggregatedItem(
+        id: item.id,
+        serverId: item.serverId,
+        rawData: raw,
+      );
+      if (mounted) setState(() {});
+    } catch (_) {
+      // The hero still has what the row gave it.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final details = _details[_detailsKey(item)];
+    final l10n = AppLocalizations.of(context);
     final scale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
-    // Boxes follow the desktop scale like the area's own height does. Text
-    // already grows with it through the text scaler.
     double box(double px) => tvPx(px) * scale;
-
-    final showRatings =
-        _ratings.isNotEmpty ||
-        item.communityRating != null ||
-        item.criticRating != null;
 
     // An episode is titled by its series, and the info line leads with the
     // episode itself.
@@ -507,131 +514,221 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     final title = item.type == 'Episode' && seriesName.isNotEmpty
         ? seriesName
         : item.displayTitle;
+    final overview = _prefs.get(UserPreferences.hideHomeMediaDescription)
+        ? ''
+        : cleanOverview(item.overview);
+    final credits = _credits(details ?? item);
+    final badges = details == null ? const <String>[] : _badges(details);
 
-    final titleStyle = TextStyle(
-      color: AppColorScheme.onSurface,
-      fontSize: tvPx(48),
-      fontWeight: FontWeight.w700,
-      height: 1.2,
-      shadows: _textShadows,
-    );
-    final overviewStyle = TextStyle(
-      color: AppColorScheme.onSurface.withValues(alpha: 0.85),
-      fontSize: tvPx(24),
-      fontWeight: FontWeight.w400,
-      height: 36 / 24,
-      shadows: _textShadows,
-    );
-    final titleText = Text(
-      title,
-      style: titleStyle,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-
-    final clientFactory = GetIt.instance<MediaServerClientFactory>();
-    final imageApi =
-        clientFactory.getClientIfExists(item.serverId)?.imageApi ??
-        clientFactory.getActiveClient().imageApi;
-
-    final String? logoItemId;
-    final String? logoTag;
-    if (item.type == 'Episode') {
-      logoItemId =
-          item.rawData['ParentLogoItemId']?.toString() ?? item.seriesId;
-      logoTag = item.rawData['ParentLogoImageTag'] as String?;
-    } else {
-      logoItemId = item.logoImageTag != null ? item.id : null;
-      logoTag = item.logoImageTag;
-    }
-    final outsideLogo = widget.logoUrl;
-    final logoUrl = logoItemId != null && logoTag != null
-        ? imageApi.getLogoImageUrl(logoItemId, maxWidth: 640, tag: logoTag)
-        : outsideLogo;
-
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.max,
-        children: [
-          // A text title sits at the bottom of the logo's room, right above
-          // the info line, so nothing moves between items with and without logos.
-          SizedBox(
-            height: box(96),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: logoUrl != null
-                  ? ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box(640)),
-                      child: Image(
-                        image: offlineAwareImageProvider(logoUrl),
-                        fit: BoxFit.contain,
-                        height: box(96),
-                        alignment: Alignment.bottomLeft,
-                        // An outside logo arrives late, so the title holds
-                        // its place until it's drawn.
-                        frameBuilder: logoUrl == outsideLogo
-                            ? (_, child, frame, sync) =>
-                                  frame == null && !sync ? titleText : child
-                            : null,
-                        errorBuilder: (_, _, _) => titleText,
-                      ),
-                    )
-                  : titleText,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box(1100)),
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: tvPx(60),
+              fontWeight: FontWeight.w800,
+              height: 1.05,
+              letterSpacing: -0.5,
+              shadows: _textShadows,
             ),
           ),
-          SizedBox(height: box(12)),
-          SizedBox(
-            height: box(36),
-            child: SimpleInfoRow(
-              item: item,
-              metadataSummary: _metadataSummary,
+        ),
+        SizedBox(height: box(10)),
+        _metaLine(item, l10n, box),
+        if (overview.isNotEmpty) ...[
+          SizedBox(height: box(8)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box(860)),
+            child: Text(
+              overview,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: tvPx(22),
+                height: 1.35,
+                shadows: _textShadows,
+              ),
             ),
           ),
-          if (showRatings) ...[
-            SizedBox(height: box(12)),
-            SizedBox(
-              height: box(40),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: RatingsRow(
-                  ratings: _ratings,
-                  communityRating: item.communityRating,
-                  criticRating: item.criticRating,
-                  enableAdditionalRatings: _prefs.get(
-                    UserPreferences.homeRowsEnableAdditionalRatings,
-                  ),
-                  enabledRatings: _prefs.get(
-                    UserPreferences.homeRowsEnabledRatings,
-                  ),
-                  showLabels: _prefs.get(
-                    UserPreferences.homeRowsShowRatingLabels,
-                  ),
-                  showBadges: _prefs.get(
-                    UserPreferences.homeRowsShowRatingBadges,
-                  ),
-                  inlineChips: true,
-                ),
-              ),
-            ),
-          ],
-          if (!_prefs.get(UserPreferences.hideHomeMediaDescription)) ...[
-            SizedBox(height: box(16)),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: box(1200)),
-                child: Text(
-                  cleanOverview(item.overview),
-                  style: overviewStyle,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
         ],
-      ),
+        if (credits.isNotEmpty) ...[
+          SizedBox(height: box(6)),
+          Text(
+            credits,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: tvPx(18),
+              fontWeight: FontWeight.w500,
+              shadows: _textShadows,
+            ),
+          ),
+        ],
+        SizedBox(height: box(12)),
+        SizedBox(
+          height: box(26),
+          child: Row(
+            children: [
+              for (final badge in badges) ...[
+                _HeroChip(badge, fontSize: tvPx(14)),
+                SizedBox(width: box(8)),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
+
+  /// "TV-MA  S01E08 · Under and Alone · 42m left", or for a film
+  /// "PG-13  2024 · 2h 47m · IMDb 8.4 · Science Fiction". A library tile
+  /// shows its counts instead.
+  Widget _metaLine(
+    AggregatedItem item,
+    AppLocalizations l10n,
+    double Function(double) box,
+  ) {
+    final summary = _metadataSummary;
+    final parts = <String>[];
+    if (summary != null && summary.isNotEmpty) {
+      parts.add(summary);
+    } else if (item.type == 'Episode') {
+      if (item.seasonEpisodeCode case final code?) parts.add(code);
+      if (item.name.trim().isNotEmpty) parts.add(item.name.trim());
+    } else {
+      if (item.productionYear case final year?) parts.add('$year');
+      final runtime = item.runtime;
+      if (runtime != null && runtime.inMinutes > 0 && item.type != 'Series') {
+        parts.add(formatRuntimeShort(runtime));
+      }
+      if (item.communityRating case final rating?) {
+        parts.add('IMDb ${rating.toStringAsFixed(1)}');
+      }
+      if (item.genres.isNotEmpty) parts.add(item.genres.first);
+    }
+    final left = _timeLeft(item);
+    if (left != null) parts.add(l10n.bookTimeLeft(formatRuntimeShort(left)));
+
+    final rating = item.officialRating;
+    return Row(
+      children: [
+        if (rating != null && rating.isNotEmpty) ...[
+          _HeroChip(rating, fontSize: tvPx(15), outlined: true),
+          SizedBox(width: box(10)),
+        ],
+        Flexible(
+          child: Text(
+            parts.join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: tvPx(22),
+              fontWeight: FontWeight.w600,
+              shadows: _textShadows,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Duration? _timeLeft(AggregatedItem item) {
+    final runtime = item.runtime;
+    final played = item.playedPercentage;
+    if (runtime == null || played == null || played <= 0 || played >= 100) {
+      return null;
+    }
+    return runtime * ((100 - played) / 100);
+  }
+
+  /// The air date and the first three actors, as far as they're known.
+  static String _credits(AggregatedItem item) {
+    final date = item.premiereDate;
+    final actors = [
+      for (final person in item.people)
+        if (person['Type'] == 'Actor' && person['Name'] is String)
+          person['Name'] as String,
+    ].take(3);
+    return [
+      if (date != null) DateFormat.yMMMd().format(date.toLocal()),
+      if (actors.isNotEmpty) actors.join(', '),
+    ].join(' · ');
+  }
+
+  /// 4K, Dolby Vision or HDR, then the audio, the way BK shows them.
+  static List<String> _badges(AggregatedItem item) {
+    final streams = item.mediaStreams;
+    final video = streams.where((s) => s['Type'] == 'Video').firstOrNull;
+    final audio = streams.where((s) => s['Type'] == 'Audio').firstOrNull;
+    final badges = <String>[];
+    if (item.videoResolution case final resolution?) {
+      badges.add(resolution.toUpperCase());
+    }
+    if (video != null) {
+      final ranges = videoRangeBadges(video);
+      if (ranges.any((range) => range.startsWith('DV'))) {
+        badges.add('DOLBY VISION');
+      } else {
+        badges.addAll(ranges.where((range) => range != 'SDR'));
+      }
+    }
+    if (audio != null) {
+      final label = audioLabelFromProfileCodec(
+        audio['Profile'] as String?,
+        audio['Codec'] as String?,
+      );
+      final layout = _channelLayout(audio['Channels']);
+      final text = [?label, ?layout].join(' ').toUpperCase();
+      if (text.isNotEmpty) badges.add(text);
+    }
+    return badges;
+  }
+
+  static String? _channelLayout(Object? channels) => switch (channels) {
+    8 => '7.1',
+    6 => '5.1',
+    2 => 'STEREO',
+    1 => 'MONO',
+    _ => null,
+  };
+}
+
+/// A small boxed label in the hero, filled or outlined.
+class _HeroChip extends StatelessWidget {
+  const _HeroChip(this.text, {required this.fontSize, this.outlined = false});
+
+  final String text;
+  final double fontSize;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: fontSize * 0.5, vertical: 1),
+    decoration: BoxDecoration(
+      color: outlined ? null : Colors.white.withValues(alpha: 0.16),
+      border: Border.all(
+        color: Colors.white.withValues(alpha: outlined ? 0.8 : 0.35),
+      ),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+      ),
+    ),
+  );
 }
