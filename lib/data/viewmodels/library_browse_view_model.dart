@@ -83,6 +83,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
   static const _pageSize = 48;
   static const _firstPageSize = 75;
+  // The collections list holds the ones worth opening near the top, so its
+  // first page takes them all and the rest waits for a scroll.
+  static const _collectionsFirstPage = 200;
+  static const _collectionsPage = 100;
   // Grouping into collections makes Jellyfin and Emby resolve the whole
   // library before they can cut a page out, so a page costs about the same
   // whatever its size.
@@ -986,7 +990,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     required int generation,
     int? pageSizeOverride,
   }) async {
-    var pageSize = pageSizeOverride ?? (startIndex == 0 ? _firstPageSize : _pageSize);
+    var pageSize =
+        pageSizeOverride ??
+        (!canSort
+            ? (startIndex == 0 ? _collectionsFirstPage : _collectionsPage)
+            : (startIndex == 0 ? _firstPageSize : _pageSize));
     final filters = <String>[];
     if (_playedFilter == PlayedStatusFilter.watched) {
       filters.add('IsPlayed');
