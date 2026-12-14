@@ -1221,7 +1221,7 @@ class UserPreferences extends ChangeNotifier {
 
   /// Bumped when EmbX's own look changes enough to put existing installs on
   /// it again.
-  static const _embxLookVersion = 3;
+  static const _embxLookVersion = 4;
 
   /// Puts an account that was signed in before EmbX had its own look onto
   /// it, once: the top bar, Home rows, card shapes, media bar, screensaver
@@ -1793,7 +1793,7 @@ class UserPreferences extends ChangeNotifier {
 
   static final homeBackdropStyle = Preference(
     key: 'pref_home_backdrop_style',
-    defaultValue: homeBackdropFullScreen,
+    defaultValue: homeBackdropCorner,
   );
 
   /// How the home screen draws the backdrop, off when the switch is off.

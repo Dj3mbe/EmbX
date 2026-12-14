@@ -2621,9 +2621,15 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     }();
   }
 
+  /// One key per title, by name, so copies of a show or film in two
+  /// libraries (4K and HD, say) share a card.
   static String _titleKey(AggregatedItem item) {
-    final seriesId = item.type == 'Episode' ? item.seriesId : null;
-    return seriesId == null || seriesId.isEmpty ? item.id : 'series:$seriesId';
+    final series = item.type == 'Episode'
+        ? item.seriesName?.trim().toLowerCase() ?? ''
+        : '';
+    if (series.isNotEmpty) return 'series:$series';
+    final name = item.name.trim().toLowerCase();
+    return name.isEmpty ? item.id : '${item.type}:$name:${item.productionYear}';
   }
 
   static String _lastPlayedOf(AggregatedItem item) =>

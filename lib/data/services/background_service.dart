@@ -58,7 +58,39 @@ class BackgroundService {
 
     _blurContext = context;
     _blurContextController.add(context);
-    _loadBackgrounds(backdropUrlsFor(item));
+    final urls = backdropUrlsFor(item);
+    if (context == BlurContext.browsing) {
+      // Home shows one clean picture: a title's landscape Thumb is plain art,
+      // where later backdrops often carry a server's rating overlays.
+      final thumb = _thumbUrlFor(item);
+      _loadBackgrounds([?thumb, ?urls.firstOrNull].take(1).toList());
+      return;
+    }
+    _loadBackgrounds(urls);
+  }
+
+  /// The item's landscape Thumb, or its series' for an episode.
+  String? _thumbUrlFor(AggregatedItem item) {
+    final client = GetIt.instance<MediaServerClientFactory>()
+        .clientForServerOrActive(item.serverId);
+    final ownTag = item.thumbImageTag;
+    if (ownTag != null && item.type != 'Episode') {
+      return client.imageApi.getThumbImageUrl(
+        item.id,
+        maxWidth: backdropMaxWidth,
+        tag: ownTag,
+      );
+    }
+    final parentId = item.rawData['ParentThumbItemId']?.toString();
+    final parentTag = item.rawData['ParentThumbImageTag'] as String?;
+    if (parentId != null && parentTag != null) {
+      return client.imageApi.getThumbImageUrl(
+        parentId,
+        maxWidth: backdropMaxWidth,
+        tag: parentTag,
+      );
+    }
+    return null;
   }
 
   /// The artwork [setBackground] would show behind [item], best first.
