@@ -845,7 +845,8 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _state = LibraryBrowseState.error;
     }
     notifyListeners();
-    if (isGrouping || _prefs.get(UserPreferences.showAlphabeticalFilters)) {
+    if (canSort &&
+        (isGrouping || _prefs.get(UserPreferences.showAlphabeticalFilters))) {
       unawaited(ensureAllItemsLoaded());
     }
   }
