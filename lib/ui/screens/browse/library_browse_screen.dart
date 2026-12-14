@@ -138,6 +138,14 @@ String _playedStatusLabel(
   PlayedStatusFilter.inProgress => l10n.filterInProgress,
 };
 
+String _posterSizeLabel(PosterSize size, AppLocalizations l10n) =>
+    switch (size) {
+      PosterSize.small => l10n.small,
+      PosterSize.medium => l10n.medium,
+      PosterSize.large => l10n.large,
+      PosterSize.extraLarge || PosterSize.grandparents => l10n.extraLarge,
+    };
+
 String _groupByLabel(LibraryGroupBy groupBy, AppLocalizations l10n) =>
     switch (groupBy) {
       LibraryGroupBy.none => l10n.none,
@@ -1111,7 +1119,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
               ImageType.thumb => l10n.thumbnailLabel,
               ImageType.banner => l10n.bannerLabel,
             },
-      onDisplay: _vm.isMusicBrowse ? null : () => _showSettingsDialog(context),
+      onDisplay: _vm.isPlaylistBrowse ? () => _showSettingsDialog(context) : null,
       onShuffle: _isSongsBrowse ? _shuffleSongsLibrary : null,
       alphabetApplies: _alphabetApplies,
       alphabetOn: _prefs.get(UserPreferences.showAlphabeticalFilters),
@@ -1236,6 +1244,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             homeFocusNode: _homeButtonFocusNode,
             onTvSearchKey: _onTvSearchKey,
             isMusicBrowse: _vm.isMusicBrowse,
+            showSettings: _vm.isPlaylistBrowse,
             searchController: _searchController,
             searchFocusNode: _searchFocusNode,
             onSearchChanged: (query) => _vm.setSearchQuery(query),
@@ -2357,6 +2366,7 @@ class _LibraryHeader extends StatelessWidget {
   final String letterFilter;
   final FocusNode? allLetterFocusNode;
   final bool isMusicBrowse;
+  final bool showSettings;
   final VoidCallback? onGroupBy;
   final bool canGroup;
   final VoidCallback onBack;
@@ -2387,6 +2397,7 @@ class _LibraryHeader extends StatelessWidget {
     this.homeFocusNode,
     this.onTvSearchKey,
     this.isMusicBrowse = false,
+    this.showSettings = false,
     this.onGroupBy,
     this.canGroup = false,
     required this.onBack,
@@ -2488,7 +2499,7 @@ class _LibraryHeader extends StatelessWidget {
                   onUpKey: _focusSearch,
                 ),
               ],
-              if (!isMusicBrowse) ...[
+              if (showSettings) ...[
                 SizedBox(width: 2 * desktopScale),
                 FocusableToolbarButton(
                   icon: Icons.settings,
@@ -2551,7 +2562,7 @@ class _LibraryHeader extends StatelessWidget {
           label: l10n.shuffle,
           onTap: onShuffle!,
         ),
-      if (!isMusicBrowse)
+      if (showSettings)
         _HeaderPill(icon: Icons.settings, onTap: onSettings),
     ];
 
@@ -3228,6 +3239,22 @@ class _FilterSortDialogState extends State<_FilterSortDialog> {
                   ),
               ],
             ),
+            if (vm.imageType != ImageType.banner)
+              ...section(
+                key: 'posterSize',
+                title: l10n.posterSize,
+                summary: _posterSizeLabel(vm.posterSize, l10n),
+                body: () => [
+                  for (final size in PosterSize.gridValues)
+                    _DialogRadioTile(
+                      label: _posterSizeLabel(size, l10n),
+                      selected: vm.posterSize == size,
+                      onTap: () => vm.setPosterSize(size),
+                      accent: accent,
+                      onSurface: onSurface,
+                    ),
+                ],
+              ),
             if (!vm.favoritesOnly)
               ...section(
                 key: 'favorites',
@@ -3875,58 +3902,6 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               ),
             ),
             Divider(color: dividerColor),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-              child: Text(
-                l10n.scrollDirection,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: sectionColor,
-                ),
-              ),
-            ),
-            _scrollDirectionRadioTile(
-              vm,
-              LibraryScrollDirection.vertical,
-              l10n.scrollDirectionVertical,
-            ),
-            _scrollDirectionRadioTile(
-              vm,
-              LibraryScrollDirection.horizontal,
-              l10n.scrollDirectionHorizontal,
-            ),
-            if (!vm.isPlaylistBrowse) ...[
-              Divider(color: dividerColor),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.imageType,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              for (final type in ImageType.values) _settingsRadioTile(vm, type),
-              Divider(color: dividerColor),
-            ],
-            if (vm.imageType != ImageType.banner) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Text(
-                  l10n.posterSize,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: sectionColor,
-                  ),
-                ),
-              ),
-              for (final size in PosterSize.gridValues)
-                _posterSizeRadioTile(vm, size),
-            ],
             if (vm.isPlaylistBrowse) ...[
               Divider(color: dividerColor),
               Padding(
@@ -3979,61 +3954,6 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _scrollDirectionRadioTile(
-    LibraryBrowseViewModel vm,
-    LibraryScrollDirection direction,
-    String label,
-  ) {
-    final selected = vm.scrollDirection == direction;
-    final accent = vm.isBookLibrary ? const Color(0xFFD97706) : _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    return _DialogRadioTile(
-      label: label,
-      selected: selected,
-      onTap: () => vm.setScrollDirection(direction),
-      accent: accent,
-      onSurface: onSurface,
-    );
-  }
-
-  Widget _settingsRadioTile(LibraryBrowseViewModel vm, ImageType type) {
-    final selected = vm.imageType == type;
-    final accent = _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    final l10n = AppLocalizations.of(context);
-    return _DialogRadioTile(
-      label: switch (type) {
-        ImageType.poster => l10n.imageTypePoster,
-        ImageType.thumb => l10n.imageTypeThumbnail,
-        ImageType.banner => l10n.imageTypeBanner,
-      },
-      selected: selected,
-      onTap: () => vm.setImageType(type),
-      accent: accent,
-      onSurface: onSurface,
-    );
-  }
-
-  Widget _posterSizeRadioTile(LibraryBrowseViewModel vm, PosterSize size) {
-    final selected = vm.posterSize == size;
-    final accent = _jellyfinBlue;
-    final onSurface = AppColorScheme.onSurface;
-    final label = switch (size) {
-      PosterSize.small => AppLocalizations.of(context).small,
-      PosterSize.medium => AppLocalizations.of(context).medium,
-      PosterSize.large => AppLocalizations.of(context).large,
-      PosterSize.extraLarge ||
-      PosterSize.grandparents => AppLocalizations.of(context).extraLarge,
-    };
-    return _DialogRadioTile(
-      label: label,
-      selected: selected,
-      onTap: () => vm.setPosterSize(size),
-      accent: accent,
-      onSurface: onSurface,
     );
   }
 }
