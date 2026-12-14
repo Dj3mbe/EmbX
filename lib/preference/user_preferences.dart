@@ -4883,14 +4883,14 @@ class UserPreferences extends ChangeNotifier {
   static EnumPreference<LibrarySortBy> librarySortBy(String libraryId) =>
       EnumPreference(
         key: 'library_sort_by_$libraryId',
-        defaultValue: LibrarySortBy.name,
+        defaultValue: LibrarySortBy.premiereDate,
         values: LibrarySortBy.values,
       );
 
   static EnumPreference<SortDirection> librarySortDirection(String libraryId) =>
       EnumPreference(
         key: 'library_sort_dir_$libraryId',
-        defaultValue: SortDirection.ascending,
+        defaultValue: SortDirection.descending,
         values: SortDirection.values,
       );
 
