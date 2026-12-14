@@ -1201,7 +1201,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   Widget _buildContent(BuildContext context) {
     final isMobile = _isCompact(context);
     final hideBackdrops = _prefs.get(UserPreferences.hideBackdropsInLibraries);
-    final hasBackdrop = !isMobile && !hideBackdrops && _backdropUrl != null;
+    final hasBackdrop = !isMobile &&
+        !hideBackdrops &&
+        _backdropUrl != null &&
+        !PlatformDetection.isTV;
     final blurAmount = _prefs
       .get(UserPreferences.browsingBackgroundBlurAmount)
       .toDouble();
@@ -1238,6 +1241,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             onSearchChanged: (query) => _vm.setSearchQuery(query),
             onBack: _onBack,
             onSort: () => _showFilterSortDialog(context),
+            onSortOnly: () =>
+                _showFilterSortDialog(context, initialSection: 'sort'),
             onGroupBy: () => _showGroupByDialog(),
             canGroup: _vm.canGroup,
             onSettings: () => _showSettingsDialog(context),
@@ -1294,7 +1299,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         _usesDockedBar &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
     return Scaffold(
-      backgroundColor: _navyBackground,
+      backgroundColor: PlatformDetection.isTV ? Colors.black : _navyBackground,
       body: Stack(
         children: [
           if (hasBackdrop)
@@ -1308,7 +1313,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                color: _navyBackground.withAlpha(hasBackdrop ? 115 : 191),
+                color: PlatformDetection.isTV
+                    ? Colors.black
+                    : _navyBackground.withAlpha(hasBackdrop ? 115 : 191),
               ),
             ),
           ),
@@ -2354,6 +2361,7 @@ class _LibraryHeader extends StatelessWidget {
   final bool canGroup;
   final VoidCallback onBack;
   final VoidCallback onSort;
+  final VoidCallback onSortOnly;
   final VoidCallback onSettings;
   final VoidCallback? onShuffle;
   final ValueChanged<String> onLetterChanged;
@@ -2383,6 +2391,7 @@ class _LibraryHeader extends StatelessWidget {
     this.canGroup = false,
     required this.onBack,
     required this.onSort,
+    required this.onSortOnly,
     required this.onSettings,
     this.onShuffle,
     required this.onLetterChanged,
@@ -2521,8 +2530,13 @@ class _LibraryHeader extends StatelessWidget {
     final pills = <Widget>[
       _HeaderPill(
         focusNode: homeFocusNode,
-        icon: Icons.sort,
-        label: l10n.sortAndFilter,
+        icon: Icons.swap_vert,
+        label: l10n.sortBy,
+        onTap: onSortOnly,
+      ),
+      _HeaderPill(
+        icon: Icons.filter_list,
+        label: l10n.filters,
         onTap: onSort,
       ),
       if (canGroup && onGroupBy != null)
@@ -2716,9 +2730,7 @@ class _HeaderPill extends StatefulWidget {
 class _HeaderPillState extends State<_HeaderPill> with FocusStateMixin {
   @override
   Widget build(BuildContext context) {
-    final color = showFocusBorder
-        ? AppColorScheme.onSurface
-        : AppColorScheme.onSurface.withAlpha(200);
+    final color = focused ? Colors.black : Colors.white;
     return Focus(
       focusNode: widget.focusNode,
       onFocusChange: setFocused,
@@ -2733,28 +2745,22 @@ class _HeaderPillState extends State<_HeaderPill> with FocusStateMixin {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          height: 40,
+          height: 38,
           padding: EdgeInsets.symmetric(horizontal: widget.label == null ? 11 : 16),
           decoration: BoxDecoration(
-            color: Colors.black.withAlpha(110),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: showFocusBorder
-                  ? AppColorScheme.accent
-                  : AppColorScheme.onSurface.withAlpha(70),
-              width: showFocusBorder ? 2.5 : 1,
-            ),
+            color: Colors.white.withAlpha(focused ? 240 : 20),
+            borderRadius: BorderRadius.circular(19),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(widget.icon, size: 20, color: color),
+              Icon(widget.icon, size: 18, color: color),
               if (widget.label != null) ...[
                 const SizedBox(width: 8),
                 Text(
                   widget.label!,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: color,
                   ),
