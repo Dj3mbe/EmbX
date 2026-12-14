@@ -1253,6 +1253,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             onSort: () => _showFilterSortDialog(context),
             onSortOnly: () =>
                 _showFilterSortDialog(context, initialSection: 'sort'),
+            onPosterSize: _showPosterSizeDialog,
             onGroupBy: () => _showGroupByDialog(),
             canGroup: _vm.canGroup,
             onSettings: () => _showSettingsDialog(context),
@@ -1420,6 +1421,14 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       if (!mounted) return;
       context.push(Destinations.audioPlayer);
     } catch (_) {}
+  }
+
+  void _showPosterSizeDialog() {
+    showFocusRestoringDialog(
+      context: context,
+      useRootNavigator: false,
+      builder: (_) => _PosterSizeDialog(vm: _vm),
+    ).whenComplete(_restoreGridFocusAfterDialog);
   }
 
   void _showGroupByDialog() {
@@ -2259,6 +2268,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   }
 
   String? _cardSubtitle(AggregatedItem item) {
+    // A collection is a folder of titles, so its own year and rating say
+    // nothing true about what is inside.
+    if (item.type == 'BoxSet') return null;
     if (item.type == 'Playlist') {
       final count = item.childCount ?? item.recursiveItemCount;
       if (count != null) {
@@ -2374,6 +2386,7 @@ class _LibraryHeader extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onSort;
   final VoidCallback onSortOnly;
+  final VoidCallback onPosterSize;
   final VoidCallback onSettings;
   final VoidCallback? onShuffle;
   final ValueChanged<String> onLetterChanged;
@@ -2406,6 +2419,7 @@ class _LibraryHeader extends StatelessWidget {
     required this.onBack,
     required this.onSort,
     required this.onSortOnly,
+    required this.onPosterSize,
     required this.onSettings,
     this.onShuffle,
     required this.onLetterChanged,
@@ -2541,32 +2555,41 @@ class _LibraryHeader extends StatelessWidget {
         alphabetApplies && prefs.get(UserPreferences.showAlphabeticalFilters);
     final search = searchController != null && searchFocusNode != null;
 
+    // The collections list is a set of folders, so it has nothing to sort,
+    // filter or group by. Only the poster size is left to change.
     final pills = <Widget>[
-      if (canSort)
+      if (!canSort)
+        _HeaderPill(
+          focusNode: homeFocusNode,
+          icon: Icons.photo_size_select_large,
+          label: l10n.posterSize,
+          onTap: onPosterSize,
+        )
+      else ...[
         _HeaderPill(
           focusNode: homeFocusNode,
           icon: Icons.swap_vert,
           label: l10n.sortBy,
           onTap: onSortOnly,
         ),
-      _HeaderPill(
-        focusNode: canSort ? null : homeFocusNode,
-        icon: Icons.filter_list,
-        label: l10n.filters,
-        onTap: onSort,
-      ),
-      if (canGroup && onGroupBy != null)
         _HeaderPill(
-          icon: Icons.category_outlined,
-          label: l10n.groupByTitle,
-          onTap: onGroupBy!,
+          icon: Icons.filter_list,
+          label: l10n.filters,
+          onTap: onSort,
         ),
-      if (onShuffle != null)
-        _HeaderPill(
-          icon: Icons.shuffle,
-          label: l10n.shuffle,
-          onTap: onShuffle!,
-        ),
+        if (canGroup && onGroupBy != null)
+          _HeaderPill(
+            icon: Icons.category_outlined,
+            label: l10n.groupByTitle,
+            onTap: onGroupBy!,
+          ),
+        if (onShuffle != null)
+          _HeaderPill(
+            icon: Icons.shuffle,
+            label: l10n.shuffle,
+            onTap: onShuffle!,
+          ),
+      ],
       if (showSettings)
         _HeaderPill(icon: Icons.settings, onTap: onSettings),
     ];
@@ -3946,6 +3969,70 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   onSurface: onSurface,
                 ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PosterSizeDialog extends StatefulWidget {
+  final LibraryBrowseViewModel vm;
+
+  const _PosterSizeDialog({required this.vm});
+
+  @override
+  State<_PosterSizeDialog> createState() => _PosterSizeDialogState();
+}
+
+class _PosterSizeDialogState extends State<_PosterSizeDialog> {
+  @override
+  Widget build(BuildContext context) {
+    final vm = widget.vm;
+    final l10n = AppLocalizations.of(context);
+    final onSurface = AppColorScheme.onSurface;
+    final dialogWidth = (MediaQuery.sizeOf(context).width - 32).clamp(
+      280.0,
+      340.0,
+    );
+
+    return Dialog(
+      backgroundColor: AppColorScheme.surface.withValues(alpha: 0.92),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.circular(20),
+        side: ThemeRegistry.active.borders.chipBorder.copyWith(
+          color: onSurface.withValues(alpha: 0.18),
+        ),
+      ),
+      child: SizedBox(
+        width: dialogWidth,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Text(
+                l10n.posterSize,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: onSurface,
+                ),
+              ),
+            ),
+            Divider(color: onSurface.withValues(alpha: 0.12)),
+            for (final size in PosterSize.gridValues)
+              _DialogRadioTile(
+                label: _posterSizeLabel(size, l10n),
+                selected: vm.posterSize == size,
+                onTap: () {
+                  vm.setPosterSize(size);
+                  Navigator.of(context).pop();
+                },
+                accent: _jellyfinBlue,
+                onSurface: onSurface,
+              ),
           ],
         ),
       ),
