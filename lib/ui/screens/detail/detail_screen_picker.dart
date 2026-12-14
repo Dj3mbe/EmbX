@@ -1,4 +1,5 @@
 import '../../../preference/preference_constants.dart';
+import '../../../util/platform_detection.dart';
 
 /// The page that draws an item's details.
 enum DetailScreen {
@@ -21,6 +22,9 @@ enum DetailScreen {
   frost,
   marquee,
 
+  /// EmbX's own page, the one every Android TV title opens on.
+  embx,
+
   /// Quick Look's drawer for an item it can't draw. The full page replaces
   /// it right away.
   none;
@@ -38,6 +42,7 @@ enum DetailScreen {
     quickLook || none => DetailScreenStyle.quickLook,
     frost => DetailScreenStyle.frost,
     marquee => DetailScreenStyle.marquee,
+    embx => DetailScreenStyle.minimalist,
   };
 }
 
@@ -80,6 +85,9 @@ DetailScreen pickDetailScreen({
   if (kidsMode) {
     if (type == 'Series' || type == 'Movie') return DetailScreen.kids;
     return _styleScreen(DetailScreenStyle.minimalist, type);
+  }
+  if (!quickLook && !detailsTree && PlatformDetection.isTV && detailPageDraws(type)) {
+    return DetailScreen.embx;
   }
   if (quickLook) {
     return detailPageDraws(type) ? DetailScreen.quickLook : DetailScreen.none;

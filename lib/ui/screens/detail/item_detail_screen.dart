@@ -1107,6 +1107,18 @@ Widget buildDetailContent(DetailScreen screen, DetailContentArgs a) =>
         actionsExpanded: a.actionsExpanded,
         onActionsExpandedChanged: a.onActionsExpandedChanged,
       ),
+      DetailScreen.embx => MinimalistDetailContent(
+        embx: true,
+        viewModel: a.viewModel,
+        prefs: a.prefs,
+        backdropUrl: a.backdropUrl,
+        selectedMediaSourceId: a.selectedMediaSourceId,
+        initialFocusNode: a.initialFocusNode,
+        onSelectedMediaSourceChanged: a.onSelectedMediaSourceChanged,
+        autoPlay: a.autoPlay,
+        actionsExpanded: a.actionsExpanded,
+        onActionsExpandedChanged: a.onActionsExpandedChanged,
+      ),
       DetailScreen.minimalist => MinimalistDetailContent(
         viewModel: a.viewModel,
         prefs: a.prefs,

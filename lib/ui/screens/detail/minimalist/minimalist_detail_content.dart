@@ -30,7 +30,10 @@ import '../spotlight/widgets/spotlight_section_modal.dart';
 import 'minimalist_landscape_layout.dart';
 import 'minimalist_portrait_layout.dart';
 import 'widgets/minimalist_episodes_section.dart';
+import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
+import '../../../../util/playback_time_label.dart';
+import '../item_detail/detail_playback_helpers.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
 
@@ -52,6 +55,10 @@ class MinimalistDetailContent extends StatefulWidget {
   final bool actionsExpanded;
   final ValueChanged<bool> onActionsExpandedChanged;
 
+  /// Draws the EmbX page: the BK layout with every detail on show, in place
+  /// of Minimalist's bare one.
+  final bool embx;
+
   const MinimalistDetailContent({
     super.key,
     required this.viewModel,
@@ -63,6 +70,7 @@ class MinimalistDetailContent extends StatefulWidget {
     this.autoPlay = false,
     required this.actionsExpanded,
     required this.onActionsExpandedChanged,
+    this.embx = false,
   });
 
   @override
@@ -85,6 +93,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   Widget build(BuildContext context) {
     final item = _vm.item;
     if (item == null) return const SizedBox.shrink();
+    if (widget.embx) return _buildEmbx(item);
 
     final landscape = detailUsesLandscapeLayout(context);
     final branding = _buildBranding(context, item, landscape);
@@ -120,6 +129,258 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             episodes: _buildEpisodes(item, landscape),
             compact: detailIsCompact(context),
           ),
+      ],
+    );
+  }
+
+  /// The EmbX page: title, info line, description, who stars, the version,
+  /// audio and subtitles in play, the buttons, then the episodes.
+  Widget _buildEmbx(AggregatedItem item) {
+    final height = MediaQuery.sizeOf(context).height;
+    final episodes = _hasEpisodes(item)
+        ? _buildEpisodes(item, true, maxHeight: height * 0.34)
+        : null;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _buildBackdrop(true),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xE6000000), Color(0x00000000)],
+              stops: [0.25, 0.75],
+            ),
+          ),
+        ),
+        DetailHold(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(64, 96, 64, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Spacer(),
+                _embxHeader(item),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _buildActions(true),
+                ),
+                if (episodes != null) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(height: height * 0.34, child: episodes),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _embxHeader(AggregatedItem item) {
+    final width = MediaQuery.sizeOf(context).width * 0.52;
+    final overview = overviewText(item);
+    final starring = [
+      for (final person in item.people)
+        if (person['Type'] == 'Actor' && person['Name'] != null)
+          person['Name'] as String,
+    ].take(4).join(', ');
+    final soft = AppColorScheme.onSurface.withValues(alpha: 0.78);
+    const shadow = [Shadow(blurRadius: 10, color: Color(0x99000000))];
+    final title = item.type == 'Episode' || item.type == 'Season'
+        ? (item.seriesName ?? item.name)
+        : detailHeading(widget.prefs, item);
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title.toUpperCase(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _titleStyle(true).copyWith(
+              fontSize: 44,
+              letterSpacing: 1,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (item.type == 'Episode') ...[
+            const SizedBox(height: 6),
+            Text(
+              item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColorScheme.onSurface,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                shadows: shadow,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            _embxInfoLine(item),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: soft,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              shadows: shadow,
+            ),
+          ),
+          if (overview != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              overview,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColorScheme.onSurface,
+                fontSize: 15,
+                height: 1.35,
+                shadows: shadow,
+              ),
+            ),
+          ],
+          if (starring.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Starring $starring',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: soft, fontSize: 14, shadows: shadow),
+            ),
+          ],
+          const SizedBox(height: 10),
+          _embxTrackLine(item),
+        ],
+      ),
+    );
+  }
+
+  String _embxInfoLine(AggregatedItem item) {
+    final source = selectedMediaSourceForItem(
+      item,
+      widget.selectedMediaSourceId,
+    );
+    final rating = item.officialRating;
+    final score = item.communityRating;
+    final String? length;
+    if (item.type == 'Series') {
+      final count = _vm.seasons.length;
+      length = count == 0 ? null : '$count ${count == 1 ? 'Season' : 'Seasons'}';
+    } else {
+      final runtime = detailRuntimeForItem(item, source, episodes: _vm.episodes);
+      length = runtime == null ? null : formatRuntimeShort(runtime);
+    }
+    return [
+      if (rating != null && rating.isNotEmpty) rating,
+      if (item.productionYear != null) '${item.productionYear}',
+      ?length,
+      if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
+      if (item.type == 'Movie') 'Movie' else 'TV Show',
+      ...item.genres.take(3),
+    ].join('  ·  ');
+  }
+
+  /// What will play: the version, the audio and the subtitles.
+  Widget _embxTrackLine(AggregatedItem item) {
+    final source = selectedMediaSourceForItem(
+      item,
+      widget.selectedMediaSourceId,
+    );
+    if (source == null) return const SizedBox.shrink();
+    final streams = mediaSourceStreams(source);
+    Map<String, dynamic>? pick(String type) {
+      final of = streams.where((s) => s['Type'] == type);
+      return of.where((s) => s['IsDefault'] == true).firstOrNull ??
+          of.firstOrNull;
+    }
+
+    final video = pick('Video');
+    final audio = pick('Audio');
+    final sub = streams
+        .where((s) => s['Type'] == 'Subtitle' && s['IsDefault'] == true)
+        .firstOrNull;
+    final auto = widget.selectedMediaSourceId == null ? 'Auto' : 'Chosen';
+
+    String language(Map<String, dynamic> s) =>
+        (s['DisplayLanguage'] as String?) ??
+        streamLanguageLabel(s['Language'] as String?, unknown: 'Unknown');
+
+    final height = video?['Height'] as int?;
+    final resolution = height == null
+        ? null
+        : height >= 2000
+        ? '4K'
+        : height >= 1000
+        ? '1080p'
+        : height >= 700
+        ? '720p'
+        : '${height}p';
+    final rangeType = '${video?['VideoRangeType'] ?? ''}'.toUpperCase();
+    final range = rangeType.contains('DOVI')
+        ? 'DV'
+        : rangeType.isNotEmpty && rangeType != 'SDR'
+        ? rangeType.replaceAll('HDR10PLUS', 'HDR10+')
+        : null;
+    final channels = audio?['Channels'] as int?;
+    final layout = switch (channels) {
+      null => null,
+      1 => '1.0',
+      2 => '2.0',
+      6 => '5.1',
+      8 => '7.1',
+      final n => '$n ch',
+    };
+
+    final version = [auto, ?resolution, ?range].join(' · ');
+    final audioText = audio == null
+        ? 'None'
+        : [
+            auto,
+            language(audio),
+            if (audio['Codec'] != null)
+              '${audio['Codec']}'.toUpperCase(),
+            ?layout,
+          ].join(' · ');
+    final subtitleText = [auto, sub == null ? 'None' : language(sub)].join(' · ');
+
+    Widget part(String label, String value) => Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$label  ',
+            style: TextStyle(
+              color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+          TextSpan(
+            text: value,
+            style: TextStyle(color: AppColorScheme.onSurface),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+    );
+
+    return Wrap(
+      spacing: 22,
+      runSpacing: 4,
+      children: [
+        part('VERSION', version),
+        part('AUDIO', audioText),
+        part('SUBTITLES', subtitleText),
       ],
     );
   }
@@ -352,7 +613,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       maxVisibleOverride = prefLimit + 1;
       overflowAsMenu = true;
     } else {
-      maxVisibleOverride = landscape ? 5 : 4;
+      maxVisibleOverride = widget.embx ? 9 : (landscape ? 5 : 4);
       overflowAsMenu = true;
     }
 
