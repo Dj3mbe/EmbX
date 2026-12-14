@@ -1245,6 +1245,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             onTvSearchKey: _onTvSearchKey,
             isMusicBrowse: _vm.isMusicBrowse,
             showSettings: _vm.isPlaylistBrowse,
+            canSort: _vm.canSort,
             searchController: _searchController,
             searchFocusNode: _searchFocusNode,
             onSearchChanged: (query) => _vm.setSearchQuery(query),
@@ -2367,6 +2368,7 @@ class _LibraryHeader extends StatelessWidget {
   final FocusNode? allLetterFocusNode;
   final bool isMusicBrowse;
   final bool showSettings;
+  final bool canSort;
   final VoidCallback? onGroupBy;
   final bool canGroup;
   final VoidCallback onBack;
@@ -2398,6 +2400,7 @@ class _LibraryHeader extends StatelessWidget {
     this.onTvSearchKey,
     this.isMusicBrowse = false,
     this.showSettings = false,
+    this.canSort = true,
     this.onGroupBy,
     this.canGroup = false,
     required this.onBack,
@@ -2539,13 +2542,15 @@ class _LibraryHeader extends StatelessWidget {
     final search = searchController != null && searchFocusNode != null;
 
     final pills = <Widget>[
+      if (canSort)
+        _HeaderPill(
+          focusNode: homeFocusNode,
+          icon: Icons.swap_vert,
+          label: l10n.sortBy,
+          onTap: onSortOnly,
+        ),
       _HeaderPill(
-        focusNode: homeFocusNode,
-        icon: Icons.swap_vert,
-        label: l10n.sortBy,
-        onTap: onSortOnly,
-      ),
-      _HeaderPill(
+        focusNode: canSort ? null : homeFocusNode,
         icon: Icons.filter_list,
         label: l10n.filters,
         onTap: onSort,
@@ -3206,39 +3211,40 @@ class _FilterSortDialogState extends State<_FilterSortDialog> {
                 accent: accent,
                 onSurface: onSurface,
               ),
-            ...section(
-              key: 'sort',
-              title: l10n.sortBy,
-              summary: sortLabel(vm.sortBy),
-              body: () => [
-                for (final option in vm.sortOptions)
-                  _DialogRadioTile(
-                    label: sortLabel(option),
-                    selected: vm.sortBy == option,
-                    trailing: vm.sortBy == option
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Icon(
-                              vm.sortDirection == SortDirection.ascending
-                                  ? Icons.arrow_upward
-                                  : Icons.arrow_downward,
-                              color: accent,
-                              size: 18,
-                            ),
-                          )
-                        : null,
-                    onTap: () {
-                      if (vm.sortBy == option) {
-                        vm.toggleSortDirection();
-                      } else {
-                        vm.setSortBy(option);
-                      }
-                    },
-                    accent: accent,
-                    onSurface: onSurface,
-                  ),
-              ],
-            ),
+            if (vm.canSort)
+              ...section(
+                key: 'sort',
+                title: l10n.sortBy,
+                summary: sortLabel(vm.sortBy),
+                body: () => [
+                  for (final option in vm.sortOptions)
+                    _DialogRadioTile(
+                      label: sortLabel(option),
+                      selected: vm.sortBy == option,
+                      trailing: vm.sortBy == option
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Icon(
+                                vm.sortDirection == SortDirection.ascending
+                                    ? Icons.arrow_upward
+                                    : Icons.arrow_downward,
+                                color: accent,
+                                size: 18,
+                              ),
+                            )
+                          : null,
+                      onTap: () {
+                        if (vm.sortBy == option) {
+                          vm.toggleSortDirection();
+                        } else {
+                          vm.setSortBy(option);
+                        }
+                      },
+                      accent: accent,
+                      onSurface: onSurface,
+                    ),
+                ],
+              ),
             if (vm.imageType != ImageType.banner)
               ...section(
                 key: 'posterSize',

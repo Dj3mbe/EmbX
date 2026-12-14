@@ -813,6 +813,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
         _sortBy = LibrarySortBy.name;
       }
 
+      if (!canSort) {
+        _sortBy = LibrarySortBy.name;
+        _sortDirection = SortDirection.ascending;
+      }
+
       _refreshPosterSizeFromScope();
 
       // The image type only changes how cards draw, so the first page doesn't
@@ -2348,6 +2353,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           (source) => supports(source.session.client.features),
         )
       : supports(_client.features);
+
+  /// The collections list keeps the order the server's collections plugin
+  /// gives it through the sort names, so it offers no sort of its own.
+  bool get canSort => _collectionType != 'boxsets';
 
   List<LibrarySortBy> get sortOptions => LibrarySortBy.optionsFor(
     isSongsBrowse: isSongsBrowse,
