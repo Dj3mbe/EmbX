@@ -134,6 +134,12 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         GlassQualityMode.reduced => l10n.glassQualityReduced,
                       },
                     ),
+                  EnumPreferenceTile<AccentPreset>(
+                    preference: UserPreferences.accentPreset,
+                    title: 'Accent color',
+                    icon: Icons.palette_outlined,
+                    labelOf: (v) => v.label,
+                  ),
                   EnumPreferenceTile<AppTheme>(
                     preference: UserPreferences.focusColor,
                     title: l10n.focusBorderColor,

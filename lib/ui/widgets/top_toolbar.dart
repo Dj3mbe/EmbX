@@ -592,6 +592,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
 
   /// Movie libraries, then TV libraries, then the rest, each under a button
   /// of its own. A group of one library is a button for that library.
+  static const forYouGroupId = 'foryou';
+
   static List<_LibraryGroup> _libraryGroups(
     AppLocalizations l10n,
     List<AggregatedLibrary> libraries,
@@ -605,9 +607,18 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       for (final lib in libraries)
         if (typeOf(lib) == 'tvshows') lib,
     ];
+    final collections = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'boxsets') lib,
+    ];
+    final playlists = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'playlists') lib,
+    ];
+    const placed = {'movies', 'tvshows', 'boxsets', 'playlists'};
     final rest = [
       for (final lib in libraries)
-        if (typeOf(lib) != 'movies' && typeOf(lib) != 'tvshows') lib,
+        if (!placed.contains(typeOf(lib))) lib,
     ];
     return [
       if (movies.isNotEmpty)
@@ -624,6 +635,19 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           icon: Icons.tv_outlined,
           libraries: shows,
         ),
+      if (collections.isNotEmpty)
+        (
+          id: 'collections',
+          label: collections.first.name,
+          icon: Icons.collections_bookmark_outlined,
+          libraries: collections,
+        ),
+      (
+        id: forYouGroupId,
+        label: l10n.siloSectionForYou,
+        icon: Icons.favorite_border,
+        libraries: playlists,
+      ),
       if (rest.isNotEmpty)
         (
           id: 'more',
@@ -632,6 +656,37 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           libraries: rest,
         ),
     ];
+  }
+
+  /// Favorites and the playlists library, under one button.
+  Widget _forYouButton(
+    _LibraryGroup group,
+    Color? color,
+    bool alwaysExpanded,
+  ) {
+    return _AndroidTvExpandableLibrariesButton(
+      key: ValueKey('toolbar_libraries_${group.id}'),
+      activeRoute: widget.activeRoute,
+      entries: [
+        (
+          id: 'favorites',
+          label: 'Favorites',
+          onSelect: () => context.navigateTopLevel(Destinations.allFavorites),
+        ),
+        for (final lib in group.libraries)
+          (
+            id: '${lib.serverId}:${lib.id}',
+            label: lib.name,
+            onSelect: () => _openLibrary(lib),
+          ),
+      ],
+      label: group.label,
+      icon: group.icon,
+      iconColor: color,
+      alwaysExpanded: alwaysExpanded,
+      triggerFocusNode: _libraryGroupFocus(group.id),
+      onExitForward: () => _focusAfterInlineLibraries(group.id),
+    );
   }
 
   /// Renders nothing while there is nothing saved.
@@ -1766,7 +1821,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                   _gap(),
                   _orderButton(
                     order: (order++).toDouble(),
-                    child: group.libraries.length == 1
+                    child: group.id == forYouGroupId
+                        ? _forYouButton(group, nextNavColor(), alwaysExpanded)
+                        : group.libraries.length == 1
                         ? _navButton(
                             key: ObjectKey(group.libraries.single),
                             selected: _isLibraryActive(group.libraries.single),
@@ -1785,7 +1842,14 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                         : _AndroidTvExpandableLibrariesButton(
                             key: ValueKey('toolbar_libraries_${group.id}'),
                             activeRoute: widget.activeRoute,
-                            libraries: group.libraries,
+                            entries: [
+                              for (final lib in group.libraries)
+                                (
+                                  id: '${lib.serverId}:${lib.id}',
+                                  label: lib.name,
+                                  onSelect: () => _openLibrary(lib),
+                                ),
+                            ],
                             label: group.label,
                             icon: group.icon,
                             iconColor: nextNavColor(),
@@ -1793,7 +1857,6 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                             triggerFocusNode: _libraryGroupFocus(group.id),
                             onExitForward: () =>
                                 _focusAfterInlineLibraries(group.id),
-                            onLibraryTap: _openLibrary,
                           ),
                   ),
                 ]
@@ -2119,7 +2182,7 @@ class _LibrariesDropdown extends StatefulWidget {
 
 class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
   final String? activeRoute;
-  final List<AggregatedLibrary> libraries;
+  final List<_PanelEntry> entries;
   final String label;
   final IconData? icon;
   final Color? iconColor;
@@ -2128,19 +2191,17 @@ class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
 
   /// Called when focus leaves the far end of the row, once it has collapsed.
   final VoidCallback? onExitForward;
-  final ValueChanged<AggregatedLibrary> onLibraryTap;
 
   const _AndroidTvExpandableLibrariesButton({
     super.key,
     this.activeRoute,
-    required this.libraries,
+    required this.entries,
     required this.label,
     this.icon,
     this.iconColor,
     this.alwaysExpanded = false,
     this.triggerFocusNode,
     this.onExitForward,
-    required this.onLibraryTap,
   });
 
   @override
@@ -2185,14 +2246,14 @@ class _AndroidTvExpandableLibrariesButtonState
   }
 
   void _syncLibraryFocusNodes() {
-    while (_libraryFocusNodes.length < widget.libraries.length) {
+    while (_libraryFocusNodes.length < widget.entries.length) {
       _libraryFocusNodes.add(
         FocusNode(
           debugLabel: 'TopToolbarInlineLibrary_${_libraryFocusNodes.length}',
         ),
       );
     }
-    while (_libraryFocusNodes.length > widget.libraries.length) {
+    while (_libraryFocusNodes.length > widget.entries.length) {
       _libraryFocusNodes.removeLast().dispose();
     }
   }
@@ -2230,7 +2291,7 @@ class _AndroidTvExpandableLibrariesButtonState
 
   @override
   Widget build(BuildContext context) {
-    final libraries = widget.libraries;
+    final libraries = widget.entries;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -2252,7 +2313,7 @@ class _AndroidTvExpandableLibrariesButtonState
                 children: [
                   for (final entry in libraries.indexed)
                     _ToolbarLibraryLabelButton(
-                      key: ValueKey('toolbar_library_${entry.$2.id}'),
+                      key: ValueKey('toolbar_panel_${entry.$2.id}'),
                       focusNode: _libraryFocusNodes[entry.$1],
                       label: entry.$2.name,
                       onMoveUp: () {
@@ -2266,7 +2327,7 @@ class _AndroidTvExpandableLibrariesButtonState
                       onMoveLeft: _triggerFocusNode.requestFocus,
                       onMoveRight: _moveFocusToNextAfterLibraries,
                       onPressed: () {
-                        widget.onLibraryTap(entry.$2);
+                        entry.$2.onSelect();
                         if (!mounted) return;
                         _setExpanded(false);
                       },
@@ -2308,12 +2369,12 @@ class _LibraryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusTraversalGroup(
       child: Container(
-        width: 300,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        width: 260,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
           color: const Color(0xF2121216),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -3349,6 +3410,9 @@ class _TopMusicBarState extends State<TopMusicBar> {
     );
   }
 }
+
+/// One line in a top bar dropdown.
+typedef _PanelEntry = ({String id, String label, VoidCallback onSelect});
 
 /// One button's worth of libraries in the top bar.
 typedef _LibraryGroup = ({

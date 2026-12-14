@@ -19,6 +19,7 @@ import '../preview/preview_mode.dart';
 import 'home_rows.dart';
 import 'home_section_config.dart';
 import 'media_bar_style.dart';
+import 'accent_preset.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
 
@@ -2151,6 +2152,12 @@ class UserPreferences extends ChangeNotifier {
   static final nextUpMaxDays = Preference(
     key: 'pref_next_up_max_days',
     defaultValue: 365,
+  );
+
+  static final accentPreset = EnumPreference(
+    key: 'embx_accent',
+    defaultValue: AccentPreset.scarlet,
+    values: AccentPreset.values,
   );
 
   static final focusColor = EnumPreference(

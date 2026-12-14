@@ -108,6 +108,8 @@ class _MoonfinAppState extends State<MoonfinApp> {
     _lastResolvedLocale = _resolveLocale();
     AppUiIdiomResolver.setOverride(_prefs.get(UserPreferences.interfaceStyle));
     GlassCapability.apply(_prefs.get(UserPreferences.glassQuality));
+    _syncAccentFromPrefs();
+    _prefs.addListener(_syncAccentFromPrefs);
     _prefs.addListener(_syncThemeFromPrefs);
     ThemeRegistry.changes.addListener(_syncThemeFromPrefs);
     _prefs.addListener(_syncLocaleFromPrefs);
@@ -189,6 +191,13 @@ class _MoonfinAppState extends State<MoonfinApp> {
 
   void _syncThemeFromPrefs() {
     _themeController.refreshFromPreferences(_prefs);
+  }
+
+  void _syncAccentFromPrefs() {
+    final accent = _prefs.get(UserPreferences.accentPreset).color;
+    if (AppColorScheme.accentOverride == accent) return;
+    AppColorScheme.accentOverride = accent;
+    if (mounted) setState(() {});
   }
 
   void _syncIdiomFromPrefs() {

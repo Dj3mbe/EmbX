@@ -51,7 +51,11 @@ class AppColorScheme {
   static Color get scrim => ThemeRegistry.active.colors.scrim;
 
   // Accent
-  static Color get accent => ThemeRegistry.active.colors.accent;
+  /// The viewer's own accent, which wins over the theme's.
+  static Color? accentOverride;
+
+  static Color get accent =>
+      accentOverride ?? ThemeRegistry.active.colors.accent;
   static Color get onAccent => ThemeRegistry.active.colors.onAccent;
   static Color get accentSecondary =>
       ThemeRegistry.active.colors.accentSecondary;
