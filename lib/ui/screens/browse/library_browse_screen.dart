@@ -540,12 +540,21 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       case LibraryStyle.classic:
         break;
     }
-    if (event.logicalKey.isUpKey ||
-        event.logicalKey.isLeftKey ||
-        event.logicalKey.isRightKey) {
+    if (PlatformDetection.isTV) {
+      if (key.isLeftKey || key.isDownKey) {
+        final direction =
+            key.isLeftKey ? TraversalDirection.left : TraversalDirection.down;
+        FocusScope.of(node.context!).focusInDirection(direction);
+        return KeyEventResult.handled;
+      }
+      return key.isUpKey || key.isRightKey
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
+    if (key.isUpKey || key.isLeftKey || key.isRightKey) {
       return KeyEventResult.handled;
     }
-    if (event.logicalKey.isDownKey) {
+    if (key.isDownKey) {
       _homeButtonFocusNode.requestFocus();
       return KeyEventResult.handled;
     }
@@ -2384,6 +2393,7 @@ class _LibraryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformDetection.isTV) return _buildTv(context);
     final isMobile = _isCompact(context);
     final desktopScale = _desktopUiScaleFactor();
     final prefs = GetIt.instance<UserPreferences>();
@@ -2497,6 +2507,109 @@ class _LibraryHeader extends StatelessWidget {
     );
   }
 
+  void _focusFirstPill() => homeFocusNode?.requestFocus();
+
+  /// One row: the title on the left, the actions as pills on the right, and
+  /// the letter strip underneath. The grid starts right after it.
+  Widget _buildTv(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final prefs = GetIt.instance<UserPreferences>();
+    final showAlpha =
+        alphabetApplies && prefs.get(UserPreferences.showAlphabeticalFilters);
+    final search = searchController != null && searchFocusNode != null;
+
+    final pills = <Widget>[
+      _HeaderPill(
+        focusNode: homeFocusNode,
+        icon: Icons.sort,
+        label: l10n.sortAndFilter,
+        onTap: onSort,
+      ),
+      if (canGroup && onGroupBy != null)
+        _HeaderPill(
+          icon: Icons.category_outlined,
+          label: l10n.groupByTitle,
+          onTap: onGroupBy!,
+        ),
+      if (onShuffle != null)
+        _HeaderPill(
+          icon: Icons.shuffle,
+          label: l10n.shuffle,
+          onTap: onShuffle!,
+        ),
+      if (!isMusicBrowse)
+        _HeaderPill(icon: Icons.settings, onTap: onSettings),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_horizontalPadding, 12, _horizontalPadding, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  libraryName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              if (totalCount > 0) ...[
+                const SizedBox(width: 12),
+                Text(
+                  l10n.itemCountLabel(totalCount),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withAlpha(102),
+                  ),
+                ),
+              ],
+              const Spacer(),
+              for (final pill in pills) ...[pill, const SizedBox(width: 8)],
+              if (search)
+                SizedBox(
+                  width: 280,
+                  child: LocalSearchField(
+                    controller: searchController!,
+                    focusNode: searchFocusNode!,
+                    onChanged: onSearchChanged,
+                    onTvKeyEvent: onTvSearchKey,
+                  ),
+                ),
+            ],
+          ),
+          if (showMediaDetails) ...[
+            const SizedBox(height: 2),
+            _FocusedItemHud(
+              item: focusedItem,
+              ratings: focusedRatings,
+              enableAdditionalRatings: enableAdditionalRatings,
+              enabledRatings: enabledRatings,
+              showLabels: showLabels,
+              showBadges: showBadges,
+            ),
+          ],
+          if (showAlpha) ...[
+            const SizedBox(height: 6),
+            AlphaPickerBar(
+              onChanged: onLetterChanged,
+              allFocusNode: allLetterFocusNode,
+              onUpKey: _focusFirstPill,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _focusSearch() => searchFocusNode?.requestFocus();
 
   Widget _buildTitleAndSearch(
@@ -2578,6 +2691,79 @@ class _LibraryHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A rounded action pill that takes dpad focus and shows the accent outline.
+class _HeaderPill extends StatefulWidget {
+  final IconData icon;
+  final String? label;
+  final VoidCallback onTap;
+  final FocusNode? focusNode;
+
+  const _HeaderPill({
+    required this.icon,
+    required this.onTap,
+    this.label,
+    this.focusNode,
+  });
+
+  @override
+  State<_HeaderPill> createState() => _HeaderPillState();
+}
+
+class _HeaderPillState extends State<_HeaderPill> with FocusStateMixin {
+  @override
+  Widget build(BuildContext context) {
+    final color = showFocusBorder
+        ? AppColorScheme.onSurface
+        : AppColorScheme.onSurface.withAlpha(200);
+    return Focus(
+      focusNode: widget.focusNode,
+      onFocusChange: setFocused,
+      onKeyEvent: (_, event) {
+        if (isActivateKey(event)) {
+          widget.onTap();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: 40,
+          padding: EdgeInsets.symmetric(horizontal: widget.label == null ? 11 : 16),
+          decoration: BoxDecoration(
+            color: Colors.black.withAlpha(110),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: showFocusBorder
+                  ? AppColorScheme.accent
+                  : AppColorScheme.onSurface.withAlpha(70),
+              width: showFocusBorder ? 2.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(widget.icon, size: 20, color: color),
+              if (widget.label != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  widget.label!,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
