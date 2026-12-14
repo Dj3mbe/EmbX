@@ -3,11 +3,9 @@ import 'dart:math' as math;
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import 'marquee_text.dart';
 import 'overlay_sheet.dart';
@@ -25,6 +23,7 @@ Future<T?> showStyledPlayerDialog<T>(
   bool sidePanel = false,
   Set<LogicalKeyboardKey> closeKeys = const {},
   Widget Function(BuildContext ctx)? titleBuilder,
+  bool bkPanel = false,
 }) {
   return showFocusRestoringDialog<T>(
     context: context,
@@ -53,20 +52,28 @@ Future<T?> showStyledPlayerDialog<T>(
               titleBuilder?.call(dialogContext) ??
               Text(title, style: playerDialogTitleStyle);
 
-          final inner = playerDialogPanel(
-            constraints: sidePanel
-                ? BoxConstraints.tightFor(
-                    width: math.min(
-                      math.max(mediaQuery.size.width * 0.55, 340.0),
-                      maxWidth,
-                    ),
-                    height: maxDialogHeight,
-                  )
-                : BoxConstraints(
-                    minWidth: 340,
-                    maxWidth: maxWidth,
-                    maxHeight: maxDialogHeight,
+          final panelConstraints = sidePanel
+              ? BoxConstraints.tightFor(
+                  width: math.min(
+                    math.max(mediaQuery.size.width * 0.55, 340.0),
+                    maxWidth,
                   ),
+                  height: maxDialogHeight,
+                )
+              : BoxConstraints(
+                  minWidth: 340,
+                  maxWidth: maxWidth,
+                  maxHeight: maxDialogHeight,
+                );
+
+          final inner = bkPanel
+              ? _bkPanel(
+                  constraints: panelConstraints,
+                  title: title,
+                  child: builder(dialogContext),
+                )
+              : playerDialogPanel(
+            constraints: panelConstraints,
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -137,6 +144,51 @@ Future<T?> showStyledPlayerDialog<T>(
         },
       );
     },
+  );
+}
+
+/// The pop-up BK draws its pickers in: a dark rounded panel, a small spaced
+/// out heading, and rows that fill with the list.
+Widget _bkPanel({
+  required BoxConstraints constraints,
+  required String title,
+  required Widget child,
+}) {
+  return Container(
+    constraints: constraints.copyWith(minWidth: 320, maxWidth: 440),
+    padding: const EdgeInsets.fromLTRB(10, 16, 10, 10),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF1D1F24), Color(0xFF17181B)],
+      ),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      boxShadow: const [
+        BoxShadow(color: Color(0x8C000000), blurRadius: 40, offset: Offset(0, 12)),
+      ],
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          child: Text(
+            title.toUpperCase(),
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2.2,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+        ),
+        Flexible(child: child),
+      ],
+    ),
   );
 }
 
@@ -226,7 +278,7 @@ class TrackSelectorDialog {
     return showStyledPlayerDialog<int>(
       context,
       title: title,
-      showCancel: true,
+      bkPanel: true,
       useRootNavigator: useRootNavigator,
       closeKeys: closeKeys,
       // The footer rides along as the last row rather than sitting under the
@@ -282,7 +334,6 @@ class _TrackRow extends StatefulWidget {
 }
 
 class _TrackRowState extends State<_TrackRow> {
-  final _prefs = GetIt.instance<UserPreferences>();
   final _focusNode = FocusNode();
   bool _isFocused = false;
 
@@ -307,13 +358,19 @@ class _TrackRowState extends State<_TrackRow> {
 
   @override
   Widget build(BuildContext context) {
-    final focusColor = Color(_prefs.get(UserPreferences.focusColor).colorValue);
-    final labelColor = widget.dimmed
-      ? Colors.white.withValues(alpha: 0.5)
-      : Colors.white.withValues(alpha: _isFocused ? 0.95 : 0.8);
-    final subtitleColor = widget.dimmed
-      ? Colors.white.withValues(alpha: 0.35)
-      : Colors.white.withValues(alpha: _isFocused ? 0.72 : 0.6);
+    final Color fill;
+    final Color content;
+    if (_isFocused) {
+      fill = Colors.white.withValues(alpha: 0.94);
+      content = Colors.black;
+    } else if (widget.isSelected) {
+      fill = AppColorScheme.selectedFill;
+      content = AppColorScheme.selectedContent;
+    } else {
+      fill = Colors.transparent;
+      content = Colors.white.withValues(alpha: widget.dimmed ? 0.5 : 1);
+    }
+    final detailColor = content.withValues(alpha: 0.6);
 
     return Focus(
       focusNode: _focusNode,
@@ -331,25 +388,27 @@ class _TrackRowState extends State<_TrackRow> {
         onTap: widget.onTap,
         child: Container(
           width: double.infinity,
-          color: _isFocused ? focusColor.withValues(alpha: 0.2) : Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          margin: const EdgeInsets.only(bottom: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: _isFocused ? AppColorScheme.accent : Colors.transparent,
+              width: 2,
+            ),
+          ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.option.icon case final icon?)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Icon(icon, color: Colors.white70, size: 20),
-                )
-              else if (widget.isSelected)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Icon(Icons.check_circle, color: AppColorScheme.accent, size: 20),
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: Icon(Icons.radio_button_unchecked, color: Colors.white38, size: 20),
-                ),
+              SizedBox(
+                width: 28,
+                child: widget.option.icon case final icon?
+                    ? Icon(icon, color: content, size: 20)
+                    : widget.isSelected
+                    ? Icon(Icons.check, color: content, size: 20)
+                    : null,
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,36 +416,48 @@ class _TrackRowState extends State<_TrackRow> {
                     if (widget.option.scrollLabel)
                       MarqueeText(
                         text: widget.option.label,
-                        style: TextStyle(fontSize: 16, color: labelColor),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          color: content,
+                        ),
                       )
                     else
                       Text(
                         widget.option.label,
-                        style: TextStyle(fontSize: 16, color: labelColor),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          color: content,
+                        ),
                         maxLines: widget.option.labelMaxLines,
-                        overflow:
-                            widget.option.labelMaxLines == 1
-                                ? TextOverflow.ellipsis
-                                : null,
+                        overflow: widget.option.labelMaxLines == 1
+                            ? TextOverflow.ellipsis
+                            : null,
                       ),
                     if (widget.option.subtitle != null)
-                      (widget.option.scrollSubtitle
-                          ? MarqueeText(
-                              text: widget.option.subtitle!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: subtitleColor,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: widget.option.scrollSubtitle
+                            ? MarqueeText(
+                                text: widget.option.subtitle!,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: detailColor,
+                                ),
+                              )
+                            : Text(
+                                widget.option.subtitle!,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: detailColor,
+                                ),
+                                maxLines: widget.option.subtitleMaxLines,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            )
-                          : Text(
-                              widget.option.subtitle!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: subtitleColor,
-                              ),
-                              maxLines: widget.option.subtitleMaxLines,
-                              overflow: TextOverflow.ellipsis,
-                            )),
+                      ),
                     if (widget.option.badges.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),

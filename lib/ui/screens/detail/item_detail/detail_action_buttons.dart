@@ -6076,34 +6076,27 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     BuildContext context,
     List<Map<String, dynamic>> sources,
   ) async {
-    final currentIdx = widget.selectedMediaSourceId != null
-        ? sources.indexWhere((s) => s['Id'] == widget.selectedMediaSourceId)
-        : 0;
+    final pickedIndex = widget.selectedMediaSourceId == null
+        ? -1
+        : sources.indexWhere((s) => s['Id'] == widget.selectedMediaSourceId);
     final result = await TrackSelectorDialog.show(
       context,
-      title: AppLocalizations.of(context).selectVersion,
-      options: sources.asMap().entries.map((entry) {
-        final s = entry.value;
-        final name =
-            s['Name'] as String? ??
-            AppLocalizations.of(context).versionNumber(entry.key + 1);
-        final subtitle = versionSummary(s).join(' | ');
-        return TrackOption(
-          label: name,
-          subtitle: subtitle.isNotEmpty ? subtitle : null,
-          labelMaxLines: null,
-          // On a phone the line can run past one row, and the size at its
-          // end is what tells versions apart.
-          subtitleMaxLines: 2,
-        );
-      }).toList(),
-      selectedIndex: currentIdx >= 0 ? currentIdx : 0,
+      title: AppLocalizations.of(context).version,
+      options: [
+        const TrackOption(label: 'Auto', subtitle: 'Best match for this device'),
+        for (final source in sources)
+          TrackOption(
+            label: versionHeadline(source),
+            subtitle: versionDetail(source),
+            labelMaxLines: 1,
+          ),
+      ],
+      selectedIndex: pickedIndex < 0 ? 0 : pickedIndex + 1,
     );
-    if (result != null && result < sources.length) {
-      final id = sources[result]['Id']?.toString();
-      widget.viewModel.pickedMediaSourceId = id;
-      widget.onSelectedMediaSourceChanged(id);
-    }
+    if (result == null) return;
+    final id = result == 0 ? null : sources[result - 1]['Id']?.toString();
+    widget.viewModel.pickedMediaSourceId = id;
+    widget.onSelectedMediaSourceChanged(id);
   }
 
   /// The arrangement is the user's own, and it can't speak for what this

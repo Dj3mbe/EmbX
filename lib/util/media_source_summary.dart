@@ -72,3 +72,63 @@ List<String> videoStreamSummary(
 /// A stream's language code in upper case, or [unknown] without one.
 String streamLanguageLabel(String? code, {required String unknown}) =>
     code == null || code.isEmpty ? unknown : code.toUpperCase();
+
+/// The headline BK gives a version in its picker: resolution, video codec,
+/// range and audio codec, for example "4K · HEVC · HDR · EAC3".
+String versionHeadline(Map<String, dynamic> source) {
+  final streams = mediaSourceStreams(source);
+  Map<String, dynamic>? first(String type) =>
+      streams.where((s) => s['Type'] == type).firstOrNull;
+  final video = first('Video');
+  final audio = first('Audio');
+  final height = video?['Height'] as int?;
+  final resolution = height == null
+      ? null
+      : height >= 2000
+      ? '4K'
+      : '${height >= 1000
+            ? 1080
+            : height >= 700
+            ? 720
+            : height}P';
+  final rangeType = '${video?['VideoRangeType'] ?? ''}'.toUpperCase();
+  final range = rangeType.contains('DOVI')
+      ? 'DV'
+      : rangeType.isNotEmpty && rangeType != 'SDR'
+      ? 'HDR'
+      : null;
+  final parts = [
+    ?resolution,
+    ?_codecLabel(video?['Codec']),
+    ?range,
+    ?_codecLabel(audio?['Codec']),
+  ];
+  return parts.join(' · ');
+}
+
+/// The second line under a version: video codec, container and size.
+String versionDetail(Map<String, dynamic> source) {
+  final video = mediaSourceStreams(
+    source,
+  ).where((s) => s['Type'] == 'Video').firstOrNull;
+  final container = source['Container'] as String?;
+  final size = formatMediaSourceSize((source['Size'] as num?)?.toInt() ?? 0);
+  return [
+    ?_codecLabel(video?['Codec']),
+    if (container != null && container.isNotEmpty) container.toUpperCase(),
+    ?size,
+  ].join(' · ');
+}
+
+String? _codecLabel(Object? codec) {
+  final name = codec?.toString().toLowerCase();
+  if (name == null || name.isEmpty) return null;
+  return switch (name) {
+    'h264' || 'avc' => 'H.264',
+    'hevc' || 'h265' => 'HEVC',
+    'truehd' => 'TrueHD',
+    'eac3' => 'EAC3',
+    'dts' => 'DTS',
+    _ => name.toUpperCase(),
+  };
+}
