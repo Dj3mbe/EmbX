@@ -33,7 +33,6 @@ import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
 import '../../../../util/playback_time_label.dart';
-import '../item_detail/detail_action_buttons.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
 
