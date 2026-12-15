@@ -1,4 +1,8 @@
 import 'package:dio/dio.dart';
+import 'package:get_it/get_it.dart';
+
+import '../models/aggregated_item.dart';
+import 'media_server_client_factory.dart';
 
 /// What TMDB has for a title: its textless backdrop and its TMDB score.
 typedef TmdbArt = ({String? backdrop, double? score});
@@ -22,9 +26,71 @@ class CleanBackdropService {
     ),
   );
   final _found = <String, Future<TmdbArt?>>{};
+  final _answered = <String, TmdbArt>{};
+  final _showRefs = <String, Future<({String type, String id})?>>{};
 
   /// Why the last lookup came back empty, for the Lab info line.
   String lastFailure = '';
+
+  /// What TMDB already answered for a title, for a page's first frame.
+  TmdbArt? answered({required String type, required String tmdbId}) =>
+      _answered['$type:$tmdbId'];
+
+  /// The art for a card: a film's own, or its show's for a show, season or
+  /// episode. An episode's show is asked of the server once and remembered.
+  Future<TmdbArt?> forItem(AggregatedItem item, String apiKey) async {
+    final ref = await _refFor(item);
+    if (ref == null) return null;
+    return lookup(type: ref.type, tmdbId: ref.id, apiKey: apiKey);
+  }
+
+  /// The TMDB id in an item's provider ids, whatever case the server uses.
+  static String? tmdbIdOf(Map raw) {
+    final ids = raw['ProviderIds'];
+    if (ids is! Map) return null;
+    for (final MapEntry(:key, :value) in ids.entries) {
+      if (key.toString().toLowerCase() == 'tmdb') {
+        final id = value?.toString() ?? '';
+        return id.isEmpty ? null : id;
+      }
+    }
+    return null;
+  }
+
+  Future<({String type, String id})?> _refFor(AggregatedItem item) async {
+    final type = item.type == 'Movie' ? 'movie' : 'tv';
+    final showId = switch (item.type) {
+      'Movie' || 'Series' => item.id,
+      'Episode' || 'Season' => item.seriesId,
+      _ => null,
+    };
+    if (showId == null) return null;
+    if (item.type == 'Movie' || item.type == 'Series') {
+      final own = tmdbIdOf(item.rawData);
+      if (own != null) return (type: type, id: own);
+    }
+    if (_showRefs.length >= 500) _showRefs.remove(_showRefs.keys.first);
+    return _showRefs[showId] ??= _askServer(item.serverId, showId, type);
+  }
+
+  Future<({String type, String id})?> _askServer(
+    String serverId,
+    String showId,
+    String type,
+  ) async {
+    try {
+      final raw = await GetIt.instance<MediaServerClientFactory>()
+          .clientForServerOrActive(serverId)
+          .itemsApi
+          .getItem(showId, fields: 'ProviderIds');
+      final id = tmdbIdOf(raw);
+      return id == null ? null : (type: type, id: id);
+    } catch (_) {
+      // Unreachable is not the same as no id: ask again next time.
+      _showRefs.remove(showId);
+      return null;
+    }
+  }
 
   /// Null when TMDB can't be reached. [type] is `movie` or `tv`.
   Future<TmdbArt?> lookup({
@@ -38,7 +104,12 @@ class CleanBackdropService {
     if (_found.length >= _kept) _found.remove(_found.keys.first);
     return _found[key] = _fetch(type, tmdbId, apiKey).then((art) {
       // A failed call is tried again next time.
-      if (art == null) _found.remove(key);
+      if (art == null) {
+        _found.remove(key);
+      } else {
+        if (_answered.length >= _kept) _answered.remove(_answered.keys.first);
+        _answered[key] = art;
+      }
       return art;
     });
   }

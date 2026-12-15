@@ -7,6 +7,7 @@ import '../../data/models/aggregated_item.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/widgets/image_source.dart';
 import '../../util/game_library.dart';
+import 'clean_backdrop_service.dart';
 import 'connectivity_service.dart';
 import 'media_server_client_factory.dart';
 
@@ -44,6 +45,8 @@ class BackgroundService {
   Timer? _slideshowTimer;
   String? _currentUrl;
   BlurContext _blurContext = BlurContext.none;
+  // Counts backdrop requests, so a late TMDB answer never overrides a newer one.
+  int _request = 0;
 
   String? get currentUrl => _currentUrl;
   BlurContext get blurContext => _blurContext;
@@ -55,6 +58,7 @@ class BackgroundService {
     BlurContext context = BlurContext.details,
   }) {
     if (item == null) return clearBackgrounds();
+    final request = ++_request;
 
     _blurContext = context;
     _blurContextController.add(context);
@@ -62,8 +66,18 @@ class BackgroundService {
     if (context == BlurContext.browsing) {
       // Home shows one clean picture: a title's landscape Thumb is plain art,
       // where later backdrops often carry a server's rating overlays.
+      // TMDB's textless backdrop comes first, since the server's art can
+      // carry a third party's overlay. The last backdrop stays up until it
+      // answers, and the show page then opens on the same picture.
       final thumb = _thumbUrlFor(item);
-      _loadBackgrounds([?thumb, ?urls.firstOrNull].take(1).toList());
+      final server = [?thumb, ?urls.firstOrNull].take(1).toList();
+      final apiKey = _prefs?.effectiveTmdbApiKey ?? '';
+      if (apiKey.isEmpty) return _loadBackgrounds(server);
+      CleanBackdropService.instance.forItem(item, apiKey).then((art) {
+        if (request != _request) return;
+        final clean = art?.backdrop;
+        _loadBackgrounds(clean != null ? [clean] : server);
+      });
       return;
     }
     _loadBackgrounds(urls);
@@ -186,12 +200,14 @@ class BackgroundService {
   }
 
   void setBackgroundUrl(String url, {BlurContext context = BlurContext.browsing}) {
+    _request++;
     _blurContext = context;
     _blurContextController.add(context);
     _loadBackgrounds([url]);
   }
 
   void clearBackgrounds() {
+    _request++;
     final previousUrls = List<String>.from(_backgrounds);
     _slideshowTimer?.cancel();
     _backgrounds = [];

@@ -109,8 +109,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       'Series' => 'tv',
       _ => null,
     };
-    final ids = item.rawData['ProviderIds'];
-    final tmdbId = ids is Map ? ids['Tmdb']?.toString() : null;
+    final tmdbId = CleanBackdropService.tmdbIdOf(item.rawData);
     final apiKey = widget.prefs.effectiveTmdbApiKey;
     if (type == null || tmdbId == null || tmdbId.isEmpty || apiKey.isEmpty) {
       _cleanNote = type == null
@@ -118,6 +117,19 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           : (tmdbId == null || tmdbId.isEmpty)
           ? 'no TMDB id on this item'
           : 'no TMDB key in this build';
+      return;
+    }
+    // Home already asked when the card was picked: no wait, no swap.
+    final known = CleanBackdropService.instance.answered(
+      type: type,
+      tmdbId: tmdbId,
+    );
+    if (known != null) {
+      _cleanUrl = known.backdrop;
+      _tmdbScore = known.score;
+      _cleanNote = known.backdrop == null
+          ? 'TMDB had none, using the server'
+          : 'TMDB';
       return;
     }
     _cleanNote = 'asking TMDB';

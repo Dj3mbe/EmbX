@@ -79,7 +79,8 @@ class RowDataSource {
       'ParentIndexNumber,IndexNumber,Status,ImageTags,BackdropImageTags,'
       'ParentBackdropItemId,ParentBackdropImageTags,ParentThumbItemId,'
       'ParentThumbImageTag,SeriesId,SeriesPrimaryImageTag,'
-      'ParentLogoItemId,ParentLogoImageTag,PrimaryImageTag,PrimaryImageAspectRatio';
+      'ParentLogoItemId,ParentLogoImageTag,PrimaryImageTag,PrimaryImageAspectRatio,'
+      'ProviderIds';
   static const _fallbackFields =
       'DateCreated,Type,UserData,OfficialRating,RunTimeTicks,ProductionYear,SeriesName,'
       'ParentIndexNumber,IndexNumber,ImageTags,BackdropImageTags,'
@@ -2723,7 +2724,7 @@ class RowDataSource {
   /// How many ids one lookup asks for. A hundred keep the query string near
   /// 3.5 KB, well below the 8 KB many proxies allow.
   static const _libraryCopyBatch = 100;
-  static const _libraryCopyFields = '$_fields,ProviderIds';
+  static const _libraryCopyFields = _fields;
   static const _libraryIndexPage = 1000;
   static const _libraryIndexTtl = Duration(minutes: 30);
 
