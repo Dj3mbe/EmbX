@@ -125,11 +125,68 @@ class _Section extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          child,
+          _RowEntry(child: child),
         ],
       ),
     );
   }
+}
+
+/// Makes a row take focus the way BK's rows do: coming in from another row
+/// lands on the card you last had in this row, or its first card, instead of
+/// whichever card sits nearest on screen.
+class _RowEntry extends StatefulWidget {
+  const _RowEntry({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RowEntry> createState() => _RowEntryState();
+}
+
+class _RowEntryState extends State<_RowEntry> {
+  final _node = FocusNode(
+    debugLabel: 'embx row',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  FocusNode? _last;
+  bool _inside = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusChange);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusChange);
+    _node.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    final focused = FocusManager.instance.primaryFocus;
+    final inside = focused != null && focused.ancestors.contains(_node);
+    if (inside && !_inside) {
+      final last = _last;
+      final target = last != null && last.ancestors.contains(_node)
+          ? last
+          : _node.traversalDescendants.firstOrNull;
+      if (target != null && target != focused) {
+        _inside = true;
+        target.requestFocus();
+        return;
+      }
+    }
+    if (inside) _last = focused;
+    _inside = inside;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Focus(focusNode: _node, child: widget.child);
 }
 
 /// The video id in a YouTube link, or null for any other address.
