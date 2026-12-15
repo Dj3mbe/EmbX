@@ -77,6 +77,17 @@ class AggregatedItem {
     return season != null && episode != null ? 'S$season:E$episode' : null;
   }
 
+  /// "S02E05", or "S02E05-06" for a multi-episode file, the way BK writes it;
+  /// null without both numbers.
+  String? get bkEpisodeCode {
+    final season = parentIndexNumber;
+    final first = indexNumber;
+    if (season == null || first == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final last = indexNumberEnd;
+    return 'S${two(season)}E${two(first)}${last == null ? '' : '-${two(last)}'}';
+  }
+
   static int? _toInt(dynamic value) {
     if (value is int) return value;
     if (value is num) return value.toInt();

@@ -532,10 +532,10 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white,
-              fontSize: tvPx(60),
-              fontWeight: FontWeight.w800,
+              fontSize: tvPx(68),
+              fontWeight: FontWeight.w900,
               height: 1.05,
-              letterSpacing: -0.5,
+              letterSpacing: -1.2,
               shadows: _textShadows,
             ),
           ),
@@ -602,7 +602,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     if (summary != null && summary.isNotEmpty) {
       parts.add(summary);
     } else if (item.type == 'Episode') {
-      if (item.seasonEpisodeCode case final code?) parts.add(code);
+      if (item.bkEpisodeCode case final code?) parts.add(code);
       if (item.name.trim().isNotEmpty) parts.add(item.name.trim());
     } else {
       if (item.productionYear case final year?) parts.add('$year');
@@ -644,10 +644,14 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
 
   static Duration? _timeLeft(AggregatedItem item) {
     final runtime = item.runtime;
-    final played = item.playedPercentage;
-    if (runtime == null || played == null || played <= 0 || played >= 100) {
-      return null;
+    if (runtime == null) return null;
+    // Resume rows carry the position, not always the percentage.
+    final position = item.playbackPosition;
+    if (position != null && position > Duration.zero && position < runtime) {
+      return runtime - position;
     }
+    final played = item.playedPercentage;
+    if (played == null || played <= 0 || played >= 100) return null;
     return runtime * ((100 - played) / 100);
   }
 

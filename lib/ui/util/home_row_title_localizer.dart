@@ -51,9 +51,7 @@ String localizeHomeRowTitle({
   }
   switch (row.id) {
     case 'resume':
-      return mergeContinueWatchingAndNextUp
-          ? l10n.continueWatchingAndNextUp
-          : l10n.continueWatching;
+      return l10n.continueWatching;
     case 'resumeAudio':
       return l10n.continueListening;
     case 'nextUp':

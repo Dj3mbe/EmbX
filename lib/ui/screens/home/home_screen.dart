@@ -6635,7 +6635,7 @@ class HomeRowListState extends State<HomeRowList>
                   final Widget? cardSubtitleWidget;
 
           if (item.type == 'Episode') {
-            final episodeInfo = item.seasonEpisodeCode;
+            final episodeInfo = item.bkEpisodeCode;
             cardTitle = item.seriesName ?? item.name;
             if (isRowsV2 && effectiveV2Focused) {
               cardSubtitle = null;
@@ -6689,7 +6689,7 @@ class HomeRowListState extends State<HomeRowList>
               // Classic cards never expand, so their one subtitle line carries
               // the episode name alongside the numbers.
               cardSubtitle = episodeInfo != null
-                  ? '$episodeInfo - ${item.name}'
+                  ? '$episodeInfo \u2022 ${item.name}'
                   : item.name;
               cardSubtitleWidget = null;
             }
