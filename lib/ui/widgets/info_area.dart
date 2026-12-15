@@ -60,7 +60,7 @@ class InfoArea extends StatelessWidget {
     required bool isMobile,
     double desktopScale = 1.0,
   }) {
-    return (isMobile ? 184.0 : 198.0) * desktopScale;
+    return (isMobile ? 184.0 : 250.0) * desktopScale;
   }
 
   @override
@@ -484,7 +484,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     try {
       final raw = await client.itemsApi.getItem(
         item.id,
-        fields: 'MediaSources,MediaStreams,People,PremiereDate',
+        fields: 'MediaSources,MediaStreams,People,PremiereDate,OfficialRating',
       );
       if (_details.length >= _detailsKept) {
         _details.remove(_details.keys.first);
@@ -525,14 +525,14 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: box(1100)),
+          constraints: BoxConstraints(maxWidth: box(880)),
           child: Text(
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white,
-              fontSize: tvPx(68),
+              fontSize: tvPx(88),
               fontWeight: FontWeight.w900,
               height: 1.05,
               letterSpacing: -1.2,
@@ -541,18 +541,18 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
           ),
         ),
         SizedBox(height: box(10)),
-        _metaLine(item, l10n, box),
+        _metaLine(item, details?.officialRating ?? item.officialRating, l10n, box),
         if (overview.isNotEmpty) ...[
           SizedBox(height: box(8)),
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: box(860)),
+            constraints: BoxConstraints(maxWidth: box(780)),
             child: Text(
               overview,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.9),
-                fontSize: tvPx(22),
+                fontSize: tvPx(32),
                 height: 1.35,
                 shadows: _textShadows,
               ),
@@ -567,7 +567,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.75),
-              fontSize: tvPx(18),
+              fontSize: tvPx(28),
               fontWeight: FontWeight.w500,
               shadows: _textShadows,
             ),
@@ -575,11 +575,11 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
         ],
         SizedBox(height: box(12)),
         SizedBox(
-          height: box(26),
+          height: box(34),
           child: Row(
             children: [
               for (final badge in badges) ...[
-                _HeroChip(badge, fontSize: tvPx(14)),
+                _HeroChip(badge, fontSize: tvPx(21)),
                 SizedBox(width: box(8)),
               ],
             ],
@@ -594,6 +594,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   /// shows its counts instead.
   Widget _metaLine(
     AggregatedItem item,
+    String? rating,
     AppLocalizations l10n,
     double Function(double) box,
   ) {
@@ -610,19 +611,18 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       if (runtime != null && runtime.inMinutes > 0 && item.type != 'Series') {
         parts.add(formatRuntimeShort(runtime));
       }
-      if (item.communityRating case final rating?) {
-        parts.add('IMDb ${rating.toStringAsFixed(1)}');
+      if (item.communityRating case final score?) {
+        parts.add('IMDb ${score.toStringAsFixed(1)}');
       }
       if (item.genres.isNotEmpty) parts.add(item.genres.first);
     }
     final left = _timeLeft(item);
     if (left != null) parts.add(l10n.bookTimeLeft(formatRuntimeShort(left)));
 
-    final rating = item.officialRating;
     return Row(
       children: [
         if (rating != null && rating.isNotEmpty) ...[
-          _HeroChip(rating, fontSize: tvPx(15), outlined: true),
+          _HeroChip(rating, fontSize: tvPx(21), outlined: true),
           SizedBox(width: box(10)),
         ],
         Flexible(
@@ -632,7 +632,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white,
-              fontSize: tvPx(22),
+              fontSize: tvPx(28),
               fontWeight: FontWeight.w600,
               shadows: _textShadows,
             ),
