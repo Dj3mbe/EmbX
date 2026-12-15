@@ -1880,6 +1880,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // are those of the episode Play starts.
     final trackItem = isSeries ? (viewModel.playEpisode ?? item) : item;
     final tracksFromEpisode = isSeries && trackItem.type == 'Episode';
+    final versionSources = [
+      ...trackItem.mediaSources,
+      if (tracksFromEpisode)
+        for (final copy in viewModel.crossLibraryCopies)
+          ...copy.episode.mediaSources,
+    ];
     final hasTracks = isPlayableVideo || tracksFromEpisode;
     final selectedSource = selectedMediaSourceForItem(
       trackItem,
@@ -1910,7 +1916,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       } else if (seasonAllUnwatched) {
         playButtonLabel = l10n.play;
       } else {
-        playButtonLabel = l10n.resume;
+        final started = viewModel.episodes.any(
+          (e) => !e.isPlayed && (e.playbackPositionTicks ?? 0) > 0,
+        );
+        playButtonLabel = started ? l10n.resume : l10n.play;
       }
     } else if (isSeries) {
       if (isFullyWatched) {
@@ -1918,22 +1927,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       } else if (isFullyUnwatched) {
         playButtonLabel = l10n.play;
       } else {
-        final nextUp = viewModel.nextUp;
-        if (nextUp != null) {
-          final s = nextUp.parentIndexNumber;
-          final e = nextUp.indexNumber;
-          if (s != null && e != null) {
-            if (s == 1 && e == 1) {
-              playButtonLabel = l10n.play;
-            } else {
-              playButtonLabel = l10n.resume;
-            }
-          } else {
-            playButtonLabel = l10n.resume;
-          }
-        } else {
-          playButtonLabel = l10n.resume;
-        }
+        // Resume is for an episode that was actually started.
+        final started = (viewModel.playEpisode?.playbackPositionTicks ?? 0) > 0;
+        playButtonLabel = started ? l10n.resume : l10n.play;
       }
     } else if (isBoxSet) {
       playButtonLabel = (boxSetAllWatched || boxSetAllUnwatched)
@@ -2040,12 +2036,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ),
       if (!widget.omitTrackButtons &&
           (isPlayableMedia || tracksFromEpisode) &&
-          trackItem.mediaSources.length > 1 &&
+          versionSources.length > 1 &&
           shows(DetailButton.version))
         DetailButton.version: _DetailActionButton(
           label: l10n.version,
           icon: Icons.video_file,
-          onPressed: () => _showVersionSelector(context, trackItem.mediaSources),
+          onPressed: () => _showVersionSelector(context, versionSources),
           isActive: widget.selectedMediaSourceId != null,
           activeColor: AppColorScheme.accent,
         ),
@@ -4769,9 +4765,19 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             final startIndex = queueEpisodes.indexWhere(
               (e) => e.id == targetEpisode.id,
             );
-            final idx = startIndex >= 0 ? startIndex : 0;
-            final (selectedEpisode, seriesQueue) =
+            var idx = startIndex >= 0 ? startIndex : 0;
+            var (selectedEpisode, seriesQueue) =
                 await _hydrateEpisodeQueue(queueEpisodes, idx);
+            // A version picked from another library plays that library's copy
+            // of the episode, and carries on through its season.
+            final otherCopy = selectedEpisode.id == viewModel.playEpisode?.id
+                ? viewModel.crossCopyForSource(widget.selectedMediaSourceId)
+                : null;
+            if (otherCopy != null) {
+              selectedEpisode = otherCopy.episode;
+              seriesQueue = otherCopy.episodes;
+              idx = otherCopy.index;
+            }
             final startPosition =
                 resume && (rewatch != null || !isFullyWatched)
                 ? (selectedEpisode.playbackPosition ?? Duration.zero)
@@ -4819,7 +4825,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               startPosition: startPosition,
               audioStreamIndex: epAudioStreamIndex,
               subtitleStreamIndex: epSubtitleStreamIndex,
-              mediaSourceId: selectedEpisode.id == viewModel.nextUp?.id
+              mediaSourceId:
+                  otherCopy != null ||
+                      selectedEpisode.id == viewModel.playEpisode?.id
                   ? widget.selectedMediaSourceId
                   : null,
               directAllowed: directAllowed,
@@ -5844,22 +5852,57 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final client = GetIt.instance<MediaServerClient>();
     final languages = remoteSubtitleLanguages(subtitleStreams, audioStreams);
 
+    // The search runs behind a small panel of its own, so the results window
+    // follows it without a bar flashing up at the bottom of the screen.
+    var dismissed = false;
+    unawaited(
+      showStyledPlayerDialog<void>(
+        context,
+        title: AppLocalizations.of(context).subtitles,
+        bkPanel: true,
+        maxWidth: 360,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColorScheme.accent,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Text(
+                AppLocalizations.of(context).searchingSubtitles,
+                style: const TextStyle(fontSize: 16, color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+      ).then((_) => dismissed = true),
+    );
+
+    void closeProgress() {
+      if (!dismissed && context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
     List<Map<String, dynamic>> results;
     try {
-      results = await withProgressSnackBar(
-        messenger,
-        AppLocalizations.of(context).searchingSubtitles,
-        () => searchRemoteSubtitlesIn(
-          client.itemsApi,
-          item.id,
-          languages,
-          mediaSourceId: selectedMediaSourceForItem(
-            item,
-            widget.selectedMediaSourceId,
-          )?['Id']?.toString(),
-        ),
+      results = await searchRemoteSubtitlesIn(
+        client.itemsApi,
+        item.id,
+        languages,
+        mediaSourceId: selectedMediaSourceForItem(
+          item,
+          widget.selectedMediaSourceId,
+        )?['Id']?.toString(),
       );
     } catch (error) {
+      closeProgress();
       if (!context.mounted) {
         return;
       }
@@ -5877,6 +5920,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       );
       return;
     }
+
+    // Backing out of the panel cancels the search.
+    if (dismissed) return;
+    closeProgress();
 
     if (!context.mounted) {
       return;

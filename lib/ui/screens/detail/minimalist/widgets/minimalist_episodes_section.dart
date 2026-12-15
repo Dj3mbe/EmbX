@@ -112,7 +112,8 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
   /// The episode the rail opens on: the page's own, or on a series the one
   /// up next.
-  AggregatedItem? get _startEpisode => _isEpisode ? _vm.item : _vm.nextUp;
+  AggregatedItem? get _startEpisode =>
+      _isEpisode ? _vm.item : _vm.playEpisode;
 
   @override
   void initState() {
@@ -209,7 +210,48 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   }
 
   void _showEpisodeMenu(BuildContext context, AggregatedItem episode) {
-    showContextMenu(context, episode, onChanged: () => setState(() {}));
+    showContextMenu(
+      context,
+      episode,
+      onChanged: () {
+        setState(() {});
+        _refocusFirstUnwatched();
+      },
+    );
+  }
+
+  /// Long press on a season tab: the season's own menu, which carries
+  /// watched and unwatched for the whole season.
+  void _showSeasonMenu(BuildContext context, int number) {
+    final season = _vm.seasons
+        .where((s) => s.indexNumber == number)
+        .firstOrNull;
+    if (season == null) return;
+    showContextMenu(
+      context,
+      season,
+      onChanged: () {
+        setState(() {});
+        _refocusFirstUnwatched();
+      },
+    );
+  }
+
+  /// After something is marked watched the rail moves on to the first episode
+  /// still to watch, so the next one is already under the cursor. The server's
+  /// answer lands a moment after the change.
+  void _refocusFirstUnwatched() {
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      final number = _selectedSeason;
+      final season = _allEpisodes
+          .where((e) => number == null || e.parentIndexNumber == number)
+          .toList();
+      final next = season.indexWhere((e) => !e.isPlayed);
+      if (next < 0) return;
+      HubFocusMemory.set(_hubKey(number), next);
+      _railKey.currentState?.showFromMemory();
+    });
   }
 
   // From an episode the one picked takes its page, so Back leaves the run of
@@ -466,6 +508,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                 labels: [for (final n in seasons) _seasonLabel(l10n, n)],
                 selectedIndex: selected == null ? 0 : seasons.indexOf(selected),
                 onChanged: (index) => _selectSeason(seasons[index]),
+                onLongPress: (index) => _showSeasonMenu(context, seasons[index]),
                 focusNode: widget.episodesFocusNode,
                 onExitLeft: widget.onLeftEdge,
                 onVerticalNavigation: (isUp) {

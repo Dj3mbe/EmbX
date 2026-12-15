@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +40,13 @@ const _kSettleDuration = Duration(milliseconds: 350);
 /// Slightly quicker, so the pill reads as glass before it stops moving.
 const _kLiftDuration = Duration(milliseconds: 300);
 
+const _selectKeys = {
+  LogicalKeyboardKey.select,
+  LogicalKeyboardKey.enter,
+  LogicalKeyboardKey.numpadEnter,
+  LogicalKeyboardKey.gameButtonA,
+};
+
 class SlidingPillTabs extends StatefulWidget {
   /// How tall the strip lays out, for the layouts that reserve room for it
   /// before it's built. Fixed, so it doesn't grow with the user's scale the
@@ -62,6 +71,10 @@ class SlidingPillTabs extends StatefulWidget {
   /// under the field on the left, a panel centres it over its list.
   final Alignment alignment;
 
+  /// Holding select on the focused segment, or pressing and holding one with a
+  /// finger.
+  final ValueChanged<int>? onLongPress;
+
   const SlidingPillTabs({
     super.key,
     required this.labels,
@@ -72,6 +85,7 @@ class SlidingPillTabs extends StatefulWidget {
     this.onExitLeft,
     this.onExitRight,
     this.alignment = Alignment.centerLeft,
+    this.onLongPress,
   });
 
   @override
@@ -94,6 +108,8 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
   /// springing back to the old one until the parent catches up.
   int _restIndex = 0;
   bool _down = false;
+  Timer? _holdTimer;
+  bool _holdFired = false;
   bool _dragging = false;
   double _dragLeft = 0;
   int _dragIndex = 0;
@@ -127,6 +143,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
     _ownedNode?.dispose();
     _scroll.dispose();
     super.dispose();
@@ -256,10 +273,25 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
   }
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    if (widget.onLongPress != null && _selectKeys.contains(key)) {
+      if (event is KeyDownEvent) {
+        _holdFired = false;
+        _holdTimer?.cancel();
+        _holdTimer = Timer(const Duration(milliseconds: 500), () {
+          _holdFired = true;
+          widget.onLongPress?.call(widget.selectedIndex);
+        });
+      } else if (event is KeyUpEvent) {
+        _holdTimer?.cancel();
+      }
+      return event is KeyRepeatEvent || _holdFired
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
     final index = widget.selectedIndex;
     if (key.isLeftKey || key.isRightKey) {
       final isRtl = Directionality.of(context) == TextDirection.rtl;
@@ -369,6 +401,9 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
             key: _segmentKeys[i],
             behavior: HitTestBehavior.opaque,
             onTap: () => widget.onChanged(i),
+            onLongPress: widget.onLongPress == null
+                ? null
+                : () => widget.onLongPress!(i),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 15,

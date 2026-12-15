@@ -520,6 +520,24 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// The episode Play will start: the next up, else the first unplayed.
   AggregatedItem? get playEpisode => _nextUp ?? _firstUnplayed;
 
+  /// The same episode in the other libraries that hold this show, such as a 4K
+  /// library beside an HD one. Emby keeps those as separate shows, so they are
+  /// matched here by provider id and offered as extra versions.
+  List<CrossLibraryCopy> _crossCopies = const [];
+  List<CrossLibraryCopy> get crossLibraryCopies => _crossCopies;
+  int _crossCopiesRequest = 0;
+
+  /// The other-library copy that owns [mediaSourceId], if any.
+  CrossLibraryCopy? crossCopyForSource(String? mediaSourceId) {
+    if (mediaSourceId == null) return null;
+    for (final copy in _crossCopies) {
+      if (copy.episode.mediaSources.any((s) => s['Id'] == mediaSourceId)) {
+        return copy;
+      }
+    }
+    return null;
+  }
+
   /// Counts Next Up requests, so an older answer that arrives late can't
   /// replace the one a refresh asked for after it.
   int _nextUpRequest = 0;
@@ -1834,7 +1852,82 @@ class ItemDetailViewModel extends ChangeNotifier {
     _firstUnplayed = firstUnplayed;
     if (previousId != playEpisode?.id) {
       notifyListeners();
+      unawaited(_loadCrossLibraryCopies());
+    } else if (_crossCopies.isEmpty) {
+      unawaited(_loadCrossLibraryCopies());
     }
+  }
+
+  Future<void> _loadCrossLibraryCopies() async {
+    final series = _item;
+    final target = playEpisode;
+    if (series == null || series.type != 'Series' || target == null) return;
+    final season = target.parentIndexNumber;
+    final number = target.indexNumber;
+    final ids = series.rawData['ProviderIds'];
+    if (season == null || number == null || ids is! Map) return;
+
+    final keys = [
+      for (final provider in const ['tmdb', 'imdb', 'tvdb'])
+        if (ids.entries
+            .where((e) => e.key.toString().toLowerCase() == provider)
+            .map((e) => e.value?.toString() ?? '')
+            .where((v) => v.isNotEmpty)
+            .firstOrNull
+            case final id?)
+          '$provider.${provider == 'imdb' ? id.toLowerCase() : id}',
+    ];
+    if (keys.isEmpty) return;
+
+    final request = ++_crossCopiesRequest;
+    final copies = <CrossLibraryCopy>[];
+    try {
+      final found = await _client.itemsApi.getItems(
+        recursive: true,
+        includeItemTypes: const ['Series'],
+        anyProviderIdEquals: keys.join(','),
+        limit: 6,
+        fields: '',
+        enableTotalRecordCount: false,
+      );
+      for (final raw in (found['Items'] as List?) ?? const []) {
+        final siblingId = (raw as Map)['Id']?.toString();
+        if (siblingId == null || siblingId == itemId) continue;
+        final seasons = await _client.itemsApi.getItems(
+          parentId: siblingId,
+          includeItemTypes: const ['Season'],
+          fields: '',
+          enableTotalRecordCount: false,
+        );
+        final seasonId = ((seasons['Items'] as List?) ?? const [])
+            .cast<Map>()
+            .where((e) => e['IndexNumber'] == season)
+            .map((e) => e['Id']?.toString())
+            .firstOrNull;
+        if (seasonId == null) continue;
+        final data = await _client.itemsApi.getEpisodes(
+          siblingId,
+          seasonId: seasonId,
+          fields: '$_episodeOverviewFields,MediaSources',
+        );
+        final episodes = _mapItems((data['Items'] as List?) ?? const [])
+            .where(isEligibleNextEpisodeCandidate)
+            .toList();
+        final at = episodes.indexWhere((e) => e.indexNumber == number);
+        if (at >= 0) {
+          copies.add(CrossLibraryCopy(episodes: episodes, index: at));
+        }
+      }
+    } catch (_) {
+      return;
+    }
+    if (_isDisposed || request != _crossCopiesRequest) return;
+    if (copies.length == _crossCopies.length &&
+        copies.every((c) => _crossCopies.any((o) => o.episode.id == c.episode.id))) {
+      return;
+    }
+    _crossCopies = copies;
+    notifyListeners();
   }
 
   Future<AggregatedItem?> _loadFirstUnplayed() async {
@@ -3511,4 +3604,15 @@ class ItemDetailViewModel extends ChangeNotifier {
     _seerr = null;
     super.dispose();
   }
+}
+
+/// One episode of a show held in another library, with its season so playback
+/// can carry on from it.
+class CrossLibraryCopy {
+  final List<AggregatedItem> episodes;
+  final int index;
+
+  const CrossLibraryCopy({required this.episodes, required this.index});
+
+  AggregatedItem get episode => episodes[index];
 }

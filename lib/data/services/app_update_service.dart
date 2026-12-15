@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../preference/user_preferences.dart';
 import '../../util/app_distribution.dart';
+import '../../util/embx_build.dart';
 
 enum DesktopUpdateCheckStatus {
   updateAvailable,
@@ -128,7 +129,8 @@ class AppUpdateService {
 
     final now = DateTime.now().toUtc();
     final lastCheckMs = _store.getInt(_lastCheckMsKey);
-    if (enforceCooldown && lastCheckMs != null && lastCheckMs > 0) {
+    // Lab builds land every hour or two, so Lab asks on every launch.
+    if (enforceCooldown && !isEmbxLab && lastCheckMs != null && lastCheckMs > 0) {
       final lastCheckAt = DateTime.fromMillisecondsSinceEpoch(lastCheckMs, isUtc: true);
       if (now.difference(lastCheckAt) < _checkCooldown) {
         return const DesktopUpdateCheckResult(
@@ -155,6 +157,7 @@ class AppUpdateService {
 
     final lastNotified = _store.getString(_lastNotifiedVersionKey);
     if (suppressIfAlreadyNotified &&
+        !isEmbxLab &&
         _normalizeVersion(lastNotified) == _normalizeVersion(release.version)) {
       return const DesktopUpdateCheckResult(
         status: DesktopUpdateCheckStatus.alreadyNotified,
