@@ -445,14 +445,20 @@ class _MoonfinAppState extends State<MoonfinApp> {
                             child: _GlobalShortcutScope(
                               child: Material(
                                 type: MaterialType.transparency,
-                                child: CupertinoTheme(
-                                  data: CupertinoThemeData(
-                                    brightness: Brightness.dark,
-                                    primaryColor: AppColorScheme.accent,
-                                    scaffoldBackgroundColor:
-                                        AppColorScheme.background,
+                                child: Theme(
+                                  data: _withCenteredSnackBars(
+                                    Theme.of(context),
+                                    MediaQuery.sizeOf(context),
                                   ),
-                                  child: content,
+                                  child: CupertinoTheme(
+                                    data: CupertinoThemeData(
+                                      brightness: Brightness.dark,
+                                      primaryColor: AppColorScheme.accent,
+                                      scaffoldBackgroundColor:
+                                          AppColorScheme.background,
+                                    ),
+                                    child: content,
+                                  ),
                                 ),
                               ),
                             ),
@@ -496,6 +502,37 @@ class _MoonfinAppState extends State<MoonfinApp> {
       ),
     );
   }
+}
+
+/// Every message the app flashes shows as a small dark panel in the middle of
+/// the screen, the look of BK's pop-ups, instead of the white strip along the
+/// bottom.
+ThemeData _withCenteredSnackBars(ThemeData theme, Size screen) {
+  const width = 440.0;
+  final side = ((screen.width - width) / 2).clamp(24.0, double.infinity);
+  return theme.copyWith(
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: const Color(0xFF1D1F24),
+      elevation: 12,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      contentTextStyle: const TextStyle(
+        fontSize: 16,
+        color: Colors.white,
+        fontWeight: FontWeight.w500,
+      ),
+      actionTextColor: AppColorScheme.accent,
+      insetPadding: EdgeInsets.fromLTRB(
+        side,
+        0,
+        side,
+        (screen.height / 2 - 40).clamp(24.0, double.infinity),
+      ),
+    ),
+  );
 }
 
 class _GlobalShortcutScope extends StatefulWidget {
