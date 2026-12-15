@@ -1059,8 +1059,8 @@ class _CardImage extends StatelessWidget {
                         backgroundColor: AppColorScheme.scrim.withValues(
                           alpha: 0.54,
                         ),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColorScheme.accent,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Colors.white,
                         ),
                       ),
                     ),

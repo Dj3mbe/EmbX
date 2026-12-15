@@ -213,7 +213,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               fontSize: 48,
               letterSpacing: -1.2,
               height: 1.0,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w900,
             ),
           ),
           if (item.type == 'Episode') ...[

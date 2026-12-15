@@ -286,6 +286,8 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-bold.otf
           weight: 700
+        - asset: assets/fonts/Inter-black.otf
+          weight: 900
     - family: NeonPulseDisplay
       fonts:
         - asset: assets/fonts/Orbitron-Regular.ttf
