@@ -600,7 +600,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       child: ValueListenableBuilder<String?>(
         valueListenable: widget.backdropUrl,
         builder: (context, value, _) {
-          final url = value ?? ownBackdrop;
+          // EmbX keeps one backdrop, the clean one, rather than the
+          // shuffle through the server's, which can carry overlays.
+          final url = widget.embx ? ownBackdrop : value ?? ownBackdrop;
           return Stack(
             fit: StackFit.expand,
             children: [
