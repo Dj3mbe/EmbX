@@ -92,6 +92,19 @@ class _AboutCategoryScreen extends StatelessWidget {
                   title: l10n.settingsLicenses,
                 ),
               ),
+              _TvSettingsListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: const Text('Images and ratings from TMDB'),
+                subtitle: const Text(
+                  'This product uses the TMDB API but is not endorsed or '
+                  'certified by TMDB.',
+                ),
+                onTap: () => showQrOrLaunch(
+                  context,
+                  url: 'https://www.themoviedb.org',
+                  title: 'TMDB',
+                ),
+              ),
             ],
           ),
         ],
