@@ -11,6 +11,7 @@ import 'package:playback_core/playback_core.dart';
 
 import '../../../../data/models/aggregated_item.dart';
 import '../../../../data/services/clean_backdrop_service.dart';
+import '../../../../data/services/rating_icon_provider.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/detail_section_layout.dart';
@@ -371,10 +372,27 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       fontWeight: FontWeight.w500,
       shadows: shadow,
     );
-    final rest = _embxInfoLine(item, withRating: false);
-    if (rating == null || rating.isEmpty) {
-      return Text(rest, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-    }
+    final parts = _embxInfoParts(item, style);
+    final rest = Text.rich(
+      TextSpan(
+        children: [
+          for (var i = 0; i < parts.length; i++) ...[
+            if (i > 0) const TextSpan(text: '  ·  '),
+            switch (parts[i]) {
+              final Widget mark => WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: mark,
+              ),
+              final text => TextSpan(text: '$text'),
+            },
+          ],
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    if (rating == null || rating.isEmpty) return rest;
     return Row(
       children: [
         Container(
@@ -389,32 +407,57 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           ),
         ),
         const SizedBox(width: 12),
-        Flexible(
-          child: Text(
-            rest,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
-        ),
+        Flexible(child: rest),
       ],
     );
   }
 
-  /// The scores, as BK shows them: the server's, TMDB's and Rotten
-  /// Tomatoes', each only when there is one.
-  List<String> _embxScores(AggregatedItem item) {
-    final score = item.communityRating;
+  /// The scores, each led by its source's mark: the server's own under a
+  /// star, since Emby may take it from TMDB or IMDb, then TMDB's and Rotten
+  /// Tomatoes'. The star is left out when it only repeats TMDB's score.
+  List<Widget> _embxScores(AggregatedItem item, TextStyle style) {
+    final iconHeight = (style.fontSize ?? 16) * 1.25;
+    Widget score(Widget mark, String value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [mark, const SizedBox(width: 6), Text(value, style: style)],
+    );
+    Widget logo(String source, int percent) {
+      final path = RatingIconProvider.getIconAssetPath(source, percent);
+      if (path == null) return const SizedBox.shrink();
+      return Image.asset(
+        path,
+        height: iconHeight,
+        width: iconHeight * RatingIconProvider.aspectRatio(path),
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+
+    final own = item.communityRating;
     final tmdb = _tmdbScore;
     final critic = item.criticRating;
+    final ownText = own == null || own <= 0 ? null : own.toStringAsFixed(1);
+    final tmdbText = tmdb?.toStringAsFixed(1);
     return [
-      if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
-      if (tmdb != null) 'TMDB ${tmdb.toStringAsFixed(1)}',
-      if (critic != null && critic > 0) 'RT $critic%',
+      if (ownText != null && ownText != tmdbText)
+        score(
+          Icon(
+            Icons.star_rounded,
+            size: iconHeight,
+            color: const Color(0xFFF5C518),
+          ),
+          ownText,
+        ),
+      if (tmdb != null && tmdbText != null)
+        score(logo('tmdb', (tmdb * 10).round()), tmdbText),
+      if (critic != null && critic > 0)
+        score(logo('tomatoes', critic), '$critic%'),
     ];
   }
 
-  String _embxInfoLine(AggregatedItem item, {bool withRating = true}) {
+  /// The info line's parts, text or a score with its mark, without the age
+  /// rating, which leads the line in its own badge.
+  List<Object> _embxInfoParts(AggregatedItem item, TextStyle style) {
     // A show reads as the episode Play is on: its air date and length, then
     // where it sits in the show.
     final episode = item.type == 'Series' ? _vm.playEpisode : null;
@@ -422,23 +465,18 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       final date = episode.premiereDate;
       final runtime = episode.runtime;
       return [
-        if (withRating &&
-            item.officialRating != null &&
-            item.officialRating!.isNotEmpty)
-          item.officialRating!,
         if (date != null) DateFormat.yMMMd().format(date.toUtc()),
         if (runtime != null && runtime > Duration.zero)
           '${runtime.inMinutes} min',
-        ..._embxScores(item),
+        ..._embxScores(item, style),
         'Season ${episode.parentIndexNumber ?? 0} · '
             'Episode ${episode.indexNumber ?? 0}',
-      ].join('  ·  ');
+      ];
     }
     final source = selectedMediaSourceForItem(
       item,
       widget.selectedMediaSourceId,
     );
-    final rating = item.officialRating;
     final String? length;
     if (item.type == 'Series') {
       final count = _vm.seasons.length;
@@ -448,13 +486,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       length = runtime == null ? null : formatRuntimeShort(runtime);
     }
     return [
-      if (withRating && rating != null && rating.isNotEmpty) rating,
       if (item.productionYear != null) '${item.productionYear}',
       ?length,
-      ..._embxScores(item),
+      ..._embxScores(item, style),
       if (item.type == 'Movie') 'Movie' else 'TV Show',
       ...item.genres.take(3),
-    ].join('  ·  ');
+    ];
   }
 
   /// What will play: the version, the audio and the subtitles.
