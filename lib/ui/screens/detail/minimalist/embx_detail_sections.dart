@@ -37,7 +37,9 @@ class EmbxDetailSections extends StatelessWidget {
         .where((t) => _youtubeId('${t['Url'] ?? ''}') != null)
         .toList();
     final features = viewModel.features;
-    final similar = viewModel.similar;
+    final similar = viewModel.similar
+        .where((s) => !_isSameTitle(item, s))
+        .toList(growable: false);
     final isSeries = item.type == 'Series';
 
     return Container(
@@ -382,4 +384,20 @@ class _DetailsTable extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether [other] is another library's copy of [item], which Emby lists as its
+/// own item with the same name or the same provider ids.
+bool _isSameTitle(AggregatedItem item, AggregatedItem other) {
+  if (other.id == item.id) return true;
+  final ids = item.rawData['ProviderIds'];
+  final otherIds = other.rawData['ProviderIds'];
+  if (ids is Map && otherIds is Map) {
+    for (final key in const ['Tmdb', 'Imdb', 'Tvdb']) {
+      final a = ids[key];
+      if (a != null && '$a' == '${otherIds[key]}') return true;
+    }
+  }
+  return other.type == item.type &&
+      (other.rawData['Name'] ?? '') == (item.rawData['Name'] ?? '');
 }
