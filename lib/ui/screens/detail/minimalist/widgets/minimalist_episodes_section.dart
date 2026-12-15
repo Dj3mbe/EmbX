@@ -168,6 +168,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   void _selectSeason(int number) {
     if (_selectedSeason == number) return;
     setState(() => _selectedSeason = number);
+    if (widget.embx && _isSeries) _vm.browseSeason(number);
     // The rail shows where Down from the tabs will land, its start unless the
     // viewer left that season's rail somewhere else, but the tabs keep focus.
     // Left and right change the season as you pass over it, so pulling focus

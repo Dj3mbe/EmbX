@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -181,11 +182,13 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
   Widget _embxHeader(AggregatedItem item) {
     final width = MediaQuery.sizeOf(context).width * 0.52;
-    final overview = detailOverview(
-      item,
-      widget.prefs,
-      isSeerr: _vm.isSeerrOnly,
-    );
+    final episode = item.type == 'Series' ? _vm.playEpisode : null;
+    final episodeOverview = episode?.overview;
+    final overview = episode != null &&
+            episodeOverview != null &&
+            episodeOverview.isNotEmpty
+        ? '${episode.name} · $episodeOverview'
+        : detailOverview(item, widget.prefs, isSeerr: _vm.isSeerrOnly);
     final starring = [
       for (final person in item.people)
         if (person['Type'] == 'Actor' && person['Name'] != null)
@@ -309,6 +312,26 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   }
 
   String _embxInfoLine(AggregatedItem item, {bool withRating = true}) {
+    // A show reads as the episode Play is on: its air date and length, then
+    // where it sits in the show.
+    final episode = item.type == 'Series' ? _vm.playEpisode : null;
+    if (episode != null) {
+      final date = episode.premiereDate;
+      final runtime = episode.runtime;
+      final score = item.communityRating;
+      return [
+        if (withRating &&
+            item.officialRating != null &&
+            item.officialRating!.isNotEmpty)
+          item.officialRating!,
+        if (date != null) DateFormat.yMMMd().format(date.toUtc()),
+        if (runtime != null && runtime > Duration.zero)
+          '${runtime.inMinutes} min',
+        if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
+        'Season ${episode.parentIndexNumber ?? 0} · '
+            'Episode ${episode.indexNumber ?? 0}',
+      ].join('  ·  ');
+    }
     final source = selectedMediaSourceForItem(
       item,
       widget.selectedMediaSourceId,
@@ -341,7 +364,40 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
       widget.selectedMediaSourceId,
     );
-    if (source == null) return const SizedBox.shrink();
+    if (source == null) {
+      if (item.type != 'Series') return const SizedBox.shrink();
+      Widget pending(String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$label  ',
+            style: TextStyle(
+              color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+          Container(
+            width: 110,
+            height: 8,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ],
+      );
+      return Wrap(
+        spacing: 22,
+        runSpacing: 4,
+        children: [
+          pending('VERSION'),
+          pending('AUDIO'),
+          pending('SUBTITLES'),
+        ],
+      );
+    }
     final streams = mediaSourceStreams(source);
     Map<String, dynamic>? pick(String type) {
       final of = streams.where((s) => s['Type'] == type);

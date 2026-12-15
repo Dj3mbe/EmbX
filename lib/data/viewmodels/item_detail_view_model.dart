@@ -517,8 +517,78 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// any show not yet started. Carries the file versions the button row lists.
   AggregatedItem? _firstUnplayed;
 
-  /// The episode Play will start: the next up, else the first unplayed.
-  AggregatedItem? get playEpisode => _nextUp ?? _firstUnplayed;
+  /// The episode Play will start: the one for the season being browsed, else
+  /// the next up, else the first unplayed.
+  AggregatedItem? get playEpisode => _browsedEpisode ?? _baseEpisode;
+
+  AggregatedItem? get _baseEpisode => _nextUp ?? _firstUnplayed;
+
+  /// The season Play is on: the one the tabs are on, else the one up next.
+  AggregatedItem? get playSeason {
+    final number = playEpisode?.parentIndexNumber;
+    if (number == null) return null;
+    return seasons.where((s) => s.indexNumber == number).firstOrNull;
+  }
+
+  /// Marks [playSeason] watched, or unwatched when it already is.
+  Future<void> togglePlaySeasonPlayed() async {
+    final season = playSeason;
+    if (season == null) return;
+    try {
+      await _mutations.setPlayed(season.id, isPlayed: !season.isPlayed);
+      _userDataStale = true;
+      await syncUserDataIfStale();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Whether the season tabs are on a season other than the one up next.
+  bool get browsingOtherSeason => _browsedEpisode != null;
+
+  /// The episode Play starts for a season other than the one up next, from
+  /// the season tabs. Its files follow a moment later, so that moving across
+  /// the tabs costs nothing until the viewer stops.
+  AggregatedItem? _browsedEpisode;
+  Timer? _browseTimer;
+  int _browseRequest = 0;
+
+  /// The season tabs moved to [number]. Play, the header and the file lines
+  /// follow it: the season's first episode still to watch, or its first.
+  void browseSeason(int? number) {
+    final base = _baseEpisode;
+    if (base == null) return;
+    if (number == null || number == base.parentIndexNumber) {
+      if (_browsedEpisode == null) return;
+      _browseTimer?.cancel();
+      _browseRequest++;
+      _browsedEpisode = null;
+      notifyListeners();
+      unawaited(_loadCrossLibraryCopies());
+      return;
+    }
+    final inSeason = [
+      for (final e in _seriesEpisodes)
+        if (e.parentIndexNumber == number) e,
+    ]..sort((a, b) => (a.indexNumber ?? 0).compareTo(b.indexNumber ?? 0));
+    if (inSeason.isEmpty) return;
+    final pick =
+        inSeason.where((e) => !e.isPlayed && (e.playbackPositionTicks ?? 0) > 0)
+            .firstOrNull ??
+        inSeason.where((e) => !e.isPlayed).firstOrNull ??
+        inSeason.first;
+    if (_browsedEpisode?.id == pick.id) return;
+    _browsedEpisode = pick;
+    notifyListeners();
+    _browseTimer?.cancel();
+    final request = ++_browseRequest;
+    _browseTimer = Timer(const Duration(milliseconds: 350), () async {
+      final full = await _withAllVersions(pick);
+      if (_isDisposed || request != _browseRequest) return;
+      _browsedEpisode = full;
+      notifyListeners();
+      unawaited(_loadCrossLibraryCopies());
+    });
+  }
 
   /// The same episode in the other libraries that hold this show, such as a 4K
   /// library beside an HD one. Emby keeps those as separate shows, so they are
@@ -3645,6 +3715,7 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _browseTimer?.cancel();
     _isDisposed = true;
     userDataSync.removeListener(_onUserDataChanged);
     // The child owns a download poll timer, so this is what stops it.

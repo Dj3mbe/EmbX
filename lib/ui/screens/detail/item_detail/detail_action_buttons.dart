@@ -1930,6 +1930,16 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         );
         playButtonLabel = started ? l10n.resume : l10n.play;
       }
+    } else if (isSeries && widget.embxRow && viewModel.playEpisode != null) {
+      // EmbX names the episode: "Resume S2:E1", "Play S4:E1".
+      final next = viewModel.playEpisode!;
+      final code = 'S${next.parentIndexNumber ?? 0}:E${next.indexNumber ?? 0}';
+      final word = (next.playbackPositionTicks ?? 0) > 0 && !next.isPlayed
+          ? l10n.resume
+          : next.isPlayed
+          ? l10n.replay
+          : l10n.play;
+      playButtonLabel = '$word $code';
     } else if (isSeries) {
       if (isFullyWatched) {
         playButtonLabel = l10n.replay;
@@ -1973,6 +1983,16 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             targetEp,
             resume: seasonRewatchEp != null || seasonNextUpEp != null,
           );
+        } else if (isSeries &&
+            widget.embxRow &&
+            viewModel.browsingOtherSeason &&
+            viewModel.playEpisode != null) {
+          final next = viewModel.playEpisode!;
+          _play(
+            context,
+            next,
+            resume: (next.playbackPositionTicks ?? 0) > 0 && !next.isPlayed,
+          );
         } else {
           // A watched series or box set may have an episode being rewatched,
           // which only the queue fetched on play can tell.
@@ -2004,18 +2024,28 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         DetailButton.shuffle: _DetailActionButton(
           label: (item.type == 'MusicArtist' || item.type == 'AlbumArtist')
               ? l10n.shuffleAll
+              : widget.embxRow && isSeries
+              ? 'Shuffle Series'
               : l10n.shuffle,
           icon: Icons.shuffle_rounded,
           onPressed: () => _shuffle(context, item),
         ),
-      if (item.type == 'Series' ||
-          (isBoxSet
-              ? !(boxSetAllWatched || boxSetAllUnwatched)
-              : (hasProgress && !isPhoto)))
+      if (isSeries && widget.embxRow
+          ? ((viewModel.playEpisode?.playbackPositionTicks ?? 0) > 0 &&
+                !(viewModel.playEpisode?.isPlayed ?? false))
+          : (item.type == 'Series' ||
+                (isBoxSet
+                    ? !(boxSetAllWatched || boxSetAllUnwatched)
+                    : (hasProgress && !isPhoto))))
         DetailButton.restart: _DetailActionButton(
-          label: isBook ? l10n.startOver : l10n.restart,
+          label: isBook || widget.embxRow ? l10n.startOver : l10n.restart,
           icon: Icons.restart_alt,
-          onPressed: () => _play(context, item),
+          onPressed: () => _play(
+            context,
+            isSeries && widget.embxRow && viewModel.playEpisode != null
+                ? viewModel.playEpisode!
+                : item,
+          ),
           onLongPress: isVideo
               ? () => _showAdvancedPlaybackMenu(
                   context,
@@ -2125,8 +2155,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               ? (item.isPlayed ? l10n.finished : l10n.unread)
               : isSeries
               ? (item.isPlayed
-                    ? 'Mark entire series unwatched'
-                    : 'Mark entire series watched')
+                    ? 'Mark Series Unwatched'
+                    : 'Mark Series Watched')
               : (item.isPlayed ? l10n.watched : l10n.unwatched),
           icon: item.isPlayed ? Icons.check_circle : Icons.check_circle_outline,
           onPressed: viewModel.togglePlayed,
@@ -2432,6 +2462,34 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         if (cancelByButton[button] != null) ('cancel', button),
       ],
     ];
+
+    if (widget.embxRow && isSeries) {
+      // What More offers for the season Play is on, beside the whole show's.
+      final season = viewModel.playSeason;
+      if (season != null) {
+        final number = season.indexNumber ?? 0;
+        allButtons.add(
+          _DetailActionButton(
+            label: 'Shuffle Season $number',
+            icon: Icons.shuffle_rounded,
+            onPressed: () => _shuffle(context, season),
+          ),
+        );
+        allIds.add('shuffleSeason');
+        allButtons.add(
+          _DetailActionButton(
+            label: season.isPlayed
+                ? 'Mark Season $number Unwatched'
+                : 'Mark Season $number Watched',
+            icon: season.isPlayed
+                ? Icons.check_circle
+                : Icons.check_circle_outline,
+            onPressed: viewModel.togglePlaySeasonPlayed,
+          ),
+        );
+        allIds.add('markSeason');
+      }
+    }
 
     if (AppColorScheme.accentTitles) {
       var neonSlot = 0;

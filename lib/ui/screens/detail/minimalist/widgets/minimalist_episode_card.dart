@@ -132,7 +132,9 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                     borderRadius: AppRadius.circular(14),
                     border: Border.all(
                       color: _highlighted
-                          ? AppColorScheme.onSurface
+                          ? (widget.embx
+                                ? AppColorScheme.accent
+                                : AppColorScheme.onSurface)
                           : widget.isCurrent
                               ? (AppColorScheme.edgeGlow
                                     ? AppColorScheme.accentSecondary

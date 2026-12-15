@@ -398,9 +398,11 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
   /// The pills, one per segment. Selection follows focus, as in the strip, so
   /// the focused pill is the selected one and carries the ring.
   Widget _buildSeparated(int selectedIndex) {
-    final accent = AppColorScheme.accent;
-    final onAccent =
-        accent.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+    // The theme: the open season takes the Selected colour, and focus is the
+    // Accent's ring.
+    final selectedFill = AppColorScheme.selectedFill;
+    final onSelected = AppColorScheme.selectedContent;
+    final ring = AppColorScheme.accent;
     return Focus(
       focusNode: _node,
       onKeyEvent: _onKeyEvent,
@@ -431,15 +433,15 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                     ),
                     decoration: BoxDecoration(
                       color: i == selectedIndex
-                          ? accent
+                          ? selectedFill
                           : const Color(0xE62E2F33),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: i == selectedIndex && _focused
-                            ? Colors.white
-                            : Colors.white.withValues(
-                                alpha: i == selectedIndex ? 0.0 : 0.55,
-                              ),
+                            ? ring
+                            : i == selectedIndex
+                            ? AppColorScheme.selectedStroke
+                            : Colors.white.withValues(alpha: 0.55),
                         width: i == selectedIndex && _focused ? 3 : 1.5,
                       ),
                     ),
@@ -449,7 +451,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: i == selectedIndex ? onAccent : Colors.white,
+                        color: i == selectedIndex ? onSelected : Colors.white,
                       ),
                     ),
                   ),
