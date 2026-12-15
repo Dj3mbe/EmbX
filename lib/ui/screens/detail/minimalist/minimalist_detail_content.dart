@@ -82,13 +82,43 @@ class MinimalistDetailContent extends StatefulWidget {
 
 class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   final _episodesFocusNode = FocusNode(debugLabel: 'MinimalistEpisodes');
+  // EmbX's page: the first screen's focus, and the scroll it brings back.
+  final _embxScroll = ScrollController();
+  final _firstScreenNode = FocusNode(
+    debugLabel: 'EmbxFirstScreen',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   ItemDetailViewModel get _vm => widget.viewModel;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.embx) FocusManager.instance.addListener(_returnToFirstScreen);
+  }
+
+  @override
   void dispose() {
+    FocusManager.instance.removeListener(_returnToFirstScreen);
+    _embxScroll.dispose();
+    _firstScreenNode.dispose();
     _episodesFocusNode.dispose();
     super.dispose();
+  }
+
+  /// Focus on the buttons, seasons or episodes means the first screen, so the
+  /// page scrolls back up to it, as BK's does, instead of staying part way
+  /// down with the cast showing.
+  void _returnToFirstScreen() {
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused == null || !focused.ancestors.contains(_firstScreenNode)) return;
+    if (!_embxScroll.hasClients || _embxScroll.offset < 1) return;
+    _embxScroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -158,12 +188,15 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         ),
         DetailHold(
           child: SingleChildScrollView(
+            controller: _embxScroll,
             physics: const ClampingScrollPhysics(),
             child: Column(
               children: [
                 // The first screen: title, buttons and episodes. What is
                 // below it scrolls up into view.
-                SizedBox(
+                Focus(
+                  focusNode: _firstScreenNode,
+                  child: SizedBox(
                   height: height,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(64, 48, 64, 24),
@@ -183,6 +216,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                         ],
                       ],
                     ),
+                  ),
                   ),
                 ),
                 EmbxDetailSections(viewModel: _vm, prefs: widget.prefs),
