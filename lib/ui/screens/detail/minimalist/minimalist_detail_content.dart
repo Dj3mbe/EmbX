@@ -30,6 +30,7 @@ import '../spotlight/widgets/spotlight_modal_grids.dart';
 import '../spotlight/widgets/spotlight_section_modal.dart';
 import 'minimalist_landscape_layout.dart';
 import 'minimalist_portrait_layout.dart';
+import 'embx_detail_sections.dart';
 import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
@@ -156,22 +157,35 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           ),
         ),
         DetailHold(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(64, 48, 64, 24),
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Spacer(),
-                _embxHeader(item),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _buildActions(true),
+                // The first screen: title, buttons and episodes. What is
+                // below it scrolls up into view.
+                SizedBox(
+                  height: height,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(64, 48, 64, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Spacer(),
+                        _embxHeader(item),
+                        const SizedBox(height: 16),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _buildActions(true),
+                        ),
+                        if (episodes != null) ...[
+                          const SizedBox(height: 16),
+                          SizedBox(height: height * 0.34, child: episodes),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-                if (episodes != null) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(height: height * 0.34, child: episodes),
-                ],
+                EmbxDetailSections(viewModel: _vm, prefs: widget.prefs),
               ],
             ),
           ),
