@@ -10,6 +10,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:playback_core/playback_core.dart';
 
 import '../../../../data/models/aggregated_item.dart';
+import '../../../../data/services/clean_backdrop_service.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/detail_section_layout.dart';
@@ -90,7 +91,41 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     skipTraversal: true,
   );
 
+  // EmbX's backdrop, taken from TMDB where the server's has an overlay on it.
+  String? _cleanFor;
+  String? _cleanUrl;
+  bool _cleanResolved = false;
+
   ItemDetailViewModel get _vm => widget.viewModel;
+
+  void _loadCleanBackdrop(AggregatedItem item) {
+    final key = '${item.type}:${item.id}';
+    if (_cleanFor == key) return;
+    _cleanFor = key;
+    _cleanUrl = null;
+    _cleanResolved = true;
+    final type = switch (item.type) {
+      'Movie' => 'movie',
+      'Series' => 'tv',
+      _ => null,
+    };
+    final ids = item.rawData['ProviderIds'];
+    final tmdbId = ids is Map ? ids['Tmdb']?.toString() : null;
+    final apiKey = widget.prefs.effectiveTmdbApiKey;
+    if (type == null || tmdbId == null || tmdbId.isEmpty || apiKey.isEmpty) {
+      return;
+    }
+    _cleanResolved = false;
+    CleanBackdropService.instance
+        .lookup(type: type, tmdbId: tmdbId, apiKey: apiKey)
+        .then((url) {
+          if (!mounted || _cleanFor != key) return;
+          setState(() {
+            _cleanUrl = url;
+            _cleanResolved = true;
+          });
+        });
+  }
 
   @override
   void initState() {
@@ -550,13 +585,19 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   /// slider the screen is still readable rather than merely bright.
   Widget _buildBackdrop(bool landscape) {
     final item = _vm.item;
-    final ownBackdrop = item != null && item.backdropImageTags.isNotEmpty
+    if (widget.embx && item != null) _loadCleanBackdrop(item);
+    // Until TMDB has answered, EmbX shows no backdrop rather than the
+    // server's, so the overlay never flashes up first.
+    final serverBackdrop = item != null && item.backdropImageTags.isNotEmpty
         ? _vm.imageApi.getBackdropImageUrl(
             item.id,
             maxWidth: 1920,
             tag: item.backdropImageTags.first,
           )
         : null;
+    final ownBackdrop = !widget.embx
+        ? serverBackdrop
+        : (_cleanUrl ?? (_cleanResolved ? serverBackdrop : null));
 
     const minAlpha = 0.35;
     const maxAlpha = 0.85;
