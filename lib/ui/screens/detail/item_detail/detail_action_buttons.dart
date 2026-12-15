@@ -6053,16 +6053,16 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         return;
       }
 
-      if (newStream != null) {
-        setState(() => _selectedSubtitleIndex = newStream['Index'] as int?);
+      if (newStream case final stream?) {
+        setState(() => _selectedSubtitleIndex = stream['Index'] as int?);
         trySnackBar(
           messenger,
           SnackBar(
             content: Text(
               AppLocalizations.of(context).subtitleDownloadedSelected(
-                newStream['DisplayTitle'] as String? ??
-                    newStream['Title'] as String? ??
-                    newStream['Language'] as String? ??
+                stream['DisplayTitle'] as String? ??
+                    stream['Title'] as String? ??
+                    stream['Language'] as String? ??
                     AppLocalizations.of(context).unknown,
               ),
             ),
