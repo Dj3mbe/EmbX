@@ -1,14 +1,18 @@
 import 'package:dio/dio.dart';
 
+/// What TMDB has for a title: its textless backdrop and its TMDB score.
+typedef TmdbArt = ({String? backdrop, double? score});
+
 /// A title's own backdrop from TMDB, the textless one, for places where the
-/// server's copy has a third party's rating overlay stamped on it. Looked up
-/// once per title and kept for the session, so a page asks at most once.
+/// server's copy has a third party's rating overlay stamped on it, and the
+/// TMDB score from the same answer. Looked up once per title and kept for the
+/// session, so a page asks at most once.
 class CleanBackdropService {
   CleanBackdropService._();
 
   static final instance = CleanBackdropService._();
 
-  static const _imageBase = 'https://image.tmdb.org/t/p/w1280';
+  static const _imageBase = 'https://image.tmdb.org/t/p/';
   static const _kept = 200;
 
   final _dio = Dio(
@@ -17,14 +21,13 @@ class CleanBackdropService {
       receiveTimeout: const Duration(seconds: 2),
     ),
   );
-  final _found = <String, Future<String?>>{};
+  final _found = <String, Future<TmdbArt?>>{};
 
   /// Why the last lookup came back empty, for the Lab info line.
   String lastFailure = '';
 
-  /// The backdrop's address, or null when TMDB has none or can't be reached.
-  /// [type] is `movie` or `tv`.
-  Future<String?> lookup({
+  /// Null when TMDB can't be reached. [type] is `movie` or `tv`.
+  Future<TmdbArt?> lookup({
     required String type,
     required String tmdbId,
     required String apiKey,
@@ -33,19 +36,20 @@ class CleanBackdropService {
     final cached = _found.remove(key);
     if (cached != null) return _found[key] = cached;
     if (_found.length >= _kept) _found.remove(_found.keys.first);
-    return _found[key] = _fetch(type, tmdbId, apiKey).then((url) {
+    return _found[key] = _fetch(type, tmdbId, apiKey).then((art) {
       // A failed call is tried again next time.
-      if (url == null) _found.remove(key);
-      return url;
+      if (art == null) _found.remove(key);
+      return art;
     });
   }
 
-  Future<String?> _fetch(String type, String tmdbId, String apiKey) async {
+  Future<TmdbArt?> _fetch(String type, String tmdbId, String apiKey) async {
     try {
       final response = await _dio.get<Object?>(
-        'https://api.themoviedb.org/3/$type/$tmdbId/images',
+        'https://api.themoviedb.org/3/$type/$tmdbId',
         queryParameters: {
           if (!_isToken(apiKey)) 'api_key': apiKey,
+          'append_to_response': 'images',
           'include_image_language': 'null',
         },
         options: _isToken(apiKey)
@@ -53,11 +57,16 @@ class CleanBackdropService {
             : null,
       );
       final data = response.data;
-      final backdrops = data is Map ? data['backdrops'] : null;
-      if (backdrops is! List) {
-        lastFailure = 'no image list';
+      if (data is! Map) {
+        lastFailure = 'bad answer';
         return null;
       }
+      final votes = (data['vote_count'] as num?) ?? 0;
+      final average = (data['vote_average'] as num?)?.toDouble();
+      final score = votes > 0 && average != null && average > 0 ? average : null;
+      final images = data['images'];
+      final backdrops = images is Map ? images['backdrops'] : null;
+      if (backdrops is! List) return (backdrop: null, score: score);
       Map? best;
       for (final entry in backdrops) {
         if (entry is! Map || entry['file_path'] is! String) continue;
@@ -72,8 +81,13 @@ class CleanBackdropService {
         }
       }
       final path = best?['file_path'] as String?;
-      if (path == null) lastFailure = 'no textless image';
-      return path == null ? null : '$_imageBase$path';
+      if (path == null) return (backdrop: null, score: score);
+      // A 1920 wide original is a pixel-for-pixel fit on a 1080p screen;
+      // bigger ones are 4K files, too heavy for older boxes, so those come
+      // at 1280.
+      final width = (best?['width'] as num?) ?? 0;
+      final size = width > 0 && width <= 1920 ? 'original' : 'w1280';
+      return (backdrop: '$_imageBase$size$path', score: score);
     } on DioException catch (e) {
       lastFailure = e.response?.statusCode?.toString() ?? e.type.name;
       return null;

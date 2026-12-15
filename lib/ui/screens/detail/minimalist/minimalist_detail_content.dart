@@ -90,6 +90,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   // EmbX's backdrop, taken from TMDB where the server's has an overlay on it.
   String? _cleanFor;
   String? _cleanUrl;
+  double? _tmdbScore;
   bool _cleanResolved = false;
   String _cleanNote = '';
 
@@ -100,6 +101,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     if (_cleanFor == key) return;
     _cleanFor = key;
     _cleanUrl = null;
+    _tmdbScore = null;
     _cleanResolved = true;
     _cleanNote = 'not asked';
     final type = switch (item.type) {
@@ -122,13 +124,16 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     _cleanResolved = false;
     CleanBackdropService.instance
         .lookup(type: type, tmdbId: tmdbId, apiKey: apiKey)
-        .then((url) {
+        .then((art) {
           if (!mounted || _cleanFor != key) return;
           setState(() {
-            _cleanUrl = url;
+            _cleanUrl = art?.backdrop;
+            _tmdbScore = art?.score;
             _cleanResolved = true;
-            _cleanNote = url == null
+            _cleanNote = art == null
                 ? 'TMDB failed (${CleanBackdropService.instance.lastFailure}), using the server'
+                : art.backdrop == null
+                ? 'TMDB had none, using the server'
                 : 'TMDB';
           });
         });
@@ -384,6 +389,19 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 
+  /// The scores, as BK shows them: the server's, TMDB's and Rotten
+  /// Tomatoes', each only when there is one.
+  List<String> _embxScores(AggregatedItem item) {
+    final score = item.communityRating;
+    final tmdb = _tmdbScore;
+    final critic = item.criticRating;
+    return [
+      if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
+      if (tmdb != null) 'TMDB ${tmdb.toStringAsFixed(1)}',
+      if (critic != null && critic > 0) 'RT $critic%',
+    ];
+  }
+
   String _embxInfoLine(AggregatedItem item, {bool withRating = true}) {
     // A show reads as the episode Play is on: its air date and length, then
     // where it sits in the show.
@@ -391,7 +409,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     if (episode != null) {
       final date = episode.premiereDate;
       final runtime = episode.runtime;
-      final score = item.communityRating;
       return [
         if (withRating &&
             item.officialRating != null &&
@@ -400,7 +417,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         if (date != null) DateFormat.yMMMd().format(date.toUtc()),
         if (runtime != null && runtime > Duration.zero)
           '${runtime.inMinutes} min',
-        if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
+        ..._embxScores(item),
         'Season ${episode.parentIndexNumber ?? 0} · '
             'Episode ${episode.indexNumber ?? 0}',
       ].join('  ·  ');
@@ -410,7 +427,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       widget.selectedMediaSourceId,
     );
     final rating = item.officialRating;
-    final score = item.communityRating;
     final String? length;
     if (item.type == 'Series') {
       final count = _vm.seasons.length;
@@ -423,7 +439,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       if (withRating && rating != null && rating.isNotEmpty) rating,
       if (item.productionYear != null) '${item.productionYear}',
       ?length,
-      if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
+      ..._embxScores(item),
       if (item.type == 'Movie') 'Movie' else 'TV Show',
       ...item.genres.take(3),
     ].join('  ·  ');

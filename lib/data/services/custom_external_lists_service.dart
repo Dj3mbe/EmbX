@@ -11,6 +11,7 @@ import '../../preference/home_section_config.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import 'moonbase_endpoint.dart';
+import 'plugin_sync_service.dart';
 
 class ImdbExternalListItem {
   final String imdbId;
@@ -244,8 +245,12 @@ class CustomExternalListsService {
     // rather than after the answer, since an empty or failed answer saves
     // nothing and the old row must not outlive it.
     final scope = _cacheScope();
-    // Moonbase for Silo serves no custom rows.
-    final ep = client.serverType == ServerType.silo
+    // Moonbase for Silo serves no custom rows, and a TMDB chart goes to TMDB
+    // itself when the server has no Moonbase plugin to ask.
+    final askTmdb = source == 'tmdb_chart' &&
+        !(GetIt.instance.isRegistered<PluginSyncService>() &&
+            GetIt.instance<PluginSyncService>().pluginAvailable);
+    final ep = client.serverType == ServerType.silo || askTmdb
         ? null
         : await moonbaseEndpoint(client, _dio);
     if (ep == null) {
