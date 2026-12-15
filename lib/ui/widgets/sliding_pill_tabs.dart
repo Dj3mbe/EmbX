@@ -40,7 +40,7 @@ const _kSettleDuration = Duration(milliseconds: 350);
 /// Slightly quicker, so the pill reads as glass before it stops moving.
 const _kLiftDuration = Duration(milliseconds: 300);
 
-const _selectKeys = {
+final _selectKeys = {
   LogicalKeyboardKey.select,
   LogicalKeyboardKey.enter,
   LogicalKeyboardKey.numpadEnter,
