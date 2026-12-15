@@ -192,7 +192,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           person['Name'] as String,
     ].take(4).join(', ');
     final soft = AppColorScheme.onSurface.withValues(alpha: 0.78);
-    const shadow = [Shadow(blurRadius: 10, color: Color(0x99000000))];
+    const shadow = [Shadow(blurRadius: 6, color: Color(0x66000000))];
     final title = item.type == 'Episode' || item.type == 'Season'
         ? (item.seriesName ?? item.name)
         : detailHeading(widget.prefs, item);
@@ -207,9 +207,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: _titleStyle(true).copyWith(
-              fontSize: 44,
-              letterSpacing: 1,
-              fontWeight: FontWeight.w800,
+              fontSize: 48,
+              letterSpacing: -1.2,
+              height: 1.0,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (item.type == 'Episode') ...[
@@ -227,17 +228,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             ),
           ],
           const SizedBox(height: 8),
-          Text(
-            _embxInfoLine(item),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: soft,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              shadows: shadow,
-            ),
-          ),
+          _embxInfoRow(item, soft, shadow),
           if (overview != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -246,8 +237,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColorScheme.onSurface,
-                fontSize: 15,
+                fontSize: 16,
                 height: 1.35,
+                fontWeight: FontWeight.w400,
                 shadows: shadow,
               ),
             ),
@@ -258,7 +250,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               'Starring $starring',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: soft, fontSize: 14, shadows: shadow),
+              style: TextStyle(
+                color: soft,
+                fontSize: 15,
+                fontWeight: FontWeight.w400,
+                shadows: shadow,
+              ),
             ),
           ],
           const SizedBox(height: 10),
@@ -268,7 +265,50 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 
-  String _embxInfoLine(AggregatedItem item) {
+  /// The info line, led by the age rating in a small outlined badge.
+  Widget _embxInfoRow(
+    AggregatedItem item,
+    Color color,
+    List<Shadow> shadow,
+  ) {
+    final rating = item.officialRating;
+    final style = TextStyle(
+      color: color,
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+      shadows: shadow,
+    );
+    final rest = _embxInfoLine(item, withRating: false);
+    if (rating == null || rating.isEmpty) {
+      return Text(rest, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    }
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+          decoration: BoxDecoration(
+            border: Border.all(color: color, width: 1.5),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            rating,
+            style: style.copyWith(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            rest,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _embxInfoLine(AggregatedItem item, {bool withRating = true}) {
     final source = selectedMediaSourceForItem(
       item,
       widget.selectedMediaSourceId,
@@ -284,7 +324,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       length = runtime == null ? null : formatRuntimeShort(runtime);
     }
     return [
-      if (rating != null && rating.isNotEmpty) rating,
+      if (withRating && rating != null && rating.isNotEmpty) rating,
       if (item.productionYear != null) '${item.productionYear}',
       ?length,
       if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',

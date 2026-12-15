@@ -413,7 +413,13 @@ class _DetailActionButtonState extends State<_DetailActionButton>
     // Only focus grows a circle. A hovered one that no longer fit its line
     // would wrap to the next, out from under the pointer, then shrink and wrap
     // back.
-    final isExpanded = labeledPlay || (focusShown && !labelUnder);
+    // EmbX keeps Play labelled at all times, and its other buttons as solid
+    // grey circles with no outline.
+    final embx = host?.embxRow ?? false;
+    final isExpanded =
+        labeledPlay ||
+        (focusShown && !labelUnder) ||
+        (embx && widget.isPrimary);
     final scale = _modernButtonScale(context);
     final double height = widget.isPrimary
         ? (isMobile ? 50.0 : 54.0 * scale)
@@ -487,6 +493,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
 
     final containerColor = showHighlight
         ? AppColorScheme.buttonFocused
+        : embx && !widget.isActive
+        ? const Color(0xFF3A3B40)
         : (accentPrimary
               ? AppColorScheme.accent
               : (widget.isActive
@@ -497,6 +505,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
 
     final borderColor = showHighlight
         ? focusColor
+        : embx
+        ? Colors.transparent
         : (accentPrimary
               ? Colors.transparent
               : AppColorScheme.onSurface.withValues(alpha: 0.35));

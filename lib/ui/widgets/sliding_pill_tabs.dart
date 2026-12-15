@@ -432,7 +432,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                     decoration: BoxDecoration(
                       color: i == selectedIndex
                           ? accent
-                          : Colors.black.withValues(alpha: 0.35),
+                          : const Color(0xE62E2F33),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: i == selectedIndex && _focused
