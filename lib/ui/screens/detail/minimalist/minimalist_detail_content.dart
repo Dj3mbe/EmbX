@@ -95,6 +95,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   String? _cleanFor;
   String? _cleanUrl;
   bool _cleanResolved = false;
+  String _cleanNote = '';
 
   ItemDetailViewModel get _vm => widget.viewModel;
 
@@ -104,6 +105,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     _cleanFor = key;
     _cleanUrl = null;
     _cleanResolved = true;
+    _cleanNote = 'not asked';
     final type = switch (item.type) {
       'Movie' => 'movie',
       'Series' => 'tv',
@@ -113,8 +115,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final tmdbId = ids is Map ? ids['Tmdb']?.toString() : null;
     final apiKey = widget.prefs.effectiveTmdbApiKey;
     if (type == null || tmdbId == null || tmdbId.isEmpty || apiKey.isEmpty) {
+      _cleanNote = type == null
+          ? 'not a movie or show'
+          : (tmdbId == null || tmdbId.isEmpty)
+          ? 'no TMDB id on this item'
+          : 'no TMDB key in this build';
       return;
     }
+    _cleanNote = 'asking TMDB';
     _cleanResolved = false;
     CleanBackdropService.instance
         .lookup(type: type, tmdbId: tmdbId, apiKey: apiKey)
@@ -123,6 +131,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           setState(() {
             _cleanUrl = url;
             _cleanResolved = true;
+            _cleanNote = url == null ? 'TMDB had none, using the server' : 'TMDB';
           });
         });
   }
@@ -566,6 +575,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         part('VERSION', version),
         part('AUDIO', audioText),
         part('SUBTITLES', subtitleText),
+        if (isEmbxLab) part('BACKDROP', _cleanNote),
         if (isEmbxLab && item.type == 'Series')
           part(
             'LAB',
