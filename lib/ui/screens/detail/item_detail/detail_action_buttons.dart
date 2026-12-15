@@ -5893,19 +5893,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     return found;
   }
 
-  Future<void> _downloadRemoteSubtitles(
-    BuildContext context,
-    AggregatedItem item,
-    List<Map<String, dynamic>> subtitleStreams,
-    List<Map<String, dynamic>> audioStreams,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final client = GetIt.instance<MediaServerClient>();
-    final languages = remoteSubtitleLanguages(subtitleStreams, audioStreams);
-
-    // The search runs behind a small panel of its own, so the results window
-    // follows it without a bar flashing up at the bottom of the screen.
-    var dismissed = false;
+  /// A small centered panel with a spinner and [label], for a wait that has
+  /// no result of its own to show. Back dismisses the panel.
+  _BusyPanel _showBusyPanel(BuildContext context, String label) {
+    final panel = _BusyPanel(context);
     unawaited(
       showStyledPlayerDialog<void>(
         context,
@@ -5926,20 +5917,34 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               ),
               const SizedBox(width: 14),
               Text(
-                AppLocalizations.of(context).searchingSubtitles,
+                label,
                 style: const TextStyle(fontSize: 16, color: Colors.white70),
               ),
             ],
           ),
         ),
-      ).then((_) => dismissed = true),
+      ).then((_) => panel.dismissed = true),
     );
+    return panel;
+  }
 
-    void closeProgress() {
-      if (!dismissed && context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-    }
+  Future<void> _downloadRemoteSubtitles(
+    BuildContext context,
+    AggregatedItem item,
+    List<Map<String, dynamic>> subtitleStreams,
+    List<Map<String, dynamic>> audioStreams,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final client = GetIt.instance<MediaServerClient>();
+    final languages = remoteSubtitleLanguages(subtitleStreams, audioStreams);
+
+    // The search runs behind a small panel of its own, so the results window
+    // follows it without a bar flashing up at the bottom of the screen.
+    final progress = _showBusyPanel(
+      context,
+      AppLocalizations.of(context).searchingSubtitles,
+    );
+    void closeProgress() => progress.close();
 
     List<Map<String, dynamic>> results;
     try {
@@ -5973,7 +5978,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
 
     // Backing out of the panel cancels the search.
-    if (dismissed) return;
+    if (progress.dismissed) return;
     closeProgress();
 
     if (!context.mounted) {
@@ -6033,14 +6038,17 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         .toSet();
 
     try {
-      final newStream = await withProgressSnackBar(
-        messenger,
+      final busy = _showBusyPanel(
+        context,
         AppLocalizations.of(context).downloadingSubtitle,
-        () async {
-          await client.itemsApi.downloadRemoteSubtitle(item.id, subtitleId);
-          return _awaitDownloadedSubtitle(item, client, existingIndexes);
-        },
       );
+      final Map<String, dynamic>? newStream;
+      try {
+        await client.itemsApi.downloadRemoteSubtitle(item.id, subtitleId);
+        newStream = await _awaitDownloadedSubtitle(item, client, existingIndexes);
+      } finally {
+        busy.close();
+      }
       if (!context.mounted) {
         return;
       }
@@ -6364,4 +6372,19 @@ class _AdvancedPlaybackOption {
     required this.icon,
     required this.onTap,
   });
+}
+
+/// The handle on a panel from `_showBusyPanel`.
+class _BusyPanel {
+  final BuildContext _context;
+  bool dismissed = false;
+
+  _BusyPanel(this._context);
+
+  void close() {
+    if (!dismissed && _context.mounted) {
+      dismissed = true;
+      Navigator.of(_context, rootNavigator: true).pop();
+    }
+  }
 }
