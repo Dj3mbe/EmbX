@@ -269,7 +269,7 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
     final date = episode.premiereDate;
     final runtime = episode.runtime;
     return [
-      if (date != null) DateFormat.yMMMd().format(date.toLocal()),
+      if (date != null) DateFormat.yMMMd().format(date.toUtc()),
       if (runtime != null && runtime > Duration.zero)
         formatRuntimeShort(runtime),
     ].join(' · ');
