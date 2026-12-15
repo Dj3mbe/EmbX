@@ -6475,7 +6475,7 @@ class HomeRowListState extends State<HomeRowList>
           } else if (item.serverId == 'seerr') {
             _navigateToSeerrItem(context, item);
           } else {
-            _openItem(item);
+            _openItem(item, row: row);
           }
         },
         itemBuilder: (ctx, item, idx, isFocused) {
@@ -6626,7 +6626,7 @@ class HomeRowListState extends State<HomeRowList>
                     } else if (item.serverId == 'seerr') {
                       _navigateToSeerrItem(context, item);
                     } else {
-                      _openItem(item);
+                      _openItem(item, row: row);
                     }
                   }
 
@@ -7459,7 +7459,24 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   /// Opens [item]'s details, first asking which server when several hold it.
-  void _openItem(AggregatedItem item) => openPickedCopy(
+  ///
+  /// A Continue Watching or Next Up card is an episode, but what it opens is
+  /// the show, where Play carries on from it and the seasons, versions and
+  /// the rest of the show's page are all there.
+  void _openItem(AggregatedItem item, {HomeRow? row}) {
+    final seriesId = item.seriesId;
+    if (row != null &&
+        _isContinueWatchingOrNextUp(row) &&
+        item.type == 'Episode' &&
+        seriesId != null &&
+        seriesId.isNotEmpty) {
+      context.push(Destinations.item(seriesId, serverId: item.serverId));
+      return;
+    }
+    _openPickedItem(item);
+  }
+
+  void _openPickedItem(AggregatedItem item) => openPickedCopy(
     context,
     item,
     (copy) => context.push(
