@@ -229,6 +229,18 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
             children: [
               _TvSettingsListTile(
                 autofocus: true,
+                leading: const Icon(Icons.view_agenda_outlined),
+                title: const Text('Home layout'),
+                subtitle: const Text(
+                  'Show, hide and reorder libraries and Home rows',
+                ),
+                onTap: () => context
+                    .pushSettingsScreen(const HomeLayoutScreen())
+                    .then((_) {
+                      if (mounted) setState(() {});
+                    }),
+              ),
+              _TvSettingsListTile(
                 leading: const Icon(Icons.list),
                 title: Text(l10n.homeRows),
                 subtitle: Text(l10n.homeRowsSubtitle),

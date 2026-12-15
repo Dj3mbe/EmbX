@@ -1546,50 +1546,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     }
   }
 
-  // Older app versions still show or hide these rows by their own switches,
-  // so each switch keeps following its row.
-  void _syncIndividualPreferences() {
-    Preference<bool>? mapToPref(HomeSectionType type) {
-      final tmdb = UserPreferences.tmdbSectionEnabled[type];
-      if (tmdb != null) return tmdb;
-      return switch (type) {
-        HomeSectionType.imdbTop250Movies =>
-          UserPreferences.imdbTop250MoviesEnabled,
-        HomeSectionType.imdbTop250TvShows =>
-          UserPreferences.imdbTop250TvShowsEnabled,
-        HomeSectionType.imdbMostPopularMovies =>
-          UserPreferences.imdbMostPopularMoviesEnabled,
-        HomeSectionType.imdbMostPopularTvShows =>
-          UserPreferences.imdbMostPopularTvShowsEnabled,
-        HomeSectionType.imdbLowestRatedMovies =>
-          UserPreferences.imdbLowestRatedMoviesEnabled,
-        HomeSectionType.rewatch => UserPreferences.displayRewatchRow,
-        HomeSectionType.seasonal => UserPreferences.seasonalRowEnabled,
-        HomeSectionType.sinceYouWatched1 =>
-          UserPreferences.sinceYouWatched1Enabled,
-        HomeSectionType.sinceYouWatched2 =>
-          UserPreferences.sinceYouWatched2Enabled,
-        HomeSectionType.sinceYouWatched3 =>
-          UserPreferences.sinceYouWatched3Enabled,
-        HomeSectionType.sinceYouWatched4 =>
-          UserPreferences.sinceYouWatched4Enabled,
-        HomeSectionType.sinceYouWatched5 =>
-          UserPreferences.sinceYouWatched5Enabled,
-        HomeSectionType.mdblistWatchingNow =>
-          UserPreferences.mdblistWatchingNowEnabled,
-        HomeSectionType.radarrCalendar => UserPreferences.enableRadarrCalendar,
-        HomeSectionType.sonarrCalendar => UserPreferences.enableSonarrCalendar,
-        _ => null,
-      };
-    }
-
-    for (final section in _sections) {
-      final prefKey = mapToPref(section.type);
-      if (prefKey != null && _prefs.get(prefKey) != section.enabled) {
-        _prefs.set(prefKey, section.enabled);
-      }
-    }
-  }
+  void _syncIndividualPreferences() => syncHomeSectionSwitches(_prefs, _sections);
 
   void _save() {
     _syncIndividualPreferences();
@@ -3611,3 +3568,51 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.seasonal => l10n.seasonalRow,
       HomeSectionType.none => l10n.none,
     };
+
+// Older app versions still show or hide these rows by their own switches,
+// so each switch keeps following its row.
+Preference<bool>? _homeSectionSwitch(HomeSectionType type) {
+  final tmdb = UserPreferences.tmdbSectionEnabled[type];
+  if (tmdb != null) return tmdb;
+  return switch (type) {
+    HomeSectionType.imdbTop250Movies =>
+      UserPreferences.imdbTop250MoviesEnabled,
+    HomeSectionType.imdbTop250TvShows =>
+      UserPreferences.imdbTop250TvShowsEnabled,
+    HomeSectionType.imdbMostPopularMovies =>
+      UserPreferences.imdbMostPopularMoviesEnabled,
+    HomeSectionType.imdbMostPopularTvShows =>
+      UserPreferences.imdbMostPopularTvShowsEnabled,
+    HomeSectionType.imdbLowestRatedMovies =>
+      UserPreferences.imdbLowestRatedMoviesEnabled,
+    HomeSectionType.rewatch => UserPreferences.displayRewatchRow,
+    HomeSectionType.seasonal => UserPreferences.seasonalRowEnabled,
+    HomeSectionType.sinceYouWatched1 =>
+      UserPreferences.sinceYouWatched1Enabled,
+    HomeSectionType.sinceYouWatched2 =>
+      UserPreferences.sinceYouWatched2Enabled,
+    HomeSectionType.sinceYouWatched3 =>
+      UserPreferences.sinceYouWatched3Enabled,
+    HomeSectionType.sinceYouWatched4 =>
+      UserPreferences.sinceYouWatched4Enabled,
+    HomeSectionType.sinceYouWatched5 =>
+      UserPreferences.sinceYouWatched5Enabled,
+    HomeSectionType.mdblistWatchingNow =>
+      UserPreferences.mdblistWatchingNowEnabled,
+    HomeSectionType.radarrCalendar => UserPreferences.enableRadarrCalendar,
+    HomeSectionType.sonarrCalendar => UserPreferences.enableSonarrCalendar,
+    _ => null,
+  };
+}
+
+void syncHomeSectionSwitches(
+  UserPreferences prefs,
+  Iterable<HomeSectionConfig> sections,
+) {
+  for (final section in sections) {
+    final key = _homeSectionSwitch(section.type);
+    if (key != null && prefs.get(key) != section.enabled) {
+      prefs.set(key, section.enabled);
+    }
+  }
+}

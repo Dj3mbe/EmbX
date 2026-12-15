@@ -106,6 +106,7 @@ import '../home/home_view_model.dart';
 import 'appearance_theme_screen.dart';
 import 'diagnostics_settings_screen.dart';
 import 'download_settings_screen.dart';
+import 'home_layout_screen.dart';
 import 'home_sections_screen.dart';
 import 'home_row_toggles_screen.dart';
 import 'emulator_cores_screen.dart';
