@@ -35,6 +35,7 @@ import '../../../../util/original_title.dart';
 import '../../../../util/playback_time_label.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
+import '../../../../util/embx_build.dart';
 
 /// The smallest detail screen: artwork, the title, one play button and the
 /// episodes. No cast, no chapters, no recommendations. Extras and collections
@@ -386,6 +387,13 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         part('VERSION', version),
         part('AUDIO', audioText),
         part('SUBTITLES', subtitleText),
+        if (isEmbxLab && item.type == 'Series')
+          part(
+            'LAB',
+            'files ${(_vm.playEpisode?.mediaSources.length ?? 0)} · '
+                'other libraries: ${_vm.crossLibraryCopies.length} '
+                '(${_vm.crossDebug})',
+          ),
       ],
     );
   }

@@ -527,6 +527,9 @@ class ItemDetailViewModel extends ChangeNotifier {
   List<CrossLibraryCopy> get crossLibraryCopies => _crossCopies;
   int _crossCopiesRequest = 0;
 
+  /// Why the other-library lookup found what it did, for EmbX Lab's readout.
+  String crossDebug = 'not run';
+
   /// The other-library copy that owns [mediaSourceId], if any.
   CrossLibraryCopy? crossCopyForSource(String? mediaSourceId) {
     if (mediaSourceId == null) return null;
@@ -1845,11 +1848,17 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
 
     final firstUnplayed = nextUp == null ? await _loadFirstUnplayed() : null;
+    // The next up list may name only one file of an episode that has several,
+    // so the full item says which versions there are.
+    if (nextUp != null) nextUp = await _withAllVersions(nextUp);
+    final firstEpisode = firstUnplayed == null
+        ? null
+        : await _withAllVersions(firstUnplayed);
 
     if (_isDisposed || request != _nextUpRequest) return;
     final previousId = playEpisode?.id;
     _nextUp = nextUp;
-    _firstUnplayed = firstUnplayed;
+    _firstUnplayed = firstEpisode;
     if (previousId != playEpisode?.id) {
       notifyListeners();
       unawaited(_loadCrossLibraryCopies());
@@ -1865,7 +1874,10 @@ class ItemDetailViewModel extends ChangeNotifier {
     final season = target.parentIndexNumber;
     final number = target.indexNumber;
     final ids = series.rawData['ProviderIds'];
-    if (season == null || number == null || ids is! Map) return;
+    if (season == null || number == null || ids is! Map) {
+      crossDebug = 'no ids/episode number';
+      return;
+    }
 
     final keys = [
       for (final provider in const ['tmdb', 'imdb', 'tvdb'])
@@ -1877,9 +1889,13 @@ class ItemDetailViewModel extends ChangeNotifier {
             case final id?)
           '$provider.${provider == 'imdb' ? id.toLowerCase() : id}',
     ];
-    if (keys.isEmpty) return;
+    if (keys.isEmpty) {
+      crossDebug = 'no provider ids';
+      return;
+    }
 
     final request = ++_crossCopiesRequest;
+    var seen = 0;
     final copies = <CrossLibraryCopy>[];
     try {
       final found = await _client.itemsApi.getItems(
@@ -1893,6 +1909,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       for (final raw in (found['Items'] as List?) ?? const []) {
         final siblingId = (raw as Map)['Id']?.toString();
         if (siblingId == null || siblingId == itemId) continue;
+        seen++;
         final seasons = await _client.itemsApi.getItems(
           parentId: siblingId,
           includeItemTypes: const ['Season'],
@@ -1904,7 +1921,10 @@ class ItemDetailViewModel extends ChangeNotifier {
             .where((e) => e['IndexNumber'] == season)
             .map((e) => e['Id']?.toString())
             .firstOrNull;
-        if (seasonId == null) continue;
+        if (seasonId == null) {
+          crossDebug = 'other show has no season $season';
+          continue;
+        }
         final data = await _client.itemsApi.getEpisodes(
           siblingId,
           seasonId: seasonId,
@@ -1916,9 +1936,15 @@ class ItemDetailViewModel extends ChangeNotifier {
         final at = episodes.indexWhere((e) => e.indexNumber == number);
         if (at >= 0) {
           copies.add(CrossLibraryCopy(episodes: episodes, index: at));
+        } else {
+          crossDebug = 'other show has no episode $number';
         }
       }
-    } catch (_) {
+      if (seen == 0) crossDebug = 'no other show matched ${keys.join(' ')}';
+      if (copies.isNotEmpty) crossDebug = 'found ${copies.length}';
+    } catch (e) {
+      crossDebug = 'error $e';
+      notifyListeners();
       return;
     }
     if (_isDisposed || request != _crossCopiesRequest) return;
@@ -1928,6 +1954,29 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
     _crossCopies = copies;
     notifyListeners();
+  }
+
+  Future<AggregatedItem> _withAllVersions(AggregatedItem episode) async {
+    try {
+      final full = await _client.itemsApi.getItem(
+        episode.id,
+        fields: 'MediaSources,MediaStreams',
+      );
+      final sources = full['MediaSources'];
+      if (sources is List && sources.length > episode.mediaSources.length) {
+        return AggregatedItem(
+          id: episode.id,
+          serverId: episode.serverId,
+          rawData: {
+            ...episode.rawData,
+            'MediaSources': sources,
+            if (full['MediaStreams'] != null)
+              'MediaStreams': full['MediaStreams'],
+          },
+        );
+      }
+    } catch (_) {}
+    return episode;
   }
 
   Future<AggregatedItem?> _loadFirstUnplayed() async {
