@@ -421,7 +421,9 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         (focusShown && !labelUnder) ||
         (embx && widget.isPrimary);
     final scale = _modernButtonScale(context);
-    final double height = widget.isPrimary
+    final double height = embx
+        ? 38.0
+        : widget.isPrimary
         ? (isMobile ? 50.0 : 54.0 * scale)
         : (isMobile ? 48.0 : 52.0 * scale);
 
@@ -494,7 +496,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
     final containerColor = showHighlight
         ? AppColorScheme.buttonFocused
         : embx && !widget.isActive
-        ? const Color(0xFF3A3B40)
+        ? Colors.white.withValues(alpha: 0.10)
         : (accentPrimary
               ? AppColorScheme.accent
               : (widget.isActive
@@ -591,7 +593,10 @@ class _DetailActionButtonState extends State<_DetailActionButton>
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
       height: height,
-      constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
+      constraints: BoxConstraints(
+        minWidth: embx && widget.isPrimary ? 170.0 : minWidth,
+        maxWidth: maxWidth,
+      ),
       padding: EdgeInsets.only(
         left: isExpanded ? 6 * scale : 0,
         right: isExpanded ? 16 * scale : 0,
@@ -628,13 +633,13 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                     style:
                         Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: labelColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                          fontWeight: embx ? FontWeight.w600 : FontWeight.bold,
+                          fontSize: embx && widget.isPrimary ? 14 : 13,
                           height: 1.1,
                         ) ??
                         TextStyle(
                           color: labelColor,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: embx ? FontWeight.w600 : FontWeight.bold,
                           fontSize: 13,
                           height: 1.1,
                         ),

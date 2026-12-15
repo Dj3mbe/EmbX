@@ -2039,7 +2039,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                     : (hasProgress && !isPhoto))))
         DetailButton.restart: _DetailActionButton(
           label: isBook || widget.embxRow ? l10n.startOver : l10n.restart,
-          icon: Icons.restart_alt,
+          icon: widget.embxRow ? Icons.skip_previous : Icons.restart_alt,
           onPressed: () => _play(
             context,
             isSeries && widget.embxRow && viewModel.playEpisode != null
@@ -2062,7 +2062,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 shows(DetailButton.audio)))
         DetailButton.audio: _DetailActionButton(
           label: l10n.audio,
-          icon: Icons.audiotrack,
+          icon: widget.embxRow ? Icons.volume_up : Icons.audiotrack,
           onPressed: () {
             if (audioStreams.isNotEmpty) _showAudioSelector(context, audioStreams);
           },
@@ -2076,7 +2076,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 shows(DetailButton.subtitles)))
         DetailButton.subtitles: _DetailActionButton(
           label: l10n.subtitles,
-          icon: Icons.subtitles,
+          icon: widget.embxRow ? Icons.chat : Icons.subtitles,
           onPressed: () {
             if (trackItem.type != 'Series') {
               _openSubtitleSelector(context, trackItem);
@@ -2091,7 +2091,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 shows(DetailButton.version)))
         DetailButton.version: _DetailActionButton(
           label: l10n.version,
-          icon: Icons.video_file,
+          icon: widget.embxRow ? Icons.video_library : Icons.video_file,
           onPressed: () {
             if (versionSources.isNotEmpty) {
               _showVersionSelector(context, versionSources);
@@ -2666,7 +2666,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         !_useDesktopDetailLayout(context);
     final desktopScale = _desktopUiScale();
     // Marquee's phone row is centered with a fixed gap (MarqueeMetrics.stripGap).
-    final buttonSpacing = widget.marqueeStyle && compact
+    final buttonSpacing = widget.embxRow
+        ? 9.0
+        : widget.marqueeStyle && compact
         ? 8.0
         : compact
         ? 4.0

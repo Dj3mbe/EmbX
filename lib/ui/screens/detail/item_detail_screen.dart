@@ -202,8 +202,15 @@ const double _kDetailRowTopInset = detailRowRingRoom;
 
 /// The UI scale the modern buttons are drawn at. A compact layout keeps its
 /// fixed sizes like the rest of the screen does.
-double _modernButtonScale(BuildContext context) =>
-    _isCompact(context) ? 1.0 : _desktopUiScale();
+double _modernButtonScale(BuildContext context) {
+  final widget = context.widget;
+  final host = widget is DetailActionButtons
+      ? widget
+      : context.findAncestorWidgetOfExactType<DetailActionButtons>();
+  // EmbX's buttons are 38 tall, the size BK draws them at.
+  if (host?.embxRow ?? false) return 38 / 52;
+  return _isCompact(context) ? 1.0 : _desktopUiScale();
+}
 
 /// Smoothly scrolls a position back to the top. Ignore if already there.
 void _animateScrollToTop(ScrollPosition position) {
@@ -819,7 +826,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // hero owns the top area. On mobile they need the back arrow like every
     // other screen.
     final isAlbumOrPlaylist = type == 'MusicAlbum' || type == 'Playlist';
+    // EmbX's show and movie pages are full screen, as BK's are: no top bar,
+    // and Back leaves.
+    final embxPage = _screen == DetailScreen.embx;
     final showNavigationChrome =
+        !embxPage &&
         _viewModel.state == ItemDetailState.ready &&
         _showNavbar &&
         (!isAlbumOrPlaylist || _isCompact(context));
@@ -831,7 +842,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // switch the chrome off at every scroll position on TV and desktop, so
     // gating on it leaves those pages with no way back at all.
     final showBackButton =
-        !kidsPage && (_viewModel.state != ItemDetailState.ready || _showNavbar);
+        !kidsPage &&
+        !embxPage &&
+        (_viewModel.state != ItemDetailState.ready || _showNavbar);
 
     if (widget.quickLook) {
       return RequestInitialFocus(

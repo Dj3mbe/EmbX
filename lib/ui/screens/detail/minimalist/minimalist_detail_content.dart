@@ -157,7 +157,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         ),
         DetailHold(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(64, 96, 64, 24),
+            padding: const EdgeInsets.fromLTRB(64, 48, 64, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

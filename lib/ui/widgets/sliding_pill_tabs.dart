@@ -395,11 +395,11 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
     );
   }
 
-  /// The pills, one per segment. Selection follows focus, as in the strip, so
-  /// the focused pill is the selected one and carries the ring.
+  /// The pills, one per segment, at BK's measurements: 26 tall, 12 either
+  /// side of a 14 point label, 6 apart. The focused pill goes white with a ring
+  /// in the Accent colour, the open season takes the Selected colour, and the
+  /// rest are a faint fill with a thin outline.
   Widget _buildSeparated(int selectedIndex) {
-    // The theme: the open season takes the Selected colour, and focus is the
-    // Accent's ring.
     final selectedFill = AppColorScheme.selectedFill;
     final onSelected = AppColorScheme.selectedContent;
     final ring = AppColorScheme.accent;
@@ -413,49 +413,64 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
           controller: _scroll,
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < widget.labels.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                GestureDetector(
-                  key: _segmentKeys[i],
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => widget.onChanged(i),
-                  onLongPress: widget.onLongPress == null
-                      ? null
-                      : () => widget.onLongPress!(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: i == selectedIndex
-                          ? selectedFill
-                          : const Color(0xE62E2F33),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: i == selectedIndex && _focused
-                            ? ring
-                            : i == selectedIndex
-                            ? AppColorScheme.selectedStroke
-                            : Colors.white.withValues(alpha: 0.55),
-                        width: i == selectedIndex && _focused ? 3 : 1.5,
+                if (i > 0) const SizedBox(width: 6),
+                () {
+                  final selected = i == selectedIndex;
+                  final focused = selected && _focused;
+                  return GestureDetector(
+                    key: _segmentKeys[i],
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => widget.onChanged(i),
+                    onLongPress: widget.onLongPress == null
+                        ? null
+                        : () => widget.onLongPress!(i),
+                    child: Container(
+                      height: 26,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        // The ring sits outside the pill, as BK draws it.
+                        boxShadow: focused
+                            ? [BoxShadow(color: ring, spreadRadius: 2)]
+                            : null,
+                        color: focused
+                            ? Colors.white
+                            : selected
+                            ? selectedFill
+                            : Colors.white.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: focused
+                              ? Colors.black.withValues(alpha: 0.12)
+                              : selected
+                              ? AppColorScheme.selectedStroke
+                              : Colors.white.withValues(alpha: 0.30),
+                          width: selected && !focused ? 1 : 0.75,
+                        ),
+                      ),
+                      child: Text(
+                        widget.labels[i],
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: focused
+                              ? Colors.black
+                              : selected
+                              ? onSelected
+                              : Colors.white,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      widget.labels[i],
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: i == selectedIndex ? onSelected : Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
+                  );
+                }(),
               ],
             ],
           ),
