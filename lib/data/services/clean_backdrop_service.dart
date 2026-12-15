@@ -19,6 +19,9 @@ class CleanBackdropService {
   );
   final _found = <String, Future<String?>>{};
 
+  /// Why the last lookup came back empty, for the Lab info line.
+  String lastFailure = '';
+
   /// The backdrop's address, or null when TMDB has none or can't be reached.
   /// [type] is `movie` or `tv`.
   Future<String?> lookup({
@@ -41,11 +44,20 @@ class CleanBackdropService {
     try {
       final response = await _dio.get<Object?>(
         'https://api.themoviedb.org/3/$type/$tmdbId/images',
-        queryParameters: {'api_key': apiKey, 'include_image_language': 'null'},
+        queryParameters: {
+          if (!_isToken(apiKey)) 'api_key': apiKey,
+          'include_image_language': 'null',
+        },
+        options: _isToken(apiKey)
+            ? Options(headers: {'Authorization': 'Bearer $apiKey'})
+            : null,
       );
       final data = response.data;
       final backdrops = data is Map ? data['backdrops'] : null;
-      if (backdrops is! List) return null;
+      if (backdrops is! List) {
+        lastFailure = 'no image list';
+        return null;
+      }
       Map? best;
       for (final entry in backdrops) {
         if (entry is! Map || entry['file_path'] is! String) continue;
@@ -60,9 +72,17 @@ class CleanBackdropService {
         }
       }
       final path = best?['file_path'] as String?;
+      if (path == null) lastFailure = 'no textless image';
       return path == null ? null : '$_imageBase$path';
+    } on DioException catch (e) {
+      lastFailure = e.response?.statusCode?.toString() ?? e.type.name;
+      return null;
     } catch (_) {
+      lastFailure = 'error';
       return null;
     }
   }
+
+  /// TMDB's long read-access token, sent as a header rather than a key.
+  static bool _isToken(String key) => key.length > 40;
 }

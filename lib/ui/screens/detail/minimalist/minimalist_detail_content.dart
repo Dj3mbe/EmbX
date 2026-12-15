@@ -131,7 +131,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           setState(() {
             _cleanUrl = url;
             _cleanResolved = true;
-            _cleanNote = url == null ? 'TMDB had none, using the server' : 'TMDB';
+            _cleanNote = url == null
+                ? 'TMDB failed (${CleanBackdropService.instance.lastFailure}), using the server'
+                : 'TMDB';
           });
         });
   }
