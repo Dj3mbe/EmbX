@@ -151,18 +151,28 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     super.dispose();
   }
 
+  bool _inFirstScreen = false;
+
   /// Focus on the buttons, seasons or episodes means the first screen, so the
-  /// page scrolls back up to it, as BK's does, instead of staying part way
-  /// down with the cast showing.
+  /// page sits at the top there, as BK's does. Moving between those keeps it
+  /// still: Flutter's nudge to keep the focused item in view is undone before
+  /// the frame is drawn. Coming back up from the sections slides it home.
   void _returnToFirstScreen() {
     final focused = FocusManager.instance.primaryFocus;
-    if (focused == null || !focused.ancestors.contains(_firstScreenNode)) return;
-    if (!_embxScroll.hasClients || _embxScroll.offset < 1) return;
-    _embxScroll.animateTo(
-      0,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-    );
+    final inside =
+        focused != null && focused.ancestors.contains(_firstScreenNode);
+    final entering = inside && !_inFirstScreen;
+    _inFirstScreen = inside;
+    if (!inside || !_embxScroll.hasClients || _embxScroll.offset < 1) return;
+    if (entering) {
+      _embxScroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    } else {
+      _embxScroll.jumpTo(0);
+    }
   }
 
   @override
