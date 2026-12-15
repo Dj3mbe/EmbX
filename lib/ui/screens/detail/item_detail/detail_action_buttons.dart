@@ -6376,15 +6376,18 @@ class _AdvancedPlaybackOption {
 
 /// The handle on a panel from `_showBusyPanel`.
 class _BusyPanel {
-  final BuildContext _context;
+  // The navigator outlives the page that opened the panel, which the reload at
+  // the end of a download can tear down before the panel is closed.
+  final NavigatorState _navigator;
   bool dismissed = false;
 
-  _BusyPanel(this._context);
+  _BusyPanel(BuildContext context)
+    : _navigator = Navigator.of(context, rootNavigator: true);
 
   void close() {
-    if (!dismissed && _context.mounted) {
+    if (!dismissed && _navigator.mounted) {
       dismissed = true;
-      Navigator.of(_context, rootNavigator: true).pop();
+      _navigator.pop();
     }
   }
 }
