@@ -5859,8 +5859,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       return;
     }
 
-    // Online trailers open in the YouTube app, as in Emby's own TV app.
+    // Online trailers play inside the app, over this page.
     final trailerUrl = choice.url;
+    if (trailerUrl != null && widget.embxRow) {
+      await playTrailerInApp(context, trailerUrl);
+      return;
+    }
     if (trailerUrl == null || await launchTrailerExternally(trailerUrl)) return;
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

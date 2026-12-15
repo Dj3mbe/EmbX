@@ -7,8 +7,8 @@ import 'package:server_core/server_core.dart';
 import '../../../../data/models/aggregated_item.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../preference/user_preferences.dart';
-import '../../../../util/detail_trailer.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../embx_trailer_player.dart';
 import '../item_detail_screen.dart';
 
 /// What EmbX's show and movie pages hold below the first screen, in BK's
@@ -215,7 +215,7 @@ class _TrailerCard extends StatefulWidget {
 class _TrailerCardState extends State<_TrailerCard> {
   bool _focused = false;
 
-  void _open() => launchTrailerExternally(widget.url);
+  void _open() => playTrailerInApp(context, widget.url);
 
   @override
   Widget build(BuildContext context) {
