@@ -83,13 +83,9 @@ class MinimalistDetailContent extends StatefulWidget {
 
 class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   final _episodesFocusNode = FocusNode(debugLabel: 'MinimalistEpisodes');
-  // EmbX's page: the first screen's focus, and the scroll it brings back.
-  final _embxScroll = ScrollController();
-  final _firstScreenNode = FocusNode(
-    debugLabel: 'EmbxFirstScreen',
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
+  // EmbX's page: its first screen, and the scroll that keeps it at the top.
+  final _firstScreenKey = GlobalKey();
+  late final _embxScroll = _FirstScreenScroll(_firstScreenKey);
 
   // EmbX's backdrop, taken from TMDB where the server's has an overlay on it.
   String? _cleanFor;
@@ -141,40 +137,13 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   @override
   void initState() {
     super.initState();
-    if (widget.embx) FocusManager.instance.addListener(_returnToFirstScreen);
   }
 
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_returnToFirstScreen);
     _embxScroll.dispose();
-    _firstScreenNode.dispose();
     _episodesFocusNode.dispose();
     super.dispose();
-  }
-
-  bool _inFirstScreen = false;
-
-  /// Focus on the buttons, seasons or episodes means the first screen, so the
-  /// page sits at the top there, as BK's does. Moving between those keeps it
-  /// still: Flutter's nudge to keep the focused item in view is undone before
-  /// the frame is drawn. Coming back up from the sections slides it home.
-  void _returnToFirstScreen() {
-    final focused = FocusManager.instance.primaryFocus;
-    final inside =
-        focused != null && focused.ancestors.contains(_firstScreenNode);
-    final entering = inside && !_inFirstScreen;
-    _inFirstScreen = inside;
-    if (!inside || !_embxScroll.hasClients || _embxScroll.offset < 1) return;
-    if (entering) {
-      _embxScroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
-    } else {
-      _embxScroll.jumpTo(0);
-    }
   }
 
   @override
@@ -250,8 +219,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               children: [
                 // The first screen: title, buttons and episodes. What is
                 // below it scrolls up into view.
-                Focus(
-                  focusNode: _firstScreenNode,
+                KeyedSubtree(
+                  key: _firstScreenKey,
                   child: SizedBox(
                   height: height,
                   child: Padding(
@@ -1076,6 +1045,78 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         }
         return false;
       },
+    );
+  }
+}
+
+/// The EmbX page's scroll. Anything on the first screen asking to be brought
+/// into view gets the page at the top instead, so moving between the buttons,
+/// seasons and episodes never moves it, and coming back up from the sections
+/// glides it home. Rows inside still scroll sideways as usual.
+class _FirstScreenScroll extends ScrollController {
+  _FirstScreenScroll(this.firstScreen);
+
+  final GlobalKey firstScreen;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _FirstScreenPosition(
+    firstScreen,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+    initialPixels: initialScrollOffset,
+    keepScrollOffset: keepScrollOffset,
+    debugLabel: debugLabel,
+  );
+}
+
+class _FirstScreenPosition extends ScrollPositionWithSingleContext {
+  _FirstScreenPosition(
+    this.firstScreen, {
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.debugLabel,
+  });
+
+  final GlobalKey firstScreen;
+
+  @override
+  Future<void> ensureVisible(
+    RenderObject object, {
+    double alignment = 0.0,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+    ScrollPositionAlignmentPolicy alignmentPolicy =
+        ScrollPositionAlignmentPolicy.explicit,
+    RenderObject? targetRenderObject,
+  }) {
+    final top = firstScreen.currentContext?.findRenderObject();
+    RenderObject? node = object;
+    while (node != null && node != top) {
+      node = node.parent;
+    }
+    if (top == null || node == null) {
+      return super.ensureVisible(
+        object,
+        alignment: alignment,
+        duration: duration,
+        curve: curve,
+        alignmentPolicy: alignmentPolicy,
+        targetRenderObject: targetRenderObject,
+      );
+    }
+    if (pixels < 1) return Future<void>.value();
+    return animateTo(
+      0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
     );
   }
 }
