@@ -80,6 +80,10 @@ class DetailActionButtons extends StatefulWidget {
   /// [DetailActionButtonsState.trackChoices].
   final bool omitTrackButtons;
 
+  /// EmbX's show and movie page: Play, Restart, Version, Audio and Subtitles
+  /// sit in the row, from the first frame, and everything else is under More.
+  final bool embxRow;
+
   /// Leaves out the download status when the page shows its own.
   final bool omitDownloads;
 
@@ -130,6 +134,7 @@ class DetailActionButtons extends StatefulWidget {
     this.onCollectionsPressed,
     this.collectionsLabel,
     this.omitTrackButtons = false,
+    this.embxRow = false,
     this.omitDownloads = false,
     this.labelsUnderCircles = false,
     this.centerRow = false,
@@ -1887,6 +1892,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           ...copy.episode.mediaSources,
     ];
     final hasTracks = isPlayableVideo || tracksFromEpisode;
+    // EmbX keeps the three pickers in place before the lookups land, so the
+    // row doesn't change shape when they do.
+    final alwaysTracks =
+        widget.embxRow && !widget.omitTrackButtons && (isPlayableVideo || isSeries);
     final selectedSource = selectedMediaSourceForItem(
       trackItem,
       widget.selectedMediaSourceId,
@@ -2015,33 +2024,49 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 )
               : null,
         ),
-      if (!widget.omitTrackButtons &&
-          hasTracks &&
-          audioStreams.length > 1 &&
-          shows(DetailButton.audio))
+      if (alwaysTracks
+          ? shows(DetailButton.audio)
+          : (!widget.omitTrackButtons &&
+                hasTracks &&
+                audioStreams.length > 1 &&
+                shows(DetailButton.audio)))
         DetailButton.audio: _DetailActionButton(
           label: l10n.audio,
           icon: Icons.audiotrack,
-          onPressed: () => _showAudioSelector(context, audioStreams),
+          onPressed: () {
+            if (audioStreams.isNotEmpty) _showAudioSelector(context, audioStreams);
+          },
         ),
-      if (!widget.omitTrackButtons &&
-          hasTracks &&
-          (subtitleStreams.isNotEmpty ||
-              _canDownloadRemoteSubtitles(trackItem)) &&
-          shows(DetailButton.subtitles))
+      if (alwaysTracks
+          ? shows(DetailButton.subtitles)
+          : (!widget.omitTrackButtons &&
+                hasTracks &&
+                (subtitleStreams.isNotEmpty ||
+                    _canDownloadRemoteSubtitles(trackItem)) &&
+                shows(DetailButton.subtitles)))
         DetailButton.subtitles: _DetailActionButton(
           label: l10n.subtitles,
           icon: Icons.subtitles,
-          onPressed: () => _openSubtitleSelector(context, trackItem),
+          onPressed: () {
+            if (trackItem.type != 'Series') {
+              _openSubtitleSelector(context, trackItem);
+            }
+          },
         ),
-      if (!widget.omitTrackButtons &&
-          (isPlayableMedia || tracksFromEpisode) &&
-          versionSources.length > 1 &&
-          shows(DetailButton.version))
+      if (alwaysTracks
+          ? shows(DetailButton.version)
+          : (!widget.omitTrackButtons &&
+                (isPlayableMedia || tracksFromEpisode) &&
+                versionSources.length > 1 &&
+                shows(DetailButton.version)))
         DetailButton.version: _DetailActionButton(
           label: l10n.version,
           icon: Icons.video_file,
-          onPressed: () => _showVersionSelector(context, versionSources),
+          onPressed: () {
+            if (versionSources.isNotEmpty) {
+              _showVersionSelector(context, versionSources);
+            }
+          },
           isActive: widget.selectedMediaSourceId != null,
           activeColor: AppColorScheme.accent,
         ),
@@ -2098,6 +2123,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         DetailButton.watched: _DetailActionButton(
           label: isBook
               ? (item.isPlayed ? l10n.finished : l10n.unread)
+              : isSeries
+              ? (item.isPlayed
+                    ? 'Mark entire series unwatched'
+                    : 'Mark entire series watched')
               : (item.isPlayed ? l10n.watched : l10n.unwatched),
           icon: item.isPlayed ? Icons.check_circle : Icons.check_circle_outline,
           onPressed: viewModel.togglePlayed,
@@ -2706,6 +2735,28 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         extraButtons = [...extraButtons, claim];
         needsOverflow = true;
       }
+    }
+    if (widget.embxRow && !prefs.get(UserPreferences.kidsModeEnabled)) {
+      // The row EmbX keeps: Play, then these four in this order. The rest
+      // wait under More.
+      const core = [
+        DetailButton.restart,
+        DetailButton.version,
+        DetailButton.audio,
+        DetailButton.subtitles,
+      ];
+      final byId = {
+        for (var i = 0; i < allButtons.length; i++) allIds[i]: allButtons[i],
+      };
+      final row = <Widget>[
+        for (final id in ['primary', ...core]) ?byId[id],
+      ];
+      primaryButtons = row;
+      extraButtons = [
+        for (final button in allButtons)
+          if (!row.contains(button)) button,
+      ];
+      needsOverflow = extraButtons.isNotEmpty;
     }
     _rowPrimaryIds = [for (final button in primaryButtons) idOf[button]!];
     _rowExtraIds = [for (final button in extraButtons) idOf[button]!];

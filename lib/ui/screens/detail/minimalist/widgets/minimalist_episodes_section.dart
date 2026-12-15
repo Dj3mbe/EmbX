@@ -69,6 +69,10 @@ class MinimalistEpisodesSection extends StatefulWidget {
   /// something to its left.
   final VoidCallback? onLeftEdge;
 
+  /// EmbX's look: separate season pills, and cards that carry the season and
+  /// episode, the date and the runtime under the still.
+  final bool embx;
+
   const MinimalistEpisodesSection({
     super.key,
     required this.viewModel,
@@ -80,6 +84,7 @@ class MinimalistEpisodesSection extends StatefulWidget {
     this.episodesFocusNode,
     this.onVerticalNavigation,
     this.onLeftEdge,
+    this.embx = false,
   });
 
   @override
@@ -290,7 +295,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     double cardWidth,
     bool showTabs,
   ) {
-    if (!_wantsDescriptions) return false;
+    if (widget.embx || !_wantsDescriptions) return false;
     final budget = widget.maxHeight;
     if (!widget.fixedHeight || budget == null || !budget.isFinite) return true;
     final chrome = showTabs ? SlidingPillTabs.height + _kTabsToRail : 0.0;
@@ -509,6 +514,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                 selectedIndex: selected == null ? 0 : seasons.indexOf(selected),
                 onChanged: (index) => _selectSeason(seasons[index]),
                 onLongPress: (index) => _showSeasonMenu(context, seasons[index]),
+                separated: widget.embx,
                 focusNode: widget.episodesFocusNode,
                 onExitLeft: widget.onLeftEdge,
                 onVerticalNavigation: (isUp) {
@@ -573,6 +579,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                             )
                           : null,
                       showDetails: widget.details,
+                      embx: widget.embx,
                       imageUrl: minimalistEpisodeImageUrl(
                         episode,
                         _vm,

@@ -670,6 +670,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       downTarget: hasEpisodes ? _episodesFocusNode : null,
       autoPlay: widget.autoPlay,
       modernStyle: true,
+      embxRow: widget.embx,
       fullWidthPrimary: !landscape,
       overflowAsMenu: overflowAsMenu,
       maxVisibleButtonsOverride: maxVisible,
@@ -859,6 +860,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       maxHeight: maxHeight,
       fixedHeight: true,
       details: widget.prefs.get(UserPreferences.minimalistEpisodeDetails),
+      embx: widget.embx,
       episodesFocusNode: _episodesFocusNode,
       onVerticalNavigation: (isUp) {
         if (isUp) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../../../data/models/aggregated_item.dart';
@@ -61,6 +62,11 @@ class MinimalistEpisodeCard extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
+  /// EmbX's card: the season and episode, the title and the date and runtime
+  /// sit under the still, which carries only a small watched mark and the
+  /// progress bar.
+  final bool embx;
+
   const MinimalistEpisodeCard({
     super.key,
     required this.episode,
@@ -73,6 +79,7 @@ class MinimalistEpisodeCard extends StatefulWidget {
     this.badge,
     this.onTap,
     this.onLongPress,
+    this.embx = false,
   });
 
   @override
@@ -141,13 +148,13 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                       fit: StackFit.expand,
                       children: [
                         _buildImage(),
-                        if (number != null)
+                        if (number != null && !widget.embx)
                           Positioned(
                             left: 8,
                             bottom: 8,
                             child: _StillBadge(label: number, fontSize: 17),
                           ),
-                        if (runtime != null && runtime > Duration.zero)
+                        if (runtime != null && runtime > Duration.zero && !widget.embx)
                           Positioned(
                             right: 8,
                             bottom: 8,
@@ -156,7 +163,13 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                               fontSize: 13,
                             ),
                           ),
-                        if (episode.isPlayed)
+                        if (episode.isPlayed && widget.embx)
+                          const Positioned(
+                            right: 10,
+                            top: 10,
+                            child: _SubtleWatchedMark(),
+                          )
+                        else if (episode.isPlayed)
                           const Positioned(
                             right: 8,
                             top: 8,
@@ -188,8 +201,8 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
               // a two line title can lay out a pixel taller than that.
               Flexible(
                 child: Text(
-                  episode.name,
-                  maxLines: MinimalistEpisodeCard.titleMaxLines,
+                  widget.embx ? _embxTitle(episode) : episode.name,
+                  maxLines: widget.embx ? 1 : MinimalistEpisodeCard.titleMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColorScheme.onSurface,
@@ -200,6 +213,22 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                   ),
                 ),
               ),
+              if (widget.embx && _embxMeta(episode).isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  _embxMeta(episode),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColorScheme.onSurface.withValues(alpha: 0.7),
+                    fontWeight: FontWeight.w500,
+                    fontSize: MinimalistEpisodeCard.descriptionFontSize(
+                      widget.width,
+                    ),
+                    shadows: shadows,
+                  ),
+                ),
+              ],
               if (description.isNotEmpty) ...[
                 const SizedBox(height: MinimalistEpisodeCard.descriptionGap),
                 Flexible(
@@ -225,6 +254,27 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
     );
   }
 
+  /// "S02E01 · Redemption", or just the title for a special with no numbers.
+  static String _embxTitle(AggregatedItem episode) {
+    final season = episode.parentIndexNumber;
+    final number = episode.indexNumber;
+    if (season == null || number == null) return episode.name;
+    final code =
+        'S${season.toString().padLeft(2, '0')}E${number.toString().padLeft(2, '0')}';
+    return '$code · ${episode.name}';
+  }
+
+  /// "Sep 24, 2009 · 43m".
+  static String _embxMeta(AggregatedItem episode) {
+    final date = episode.premiereDate;
+    final runtime = episode.runtime;
+    return [
+      if (date != null) DateFormat.yMMMd().format(date.toLocal()),
+      if (runtime != null && runtime > Duration.zero)
+        formatRuntimeShort(runtime),
+    ].join(' · ');
+  }
+
   Widget _buildImage() {
     final url = widget.imageUrl;
     if (url == null || url.isEmpty) return _placeholder();
@@ -248,6 +298,24 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
       ),
     ),
   );
+}
+
+/// A pale circle with a thin check, quiet enough to sit on the artwork.
+class _SubtleWatchedMark extends StatelessWidget {
+  const _SubtleWatchedMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.88),
+      ),
+      child: Icon(Icons.check, size: 16, color: AppColorScheme.accent),
+    );
+  }
 }
 
 class _StillBadge extends StatelessWidget {

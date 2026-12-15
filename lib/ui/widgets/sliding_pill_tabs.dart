@@ -75,6 +75,10 @@ class SlidingPillTabs extends StatefulWidget {
   /// finger.
   final ValueChanged<int>? onLongPress;
 
+  /// Each segment is its own outlined pill, the selected one filled with the
+  /// accent, instead of one joined strip with a sliding thumb.
+  final bool separated;
+
   const SlidingPillTabs({
     super.key,
     required this.labels,
@@ -86,6 +90,7 @@ class SlidingPillTabs extends StatefulWidget {
     this.onExitRight,
     this.alignment = Alignment.centerLeft,
     this.onLongPress,
+    this.separated = false,
   });
 
   @override
@@ -130,6 +135,20 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
       _rebuildKeys();
       _widths = const [];
       _restIndex = widget.selectedIndex;
+    }
+    if (widget.separated && oldWidget.selectedIndex != widget.selectedIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final index = widget.selectedIndex;
+        if (!mounted || index < 0 || index >= _segmentKeys.length) return;
+        final context = _segmentKeys[index].currentContext;
+        if (context != null) {
+          Scrollable.ensureVisible(
+            context,
+            duration: const Duration(milliseconds: 160),
+            alignment: 0.5,
+          );
+        }
+      });
     }
     if (!listEquals(oldWidget.labels, widget.labels)) {
       // Text (and thus width) may have changed even at the same count.
@@ -376,6 +395,73 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
     );
   }
 
+  /// The pills, one per segment. Selection follows focus, as in the strip, so
+  /// the focused pill is the selected one and carries the ring.
+  Widget _buildSeparated(int selectedIndex) {
+    final accent = AppColorScheme.accent;
+    final onAccent =
+        accent.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+    return Focus(
+      focusNode: _node,
+      onKeyEvent: _onKeyEvent,
+      onFocusChange: (has) => setState(() => _focused = has),
+      child: Align(
+        alignment: widget.alignment,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < widget.labels.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                GestureDetector(
+                  key: _segmentKeys[i],
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onChanged(i),
+                  onLongPress: widget.onLongPress == null
+                      ? null
+                      : () => widget.onLongPress!(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: i == selectedIndex
+                          ? accent
+                          : Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: i == selectedIndex && _focused
+                            ? Colors.white
+                            : Colors.white.withValues(
+                                alpha: i == selectedIndex ? 0.0 : 0.55,
+                              ),
+                        width: i == selectedIndex && _focused ? 3 : 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      widget.labels[i],
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: i == selectedIndex ? onAccent : Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final glass = GlassCapability.glassLookActive;
@@ -392,6 +478,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
     // already at the right geometry. Later selection changes animate from
     // there.
     final hasThumb = _restIndex >= 0 && _restIndex < _widths.length;
+    if (widget.separated) return _buildSeparated(selectedIndex);
 
     final labels = Row(
       mainAxisSize: MainAxisSize.min,
