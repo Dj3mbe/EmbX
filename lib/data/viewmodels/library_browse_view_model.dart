@@ -244,6 +244,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   String get libraryName => _libraryName;
 
   String? _collectionType;
+
+  /// Browsing one collection, which can hold a title's 4K and HD copies from
+  /// two libraries; they share one card, as in a merged browse.
+  bool _parentIsCollection = false;
   bool _initialLibraryFilterSet = false;
   bool _imageTypeSynced = false;
   bool _libraryMetaResolved = false;
@@ -787,6 +791,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           final parentData = await _client.itemsApi
               .getItem(libraryId, fields: _libraryMetaFields);
           _libraryName = parentData['Name'] as String? ?? '';
+          _parentIsCollection = parentData['Type'] == 'BoxSet';
           _collectionType = (parentData['CollectionType'] as String?)
               ?.toLowerCase();
           _libraryMetaResolved = true;
@@ -1291,7 +1296,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
             _effectiveParentId,
             startIndex,
             pageSize,
-            _browseFields,
+            _parentIsCollection ? '$_browseFields,ProviderIds' : _browseFields,
           ),
         if (fetchDirectories)
           _getFilteredItems(
@@ -1366,7 +1371,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
     // A copy joins the card already shown for its title, so the total shrinks
     // with it like any other dropped row.
-    if (isMergedBrowse) {
+    if (isMergedBrowse || _parentIsCollection) {
       final folded = foldCopies(filtered, _copyHolders, _preferredCopies);
       _filteredOutCount += filtered.length - folded.length;
       // A copy waiting for a card that never came, such as one hidden from

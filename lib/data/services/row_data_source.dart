@@ -12,6 +12,7 @@ import '../../preference/preference_constants.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../models/aggregated_item.dart';
+import '../utils/merged_copies.dart';
 import '../models/home_row.dart';
 import '../utils/bounded_concurrency.dart';
 import '../utils/latest_media_row_normalizer.dart';
@@ -2501,7 +2502,8 @@ class RowDataSource {
             usePlaylistOrder: usePlaylistOrder,
             showEpisodes: showEpisodes,
           );
-          return row;
+          // A title's 4K and HD copies, from two libraries, share one card.
+          return row.copyWith(items: foldCopies(row.items));
         } catch (_) {
           return HomeRow(
             id: rowId,
@@ -2570,7 +2572,8 @@ class RowDataSource {
             usePlaylistOrder: usePlaylistOrder,
             showEpisodes: showEpisodes,
           );
-          return row;
+          // A title's 4K and HD copies, from two libraries, share one card.
+          return row.copyWith(items: foldCopies(row.items));
         } catch (_) {
           return HomeRow(
             id: rowId,
