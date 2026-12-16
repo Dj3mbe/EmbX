@@ -1,0 +1,112 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/aggregated_item.dart';
+import 'clean_backdrop_service.dart';
+
+/// Clean TMDB pictures for Continue Watching cards: an episode's still, or a
+/// film's textless backdrop, in place of server art that can carry a third
+/// party's overlay. Each answer is kept on the device, so a title costs one
+/// lookup ever, and Home draws known ones straight away.
+class CleanCardArt extends ChangeNotifier {
+  CleanCardArt._();
+
+  static final instance = CleanCardArt._();
+
+  static const _storeKey = 'embx_card_art';
+  static const _kept = 600;
+  static const _wait = Duration(seconds: 2);
+
+  /// Item id to picture address; empty when TMDB has none.
+  final _known = <String, String>{};
+  final _asking = <String>{};
+  // Unreachable this session: the server's art until the next one.
+  final _failed = <String>{};
+  bool _loaded = false;
+  Timer? _notify;
+  Timer? _save;
+
+  /// Reads what earlier sessions found. Cheap, and safe to call again.
+  Future<void> load() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_storeKey);
+      if (raw == null) return;
+      final stored = jsonDecode(raw);
+      if (stored is Map) {
+        stored.forEach((k, v) {
+          if (v is String) _known[k.toString()] = v;
+        });
+        if (_known.isNotEmpty) notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  /// The card's clean picture, '' when TMDB has none, or null while unknown.
+  String? cached(AggregatedItem item) =>
+      _known[item.id] ?? (_failed.contains(item.id) ? '' : null);
+
+  bool isAsking(AggregatedItem item) => _asking.contains(item.id);
+
+  void request(AggregatedItem item, String apiKey) {
+    if (_known.containsKey(item.id) ||
+        _failed.contains(item.id) ||
+        !_asking.add(item.id)) {
+      return;
+    }
+    _find(item, apiKey).timeout(_wait, onTimeout: () => null).then((url) {
+      _asking.remove(item.id);
+      // Unreachable stays unknown, to be asked again next session; an answer
+      // with no picture is kept so the server's art is used without asking.
+      if (url != null) {
+        _remember(item.id, url);
+      } else {
+        _failed.add(item.id);
+      }
+      _notify?.cancel();
+      _notify = Timer(const Duration(milliseconds: 150), notifyListeners);
+    });
+  }
+
+  Future<String?> _find(AggregatedItem item, String apiKey) async {
+    final tmdb = CleanBackdropService.instance;
+    if (item.type == 'Movie') {
+      final art = await tmdb.forItem(item, apiKey);
+      if (art == null) return null;
+      // Sized for a card rather than the screen.
+      return art.backdrop?.replaceFirst('/original/', '/w780/') ?? '';
+    }
+    final season = item.parentIndexNumber;
+    final number = item.indexNumber;
+    if (item.type != 'Episode' || season == null || number == null) return '';
+    final ref = await tmdb.refFor(item);
+    if (ref == null) return '';
+    final stills = await tmdb.seasonStills(
+      tmdbId: ref.id,
+      season: season,
+      apiKey: apiKey,
+      size: 'w300',
+    );
+    if (stills == null) return null;
+    return stills[number] ?? '';
+  }
+
+  void _remember(String id, String url) {
+    _known.remove(id);
+    if (_known.length >= _kept) _known.remove(_known.keys.first);
+    _known[id] = url;
+    _save?.cancel();
+    _save = Timer(const Duration(seconds: 2), () async {
+      try {
+        (await SharedPreferences.getInstance()).setString(
+          _storeKey,
+          jsonEncode(_known),
+        );
+      } catch (_) {}
+    });
+  }
+}

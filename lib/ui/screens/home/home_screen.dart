@@ -31,6 +31,7 @@ import '../../../data/repositories/tmdb_repository.dart';
 import '../../../data/repositories/user_views_repository.dart';
 import '../../widgets/seerr/seerr_shortcuts.dart';
 import '../../widgets/modern_row.dart';
+import '../../../data/services/clean_card_art.dart';
 import '../../../data/services/theme_music_service.dart';
 import '../../../data/services/media_server_client_factory.dart';
 import '../../../data/services/plugin_sync_service.dart';
@@ -1362,6 +1363,8 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void initState() {
     super.initState();
+    CleanCardArt.instance.addListener(_onCardArt);
+    unawaited(CleanCardArt.instance.load());
     HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
     FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     _scrollController.addListener(_onScroll);
@@ -1605,6 +1608,7 @@ class HomeRowListState extends State<HomeRowList>
 
   @override
   void dispose() {
+    CleanCardArt.instance.removeListener(_onCardArt);
     if (_observedRoute != null) {
       routeLifecycleObserver.unsubscribe(this);
       _observedRoute = null;
@@ -4741,6 +4745,31 @@ class HomeRowListState extends State<HomeRowList>
     return extents;
   }
 
+  void _onCardArt() {
+    if (mounted) setState(() {});
+  }
+
+  /// Continue Watching and Next Up cards show TMDB's clean picture. A card
+  /// whose picture isn't known yet waits for it rather than swapping later.
+  String? _cleanCardArt(
+    HomeRow row,
+    AggregatedItem item,
+    String? serverUrl,
+    UserPreferences prefs,
+  ) {
+    if (row.rowType != HomeRowType.resume &&
+        row.rowType != HomeRowType.nextUp) {
+      return serverUrl;
+    }
+    final apiKey = prefs.effectiveTmdbApiKey;
+    if (apiKey.isEmpty) return serverUrl;
+    final art = CleanCardArt.instance;
+    final known = art.cached(item);
+    if (known != null) return known.isEmpty ? serverUrl : known;
+    art.request(item, apiKey);
+    return art.isAsking(item) ? null : serverUrl;
+  }
+
   String? _cachedRowImageUrl(
     AggregatedItem item,
     ImageApi imageApi,
@@ -6565,7 +6594,7 @@ class HomeRowListState extends State<HomeRowList>
             );
             ar = image.aspectRatio;
             width = image.width;
-            imageUrl = image.url;
+            imageUrl = _cleanCardArt(row, item, image.url, prefs);
           }
           // A My Media card with no poster of its own shows the library's
           // wide art.

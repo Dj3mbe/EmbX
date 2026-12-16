@@ -39,7 +39,7 @@ class CleanBackdropService {
   /// The art for a card: a film's own, or its show's for a show, season or
   /// episode. An episode's show is asked of the server once and remembered.
   Future<TmdbArt?> forItem(AggregatedItem item, String apiKey) async {
-    final ref = await _refFor(item);
+    final ref = await refFor(item);
     if (ref == null) return null;
     return lookup(type: ref.type, tmdbId: ref.id, apiKey: apiKey);
   }
@@ -57,7 +57,7 @@ class CleanBackdropService {
     return null;
   }
 
-  Future<({String type, String id})?> _refFor(AggregatedItem item) async {
+  Future<({String type, String id})?> refFor(AggregatedItem item) async {
     final type = item.type == 'Movie' ? 'movie' : 'tv';
     final showId = switch (item.type) {
       'Movie' || 'Series' => item.id,
