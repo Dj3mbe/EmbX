@@ -581,7 +581,10 @@ List<ItemContextAction> contextActionsFor(
     ));
   }
 
-  if (type == 'Episode' && (item.seriesId?.isNotEmpty ?? false)) {
+  // A card on its own show's page is already there.
+  if (type == 'Episode' &&
+      !withDetails &&
+      (item.seriesId?.isNotEmpty ?? false)) {
     actions.add(ItemContextAction(
       icon: Icons.tv_outlined,
       label: l10n.contextMenuGoToSeries,
