@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../theme/focus_foreground.dart';
+import '../../../util/lab_timer.dart';
 import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/offline_aware_image.dart';

@@ -1,3 +1,4 @@
+import 'util/lab_timer.dart';
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
@@ -862,6 +863,7 @@ Future<void> autoDownloadBackgroundMain() =>
     auto_download_bg.autoDownloadBackgroundMain();
 
 void main() async {
+  LabTimer.start('home');
   // Before anything opens the preferences, which preview mode keeps in memory.
   await PreviewMode.init();
   if (PlatformDetection.isFlatpak) installFlatpakPortals();

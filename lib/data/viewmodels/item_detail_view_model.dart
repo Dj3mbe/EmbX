@@ -1,3 +1,4 @@
+import '../../util/lab_timer.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -1060,6 +1061,7 @@ class ItemDetailViewModel extends ChangeNotifier {
        _tmdbRepository = tmdbRepository {
     userDataSync.addListener(_onUserDataChanged);
     _nextUp = _seededNextUp.remove(itemId);
+    LabTimer.start('detail');
   }
 
   /// The episode a Continue Watching or Next Up card showed, handed over as
@@ -1225,6 +1227,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     _seasonsLoaded = true;
     _state = ItemDetailState.ready;
     _actionsSettled = true;
+    LabTimer.stop('detail', 'Page ready');
     notifyListeners();
 
     // Everything else in _loadSecondary needs a library id, but ratings and
@@ -1329,6 +1332,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (_isDisposed) return;
     _state = ItemDetailState.ready;
     _actionsSettled = true;
+    LabTimer.stop('detail', 'Page ready');
     notifyListeners();
   }
 
@@ -1737,6 +1741,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
     if (_isDisposed || _actionsSettled) return;
     _actionsSettled = true;
+    LabTimer.stop('detail', 'Page ready');
     notifyListeners();
   }
 

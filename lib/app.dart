@@ -1,3 +1,4 @@
+import 'util/lab_timer.dart';
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
@@ -457,7 +458,18 @@ class _MoonfinAppState extends State<MoonfinApp> {
                                       scaffoldBackgroundColor:
                                           AppColorScheme.background,
                                     ),
-                                    child: content,
+                                    child: isEmbxLab
+                                        ? Stack(
+                                            children: [
+                                              content,
+                                              const Positioned(
+                                                left: 16,
+                                                bottom: 16,
+                                                child: LabTimerReadout(),
+                                              ),
+                                            ],
+                                          )
+                                        : content,
                                   ),
                                 ),
                               ),

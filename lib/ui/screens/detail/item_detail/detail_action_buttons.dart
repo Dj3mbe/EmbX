@@ -3907,6 +3907,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   }) async {
     if (_playLaunchInFlight) return;
     _playLaunchInFlight = true;
+    LabTimer.start('play');
     try {
       final manager = GetIt.instance<PlaybackManager>();
       manager.setBitrateOverride(forceMaxBitrateMbps);

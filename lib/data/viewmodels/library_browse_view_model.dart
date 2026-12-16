@@ -1,3 +1,4 @@
+import '../../util/lab_timer.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -700,6 +701,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   Future<void> load() => traceAsync('mf.library.load', _load);
 
   Future<void> _load() async {
+    LabTimer.start('library');
     // Any page walk still running belongs to the list we are about to drop.
     _pageWalkGeneration++;
     final generation = ++_listGeneration;
@@ -1409,6 +1411,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
     if (startIndex == 0) {
       _items = filtered;
+      LabTimer.stop('library', 'Library first page');
     } else {
       _items = [..._items, ...filtered];
     }

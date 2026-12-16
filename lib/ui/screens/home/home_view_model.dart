@@ -1,3 +1,4 @@
+import '../../../util/lab_timer.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -739,6 +740,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       _tvChannels.update();
     } finally {
       _isLoading = false;
+      LabTimer.stop('home', 'App start to Home');
       done.complete();
       notifyListeners();
       if (_reloadRequestedWhileLoading) {
