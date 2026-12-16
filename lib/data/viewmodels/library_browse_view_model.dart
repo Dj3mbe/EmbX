@@ -107,6 +107,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   // its own behind a cache, so the grid doesn't carry ProviderIds.
   static const _browseFields =
       'PrimaryImageAspectRatio,SortName,OriginalTitle,Type,IsFolder,UserData,CommunityRating,OfficialRating,RunTimeTicks,ProductionYear,ImageTags,BackdropImageTags,ParentBackdropItemId,ParentBackdropImageTags,ParentThumbItemId,ParentThumbImageTag,SeriesId,SeriesPrimaryImageTag,Album,AlbumId,AlbumArtist,Artists,Genres,Studios';
+  // The Collections page shows a name and a picture, with the watched tick
+  // and favourite: anything more is work for the server on every collection.
+  static const _collectionsListFields =
+      'PrimaryImageAspectRatio,SortName,Type,IsFolder,UserData,ImageTags';
   // A merged browse folds copies on the provider ids, orders the servers' pages
   // by the dates the sort reads and searches the original titles.
   static const _mergedBrowseFields =
@@ -1298,7 +1302,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
             _effectiveParentId,
             startIndex,
             pageSize,
-            _parentIsCollection ? '$_browseFields,ProviderIds' : _browseFields,
+            !canSort
+                ? _collectionsListFields
+                : _parentIsCollection
+                ? '$_browseFields,ProviderIds'
+                : _browseFields,
           ),
         if (fetchDirectories)
           _getFilteredItems(

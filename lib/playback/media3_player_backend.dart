@@ -507,7 +507,7 @@ class Media3PlayerBackend extends PlayerBackend
         _onTunnelingDiscontinuity();
       case 'firstFrameRendered':
         _sawFirstFrame = true;
-        LabTimer.stop('play', 'Play: first picture');
+        LabTimer.stop('play', 'Play: first picture ($_labHow)');
         _diag('Media3: first frame rendered @ ${_toInt(map['positionMs'])}ms');
       case 'droppedFrames':
         _diag(
@@ -1357,6 +1357,21 @@ class Media3PlayerBackend extends PlayerBackend
     () => _play(mediaItem, startPosition: startPosition),
   );
 
+  /// How the server sends the stream, for EmbX Lab's timings: the file as it
+  /// is, repackaged, or re-encoded while it plays.
+  String _labHow = '';
+
+  static String _howServed(String url) {
+    final u = url.toLowerCase();
+    if (u.contains('static=true')) return 'direct';
+    if (u.contains('videocodec=copy') && !u.contains('audiocodec=') ||
+        u.contains('videocodec=copy') && u.contains('audiocodec=copy')) {
+      return 'remux';
+    }
+    if (u.contains('.m3u8') || u.contains('transcod')) return 'converting';
+    return 'direct';
+  }
+
   Future<void> _play(
     dynamic mediaItem, {
     required Duration startPosition,
@@ -1367,6 +1382,7 @@ class Media3PlayerBackend extends PlayerBackend
     final url = mediaItem is String
         ? mediaItem
         : payload['url']?.toString() ?? '';
+    _labHow = _howServed(url);
     if (_disposed || url.isEmpty) return;
 
     _setSubtitleLoading(false);

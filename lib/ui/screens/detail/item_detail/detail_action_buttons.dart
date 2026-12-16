@@ -4876,14 +4876,25 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   );
             }
 
-            final playableSeasonEpisodes = await _seasonQueueContaining(
-              client,
-              seriesId: item.id,
-              serverId: item.serverId,
-              target: targetEpisode,
-              airedEpisodes: allEpisodes,
-              fields: episodeQueueFields,
-            );
+            // The page already holds the season, so a regular episode's
+            // queue comes from there rather than another request.
+            final loadedSeason = viewModel.seriesEpisodes
+                .where((e) => e.seasonId == targetEpisode.seasonId)
+                .where(isEligibleNextEpisodeCandidate)
+                .toList();
+            final playableSeasonEpisodes =
+                targetEpisode.seasonId != null &&
+                    !isSpecialEpisode(targetEpisode) &&
+                    loadedSeason.any((e) => e.id == targetEpisode.id)
+                ? loadedSeason
+                : await _seasonQueueContaining(
+                    client,
+                    seriesId: item.id,
+                    serverId: item.serverId,
+                    target: targetEpisode,
+                    airedEpisodes: allEpisodes,
+                    fields: episodeQueueFields,
+                  );
             final queueEpisodes = playableSeasonEpisodes.isNotEmpty
                 ? playableSeasonEpisodes
                 : <AggregatedItem>[targetEpisode];
@@ -4892,8 +4903,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               (e) => e.id == targetEpisode.id,
             );
             var idx = startIndex >= 0 ? startIndex : 0;
-            var (selectedEpisode, seriesQueue) =
-                await _hydrateEpisodeQueue(queueEpisodes, idx);
+            // The page's episode already carries every version.
+            var (selectedEpisode, seriesQueue) = await _hydrateEpisodeQueue(
+              queueEpisodes,
+              idx,
+              pageItem: viewModel.playEpisode,
+            );
             // A version picked from another library plays that library's copy
             // of the episode, and carries on through its season.
             final otherCopy = selectedEpisode.id == viewModel.playEpisode?.id
