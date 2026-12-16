@@ -41,7 +41,8 @@ Future<void> openPickedCopy(
   void Function(AggregatedItem copy) open,
 ) async {
   final copies = copiesOf(item);
-  if (copies.length < 2) {
+  // Copies on one server are versions of one title, which its page lists.
+  if (copies.map((copy) => copy.serverId).toSet().length < 2) {
     open(item);
     return;
   }

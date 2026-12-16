@@ -576,6 +576,23 @@ class ItemDetailViewModel extends ChangeNotifier {
             .firstOrNull ??
         inSeason.where((e) => !e.isPlayed).firstOrNull ??
         inSeason.first;
+    _browseTo(pick);
+  }
+
+  /// The episode up next, whatever the rail or the tabs have picked.
+  AggregatedItem? get upNextEpisode => _baseEpisode;
+
+  /// Set by the page's Play button: plays [playEpisode] the way Play would.
+  VoidCallback? playPicked;
+
+  /// The episode picked in the rail, by focus or to play it: Play, the header
+  /// and the file lines follow it, as they do a season tab.
+  void browseEpisode(AggregatedItem episode) {
+    if (episode.id == _baseEpisode?.id) return browseSeason(null);
+    _browseTo(episode);
+  }
+
+  void _browseTo(AggregatedItem pick) {
     if (_browsedEpisode?.id == pick.id) return;
     _browsedEpisode = pick;
     notifyListeners();

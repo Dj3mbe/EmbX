@@ -96,6 +96,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   final _railKey = GlobalKey<LockedFocusRowState<AggregatedItem>>();
   final _railController = ScrollController();
   int? _selectedSeason;
+  Timer? _browseTimer;
   bool _loadStarted = false;
   bool _startedOnEpisode = false;
 
@@ -128,6 +129,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
   @override
   void dispose() {
+    _browseTimer?.cancel();
     _railController.dispose();
     super.dispose();
   }
@@ -219,6 +221,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     showContextMenu(
       context,
       episode,
+      withDetails: widget.embx && _isSeries,
       onChanged: () {
         setState(() {});
         _refocusFirstUnwatched();
@@ -262,9 +265,27 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
   // From an episode the one picked takes its page, so Back leaves the run of
   // episodes in one press.
+  /// The page follows the card the rail rests on, once moving stops, so
+  /// passing over cards doesn't rebuild it at every step.
+  void _browseAfterPause(AggregatedItem episode) {
+    _browseTimer?.cancel();
+    _browseTimer = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) _vm.browseEpisode(episode);
+    });
+  }
+
   void _openEpisode(BuildContext context, AggregatedItem episode) {
     if (episode.id == _vm.item?.id) {
       playItemOnScreen(context);
+      return;
+    }
+    // A show's page plays the episode, like BK's; its details are a long
+    // press away.
+    final play = _vm.playPicked;
+    if (widget.embx && _isSeries && play != null) {
+      _browseTimer?.cancel();
+      _vm.browseEpisode(episode);
+      play();
       return;
     }
     final location = Destinations.item(
@@ -559,6 +580,9 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                   onTap: (_, episode) => _openEpisode(context, episode),
                   onLongPress: (_, episode) =>
                       _showEpisodeMenu(context, episode),
+                  onIndexChanged: widget.embx && _isSeries
+                      ? (_, episode) => _browseAfterPause(episode)
+                      : null,
                   onVerticalNavigation: (isUp) {
                     if (isUp && showTabs) {
                       widget.episodesFocusNode?.requestFocus();
@@ -571,7 +595,12 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                       episode: episode,
                       width: cardWidth,
                       isFocused: isFocused,
-                      isCurrent: _isEpisode && episode.id == _vm.item?.id,
+                      // On a show, the episode up next keeps a mark while
+                      // the others are browsed.
+                      isCurrent: _isEpisode
+                          ? episode.id == _vm.item?.id
+                          : widget.embx &&
+                                episode.id == _vm.upNextEpisode?.id,
                       description: descriptions
                           ? detailOverview(
                               episode,

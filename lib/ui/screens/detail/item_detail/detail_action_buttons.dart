@@ -608,10 +608,24 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     _maybeFindCopies();
     _maybeScheduleIndexPrefetch();
     _maybeTriggerAutoPlay();
+    if (widget.embxRow) viewModel.playPicked = _playPicked;
+  }
+
+  /// Plays the episode picked in the rail, with the version, audio and
+  /// subtitles the page has chosen, carrying on where it was left.
+  void _playPicked() {
+    final episode = viewModel.playEpisode;
+    if (!mounted || episode == null) return;
+    _play(
+      context,
+      episode,
+      resume: (episode.playbackPositionTicks ?? 0) > 0 && !episode.isPlayed,
+    );
   }
 
   @override
   void dispose() {
+    if (viewModel.playPicked == _playPicked) viewModel.playPicked = null;
     _downloadService?.removeListener(_onDownloadChanged);
     _recordingOwners?.removeListener(_onOwnersChanged);
     _userSub?.cancel();

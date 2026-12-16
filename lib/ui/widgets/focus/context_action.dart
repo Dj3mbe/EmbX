@@ -204,6 +204,7 @@ List<ItemContextAction> contextActionsFor(
   VoidCallback? onChanged,
   CollectionRemovalContext? collectionRemoval,
   bool isContinueWatchingOrNextUp = false,
+  bool withDetails = false,
   List<ItemPlaylistMembership>? playlistMemberships,
   List<ItemCollectionMembership>? collectionMemberships,
 }) {
@@ -247,7 +248,8 @@ List<ItemContextAction> contextActionsFor(
         isContinueWatchingOrNextUp &&
         defaultAction == ContinueWatchingDefaultAction.play;
 
-    if (flipTopAction) {
+    // A card whose press plays it keeps its page here.
+    if (flipTopAction || withDetails) {
       actions.add(ItemContextAction(
         icon: Icons.info_outline,
         label: l10n.goToDetailsScreen,
