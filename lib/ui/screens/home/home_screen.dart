@@ -22,6 +22,7 @@ import 'package:server_core/server_core.dart' hide ImageType;
 import 'package:window_manager/window_manager.dart';
 
 import '../../../data/models/aggregated_item.dart';
+import '../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../data/models/aggregated_library.dart';
 import '../../../data/models/home_row.dart';
 import '../../../data/repositories/mdblist_repository.dart';
@@ -7470,6 +7471,7 @@ class HomeRowListState extends State<HomeRowList>
         item.type == 'Episode' &&
         seriesId != null &&
         seriesId.isNotEmpty) {
+      ItemDetailViewModel.seedNextUp(seriesId, item);
       context.push(Destinations.item(seriesId, serverId: item.serverId));
       return;
     }

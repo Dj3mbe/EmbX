@@ -412,9 +412,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 
-  /// The scores, each led by its source's mark: the server's own under a
-  /// star, since Emby may take it from TMDB or IMDb, then TMDB's and Rotten
-  /// Tomatoes'. The star is left out when it only repeats TMDB's score.
+  /// The scores, each led by its source's logo: the server's own, which on
+  /// this server is IMDb's, then TMDB's and Rotten Tomatoes'.
   List<Widget> _embxScores(AggregatedItem item, TextStyle style) {
     final iconHeight = (style.fontSize ?? 16) * 1.25;
     Widget score(Widget mark, String value) => Row(
@@ -436,20 +435,11 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final own = item.communityRating;
     final tmdb = _tmdbScore;
     final critic = item.criticRating;
-    final ownText = own == null || own <= 0 ? null : own.toStringAsFixed(1);
-    final tmdbText = tmdb?.toStringAsFixed(1);
     return [
-      if (ownText != null && ownText != tmdbText)
-        score(
-          Icon(
-            Icons.star_rounded,
-            size: iconHeight,
-            color: const Color(0xFFF5C518),
-          ),
-          ownText,
-        ),
-      if (tmdb != null && tmdbText != null)
-        score(logo('tmdb', (tmdb * 10).round()), tmdbText),
+      if (own != null && own > 0)
+        score(logo('imdb', (own * 10).round()), own.toStringAsFixed(1)),
+      if (tmdb != null)
+        score(logo('tmdb', (tmdb * 10).round()), tmdb.toStringAsFixed(1)),
       if (critic != null && critic > 0)
         score(logo('tomatoes', critic), '$critic%'),
     ];

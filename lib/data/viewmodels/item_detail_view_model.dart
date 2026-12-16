@@ -887,6 +887,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// server's own lookups, short enough that the row still feels instant. A
   /// slower Seerr answer adds its buttons when it lands.
   static const actionsWaitCap = Duration(milliseconds: 250);
+  static const showWaitCap = Duration(milliseconds: 1500);
 
   /// Whether everything that adds, removes or relabels an action button, or
   /// adds a line like the ratings to the page, has come back (or
@@ -1040,7 +1041,16 @@ class ItemDetailViewModel extends ChangeNotifier {
        _mdbListRepository = mdbListRepository,
        _tmdbRepository = tmdbRepository {
     userDataSync.addListener(_onUserDataChanged);
+    _nextUp = _seededNextUp.remove(itemId);
   }
+
+  /// The episode a Continue Watching or Next Up card showed, handed over as
+  /// it opens its show, so the page starts on that episode's season instead
+  /// of switching to it once the server says what's next.
+  static final _seededNextUp = <String, AggregatedItem>{};
+
+  static void seedNextUp(String seriesId, AggregatedItem episode) =>
+      _seededNextUp[seriesId] = episode;
 
   /// Whether anything this page shows has been watched, favourited or rated
   /// since it was loaded. [syncUserDataIfStale] clears it, which is what
@@ -1698,7 +1708,13 @@ class ItemDetailViewModel extends ChangeNotifier {
       try {
         await Future.wait(
           inputs.map((f) => f.catchError((_) {})),
-        ).timeout(actionsWaitCap);
+        ).timeout(
+          // A show waits for its next episode, so the page opens on it
+          // rather than switching to it. A card that opened it brought it.
+          _item?.type == 'Series' && _nextUp == null
+              ? showWaitCap
+              : actionsWaitCap,
+        );
       } catch (_) {}
     }
     if (_isDisposed || _actionsSettled) return;
@@ -1918,23 +1934,32 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
 
     final firstUnplayed = nextUp == null ? await _loadFirstUnplayed() : null;
-    // The next up list may name only one file of an episode that has several,
-    // so the full item says which versions there are.
-    if (nextUp != null) nextUp = await _withAllVersions(nextUp);
-    final firstEpisode = firstUnplayed == null
-        ? null
-        : await _withAllVersions(firstUnplayed);
-
     if (_isDisposed || request != _nextUpRequest) return;
     final previousId = playEpisode?.id;
-    _nextUp = nextUp;
-    _firstUnplayed = firstEpisode;
-    if (previousId != playEpisode?.id) {
-      notifyListeners();
-      unawaited(_loadCrossLibraryCopies());
-    } else if (_crossCopies.isEmpty) {
-      unawaited(_loadCrossLibraryCopies());
-    }
+    // A card's episode already showing stays until its full item is in.
+    if (nextUp?.id != _nextUp?.id) _nextUp = nextUp;
+    _firstUnplayed = firstUnplayed;
+    if (previousId != playEpisode?.id) notifyListeners();
+    // Not awaited, so the page shows once it knows the episode.
+    unawaited(_loadNextUpVersions(request, nextUp, firstUnplayed));
+  }
+
+  /// The next up list may name only one file of an episode that has several,
+  /// so the full item says which versions there are.
+  Future<void> _loadNextUpVersions(
+    int request,
+    AggregatedItem? nextUp,
+    AggregatedItem? firstUnplayed,
+  ) async {
+    final full = nextUp == null ? null : await _withAllVersions(nextUp);
+    final first = firstUnplayed == null
+        ? null
+        : await _withAllVersions(firstUnplayed);
+    if (_isDisposed || request != _nextUpRequest) return;
+    _nextUp = full;
+    _firstUnplayed = first;
+    notifyListeners();
+    unawaited(_loadCrossLibraryCopies());
   }
 
   Future<void> _loadCrossLibraryCopies() async {
