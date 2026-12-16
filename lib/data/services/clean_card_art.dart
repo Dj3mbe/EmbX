@@ -85,14 +85,14 @@ class CleanCardArt extends ChangeNotifier {
     if (item.type != 'Episode' || season == null || number == null) return '';
     final ref = await tmdb.refFor(item);
     if (ref == null) return '';
-    final stills = await tmdb.seasonStills(
+    final episodes = await tmdb.seasonEpisodes(
       tmdbId: ref.id,
       season: season,
       apiKey: apiKey,
       size: 'w300',
     );
-    if (stills == null) return null;
-    return stills[number] ?? '';
+    if (episodes == null) return null;
+    return episodes[number]?.still ?? '';
   }
 
   void _remember(String id, String url) {

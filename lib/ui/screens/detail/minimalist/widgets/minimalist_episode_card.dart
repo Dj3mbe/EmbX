@@ -45,6 +45,9 @@ class MinimalistEpisodeCard extends StatefulWidget {
 
   final AggregatedItem episode;
   final String? imageUrl;
+
+  /// The episode's score as shown under the card: TMDB's on a show's page.
+  final double? score;
   final double width;
   final bool isFocused;
   final bool isCurrent;
@@ -71,6 +74,7 @@ class MinimalistEpisodeCard extends StatefulWidget {
     super.key,
     required this.episode,
     required this.imageUrl,
+    this.score,
     required this.width,
     this.isFocused = false,
     this.isCurrent = false,
@@ -215,10 +219,11 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                   ),
                 ),
               ),
-              if (widget.embx && _embxMeta(episode).isNotEmpty) ...[
+              if (widget.embx &&
+                  _embxMeta(episode, widget.score).isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
-                  _embxMeta(episode),
+                  _embxMeta(episode, widget.score),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -266,11 +271,10 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
     return '$code · ${episode.name}';
   }
 
-  /// "Sep 24, 2009 · 43m · ★ 8.1", the score being the episode's own.
-  static String _embxMeta(AggregatedItem episode) {
+  /// "Sep 24, 2009 · 43m · ★ 8.1".
+  static String _embxMeta(AggregatedItem episode, double? score) {
     final date = episode.premiereDate;
     final runtime = episode.runtime;
-    final score = episode.communityRating;
     return [
       if (date != null) DateFormat.yMMMd().format(date.toUtc()),
       if (runtime != null && runtime > Duration.zero)

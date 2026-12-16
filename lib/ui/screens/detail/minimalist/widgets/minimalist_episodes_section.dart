@@ -268,7 +268,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   // episodes in one press.
   /// TMDB's stills by season, for a show's cards: the server's own are often
   /// missing or a title card. Null while a season is on its way.
-  final _stills = <int, Map<int, String>?>{};
+  final _stills = <int, Map<int, TmdbEpisode>?>{};
 
   /// TMDB's still for [episode], or an empty address while its season is
   /// being asked for, so a card waits rather than swapping pictures.
@@ -280,7 +280,16 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     if (!_stills.containsKey(season)) _askStills(season);
     if (!_stills.containsKey(season)) return null;
     final stills = _stills[season];
-    return stills == null ? '' : stills[number];
+    return stills == null ? '' : stills[number]?.still;
+  }
+
+  /// TMDB's score for [episode], once its season is in: the same source on
+  /// every show, where the server's are often missing.
+  double? _tmdbScore(AggregatedItem episode) {
+    final season = episode.parentIndexNumber;
+    final number = episode.indexNumber;
+    if (season == null || number == null) return null;
+    return _stills[season]?[number]?.score;
   }
 
   void _askStills(int season) {
@@ -296,7 +305,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     final view = View.of(context);
     final size = view.physicalSize.width >= 1900 ? 'original' : 'w300';
     CleanBackdropService.instance
-        .seasonStills(
+        .seasonEpisodes(
           tmdbId: tmdbId,
           season: season,
           apiKey: apiKey,
@@ -653,6 +662,9 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                           : null,
                       showDetails: widget.details,
                       embx: widget.embx,
+                      score: widget.embx && _isSeries
+                          ? _tmdbScore(episode)
+                          : null,
                       imageUrl: _tmdbStill(episode) ?? minimalistEpisodeImageUrl(
                         episode,
                         _vm,
