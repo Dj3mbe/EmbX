@@ -18,7 +18,6 @@ import '../../util/focus/scroll_utils.dart';
 import 'anime_marker_badge.dart';
 import 'bounded_network_image.dart';
 import 'focus/glass_focus_halo.dart';
-import 'marquee_text.dart';
 import 'live_tv/incomplete_recording.dart';
 import 'media_badge.dart';
 import 'poster_badges.dart';
@@ -375,7 +374,6 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
   Widget _bannerLabel({
     required TextStyle titleStyle,
     required TextStyle subtitleStyle,
-    required bool showMarquee,
   }) {
     const separator = '  •  ';
     final inlineSubtitle =
@@ -393,19 +391,11 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
         TextSpan(text: inlineSubtitle, style: subtitleStyle),
       ],
     ];
-    return showMarquee
-        ? MarqueeText(
-            text: inlineSubtitle != null
-                ? '${widget.title}$separator$inlineSubtitle'
-                : widget.title!,
-            style: titleStyle,
-            spans: spans,
-          )
-        : Text.rich(
-            TextSpan(style: titleStyle, children: spans),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          );
+    return Text.rich(
+      TextSpan(style: titleStyle, children: spans),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 
   @override
@@ -459,7 +449,6 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
     final effectiveFocused = externallyDriven
         ? (widget.externalIsFocused! || hovered)
         : (focused || hasNodeFocus);
-    final showMarquee = hovered || effectiveFocused;
     final cardActive =
         widget.cardFocusExpansion &&
         (externallyDriven ? effectiveFocused : showFocusBorder);
@@ -538,7 +527,6 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       child: _bannerLabel(
                         titleStyle: titleStyle,
                         subtitleStyle: subtitleStyle,
-                        showMarquee: showMarquee,
                       ),
                     ),
                   ],
@@ -552,17 +540,12 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: titleLineHeight,
                       width: cardWidth,
-                      child: showMarquee
-                          ? MarqueeText(
-                              text: widget.title!,
-                              style: titleStyle,
-                            )
-                          : Text(
-                              widget.title!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: titleStyle,
-                            ),
+                      child: Text(
+                        widget.title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle,
+                      ),
                     ),
                   ],
                   if (widget.subtitleWidget != null) ...[
@@ -573,17 +556,12 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: subtitleLineHeight,
                       width: cardWidth,
-                      child: showMarquee
-                          ? MarqueeText(
-                              text: widget.subtitle!,
-                              style: subtitleStyle,
-                            )
-                          : Text(
-                              widget.subtitle!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: subtitleStyle,
-                            ),
+                      child: Text(
+                        widget.subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: subtitleStyle,
+                      ),
                     ),
                   if (widget.description != null)
                     SizedBox(
