@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:moonfin/util/season_queue_context.dart';
 
+import '../../../../../data/services/clean_backdrop_service.dart';
 import '../../../../../data/models/aggregated_item.dart';
 import '../../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -265,6 +266,39 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
   // From an episode the one picked takes its page, so Back leaves the run of
   // episodes in one press.
+  /// TMDB's stills by season, for a show's cards: the server's own are often
+  /// missing or a title card. Null while a season is on its way.
+  final _stills = <int, Map<int, String>?>{};
+
+  /// TMDB's still for [episode], or an empty address while its season is
+  /// being asked for, so a card waits rather than swapping pictures.
+  String? _tmdbStill(AggregatedItem episode) {
+    if (!widget.embx || !_isSeries) return null;
+    final season = episode.parentIndexNumber;
+    final number = episode.indexNumber;
+    if (season == null || number == null) return null;
+    if (!_stills.containsKey(season)) _askStills(season);
+    if (!_stills.containsKey(season)) return null;
+    final stills = _stills[season];
+    return stills == null ? '' : stills[number];
+  }
+
+  void _askStills(int season) {
+    final series = _vm.item;
+    final tmdbId = series == null
+        ? null
+        : CleanBackdropService.tmdbIdOf(series.rawData);
+    final apiKey = widget.prefs.effectiveTmdbApiKey;
+    if (tmdbId == null || apiKey.isEmpty) return;
+    _stills[season] = null;
+    CleanBackdropService.instance
+        .seasonStills(tmdbId: tmdbId, season: season, apiKey: apiKey)
+        .timeout(const Duration(seconds: 2), onTimeout: () => null)
+        .then((stills) {
+          if (mounted) setState(() => _stills[season] = stills ?? const {});
+        });
+  }
+
   /// The page follows the card the rail rests on, once moving stops, so
   /// passing over cards doesn't rebuild it at every step.
   void _browseAfterPause(AggregatedItem episode) {
@@ -610,7 +644,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                           : null,
                       showDetails: widget.details,
                       embx: widget.embx,
-                      imageUrl: minimalistEpisodeImageUrl(
+                      imageUrl: _tmdbStill(episode) ?? minimalistEpisodeImageUrl(
                         episode,
                         _vm,
                         prefs: widget.prefs,

@@ -507,7 +507,7 @@ class Media3PlayerBackend extends PlayerBackend
         _onTunnelingDiscontinuity();
       case 'firstFrameRendered':
         _sawFirstFrame = true;
-        LabTimer.stop('play', 'Play to picture');
+        LabTimer.stop('play', 'Play: first picture');
         _diag('Media3: first frame rendered @ ${_toInt(map['positionMs'])}ms');
       case 'droppedFrames':
         _diag(
@@ -1361,6 +1361,7 @@ class Media3PlayerBackend extends PlayerBackend
     dynamic mediaItem, {
     required Duration startPosition,
   }) async {
+    LabTimer.lap('play', 'Play: stream from server');
     final payload = mediaItem is Map ? mediaItem : const <String, dynamic>{};
     final autoPlay = payload['autoPlay'] != false;
     final url = mediaItem is String

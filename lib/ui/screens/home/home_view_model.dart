@@ -423,6 +423,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         if (cached != null && _rows.isEmpty) {
           _rows = cached;
           hydratedFromCache = true;
+          LabTimer.lap('home', 'Start: saved rows shown');
           notifyListeners();
         }
       }
@@ -740,7 +741,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       _tvChannels.update();
     } finally {
       _isLoading = false;
-      LabTimer.stop('home', 'App start to Home');
+      LabTimer.stop('home', 'Start: all rows loaded');
       done.complete();
       notifyListeners();
       if (_reloadRequestedWhileLoading) {

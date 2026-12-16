@@ -168,6 +168,55 @@ class CleanBackdropService {
     }
   }
 
+  final _stills = <String, Future<Map<int, String>?>>{};
+
+  /// A season's episode stills by episode number, one lookup per season for
+  /// the session. Sized for the episode cards.
+  Future<Map<int, String>?> seasonStills({
+    required String tmdbId,
+    required int season,
+    required String apiKey,
+  }) {
+    final key = '$tmdbId:$season';
+    final known = _stills[key];
+    if (known != null) return known;
+    if (_stills.length >= _kept) _stills.remove(_stills.keys.first);
+    return _stills[key] = _fetchStills(tmdbId, season, apiKey).then((stills) {
+      if (stills == null) _stills.remove(key);
+      return stills;
+    });
+  }
+
+  Future<Map<int, String>?> _fetchStills(
+    String tmdbId,
+    int season,
+    String apiKey,
+  ) async {
+    try {
+      final response = await _dio.get<Object?>(
+        'https://api.themoviedb.org/3/tv/$tmdbId/season/$season',
+        queryParameters: {if (!_isToken(apiKey)) 'api_key': apiKey},
+        options: _isToken(apiKey)
+            ? Options(headers: {'Authorization': 'Bearer $apiKey'})
+            : null,
+      );
+      final episodes = response.data is Map
+          ? (response.data as Map)['episodes']
+          : null;
+      if (episodes is! List) return const {};
+      return {
+        for (final e in episodes)
+          if (e is Map &&
+              e['episode_number'] is num &&
+              e['still_path'] is String)
+            (e['episode_number'] as num).toInt():
+                '${_imageBase}w300${e['still_path']}',
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// TMDB's long read-access token, sent as a header rather than a key.
   static bool _isToken(String key) => key.length > 40;
 }

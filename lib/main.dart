@@ -1032,6 +1032,7 @@ void main() async {
 
   DeviceHinge.init();
 
+  LabTimer.lap('home', 'Start: app set up');
   runApp(const MoonfinApp());
 }
 

@@ -16,13 +16,26 @@ abstract final class LabTimer {
     _running[key] = Stopwatch()..start();
   }
 
+  /// Records [label] with the time since [key] started and keeps it running,
+  /// to show which step of a wait takes the time.
+  static void lap(String key, String label) {
+    if (!isEmbxLab) return;
+    final watch = _running[key];
+    if (watch == null) return;
+    _record(label, watch);
+  }
+
   /// Records [label] with the time since [key] started, once per start.
   static void stop(String key, String label) {
     if (!isEmbxLab) return;
     final watch = _running.remove(key);
     if (watch == null) return;
+    _record(label, watch);
+  }
+
+  static void _record(String label, Stopwatch watch) {
     final seconds = (watch.elapsedMilliseconds / 1000).toStringAsFixed(2);
-    results.value = ['$label  ${seconds}s', ...results.value.take(4)];
+    results.value = ['$label  ${seconds}s', ...results.value.take(5)];
   }
 }
 
