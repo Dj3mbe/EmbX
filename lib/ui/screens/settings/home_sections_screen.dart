@@ -3058,6 +3058,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
       },
       HomeSectionPluginSource.genres => 'Genres row',
       HomeSectionPluginSource.playlists => 'Playlists row',
+      HomeSectionPluginSource.library => 'Library row',
       HomeSectionPluginSource.seerr =>
         AppLocalizations.of(context).seerrDiscoveryRows,
       HomeSectionPluginSource.server =>

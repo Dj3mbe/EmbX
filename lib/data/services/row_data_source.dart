@@ -2663,8 +2663,10 @@ class RowDataSource {
         );
 
       // Seerr sliders load through the Seerr repository on Home, since they
-      // come from Seerr rather than from the media server.
+      // come from Seerr rather than from the media server, and a library's
+      // own row through Home's library loader.
       case HomeSectionPluginSource.seerr:
+      case HomeSectionPluginSource.library:
         return HomeRow(
           id: rowId,
           title: title,

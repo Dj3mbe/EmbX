@@ -39,7 +39,12 @@ enum HomeSectionPluginSource {
   /// A row the media server curates itself (Silo's home sections), through
   /// `ServerHomeSectionsApi`. The row's id on the server goes in
   /// `pluginSection`.
-  server('server');
+  server('server'),
+
+  /// One library's recently added (`latest`) or recently released
+  /// (`released`) row, picked on its own. The library's id goes in
+  /// `pluginAdditionalData`.
+  library('library');
 
   const HomeSectionPluginSource(this.serializedName);
   final String serializedName;

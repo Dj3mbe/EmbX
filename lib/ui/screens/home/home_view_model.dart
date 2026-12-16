@@ -1035,7 +1035,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return row.id == 'seasonal';
       case HomeSectionType.mediaBar:
       case HomeSectionType.recentlyReleased:
-        return row.rowType == HomeRowType.recentlyReleased;
+        return row.rowType == HomeRowType.recentlyReleased &&
+            !row.id.startsWith('pluginDynamic:');
       case HomeSectionType.sinceYouWatched1:
       case HomeSectionType.sinceYouWatched2:
       case HomeSectionType.sinceYouWatched3:
@@ -1358,6 +1359,9 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   Future<List<HomeRow>> _loadConfig(HomeSectionConfig cfg, {bool forceRefresh = false}) async {
     if (isSeerrSliderSection(cfg)) return _seerrRows.loadSliderRow(cfg);
+    if (cfg.pluginSource == HomeSectionPluginSource.library) {
+      return _loadLibraryRow(cfg);
+    }
     if (cfg.isPluginDynamic) {
       final section = cfg.pluginSection;
       if (section == null || section.isEmpty) return const [];
@@ -1374,6 +1378,21 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       return [row];
     }
     return _loadSection(cfg.type, forceRefresh: forceRefresh);
+  }
+
+  /// One library's recently added or recently released row, under its
+  /// entry's id so the entry's place on Home holds it.
+  Future<List<HomeRow>> _loadLibraryRow(HomeSectionConfig cfg) async {
+    final views = await GetIt.instance<UserViewsRepository>()
+        .getAllViewsIncludingHidden();
+    final lib = views.firstWhereOrNull((v) => v.id == cfg.pluginAdditionalData);
+    if (lib == null) return const [];
+    final type = lib.collectionType.toLowerCase();
+    final row = cfg.pluginSection == 'released'
+        ? await _dataSource.loadRecentlyReleased(lib.id, lib.name, _serverId, type)
+        : await _dataSource.loadLatestMedia(lib.id, lib.name, _serverId, type);
+    if (row.items.isEmpty) return const [];
+    return [row.copyWith(id: cfg.stableId)];
   }
 
   /// Kept per server so a collection the user can't open isn't asked for
