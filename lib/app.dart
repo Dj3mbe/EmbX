@@ -1,3 +1,4 @@
+import 'util/embx_build.dart';
 import 'util/lab_timer.dart';
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
