@@ -318,10 +318,11 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   }
 
   /// Whether the libraries in both lists come in the same order.
-  static bool _sameOrder(List<String> kept, List<String> wanted) => listEquals(
-    kept.where(wanted.contains).toList(),
-    wanted.where(kept.contains).toList(),
-  );
+  static bool _sameOrder(List<String> kept, List<String> wanted) =>
+      const ListEquality<String>().equals(
+        kept.where(wanted.contains).toList(),
+        wanted.where(kept.contains).toList(),
+      );
 
   void _report(String message) {
     if (!mounted) return;
