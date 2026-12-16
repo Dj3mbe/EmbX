@@ -138,27 +138,29 @@ class CleanBackdropService {
       final images = data['images'];
       final backdrops = images is Map ? images['backdrops'] : null;
       if (backdrops is! List) return (backdrop: null, score: score);
+      // A 1920 wide one fits a 1080p screen pixel for pixel at a light
+      // download, so it wins; then bigger ones, then smaller. Votes break ties.
+      int fit(Map entry) => switch ((entry['width'] as num?) ?? 0) {
+        1920 => 2,
+        > 1920 => 1,
+        _ => 0,
+      };
       Map? best;
       for (final entry in backdrops) {
         if (entry is! Map || entry['file_path'] is! String) continue;
-        final wide = ((entry['width'] as num?) ?? 0) >= 1920;
-        final bestWide = best != null && ((best['width'] as num?) ?? 0) >= 1920;
         final score = (entry['vote_average'] as num?) ?? 0;
         final bestScore = (best?['vote_average'] as num?) ?? -1;
         if (best == null ||
-            (wide && !bestWide) ||
-            (wide == bestWide && score > bestScore)) {
+            fit(entry) > fit(best) ||
+            (fit(entry) == fit(best) && score > bestScore)) {
           best = entry;
         }
       }
       final path = best?['file_path'] as String?;
       if (path == null) return (backdrop: null, score: score);
-      // A 1920 wide original is a pixel-for-pixel fit on a 1080p screen;
-      // bigger ones are 4K files, too heavy for older boxes, so those come
-      // at 1280.
-      final width = (best?['width'] as num?) ?? 0;
-      final size = width > 0 && width <= 1920 ? 'original' : 'w1280';
-      return (backdrop: '$_imageBase$size$path', score: score);
+      // The original, shrunk to the screen as it's decoded: a 4K one costs a
+      // bigger first download, never more memory.
+      return (backdrop: '${_imageBase}original$path', score: score);
     } on DioException catch (e) {
       lastFailure = e.response?.statusCode?.toString() ?? e.type.name;
       return null;
@@ -171,17 +173,20 @@ class CleanBackdropService {
   final _stills = <String, Future<Map<int, String>?>>{};
 
   /// A season's episode stills by episode number, one lookup per season for
-  /// the session. Sized for the episode cards.
+  /// the session, at TMDB's [size] (`w300` or `original`).
   Future<Map<int, String>?> seasonStills({
     required String tmdbId,
     required int season,
     required String apiKey,
+    required String size,
   }) {
-    final key = '$tmdbId:$season';
+    final key = '$tmdbId:$season:$size';
     final known = _stills[key];
     if (known != null) return known;
     if (_stills.length >= _kept) _stills.remove(_stills.keys.first);
-    return _stills[key] = _fetchStills(tmdbId, season, apiKey).then((stills) {
+    return _stills[key] = _fetchStills(tmdbId, season, apiKey, size).then((
+      stills,
+    ) {
       if (stills == null) _stills.remove(key);
       return stills;
     });
@@ -191,6 +196,7 @@ class CleanBackdropService {
     String tmdbId,
     int season,
     String apiKey,
+    String size,
   ) async {
     try {
       final response = await _dio.get<Object?>(
@@ -210,7 +216,7 @@ class CleanBackdropService {
               e['episode_number'] is num &&
               e['still_path'] is String)
             (e['episode_number'] as num).toInt():
-                '${_imageBase}w300${e['still_path']}',
+                '$_imageBase$size${e['still_path']}',
       };
     } catch (_) {
       return null;

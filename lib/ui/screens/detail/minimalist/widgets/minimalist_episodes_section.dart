@@ -291,8 +291,17 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     final apiKey = widget.prefs.effectiveTmdbApiKey;
     if (tmdbId == null || apiKey.isEmpty) return;
     _stills[season] = null;
+    // TMDB's small still covers a card on a 720p screen; on 1080p and up a
+    // card is wider than it, so the full one, shrunk to the card as decoded.
+    final view = View.of(context);
+    final size = view.physicalSize.width >= 1900 ? 'original' : 'w300';
     CleanBackdropService.instance
-        .seasonStills(tmdbId: tmdbId, season: season, apiKey: apiKey)
+        .seasonStills(
+          tmdbId: tmdbId,
+          season: season,
+          apiKey: apiKey,
+          size: size,
+        )
         .timeout(const Duration(seconds: 2), onTimeout: () => null)
         .then((stills) {
           if (mounted) setState(() => _stills[season] = stills ?? const {});
