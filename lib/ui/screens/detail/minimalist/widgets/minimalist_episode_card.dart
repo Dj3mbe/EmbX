@@ -266,14 +266,16 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
     return '$code · ${episode.name}';
   }
 
-  /// "Sep 24, 2009 · 43m".
+  /// "Sep 24, 2009 · 43m · ★ 8.1", the score being the episode's own.
   static String _embxMeta(AggregatedItem episode) {
     final date = episode.premiereDate;
     final runtime = episode.runtime;
+    final score = episode.communityRating;
     return [
       if (date != null) DateFormat.yMMMd().format(date.toUtc()),
       if (runtime != null && runtime > Duration.zero)
         formatRuntimeShort(runtime),
+      if (score != null && score > 0) '★ ${score.toStringAsFixed(1)}',
     ].join(' · ');
   }
 

@@ -314,7 +314,8 @@ List<AggregatedItem> mergeRecommendations(
 }
 
 class ItemDetailViewModel extends ChangeNotifier {
-  static const _episodeOverviewFields = 'Overview,RunTimeTicks,UserData';
+  static const _episodeOverviewFields =
+      'Overview,RunTimeTicks,UserData,CommunityRating';
 
   final MediaServerClient _client;
   final ItemMutationRepository _mutations;
