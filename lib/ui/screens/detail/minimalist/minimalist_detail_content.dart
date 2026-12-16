@@ -485,13 +485,26 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   }
 
   /// What will play: the version, the audio and the subtitles.
+  /// The track line last drawn, kept while a browsed episode's files are on
+  /// their way: they rarely differ from the last one's.
+  Widget? _lastTrackLine;
+
   Widget _embxTrackLine(AggregatedItem item) {
-    // A show has no media of its own, so the line describes the episode Play
-    // starts.
     final source = selectedMediaSourceForItem(
       item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
       widget.selectedMediaSourceId,
     );
+    if (source == null && item.type == 'Series' && _lastTrackLine != null) {
+      return _lastTrackLine!;
+    }
+    final line = _buildTrackLine(item, source);
+    if (source != null) _lastTrackLine = line;
+    return line;
+  }
+
+  Widget _buildTrackLine(AggregatedItem item, Map<String, dynamic>? source) {
+    // A show has no media of its own, so the line describes the episode Play
+    // starts.
     if (source == null) {
       if (item.type != 'Series') return const SizedBox.shrink();
       Widget pending(String label) => Row(
