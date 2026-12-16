@@ -2008,13 +2008,13 @@ class UserPreferences extends ChangeNotifier {
 
   static final collectionsRowSortBy = EnumPreference(
     key: 'pref_collections_row_sort_by',
-    defaultValue: LibrarySortBy.playlistOrder,
+    defaultValue: LibrarySortBy.premiereDate,
     values: LibrarySortBy.values,
   );
 
   static final collectionsRowSortOrder = EnumPreference(
     key: 'pref_collections_row_sort_order',
-    defaultValue: SortDirection.ascending,
+    defaultValue: SortDirection.descending,
     values: SortDirection.values,
   );
 
