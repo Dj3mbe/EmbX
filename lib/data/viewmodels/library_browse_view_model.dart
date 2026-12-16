@@ -84,9 +84,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
   static const _pageSize = 48;
   static const _firstPageSize = 75;
-  // The collections list holds the ones worth opening near the top, so its
-  // first page takes them all and the rest waits for a scroll.
-  static const _collectionsFirstPage = 200;
+  // The collections list holds the ones worth opening near the top. A
+  // screenful comes first so the page shows quickly, the rest of the top 200
+  // straight after, and anything further waits for a scroll.
+  static const _collectionsFirstPage = 40;
+  static const _collectionsTop = 200;
   static const _collectionsPage = 100;
   // Grouping into collections makes Jellyfin and Emby resolve the whole
   // library before they can cut a page out, so a page costs about the same
@@ -863,6 +865,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     if (canSort &&
         (isGrouping || _prefs.get(UserPreferences.showAlphabeticalFilters))) {
       unawaited(ensureAllItemsLoaded());
+    }
+    if (!canSort && _state == LibraryBrowseState.ready && hasMore) {
+      unawaited(
+        loadMore(pageSizeOverride: _collectionsTop - _collectionsFirstPage),
+      );
     }
   }
 
