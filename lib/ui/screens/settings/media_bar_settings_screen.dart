@@ -26,6 +26,8 @@ import 'ratings_config_screen.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/mediabar/media_bar_layout.dart';
+import '../../widgets/focus/dpad_list_tile.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 class MediaBarSettingsScreen extends StatefulWidget {
   const MediaBarSettingsScreen({super.key});
@@ -669,13 +671,6 @@ class _MediaBarSettingsScreenState extends State<MediaBarSettingsScreen> {
                     labelOf: (v) => '$v%',
                     onChangeEnd: _pushSync,
                   ),
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.mediaBarTrailerCaptions,
-                    title: l10n.trailerCaptions,
-                    subtitle: l10n.trailerCaptionsDescription,
-                    icon: Icons.closed_caption_outlined,
-                    onChanged: _pushSync,
-                  ),
                 ],
               ),
             ],
@@ -701,22 +696,13 @@ class _MediaBarActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TvFocusHighlight(
-      builder: (ctx, focused) => ListTile(
-        focusColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        leading: buildSettingsLeadingIconShell(
-          context,
-          icon: icon,
-          focused: focused,
-          iconColor: focused && settingsTileInvertsOnFocus
-              ? AppColors.black.withValues(alpha: 0.54)
-              : AppColorScheme.onSurface.withValues(alpha: 0.78),
-        ),
-        title: title,
-        subtitle: subtitle,
-        onTap: onTap,
-      ),
+    return DpadListTile(
+      leading: icon,
+      useSettingsIconShell: true,
+      title: title,
+      // BK's rows name what they open and nothing more.
+      subtitle: embxSettingsRows(context) ? null : subtitle,
+      onTap: onTap,
     );
   }
 }

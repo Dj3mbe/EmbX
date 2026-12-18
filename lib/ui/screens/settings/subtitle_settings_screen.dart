@@ -17,6 +17,8 @@ import '../../widgets/settings/clean_settings_typography.dart';
 import 'settings_app_bar.dart';
 import 'subtitle_customization_screen.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/focus/dpad_list_tile.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 class SubtitleSettingsScreen extends StatelessWidget {
   const SubtitleSettingsScreen({super.key});
@@ -166,36 +168,17 @@ class SubtitleSettingsScreen extends StatelessWidget {
                           title: l10n.subtitleCustomization,
                           description: l10n.subtitleCustomizationDescription,
                         ),
-                        child: TvFocusHighlight(
-                          builder: (context, focused) {
-                            var pushed = false;
-                            final iconColor = focused
-                                ? AppColors.black.withValues(alpha: 0.54)
-                                : (Theme.of(context).iconTheme.color ??
-                                      AppColorScheme.onSurface);
-                            return ListTile(
-                              focusColor: Colors.transparent,
-                              hoverColor: Colors.transparent,
-                              leading: buildSettingsLeadingIconShell(
-                                context,
-                                icon: const Icon(Icons.style),
-                                focused: focused,
-                                iconColor: iconColor,
-                              ),
-                              title: Text(l10n.subtitleCustomization),
-                              subtitle: Text(
-                                l10n.subtitleCustomizationDescription,
-                              ),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () {
-                                if (pushed) return;
-                                pushed = true;
-                                context.pushSettingsScreen(
-                                  const SubtitleCustomizationScreen(),
-                                );
-                              },
-                            );
-                          },
+                        child: DpadListTile(
+                          leading: const Icon(Icons.style),
+                          useSettingsIconShell: true,
+                          title: Text(l10n.subtitleCustomization),
+                          subtitle: embxSettingsRows(context)
+                              ? null
+                              : Text(l10n.subtitleCustomizationDescription),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.pushSettingsScreen(
+                            const SubtitleCustomizationScreen(),
+                          ),
                         ),
                       ),
                       if (PlatformDetection.isAndroid) ...[

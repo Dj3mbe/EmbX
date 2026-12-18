@@ -513,6 +513,15 @@ class _ExternalPlayerAppPickerTileState
         final label = _loading
             ? AppLocalizations.of(context).loadingInstalledPlayers
             : _selectedLabel(component);
+        if (embxSettingsRows(context)) {
+          return EmbxSettingsRow(
+            focusNode: _focusNode,
+            title: Text(AppLocalizations.of(context).externalPlayerApp),
+            value: label,
+            chevron: true,
+            onTap: () => _showPicker(component),
+          );
+        }
         return Focus(
           canRequestFocus: false,
           skipTraversal: true,

@@ -177,6 +177,17 @@ class DpadSwitchListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canToggle = enabled && onChanged != null;
+    if (embxSettingsRows(context)) {
+      return EmbxSettingsRow(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        enabled: canToggle,
+        title: title,
+        value: value ? 'On' : 'Off',
+        valueEmphasis: value,
+        onTap: canToggle ? () => onChanged!(!value) : null,
+      );
+    }
     if (PlatformDetection.isTV) {
       return Focus(
         canRequestFocus: false,

@@ -289,27 +289,13 @@ class _EmbxHomeLibrariesPage extends StatelessWidget {
         _SectionHeader(l10n.homeScreen),
         adaptiveListSection(
           children: [
-            _embxEntry(
-              context,
+            _TvSettingsListTile(
               autofocus: true,
-              icon: Icons.view_agenda_outlined,
-              title: 'Home layout',
-              subtitle: 'Show, hide and reorder libraries and Home rows',
-              page: () => const HomeLayoutScreen(),
-            ),
-            _embxEntry(
-              context,
-              icon: Icons.list,
-              title: l10n.homeRows,
-              subtitle: l10n.homeRowsSubtitle,
-              page: () => const HomeSectionsScreen(),
-            ),
-            _embxEntry(
-              context,
-              icon: Icons.tune,
-              title: l10n.rowOptions,
-              subtitle: l10n.rowOptionsSubtitle,
-              page: () => const HomeRowTogglesScreen(),
+              leading: const Icon(Icons.view_agenda_outlined),
+              title: const Text('Home Sections'),
+              subtitle: const Text('Show, hide and order Home rows and libraries'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(openHomeSections(context)),
             ),
             _embxEntry(
               context,

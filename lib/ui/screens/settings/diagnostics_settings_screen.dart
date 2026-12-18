@@ -14,6 +14,7 @@ import '../../widgets/settings/preference_tiles.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import 'settings_app_bar.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 class DiagnosticsSettingsScreen extends StatefulWidget {
   const DiagnosticsSettingsScreen({super.key});
@@ -338,6 +339,15 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return EmbxSettingsRow(
+        enabled: enabled,
+        destructive: destructive,
+        title: Text(title),
+        chevron: trailing == null,
+        onTap: onTap,
+      );
+    }
     final accent = destructive
         ? AppColorScheme.statusRequested
         : AppColorScheme.accent;

@@ -15,6 +15,8 @@ import '../../widgets/settings/settings_section_header.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
+import '../../widgets/focus/dpad_list_tile.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 /// Settings screen for managing PIN code protection.
 class PinCodeSettingsScreen extends StatefulWidget {
@@ -252,33 +254,44 @@ class _PinCodeSettingsScreenState extends State<PinCodeSettingsScreen> {
             SettingsSectionHeader(l10n.general),
             adaptiveListSection(
               children: [
-                SwitchListTile.adaptive(
-                  title: Text(l10n.enablePinCode),
-                  subtitle: Text(
-                    _pinUtil.isServerBacked
-                        ? l10n.pinSynced
-                        : l10n.requirePinToAccess,
+                if (embxSettingsRows(context))
+                  EmbxSwitchRow(
+                    title: l10n.enablePinCode,
+                    value: _pinEnabled,
+                    onChanged: _togglePinEnabled,
+                  )
+                else
+                  SwitchListTile.adaptive(
+                    title: Text(l10n.enablePinCode),
+                    subtitle: Text(
+                      _pinUtil.isServerBacked
+                          ? l10n.pinSynced
+                          : l10n.requirePinToAccess,
+                    ),
+                    secondary: const Icon(Icons.lock),
+                    value: _pinEnabled,
+                    onChanged: _togglePinEnabled,
                   ),
-                  secondary: const Icon(Icons.lock),
-                  value: _pinEnabled,
-                  onChanged: _togglePinEnabled,
-                ),
               ],
             ),
             if (_pinEnabled) ...[
               SettingsSectionHeader(l10n.manage),
               adaptiveListSection(
                 children: [
-                  ListTile(
+                  DpadListTile(
                     leading: const Icon(Icons.edit),
                     title: Text(l10n.changePin),
-                    subtitle: Text(l10n.setNewPinCode),
+                    subtitle: embxSettingsRows(context)
+                        ? null
+                        : Text(l10n.setNewPinCode),
                     onTap: _changePin,
                   ),
-                  ListTile(
+                  DpadListTile(
                     leading: const Icon(Icons.delete),
                     title: Text(l10n.removePin),
-                    subtitle: Text(l10n.removePinProtection),
+                    subtitle: embxSettingsRows(context)
+                        ? null
+                        : Text(l10n.removePinProtection),
                     onTap: _removePin,
                   ),
                 ],

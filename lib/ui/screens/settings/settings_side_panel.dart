@@ -12,6 +12,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -140,6 +141,7 @@ import '../detail/playlist_sort_filter_bar.dart';
 import '../playback/osd_buttons.dart';
 import '../watch_party/watch_together_route.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
+import '../../widgets/focus/dpad_list_tile.dart';
 
 part 'panel/settings_panel_infra.dart';
 part 'panel/settings_search_field.dart';
@@ -819,8 +821,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       icon: Icons.person_outline,
     ),
     _SettingsCategory(
-      l10n.aboutTitle,
-      'Version and updates',
+      'Support & About',
+      'Help, version and updates',
       () => const _AboutCategoryScreen(),
       icon: Icons.info_outline,
     ),

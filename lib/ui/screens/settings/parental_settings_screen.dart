@@ -16,6 +16,7 @@ import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 class ParentalSettingsScreen extends StatefulWidget {
   const ParentalSettingsScreen({super.key});
@@ -174,6 +175,16 @@ class _ParentalSettingsScreenState extends State<ParentalSettingsScreen> {
     required bool isBlocked,
     required bool isFirst,
   }) {
+    if (embxSettingsRows(context)) {
+      return EmbxSettingsRow(
+        focusNode: isFirst ? _firstRatingFocusNode : null,
+        autofocus: isFirst,
+        title: Text(rating),
+        value: isBlocked ? 'Blocked' : 'Allowed',
+        valueEmphasis: isBlocked,
+        onTap: () => _toggle(rating),
+      );
+    }
     return TvFocusHighlight(
         builder: (_, focused) => ListTile(
           focusNode: isFirst ? _firstRatingFocusNode : null,

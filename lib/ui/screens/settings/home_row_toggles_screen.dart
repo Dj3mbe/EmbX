@@ -15,13 +15,28 @@ import '../../widgets/adaptive/adaptive_list_section.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/local_search_field.dart';
+import '../../widgets/focus/dpad_list_tile.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/settings/preference_tiles.dart';
+import '../../widgets/settings/settings_section_header.dart';
 import '../detail/playlist_sort_filter_bar.dart';
 import '../../../util/signed_in_server_features.dart';
 import 'settings_app_bar.dart';
 
 class HomeRowTogglesScreen extends StatefulWidget {
-  const HomeRowTogglesScreen({super.key});
+  const HomeRowTogglesScreen({
+    super.key,
+    this.embedded = false,
+    this.leading = const [],
+    this.trailing = const [],
+  });
+
+  /// Drawn as a page inside the Home Sections editor, under its header.
+  final bool embedded;
+
+  /// Rows the editor adds above and below these options.
+  final List<Widget> leading;
+  final List<Widget> trailing;
 
   @override
   State<HomeRowTogglesScreen> createState() => _HomeRowTogglesScreenState();
@@ -118,27 +133,6 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
     });
   }
 
-  void _onFavoritesRowsToggleChanged() {
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
-  }
-
-  void _onCollectionsRowsToggleChanged() {
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
-  }
-
-  void _onGenresRowsToggleChanged() {
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
-  }
-
   void _onStudiosRowsToggleChanged() {
     final enabled = _prefs.get(UserPreferences.displayStudiosRows);
     final configs = List<HomeSectionConfig>.from(_prefs.homeSectionsConfig);
@@ -219,13 +213,6 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
     _reloadHomeRows();
   }
 
-  void _onPlaylistsRowsToggleChanged() {
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
-  }
-
   void _onAudioRowsToggleChanged() {
     _pushPersonalizationSync();
     _reloadHomeRows();
@@ -270,35 +257,6 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
     _prefs.set(UserPreferences.sinceYouWatched5Enabled, showSinceYouWatched && sinceYouWatchedNum >= 5);
   }
 
-  void _onSinceYouWatchedRowsToggleChanged() {
-    _updateSinceYouWatchedPrefs();
-    final configs = List<HomeSectionConfig>.from(_prefs.homeSectionsConfig);
-    var changed = false;
-    final types = {
-      HomeSectionType.sinceYouWatched1,
-      HomeSectionType.sinceYouWatched2,
-      HomeSectionType.sinceYouWatched3,
-      HomeSectionType.sinceYouWatched4,
-      HomeSectionType.sinceYouWatched5,
-    };
-    for (var i = 0; i < configs.length; i++) {
-      if (types.contains(configs[i].type)) {
-        final isEnabled = _getSinceYouWatchedLocalPrefEnabled(configs[i].type);
-        if (configs[i].enabled != isEnabled) {
-          configs[i] = configs[i].copyWith(enabled: isEnabled);
-          changed = true;
-        }
-      }
-    }
-    if (changed) {
-      _prefs.setHomeSectionsConfig(configs);
-    }
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
-  }
-
   void _onSinceYouWatchedConfigChanged() {
     _updateSinceYouWatchedPrefs();
     final configs = List<HomeSectionConfig>.from(_prefs.homeSectionsConfig);
@@ -324,27 +282,6 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
     }
     _pushPersonalizationSync();
     _reloadHomeRows();
-  }
-
-  void _onRewatchRowToggleChanged() {
-    final enabled = _prefs.get(UserPreferences.displayRewatchRow);
-    final configs = List<HomeSectionConfig>.from(_prefs.homeSectionsConfig);
-    var changed = false;
-    for (var i = 0; i < configs.length; i++) {
-      if (configs[i].type == HomeSectionType.rewatch) {
-        if (configs[i].enabled != enabled) {
-          configs[i] = configs[i].copyWith(enabled: enabled);
-          changed = true;
-        }
-      }
-    }
-    if (changed) {
-      _prefs.setHomeSectionsConfig(configs);
-    }
-    _pushPersonalizationSync();
-    _reloadHomeRows();
-    if (!mounted) return;
-    setState(() {});
   }
 
   void _onRewatchConfigChanged() {
@@ -375,14 +312,10 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
         .split(',')
         .any((id) => id.trim().isNotEmpty);
 
-    return RequestInitialFocus(
-      child: withCleanSettingsTypography(
-        context,
-        Scaffold(
-          appBar: buildSettingsAppBar(context, Text(l10n.rowOptions)),
-          body: ListView(
+    final list = ListView(
             children: [
-              _SectionHeader(l10n.continueWatchingAndNextUpHeader),
+              ...widget.leading,
+              SettingsSectionHeader(l10n.continueWatchingAndNextUpHeader),
               adaptiveListSection(
                 children: [
                   SwitchPreferenceTile(
@@ -424,7 +357,7 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                 ],
               ),
 
-              _SectionHeader(l10n.recentlyAddedAndReleased),
+              SettingsSectionHeader(l10n.recentlyAddedAndReleased),
               adaptiveListSection(
                 children: [
                   SwitchPreferenceTile(
@@ -463,7 +396,7 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
               ),
 
               if (musicOnAnyServer) ...[
-                _SectionHeader(l10n.audio),
+                SettingsSectionHeader(l10n.audio),
                 adaptiveListSection(
                   children: [
                     SwitchPreferenceTile(
@@ -505,17 +438,10 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                 ),
               ],
 
-              _SectionHeader(l10n.collections),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displayCollectionsRows,
-                    title: l10n.displayCollectionsRows,
-                    subtitle: l10n.displayCollectionsRowsSubtitle,
-                    icon: Icons.collections,
-                    onChanged: _onCollectionsRowsToggleChanged,
-                  ),
-                  if (showCollectionsRows) ...[
+              if (showCollectionsRows) ...[
+                SettingsSectionHeader(l10n.collections),
+                adaptiveListSection(
+                  children: [
                     EnumPreferenceTile<LibrarySortBy>(
                       preference: UserPreferences.collectionsRowSortBy,
                       title: l10n.collectionsRowSorting,
@@ -542,20 +468,13 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                       onChanged: _onCollectionsEpisodesChanged,
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
 
-              _SectionHeader(l10n.favorites),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displayFavoritesRows,
-                    title: l10n.displayFavoritesRows,
-                    subtitle: l10n.displayFavoritesRowsSubtitle,
-                    icon: Icons.favorite,
-                    onChanged: _onFavoritesRowsToggleChanged,
-                  ),
-                  if (showFavoritesRows) ...[
+              if (showFavoritesRows) ...[
+                SettingsSectionHeader(l10n.favorites),
+                adaptiveListSection(
+                  children: [
                     EnumPreferenceTile<LibrarySortBy>(
                       preference: UserPreferences.favoritesRowSortBy,
                       title: l10n.favoritesRowSorting,
@@ -576,20 +495,13 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                       onChanged: _onFavoritesSortChanged,
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
 
-              _SectionHeader(l10n.genres),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displayGenresRows,
-                    title: l10n.displayGenresRows,
-                    subtitle: l10n.displayGenresRowsSubtitle,
-                    icon: Icons.theater_comedy,
-                    onChanged: _onGenresRowsToggleChanged,
-                  ),
-                  if (showGenresRows) ...[
+              if (showGenresRows) ...[
+                SettingsSectionHeader(l10n.genres),
+                adaptiveListSection(
+                  children: [
                     EnumPreferenceTile<LibrarySortBy>(
                       preference: UserPreferences.genresRowSortBy,
                       title: l10n.genresRowSorting,
@@ -618,21 +530,14 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                       onChanged: _onGenresItemFilterChanged,
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
 
               if (playlistsOnAnyServer) ...[
-                _SectionHeader(l10n.playlists),
-                adaptiveListSection(
-                  children: [
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.displayPlaylistsRows,
-                      title: l10n.displayPlaylistsRows,
-                      subtitle: l10n.displayPlaylistsRowsSubtitle,
-                      icon: Icons.playlist_play,
-                      onChanged: _onPlaylistsRowsToggleChanged,
-                    ),
-                    if (showPlaylistsRows) ...[
+                if (showPlaylistsRows) ...[
+                  SettingsSectionHeader(l10n.playlists),
+                  adaptiveListSection(
+                    children: [
                       EnumPreferenceTile<LibrarySortBy>(
                         preference: UserPreferences.playlistsRowSortBy,
                         title: l10n.playlistsRowSorting,
@@ -659,21 +564,14 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                         onChanged: _onPlaylistsEpisodesChanged,
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ],
 
-              _SectionHeader(l10n.settingsRewatchSection),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displayRewatchRow,
-                    title: 'Display Rewatch Row',
-                    subtitle: 'Show Rewatch row in Home Sections',
-                    icon: Icons.replay,
-                    onChanged: _onRewatchRowToggleChanged,
-                  ),
-                  if (showRewatchRow) ...[
+              if (showRewatchRow) ...[
+                SettingsSectionHeader(l10n.settingsRewatchSection),
+                adaptiveListSection(
+                  children: [
                     EnumPreferenceTile<RewatchSortBy>(
                       preference: UserPreferences.rewatchSortBy,
                       title: 'Sort By',
@@ -705,20 +603,13 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                       onChanged: _onRewatchConfigChanged,
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
 
-              _SectionHeader(l10n.sinceYouWatched),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displaySinceYouWatchedRows,
-                    title: l10n.displaySinceYouWatchedRows,
-                    subtitle: l10n.displaySinceYouWatchedRowsSubtitle,
-                    icon: Icons.recommend,
-                    onChanged: _onSinceYouWatchedRowsToggleChanged,
-                  ),
-                  if (showSinceYouWatchedRows) ...[
+              if (showSinceYouWatchedRows) ...[
+                SettingsSectionHeader(l10n.sinceYouWatched),
+                adaptiveListSection(
+                  children: [
                     EnumPreferenceTile<SinceYouWatchedSource>(
                       preference: UserPreferences.sinceYouWatchedSource,
                       title: l10n.sinceYouWatchedSource,
@@ -776,36 +667,21 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                         onChanged: _onSinceYouWatchedConfigChanged,
                       ),
                   ],
-                ],
-              ),
-              _SectionHeader(l10n.studios),
-              adaptiveListSection(
-                children: [
-                  SwitchPreferenceTile(
-                    preference: UserPreferences.displayStudiosRows,
-                    title: l10n.displayStudiosRows,
-                    subtitle: l10n.displayStudiosRowsSubtitle,
-                    icon: Icons.business,
-                    onChanged: _onStudiosRowsToggleChanged,
-                  ),
-                  if (showStudiosRows) ...[
-                    TvFocusHighlight(
-                      builder: (_, focused) => ListTile(
-                        focusColor: Colors.transparent,
-                        hoverColor: Colors.transparent,
-                        leading: buildSettingsLeadingIconShell(
-                          context,
-                          icon: const Icon(Icons.checklist),
-                          focused: focused,
-                          iconColor: focused
-                              ? AppColors.black.withValues(alpha: 0.87)
-                              : AppColorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                        title: Text(l10n.selectStudiosToInclude),
-                        subtitle: Text(l10n.selectStudiosToIncludeDescription),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _openStudioSelectionDialog(context),
-                      ),
+                ),
+              ],
+              if (showStudiosRows) ...[
+                SettingsSectionHeader(l10n.studios),
+                adaptiveListSection(
+                  children: [
+                    DpadListTile(
+                      leading: const Icon(Icons.checklist),
+                      useSettingsIconShell: true,
+                      title: Text(l10n.selectStudiosToInclude),
+                      subtitle: embxSettingsRows(context)
+                          ? null
+                          : Text(l10n.selectStudiosToIncludeDescription),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _openStudioSelectionDialog(context),
                     ),
                     EnumPreferenceTile<LibrarySortBy>(
                       preference: UserPreferences.studiosRowSortBy,
@@ -833,11 +709,19 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                       onChanged: _onStudiosSortChanged,
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
+              ...widget.trailing,
               const SizedBox(height: 32),
             ],
-          ),
+          );
+    if (widget.embedded) return list;
+    return RequestInitialFocus(
+      child: withCleanSettingsTypography(
+        context,
+        Scaffold(
+          appBar: buildSettingsAppBar(context, Text(l10n.rowOptions)),
+          body: list,
         ),
       ),
     );
@@ -1344,28 +1228,6 @@ class _StudioSelectionDialogState extends State<StudioSelectionDialog> {
                             ),
                           ],
                         ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String text;
-
-  const _SectionHeader(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(
-        text.toUpperCase(),
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
         ),
       ),
     );

@@ -19,6 +19,7 @@ import '../../widgets/settings/settings_preview_scope.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../../util/focus/scroll_utils.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 // The rating sources MDBList actually returns, plus the Jellyfin community
 // rating ('stars') and the viewer's own rating ('personal'). Stored
@@ -219,15 +220,23 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
             context,
             Text(l10n.ratings),
             actions: [
-              IconButton(
-                focusNode: _restoreFocusNode,
-                style: IconButton.styleFrom(
-                  focusColor: AppColorScheme.accent.withValues(alpha: 0.18),
+              if (embxSettingsRows(context))
+                EmbxControlButton(
+                  icon: Icons.restore,
+                  tooltip: l10n.resetToDefaults,
+                  focusNode: _restoreFocusNode,
+                  onPressed: _resetToDefaults,
+                )
+              else
+                IconButton(
+                  focusNode: _restoreFocusNode,
+                  style: IconButton.styleFrom(
+                    focusColor: AppColorScheme.accent.withValues(alpha: 0.18),
+                  ),
+                  icon: const Icon(Icons.restore),
+                  tooltip: l10n.resetToDefaults,
+                  onPressed: _resetToDefaults,
                 ),
-                icon: const Icon(Icons.restore),
-                tooltip: l10n.resetToDefaults,
-                onPressed: _resetToDefaults,
-              ),
             ],
           ),
           body: SettingsPreviewReporter(
@@ -246,6 +255,18 @@ class _RatingsConfigScreenState extends State<RatingsConfigScreen> {
   }
 
   Widget _buildHeader(AppLocalizations l10n) {
+    if (embxSettingsRows(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        child: Text(
+          l10n.ratingSourcesDescription,
+          style: TextStyle(
+            fontSize: 17,
+            color: Colors.white.withValues(alpha: 0.6),
+          ),
+        ),
+      );
+    }
     return ListTile(
       leading: const Icon(Icons.reorder),
       title: Text(l10n.ratingSources),
@@ -452,8 +473,37 @@ class _ReorderableTileState extends State<_ReorderableTile> {
     });
   }
 
+  /// Left and Right move the source, OK shows or hides it.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft && !widget.isFirst) {
+      widget.onMoveUp();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight && !widget.isLast) {
+      widget.onMoveDown();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.select ||
+        event.logicalKey == LogicalKeyboardKey.enter) {
+      widget.onToggle(!widget.enabled);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return EmbxSettingsRow(
+        focusNode: widget.focusNode,
+        title: Text(widget.label),
+        value: widget.enabled ? 'On' : 'Off',
+        valueEmphasis: widget.enabled,
+        onKeyEvent: _onKey,
+        onTap: () => widget.onToggle(!widget.enabled),
+      );
+    }
     final colorScheme = Theme.of(context).colorScheme;
     final bg = _focused
         ? colorScheme.primary.withValues(alpha: 0.18)
@@ -469,25 +519,7 @@ class _ReorderableTileState extends State<_ReorderableTile> {
           _ensureFocusedTileVisible();
         }
       },
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
-            !widget.isFirst) {
-          widget.onMoveUp();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
-            !widget.isLast) {
-          widget.onMoveDown();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.select ||
-            event.logicalKey == LogicalKeyboardKey.enter) {
-          widget.onToggle(!widget.enabled);
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
+      onKeyEvent: _onKey,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
         color: bg,

@@ -8,27 +8,15 @@ class _AboutCategoryScreen extends StatelessWidget {
     final appVersion = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.aboutTitle)),
+      appBar: buildSettingsAppBar(context, const Text('Support & About')),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: _embxPageBottomPad),
         children: [
-          const SizedBox(height: 24),
-          Center(
-            child: Image.asset('assets/images/logo_and_text.png', height: 72),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              l10n.versionValue(appVersion),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Divider(),
+          const _SupportGroup(),
           _SectionHeader(l10n.settingsAppInfo),
           adaptiveListSection(
             children: [
               _TvSettingsListTile(
-                autofocus: true,
                 leading: const Icon(Icons.info_outline),
                 title: Text(l10n.version),
                 subtitle: Text(appVersion),
@@ -66,6 +54,16 @@ class _AboutCategoryScreen extends StatelessWidget {
                   ),
                   onTap: () => context.pushSettingsScreen(
                     const DiagnosticsSettingsScreen(),
+                  ),
+                ),
+              if (!PlatformDetection.isWeb)
+                _TvSettingsListTile(
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text(l10n.imageCacheLimit),
+                  subtitle: Text(l10n.settingsStorageSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.pushSettingsScreen(
+                    const DownloadSettingsScreen(),
                   ),
                 ),
               if (PlatformDetection.useDesktopUi)
@@ -110,6 +108,87 @@ class _AboutCategoryScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// BK's "Need help?" group: the support link as a QR code for a phone, the
+/// page's first focus stop, outlined while focused.
+class _SupportGroup extends StatefulWidget {
+  const _SupportGroup();
+
+  static const _supportUrl = 'https://discord.gg/pDKYwffvX3';
+
+  @override
+  State<_SupportGroup> createState() => _SupportGroupState();
+}
+
+class _SupportGroupState extends State<_SupportGroup> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SettingsSectionHeader('Need help?'),
+        Padding(
+          padding: const EdgeInsets.only(left: 14, top: 5),
+          child: Row(
+            children: [
+              Focus(
+                autofocus: true,
+                onFocusChange: (focused) => setState(() => _focused = focused),
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _focused ? AppColorScheme.accent : Colors.white,
+                      width: 3.6,
+                    ),
+                  ),
+                  child: Semantics(
+                    label: 'Scan for EmbX support',
+                    child: QrImageView(
+                      data: _SupportGroup._supportUrl,
+                      version: QrVersions.auto,
+                      size: 168,
+                      padding: EdgeInsets.zero,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 29),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Scan for EmbX support',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Opens our Discord on your phone.',
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: Colors.white.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

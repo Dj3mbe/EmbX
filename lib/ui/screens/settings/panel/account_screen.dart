@@ -106,20 +106,6 @@ class _AccountScreen extends StatelessWidget {
                 ),
               ],
             ),
-            _SectionHeader(l10n.storage),
-            adaptiveListSection(
-              children: [
-                _TvSettingsListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: Text(l10n.imageCacheLimit),
-                  subtitle: Text(l10n.settingsStorageSubtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.pushSettingsScreen(
-                    const DownloadSettingsScreen(),
-                  ),
-                ),
-              ],
-            ),
           ],
           // Settings sync is the Moonfin plugin's. Not offered when no
           // signed-in server could have it (all Silo, say).

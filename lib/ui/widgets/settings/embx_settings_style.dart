@@ -506,3 +506,259 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
     );
   }
 }
+
+/// BK's editor card: a faint fill with a hairline, holding a header or a row.
+class EmbxCard extends StatelessWidget {
+  const EmbxCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.07),
+      borderRadius: BorderRadius.circular(8.4),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+    ),
+    child: child,
+  );
+}
+
+/// BK's small editor button: a labelled one (Edit, Done) or a square icon one
+/// (move, show or hide). Focused it turns into the white platter with the
+/// accent outline and grows a little.
+class EmbxControlButton extends StatefulWidget {
+  const EmbxControlButton({
+    super.key,
+    this.label,
+    this.icon,
+    this.tooltip,
+    required this.onPressed,
+    this.focusNode,
+    this.autofocus = false,
+  }) : assert(label != null || icon != null);
+
+  final String? label;
+  final IconData? icon;
+
+  /// What a square button does, for screen readers.
+  final String? tooltip;
+
+  /// Null shows the button disabled; it then takes no focus.
+  final VoidCallback? onPressed;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  static const size = 46.0;
+
+  @override
+  State<EmbxControlButton> createState() => _EmbxControlButtonState();
+}
+
+class _EmbxControlButtonState extends State<EmbxControlButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final foreground = !enabled
+        ? Colors.white.withValues(alpha: 0.28)
+        : _focused
+        ? EmbxSettingsMetrics.focusedText
+        : Colors.white;
+    final compact = widget.label == null;
+    final label = widget.label;
+    final icon = widget.icon;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.tooltip ?? label,
+      child: Focus(
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        canRequestFocus: enabled,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey.isSelectKey &&
+              enabled) {
+            widget.onPressed!();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: AnimatedScale(
+            scale: _focused ? 1.04 : 1,
+            duration: const Duration(milliseconds: 90),
+            child: Container(
+              height: EmbxControlButton.size,
+              width: compact ? EmbxControlButton.size : null,
+              constraints: compact
+                  ? null
+                  : const BoxConstraints(minWidth: 82),
+              padding: compact
+                  ? null
+                  : const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: !enabled
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : _focused
+                    ? EmbxSettingsMetrics.focusedFill
+                    : Colors.white.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(
+                  color: _focused
+                      ? AppColorScheme.accent
+                      : Colors.white.withValues(alpha: 0.10),
+                  width: _focused ? 2 : 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) Icon(icon, size: 22, color: foreground),
+                  if (icon != null && label != null) const SizedBox(width: 6),
+                  if (label != null)
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 17,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: foreground,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One page in the left column of BK's editors. The open page is lighter and
+/// carries a check.
+class EmbxPageButton extends StatefulWidget {
+  const EmbxPageButton({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onPressed,
+    this.focusNode,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onPressed;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  @override
+  State<EmbxPageButton> createState() => _EmbxPageButtonState();
+}
+
+class _EmbxPageButtonState extends State<EmbxPageButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = _focused ? EmbxSettingsMetrics.focusedText : Colors.white;
+    return Semantics(
+      button: true,
+      selected: widget.active,
+      child: Focus(
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent && event.logicalKey.isSelectKey) {
+            widget.onPressed();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: AnimatedScale(
+            scale: _focused ? 1.02 : 1,
+            duration: const Duration(milliseconds: 90),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: _focused
+                    ? EmbxSettingsMetrics.focusedFill
+                    : Colors.white.withValues(alpha: widget.active ? 0.18 : 0.05),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _focused ? AppColorScheme.accent : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 19,
+                        height: 1.2,
+                        fontWeight: widget.active
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: foreground,
+                      ),
+                    ),
+                  ),
+                  if (widget.active) Icon(Icons.check, size: 22, color: foreground),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A BK switch row for a value that isn't a stored preference: "On" or "Off"
+/// as its value, OK flips it.
+class EmbxSwitchRow extends StatelessWidget {
+  const EmbxSwitchRow({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.focusNode,
+    this.autofocus = false,
+  });
+
+  final String title;
+  final bool value;
+
+  /// Null shows the row disabled.
+  final ValueChanged<bool>? onChanged;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final onChanged = this.onChanged;
+    return EmbxSettingsRow(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      enabled: onChanged != null,
+      title: Text(title),
+      value: value ? 'On' : 'Off',
+      valueEmphasis: value,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+    );
+  }
+}

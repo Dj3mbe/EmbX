@@ -20,6 +20,7 @@ import '../../widgets/settings/settings_section_header.dart';
 import '../home/home_view_model.dart';
 import 'live_preview/preview_row_options_home.dart';
 import 'settings_app_bar.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 String homeRowKindLabel(HomeRowKind kind, AppLocalizations l10n) =>
     switch (kind) {
@@ -195,38 +196,46 @@ class _PickerTileState<T> extends State<_PickerTile<T>> {
         options: [for (final v in widget.values) widget.labelOf(v)],
         currentIndex: () => widget.values.indexOf(widget.current),
       ),
-      child: TvFocusHighlight(
-        builder: (context, focused) => ListTile(
-          focusNode: _focusNode,
-          leading: buildSettingsLeadingIconShell(
-            context,
-            icon: Icon(widget.icon),
-            focused: focused,
-            iconColor: focused && settingsTileInvertsOnFocus
-                ? AppColors.black.withValues(alpha: 0.54)
-                : AppColorScheme.onSurface.withValues(alpha: 0.78),
-          ),
-          title: Text(
-            widget.title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            widget.description,
-            style: const TextStyle(fontSize: 11),
-          ),
-          trailing: buildSettingsSelectionBubble(
-            context,
-            widget.labelOf(widget.current),
-            focused,
-          ),
-          titleAlignment: ListTileTitleAlignment.center,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 4,
-          ),
-          onTap: () => _pick(context),
-        ),
-      ),
+      child: embxSettingsRows(context)
+          ? EmbxSettingsRow(
+              focusNode: _focusNode,
+              title: Text(widget.title),
+              value: widget.labelOf(widget.current),
+              chevron: true,
+              onTap: () => _pick(context),
+            )
+          : TvFocusHighlight(
+              builder: (context, focused) => ListTile(
+                focusNode: _focusNode,
+                leading: buildSettingsLeadingIconShell(
+                  context,
+                  icon: Icon(widget.icon),
+                  focused: focused,
+                  iconColor: focused && settingsTileInvertsOnFocus
+                      ? AppColors.black.withValues(alpha: 0.54)
+                      : AppColorScheme.onSurface.withValues(alpha: 0.78),
+                ),
+                title: Text(
+                  widget.title,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  widget.description,
+                  style: const TextStyle(fontSize: 11),
+                ),
+                trailing: buildSettingsSelectionBubble(
+                  context,
+                  widget.labelOf(widget.current),
+                  focused,
+                ),
+                titleAlignment: ListTileTitleAlignment.center,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                onTap: () => _pick(context),
+              ),
+            ),
     );
   }
 }
@@ -259,31 +268,38 @@ class _SwitchTile extends StatelessWidget {
         title: title,
         description: description,
       ),
-      child: TvFocusHighlight(
-        enabled: onChanged != null,
-        builder: (context, focused) => SwitchListTile.adaptive(
-          autofocus: autofocus,
-          secondary: buildSettingsLeadingIconShell(
-            context,
-            icon: Icon(icon),
-            focused: focused,
-            iconColor: focused && settingsTileInvertsOnFocus
-                ? AppColors.black.withValues(alpha: 0.54)
-                : AppColorScheme.onSurface.withValues(alpha: 0.78),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(description, style: const TextStyle(fontSize: 12)),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 4,
-          ),
-          value: value,
-          onChanged: onChanged,
-        ),
-      ),
+      child: embxSettingsRows(context)
+          ? EmbxSwitchRow(
+              title: title,
+              value: value,
+              onChanged: onChanged,
+              autofocus: autofocus,
+            )
+          : TvFocusHighlight(
+              enabled: onChanged != null,
+              builder: (context, focused) => SwitchListTile.adaptive(
+                autofocus: autofocus,
+                secondary: buildSettingsLeadingIconShell(
+                  context,
+                  icon: Icon(icon),
+                  focused: focused,
+                  iconColor: focused && settingsTileInvertsOnFocus
+                      ? AppColors.black.withValues(alpha: 0.54)
+                      : AppColorScheme.onSurface.withValues(alpha: 0.78),
+                ),
+                title: Text(
+                  title,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(description, style: const TextStyle(fontSize: 12)),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                value: value,
+                onChanged: onChanged,
+              ),
+            ),
     );
   }
 }

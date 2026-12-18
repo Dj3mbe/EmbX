@@ -18,6 +18,7 @@ import '../../widgets/settings/settings_preview_scope.dart';
 import '../../widgets/settings/settings_section_header.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 class SubtitleCustomizationScreen extends StatefulWidget {
   const SubtitleCustomizationScreen({super.key});
@@ -378,10 +379,67 @@ class _SubtitleCustomizationScreenState
                     )
                   : const SizedBox.shrink(),
             ),
+            if (embxSettingsRows(context)) ...[
+              const EmbxSettingsGroupTitle('Reset'),
+              EmbxSettingsRow(
+                destructive: true,
+                title: const Text('Reset subtitle style'),
+                onTap: _confirmReset,
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// BK's reset: font, colours, background, size and position go back to
+  /// their defaults, the HDR set included.
+  Future<void> _confirmReset() async {
+    final reset = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) => SettingsPickerDialog(
+        title: 'Reset subtitle style?',
+        children: [
+          SettingsPickerOption(
+            label: 'Reset',
+            subtitle: 'Restores font, color, background and position to defaults.',
+            selected: false,
+            onTap: () => Navigator.of(dialogContext).pop(true),
+          ),
+          SettingsPickerOption(
+            label: 'Cancel',
+            selected: false,
+            autofocus: true,
+            onTap: () => Navigator.of(dialogContext).pop(false),
+          ),
+        ],
+      ),
+    );
+    if (reset != true) return;
+    final prefs = GetIt.instance<UserPreferences>();
+    await Future.wait([
+      prefs.set(UserPreferences.subtitlesTextColor, UserPreferences.subtitlesTextColor.defaultValue),
+      prefs.set(UserPreferences.subtitleTextStrokeColor, UserPreferences.subtitleTextStrokeColor.defaultValue),
+      prefs.set(UserPreferences.subtitlesStrokeWidth, UserPreferences.subtitlesStrokeWidth.defaultValue),
+      prefs.set(UserPreferences.subtitlesBackgroundColor, UserPreferences.subtitlesBackgroundColor.defaultValue),
+      prefs.set(UserPreferences.subtitlesTextWeight, UserPreferences.subtitlesTextWeight.defaultValue),
+      prefs.set(UserPreferences.subtitlesTextSize, UserPreferences.subtitlesTextSize.defaultValue),
+      prefs.set(UserPreferences.subtitlesOffsetPosition, UserPreferences.subtitlesOffsetPosition.defaultValue),
+      prefs.set(UserPreferences.subtitlesShadow, UserPreferences.subtitlesShadow.defaultValue),
+      prefs.set(UserPreferences.subtitlesShadowIntensity, UserPreferences.subtitlesShadowIntensity.defaultValue),
+      prefs.set(UserPreferences.subtitlesShadowOffset, UserPreferences.subtitlesShadowOffset.defaultValue),
+      prefs.set(UserPreferences.subtitlesShadowBlur, UserPreferences.subtitlesShadowBlur.defaultValue),
+      prefs.set(UserPreferences.subtitlesFont, UserPreferences.subtitlesFont.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrSeparate, UserPreferences.subtitlesHdrSeparate.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrBackgroundColor, UserPreferences.subtitlesHdrBackgroundColor.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrTextWeight, UserPreferences.subtitlesHdrTextWeight.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrTextColor, UserPreferences.subtitlesHdrTextColor.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrTextStrokeColor, UserPreferences.subtitlesHdrTextStrokeColor.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrTextSize, UserPreferences.subtitlesHdrTextSize.defaultValue),
+      prefs.set(UserPreferences.subtitlesHdrOffsetPosition, UserPreferences.subtitlesHdrOffsetPosition.defaultValue),
+    ]);
   }
 
   Widget _sliderTile({
@@ -402,6 +460,33 @@ class _SubtitleCustomizationScreenState
     bool normalizeStepGrid = false,
     required String Function(double) labelBuilder,
   }) {
+    KeyEventResult onKey(FocusNode node, KeyEvent event) => _sliderKeyHandler(
+      node: node,
+      event: event,
+      binding: binding,
+      min: min,
+      max: max,
+      step: step,
+      swallowDown: swallowDown,
+      normalizeStepGrid: normalizeStepGrid,
+    );
+    if (embxSettingsRows(context)) {
+      // BK has no sliders: the value sits where a picker's would, and Left
+      // and Right step it.
+      return SettingsPreviewReporter(
+        describe: () => SettingsPreviewEntry(prefKey: previewKey, title: label),
+        child: ValueListenableBuilder<double>(
+          valueListenable: binding,
+          builder: (context, value, _) => EmbxSettingsRow(
+            focusNode: outerNode,
+            title: Text(label),
+            value: '‹  ${labelBuilder(value.clamp(min, max).toDouble())}  ›',
+            onKeyEvent: onKey,
+            onFocusChange: onFocusChange,
+          ),
+        ),
+      );
+    }
     final colorScheme = Theme.of(context).colorScheme;
     final useTvFocusStyling = PlatformDetection.isTV;
     final activeFocusStyling = useTvFocusStyling && focused;
@@ -412,16 +497,7 @@ class _SubtitleCustomizationScreenState
         child: Focus(
           focusNode: outerNode,
           onFocusChange: onFocusChange,
-          onKeyEvent: (node, event) => _sliderKeyHandler(
-            node: node,
-            event: event,
-            binding: binding,
-            min: min,
-            max: max,
-            step: step,
-            swallowDown: swallowDown,
-            normalizeStepGrid: normalizeStepGrid,
-          ),
+          onKeyEvent: onKey,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 90),
             curve: Curves.easeOut,
@@ -589,6 +665,26 @@ class _ColorPickerTileState extends State<_ColorPickerTile> {
   }
 
   Widget _buildTile(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      final l10n = AppLocalizations.of(context);
+      return ValueListenableBuilder<int>(
+        valueListenable: _binding,
+        builder: (context, value, _) {
+          final name = [
+            for (final e in subtitlePresetColors.entries)
+              if (e.value == value) e.key,
+          ].firstOrNull;
+          return EmbxSettingsRow(
+            title: Text(widget.title),
+            value: name == null
+                ? 'Custom'
+                : (subtitleColorLabel(name, l10n) ?? name),
+            chevron: true,
+            onTap: () => _showPicker(context),
+          );
+        },
+      );
+    }
     return TvFocusHighlight(
       builder: (context, _) => ValueListenableBuilder<int>(
         valueListenable: _binding,
@@ -692,17 +788,26 @@ class _BoldTileState extends State<_BoldTile> {
         prefKey: widget.preference.key,
         title: widget.title,
       ),
-      child: TvFocusHighlight(
-        builder: (context, _) => ValueListenableBuilder<int>(
-          valueListenable: _binding,
-          builder: (context, weight, _) => SwitchListTile.adaptive(
-            secondary: const Icon(Icons.format_bold),
-            title: Text(widget.title),
-            value: weight >= 600,
-            onChanged: (bold) => _binding.value = bold ? 700 : 400,
-          ),
-        ),
-      ),
+      child: embxSettingsRows(context)
+          ? ValueListenableBuilder<int>(
+              valueListenable: _binding,
+              builder: (context, weight, _) => EmbxSwitchRow(
+                title: widget.title,
+                value: weight >= 600,
+                onChanged: (bold) => _binding.value = bold ? 700 : 400,
+              ),
+            )
+          : TvFocusHighlight(
+              builder: (context, _) => ValueListenableBuilder<int>(
+                valueListenable: _binding,
+                builder: (context, weight, _) => SwitchListTile.adaptive(
+                  secondary: const Icon(Icons.format_bold),
+                  title: Text(widget.title),
+                  value: weight >= 600,
+                  onChanged: (bold) => _binding.value = bold ? 700 : 400,
+                ),
+              ),
+            ),
     );
   }
 }
@@ -746,28 +851,42 @@ class _FontTileState extends State<_FontTile> {
         title: l10n.subtitleFont,
         description: l10n.subtitleFontDescription,
       ),
-      child: TvFocusHighlight(
-        builder: (context, focused) => ValueListenableBuilder<String>(
-          valueListenable: _binding,
-          builder: (context, family, _) => ListTile(
-            focusColor: Colors.transparent,
-            hoverColor: Colors.transparent,
-            leading: const Icon(Icons.font_download_outlined),
-            title: Text(l10n.subtitleFont),
-            subtitle: Text(l10n.subtitleFontDescription),
-            trailing: buildSettingsSelectionBubble(
-              context,
-              _downloading != null
-                  ? l10n.downloadingStatus
-                  : family.isEmpty
-                  ? l10n.defaultLabel
-                  : family,
-              focused,
+      child: embxSettingsRows(context)
+          ? ValueListenableBuilder<String>(
+              valueListenable: _binding,
+              builder: (context, family, _) => EmbxSettingsRow(
+                title: Text(l10n.subtitleFont),
+                value: _downloading != null
+                    ? l10n.downloadingStatus
+                    : family.isEmpty
+                    ? l10n.defaultLabel
+                    : family,
+                chevron: true,
+                onTap: () => _pick(context, family),
+              ),
+            )
+          : TvFocusHighlight(
+              builder: (context, focused) => ValueListenableBuilder<String>(
+                valueListenable: _binding,
+                builder: (context, family, _) => ListTile(
+                  focusColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  leading: const Icon(Icons.font_download_outlined),
+                  title: Text(l10n.subtitleFont),
+                  subtitle: Text(l10n.subtitleFontDescription),
+                  trailing: buildSettingsSelectionBubble(
+                    context,
+                    _downloading != null
+                        ? l10n.downloadingStatus
+                        : family.isEmpty
+                        ? l10n.defaultLabel
+                        : family,
+                    focused,
+                  ),
+                  onTap: () => _pick(context, family),
+                ),
+              ),
             ),
-            onTap: () => _pick(context, family),
-          ),
-        ),
-      ),
     );
   }
 
