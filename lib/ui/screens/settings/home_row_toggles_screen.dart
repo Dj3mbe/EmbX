@@ -24,19 +24,7 @@ import '../../../util/signed_in_server_features.dart';
 import 'settings_app_bar.dart';
 
 class HomeRowTogglesScreen extends StatefulWidget {
-  const HomeRowTogglesScreen({
-    super.key,
-    this.embedded = false,
-    this.leading = const [],
-    this.trailing = const [],
-  });
-
-  /// Drawn as a page inside the Home Sections editor, under its header.
-  final bool embedded;
-
-  /// Rows the editor adds above and below these options.
-  final List<Widget> leading;
-  final List<Widget> trailing;
+  const HomeRowTogglesScreen({super.key});
 
   @override
   State<HomeRowTogglesScreen> createState() => _HomeRowTogglesScreenState();
@@ -314,7 +302,6 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
 
     final list = ListView(
             children: [
-              ...widget.leading,
               SettingsSectionHeader(l10n.continueWatchingAndNextUpHeader),
               adaptiveListSection(
                 children: [
@@ -711,11 +698,9 @@ class _HomeRowTogglesScreenState extends State<HomeRowTogglesScreen> {
                   ],
                 ),
               ],
-              ...widget.trailing,
               const SizedBox(height: 32),
             ],
           );
-    if (widget.embedded) return list;
     return RequestInitialFocus(
       child: withCleanSettingsTypography(
         context,

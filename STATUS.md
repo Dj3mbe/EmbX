@@ -1,10 +1,15 @@
 # EmbX status
 
 ## Now
-- [ ] Settings rebuild (Opus): Lab build started Dec 18 — owner to test.
-      BK Home Sections editor (full screen; Home / Top bar / Row options; replaces
-      Home layout + Home rows + Row options), BK rows across submenus, Support & About
-      with Need help? QR, image cache moved to About, Reset subtitle style.
+- [ ] Settings rebuild (Opus), round 2 on Lab Dec 18 — owner to test.
+      Rail is BK's six: General, Appearance, Playback (Audio inside), Subtitles,
+      Account & Server, Support & About. Home Sections editor (Home / Top bar, BK's
+      Next up choice). Layout knobs removed from Settings (row type/image type, Row
+      options, Media bar, card titles, library style, OLED, UI scale, focus animation,
+      keyboard style, performance/renderer mode, watched indicators, show-page layout
+      switches, OSD button and time layouts, trickplay size/offset); their values stay
+      as they are now, to be fixed in code by the built-in defaults task. All playback,
+      audio and subtitle settings kept.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
@@ -16,8 +21,9 @@
   unwatched descriptions), Show Advisory Age, Show title art, Metadata language,
   Lower quality when buffering + speed test, HEVC Level Override, Use system captions,
   "This device only" subtitles. Each needs app wiring, not just a row.
-- Old Home rows screen (home_sections_screen.dart) is no longer opened on TV; check its
-  helpers before removing it.
+- Screens no longer opened on TV (home_sections, home_row_toggles, home_row_settings,
+  media_bar_settings, OSD buttons, playback time layout): check what still uses them
+  before removing.
 - Owner still to check the Lab corner audio line while playing E-AC3 (passthrough vs decoded).
 - Save settings on the Emby user account (follow across TVs, reinstalls, Lab ↔ EmbX).
 - Speed: Collections page (~4.7s server query: show saved list instantly and/or ask the

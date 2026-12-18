@@ -8,7 +8,7 @@ class _AccountScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.account)),
+      appBar: buildSettingsAppBar(context, const Text('Account & Server')),
       body: ListView(
         children: [
           _SectionHeader(l10n.settingsSignInSection),

@@ -45,21 +45,8 @@ Widget _embxEntry(
   onTap: () => context.pushSettingsScreen(page()),
 );
 
-class _EmbxGeneralPage extends StatefulWidget {
+class _EmbxGeneralPage extends StatelessWidget {
   const _EmbxGeneralPage();
-
-  @override
-  State<_EmbxGeneralPage> createState() => _EmbxGeneralPageState();
-}
-
-class _EmbxGeneralPageState extends State<_EmbxGeneralPage> {
-  @override
-  void initState() {
-    super.initState();
-    if (GetIt.instance.isRegistered<PosterBadgeRepository>()) {
-      unawaited(GetIt.instance<PosterBadgeRepository>().checkAvailable());
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,99 +111,9 @@ class _EmbxGeneralPageState extends State<_EmbxGeneralPage> {
             ),
           ],
         ),
-        _SectionHeader(l10n.theme),
-        adaptiveListSection(
-          children: [
-            _embxEntry(
-              context,
-              icon: Icons.palette_outlined,
-              title: 'Theme Colors',
-              subtitle: 'Look, accent and selected colors',
-              page: () => const _ThemeColorsScreen(),
-            ),
-            EnumPreferenceTile<OledMode>(
-              preference: UserPreferences.oledMode,
-              title: l10n.oledMode,
-              description: l10n.oledModeSubtitle,
-              icon: Icons.contrast,
-              labelOf: (v) => switch (v) {
-                OledMode.off => l10n.off,
-                OledMode.subtle => l10n.oledModeSubtle,
-                OledMode.vivid => l10n.oledModeVivid,
-              },
-            ),
-          ],
-        ),
-        _SectionHeader(l10n.display),
-        adaptiveListSection(
-          children: [
-            EnumPreferenceTile<PosterSize>(
-              preference: UserPreferences.posterSize,
-              title: l10n.cardSize,
-              icon: Icons.photo_size_select_large,
-              labelOf: (v) => switch (v) {
-                PosterSize.small => l10n.small,
-                PosterSize.medium => l10n.medium,
-                PosterSize.large => l10n.large,
-                PosterSize.extraLarge => l10n.extraLarge,
-                PosterSize.grandparents => l10n.uiScaleGrandparents,
-              },
-            ),
-            EnumPreferenceTile<DesktopUiScale>(
-              preference: UserPreferences.desktopUiScale,
-              title: l10n.desktopUiScale,
-              icon: Icons.zoom_out_map,
-              labelOf: (v) => switch (v) {
-                DesktopUiScale.small => l10n.small,
-                DesktopUiScale.medium => l10n.medium,
-                DesktopUiScale.large => l10n.large,
-                DesktopUiScale.extraLarge => l10n.extraLarge,
-                DesktopUiScale.grandparents => l10n.uiScaleGrandparents,
-                DesktopUiScale.greatGrandparents =>
-                  l10n.uiScaleGreatGrandparents,
-              },
-            ),
-            EnumPreferenceTile<WatchedIndicatorBehavior>(
-              preference: UserPreferences.watchedIndicatorBehavior,
-              title: l10n.watchedIndicators,
-              icon: Icons.check_circle,
-              labelOf: (v) => switch (v) {
-                WatchedIndicatorBehavior.always => l10n.always,
-                WatchedIndicatorBehavior.hideUnwatched => l10n.hideUnwatched,
-                WatchedIndicatorBehavior.episodesOnly => l10n.episodesOnly,
-                WatchedIndicatorBehavior.never => l10n.never,
-              },
-            ),
-            if (_posterLabelsAvailable)
-              SwitchPreferenceTile(
-                preference: UserPreferences.showPosterLabels,
-                title: l10n.showPosterLabels,
-                subtitle: l10n.showPosterLabelsSubtitle,
-                icon: Icons.label_outline,
-              ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.cardFocusExpansion,
-              title: l10n.focusExpansionAnimation,
-              subtitle: l10n.scaleFocusedCards,
-              icon: Icons.zoom_in,
-            ),
-          ],
-        ),
         _SectionHeader(l10n.behavior),
         adaptiveListSection(
           children: [
-            EnumPreferenceTile<KeyboardStyle>(
-              preference: UserPreferences.keyboardStyle,
-              title: l10n.keyboardStyle,
-              description: l10n.keyboardStyleDescription,
-              icon: Icons.keyboard_alt_outlined,
-              labelOf: (v) => switch (v) {
-                KeyboardStyle.native => l10n.keyboardStyleNative,
-                KeyboardStyle.classic => l10n.keyboardStyleClassic,
-                KeyboardStyle.glass => l10n.keyboardStyleGlass,
-                KeyboardStyle.docked => l10n.keyboardStyleDocked,
-              },
-            ),
             SwitchPreferenceTile(
               preference: UserPreferences.confirmExit,
               title: l10n.confirmExit,
@@ -225,68 +122,26 @@ class _EmbxGeneralPageState extends State<_EmbxGeneralPage> {
             ),
           ],
         ),
-        _SectionHeader(l10n.performanceMode),
-        adaptiveListSection(
-          children: [
-            EnumPreferenceTile<DevicePerformanceMode>(
-              preference: UserPreferences.performanceMode,
-              title: l10n.performanceMode,
-              description: l10n.performanceModeSubtitle,
-              icon: Icons.speed_outlined,
-              labelOf: (v) => switch (v) {
-                DevicePerformanceMode.auto => l10n.performanceModeAuto,
-                DevicePerformanceMode.standard => l10n.performanceModeStandard,
-                DevicePerformanceMode.reduced => l10n.performanceModeReduced,
-              },
-            ),
-            EnumPreferenceTile<RendererMode>(
-              preference: UserPreferences.rendererMode,
-              title: l10n.rendererMode,
-              description: l10n.rendererModeSubtitle,
-              icon: Icons.brush_outlined,
-              labelOf: (v) => switch (v) {
-                RendererMode.auto => l10n.rendererModeAuto,
-                RendererMode.skia => l10n.rendererModeSkia,
-              },
-            ),
-          ],
-        ),
       ],
     );
   }
 }
 
-class _EmbxHomeLibrariesPage extends StatelessWidget {
-  const _EmbxHomeLibrariesPage();
+/// BK's Appearance: Home, cards and title pages. EmbX's look is BK's, so
+/// only what BK offers is here; layout knobs stay at their EmbX values.
+class _EmbxAppearancePage extends StatelessWidget {
+  const _EmbxAppearancePage();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final prefs = GetIt.instance<UserPreferences>();
-
-    // Home and the libraries share one answer for these, so the switch
-    // writes the library twin of the Home preference it shows.
-    Widget sharedSwitch({
-      required Preference<bool> home,
-      required Preference<bool> library,
-      required String title,
-      required String subtitle,
-      required IconData icon,
-    }) => SwitchPreferenceTile(
-      preference: home,
-      title: title,
-      subtitle: subtitle,
-      icon: icon,
-      onChanged: () {
-        unawaited(prefs.set(library, prefs.get(home)));
-        _pushPersonalizationSync();
-      },
+    final themeMusicOn = GetIt.instance<UserPreferences>().get(
+      UserPreferences.themeMusicEnabled,
     );
-
     return _EmbxPage(
-      title: 'Home & Libraries',
+      title: l10n.appearance,
       children: [
-        _SectionHeader(l10n.homeScreen),
+        _SectionHeader(l10n.home),
         adaptiveListSection(
           children: [
             _TvSettingsListTile(
@@ -297,44 +152,69 @@ class _EmbxHomeLibrariesPage extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => unawaited(openHomeSections(context)),
             ),
+          ],
+        ),
+        const _SectionHeader('Cards'),
+        adaptiveListSection(
+          children: [
+            EnumPreferenceTile<PosterSize>(
+              preference: UserPreferences.posterSize,
+              title: 'Poster Size',
+              icon: Icons.photo_size_select_large,
+              values: const [
+                PosterSize.small,
+                PosterSize.medium,
+                PosterSize.large,
+                PosterSize.extraLarge,
+              ],
+              labelOf: (v) => switch (v) {
+                PosterSize.small => l10n.small,
+                PosterSize.medium => l10n.medium,
+                PosterSize.large => l10n.large,
+                PosterSize.extraLarge => l10n.extraLarge,
+                PosterSize.grandparents => l10n.uiScaleGrandparents,
+              },
+            ),
             _embxEntry(
               context,
-              icon: Icons.featured_play_list,
-              title: l10n.mediaBar,
-              subtitle: l10n.featuredContentAppearance,
-              page: () => const MediaBarSettingsScreen(),
+              icon: Icons.palette_outlined,
+              title: 'Theme Colors',
+              subtitle: 'Look, accent and selected colors',
+              page: () => const _ThemeColorsScreen(),
             ),
           ],
         ),
-        _SectionHeader(l10n.display),
+        const _SectionHeader('Title Pages'),
         adaptiveListSection(
           children: [
             SwitchPreferenceTile(
-              preference: UserPreferences.hideHomeMediaDescription,
-              title: l10n.hideHomeMediaDescription,
-              subtitle: l10n.hideHomeMediaDescriptionSubtitle,
-              icon: Icons.description_outlined,
-              onChanged: _pushPersonalizationSync,
+              preference: UserPreferences.themeMusicEnabled,
+              title: l10n.themeMusic,
+              subtitle: l10n.playThemeMusicOnDetailPages,
+              icon: Icons.music_note_outlined,
             ),
-            sharedSwitch(
-              home: UserPreferences.hideHomeWatchProgress,
-              library: UserPreferences.hideLibraryWatchProgress,
-              title: l10n.hideHomeWatchProgress,
-              subtitle: l10n.hideHomeWatchProgressSubtitle,
-              icon: Icons.linear_scale,
-            ),
-            sharedSwitch(
-              home: UserPreferences.hideHomeUnwatchedCount,
-              library: UserPreferences.hideLibraryUnwatchedCount,
-              title: l10n.hideHomeUnwatchedCount,
-              subtitle: l10n.hideHomeUnwatchedCountSubtitle,
-              icon: Icons.filter_9_plus_outlined,
-            ),
+            if (themeMusicOn) ...[
+              SliderPreferenceTile(
+                preference: UserPreferences.themeMusicVolume,
+                title: l10n.themeMusicVolume,
+                icon: Icons.volume_up_outlined,
+                min: 0,
+                max: 100,
+                divisions: 20,
+                labelOf: (v) => '$v%',
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.themeMusicLoop,
+                title: l10n.loopThemeMusic,
+                subtitle: l10n.loopThemeMusicSubtitle,
+                icon: Icons.repeat,
+              ),
+            ],
             SwitchPreferenceTile(
-              preference: UserPreferences.homeRowsRatings.additionalRatings,
-              title: l10n.additionalRatings,
-              subtitle: l10n.showMdbListAndTmdbRatings,
-              icon: Icons.star,
+              preference: UserPreferences.mediaBarTrailerCaptions,
+              title: l10n.trailerCaptions,
+              subtitle: l10n.trailerCaptionsDescription,
+              icon: Icons.closed_caption_outlined,
               onChanged: _pushPersonalizationSync,
             ),
           ],
@@ -342,31 +222,12 @@ class _EmbxHomeLibrariesPage extends StatelessWidget {
         _SectionHeader(l10n.libraries),
         adaptiveListSection(
           children: [
-            EnumPreferenceTile<LibraryStyle>(
-              preference: UserPreferences.libraryStyle,
-              title: l10n.libraryStyle,
-              description: l10n.libraryStyleDescription,
-              icon: Icons.view_sidebar_outlined,
-              labelOf: (v) => switch (v) {
-                LibraryStyle.classic => l10n.libraryStyleClassic,
-                LibraryStyle.modern => l10n.libraryStyleModern,
-                LibraryStyle.docked => l10n.libraryStyleDocked,
-              },
-              onChanged: _pushPersonalizationSync,
-            ),
             SwitchPreferenceTile(
               preference: UserPreferences.groupItemsIntoCollections,
               title: l10n.groupItemsIntoCollections,
               subtitle: l10n.hideCollectionAssociatedItems,
               icon: Icons.collections_bookmark,
               onChanged: () => unawaited(_explainServerGrouping(context)),
-            ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.libraryCardTitles,
-              title: l10n.libraryCardTitles,
-              subtitle: l10n.libraryCardTitlesDescription,
-              icon: Icons.title,
-              onChanged: _pushPersonalizationSync,
             ),
           ],
         ),
@@ -414,88 +275,6 @@ class _EmbxHomeLibrariesPage extends StatelessWidget {
   }
 }
 
-class _EmbxShowPagesPage extends StatelessWidget {
-  const _EmbxShowPagesPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final prefs = GetIt.instance<UserPreferences>();
-    final themeMusicOn = prefs.get(UserPreferences.themeMusicEnabled);
-    return _EmbxPage(
-      title: 'Show Pages',
-      children: [
-        _SectionHeader(l10n.display),
-        adaptiveListSection(
-          children: [
-            SwitchPreferenceTile(
-              preference: UserPreferences.detailsBackdropEnabled,
-              title: l10n.detailsScreenBackdrop,
-              icon: Icons.photo,
-              onChanged: _pushPersonalizationSync,
-            ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.minimalistEpisodeDetails,
-              title: l10n.minimalistEpisodeDetails,
-              subtitle: l10n.minimalistEpisodeDetailsSubtitle,
-              icon: Icons.subject,
-              onChanged: _pushPersonalizationSync,
-            ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.detailShowFullDate,
-              title: l10n.detailShowFullDate,
-              subtitle: l10n.detailShowFullDateSubtitle,
-              icon: Icons.calendar_today_outlined,
-              onChanged: _pushPersonalizationSync,
-            ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.mediaBarTrailerCaptions,
-              title: l10n.trailerCaptions,
-              subtitle: l10n.trailerCaptionsDescription,
-              icon: Icons.closed_caption_outlined,
-              onChanged: _pushPersonalizationSync,
-            ),
-          ],
-        ),
-        _SectionHeader(l10n.themeMusic),
-        adaptiveListSection(
-          children: [
-            SwitchPreferenceTile(
-              preference: UserPreferences.themeMusicEnabled,
-              title: l10n.themeMusic,
-              subtitle: l10n.playThemeMusicOnDetailPages,
-              icon: Icons.music_note_outlined,
-            ),
-            if (themeMusicOn) ...[
-              SliderPreferenceTile(
-                preference: UserPreferences.themeMusicVolume,
-                title: l10n.themeMusicVolume,
-                icon: Icons.volume_up_outlined,
-                min: 0,
-                max: 100,
-                divisions: 20,
-                labelOf: (v) => '$v%',
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.themeMusicLoop,
-                title: l10n.loopThemeMusic,
-                subtitle: l10n.loopThemeMusicSubtitle,
-                icon: Icons.repeat,
-              ),
-              SwitchPreferenceTile(
-                preference: UserPreferences.themeMusicOnHomeRows,
-                title: l10n.themeMusicOnHomeRows,
-                subtitle: l10n.playWhenBrowsingHomeScreen,
-                icon: Icons.home_outlined,
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class _EmbxPlaybackPage extends StatelessWidget {
   const _EmbxPlaybackPage();
 
@@ -522,6 +301,18 @@ class _EmbxPlaybackPage extends StatelessWidget {
               title: l10n.player,
               subtitle: l10n.playerSettingsSubtitle,
               page: () => const _VideoPlaybackScreen(),
+            ),
+          ],
+        ),
+        _SectionHeader(l10n.audio),
+        adaptiveListSection(
+          children: [
+            _embxEntry(
+              context,
+              icon: Icons.surround_sound_outlined,
+              title: l10n.audio,
+              subtitle: 'Passthrough, languages and output',
+              page: () => const _AudioPreferencesScreen(),
             ),
           ],
         ),

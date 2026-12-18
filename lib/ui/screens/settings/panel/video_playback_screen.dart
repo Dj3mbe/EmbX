@@ -73,15 +73,6 @@ class _VideoPlaybackScreen extends StatelessWidget {
                   },
                 ),
               ],
-              _TvSettingsListTile(
-                leading: const Icon(Icons.timer_outlined),
-                title: Text(l10n.playbackTimeDisplay),
-                subtitle: Text(l10n.settingsPlaybackTimeDisplayDescription),
-                previewKey: UserPreferences.playbackTimeAboveLeft.key,
-                onTap: () => context.pushSettingsScreen(
-                  const _PlaybackTimeLayoutScreen(),
-                ),
-              ),
               if (PlatformDetection.useDesktopUi)
                 EnumPreferenceTile<DesktopScrollWheelAction>(
                   preference: UserPreferences.desktopScrollWheelAction,
@@ -234,14 +225,6 @@ class _VideoPlaybackScreen extends StatelessWidget {
                   icon: Icons.swipe,
                 ),
               ],
-              _TvSettingsListTile(
-                leading: const Icon(Icons.tune),
-                title: Text(l10n.osdButtons),
-                subtitle: Text(l10n.osdButtonsDescription),
-                previewKey: osdButtonLayout.orderPreference.key,
-                onTap: () =>
-                    context.pushSettingsScreen(const _OsdButtonsScreen()),
-              ),
             ],
           ),
 
@@ -272,25 +255,6 @@ class _VideoPlaybackScreen extends StatelessWidget {
                   // turning it on adds rows below the one being used rather
                   // than shifting it down and taking its focus with it.
                   if (showsPreviews) ...[
-                    SliderPreferenceTile(
-                      preference: UserPreferences.trickPlayPreviewScalePercent,
-                      title: l10n.trickplayPreviewScale,
-                      icon: Icons.photo_size_select_large_outlined,
-                      min: 10,
-                      max: 100,
-                      divisions: 18,
-                      labelOf: (v) => l10n.percentValue(v),
-                    ),
-                    SliderPreferenceTile(
-                      preference:
-                          UserPreferences.trickPlayVerticalPositionPercent,
-                      title: l10n.trickplayVerticalOffset,
-                      icon: Icons.height,
-                      min: 0,
-                      max: 100,
-                      divisions: 20,
-                      labelOf: (v) => l10n.percentValue(v),
-                    ),
                     SwitchPreferenceTile(
                       preference: UserPreferences.trickPlayFollowScrubPosition,
                       title: l10n.trickplayFollowScrubPosition,

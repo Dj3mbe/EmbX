@@ -18,20 +18,16 @@ import '../../navigation/home_refresh_bus.dart';
 import '../../widgets/settings/embx_full_screen.dart';
 import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/settings/preference_tiles.dart';
-import '../../widgets/settings/settings_panel.dart';
 import 'collection_picker_screen.dart';
-import 'home_row_settings_screen.dart';
-import 'home_row_toggles_screen.dart';
 import 'home_sections_screen.dart';
 
 /// Opens BK's Home Sections editor over the whole screen.
 Future<void> openHomeSections(BuildContext context) =>
     pushEmbxFullScreen<void>(context, const HomeLayoutScreen());
 
-/// BK's Home Sections editor: pages on the left (Home, Top bar, Row options),
-/// the open page on the right. Each row is a card with its show/hide button;
-/// Edit adds the arrows that move it. Rows with settings of their own get a
-/// button that opens them. Changes save as they're made.
+/// BK's Home Sections editor: pages on the left (Home, Top bar), the open page
+/// on the right. Each row is a card with its show/hide button; Edit adds the
+/// arrows that move it. Changes save as they're made.
 ///
 /// Everything here draws from what's saved on the device, so it opens at
 /// once; only the library list waits for the server, and only on its page.
@@ -65,7 +61,7 @@ const _unoffered = {
   HomeSectionType.sonarrCalendar,
 };
 
-enum _Page { home, topBar, rowOptions }
+enum _Page { home, topBar }
 
 class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   static const _saveDelay = Duration(milliseconds: 600);
@@ -87,7 +83,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   Timer? _librariesTimer;
   Future<void> _libraryWrites = Future.value();
 
-  /// Each card's show/hide, up, down and settings buttons, by id, so focus
+  /// Each card's show/hide, up and down buttons, by id, so focus
   /// stays on the button pressed as its card moves.
   final _nodes = <String, List<FocusNode>>{};
 
@@ -133,14 +129,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
 
   void _openPage(_Page page) {
     if (page == _page) return;
-    // Row options writes some rows itself, so Home is read again after it,
-    // and anything still waiting to save from Home goes first.
-    if (_rowsTimer?.isActive ?? false) {
-      _rowsTimer!.cancel();
-      _saveRows();
-    }
     setState(() {
-      if (page == _Page.home) _readRows();
       _page = page;
       _editing = false;
     });
@@ -166,7 +155,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
 
   List<FocusNode> _nodesFor(String id) => _nodes.putIfAbsent(
     id,
-    () => List.generate(4, (i) => FocusNode(debugLabel: 'home sections $id $i')),
+    () => List.generate(3, (i) => FocusNode(debugLabel: 'home sections $id $i')),
   );
 
   void _keepInView(FocusNode node) {
@@ -264,16 +253,6 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     follow(
       UserPreferences.displaySinceYouWatchedRows,
       any((r) => r.isBuiltin && r.type.sinceYouWatchedRow > 0),
-    );
-  }
-
-  Future<void> _openRowSettings(HomeSectionConfig row, String title) async {
-    if (_rowsTimer?.isActive ?? false) {
-      _rowsTimer!.cancel();
-      _saveRows();
-    }
-    await context.pushSettingsScreen(
-      HomeRowSettingsScreen(section: row, title: title),
     );
   }
 
@@ -525,7 +504,6 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   static String _pageLabel(_Page page) => switch (page) {
     _Page.home => 'Home',
     _Page.topBar => 'Top bar',
-    _Page.rowOptions => 'Row options',
   };
 
   Widget _panel(AppLocalizations l10n) {
@@ -542,6 +520,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
             _editButton(rows.length),
             _doneButton(),
           ],
+          lead: _nextUpCard(),
           itemCount: rows.length,
           keyOf: (i) => 'row:${rows[i].stableId}',
           itemBuilder: (i) {
@@ -557,7 +536,6 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
               last: i == rows.length - 1,
               onToggle: () => _toggleRow(row),
               onMove: (step, node) => _moveRow(row, step, node),
-              onSettings: () => _openRowSettings(row, title),
             );
           },
         );
@@ -589,67 +567,45 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
             );
           },
         );
-      case _Page.rowOptions:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _HeaderCard(
-              title: 'Row options',
-              hint: 'Sorting and display for Home rows.',
-              actions: [_doneButton()],
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: HomeRowTogglesScreen(
-                embedded: true,
-                leading: const [HomeRowsAllTiles()],
-                trailing: [
-                  const EmbxSettingsGroupTitle('Reset'),
-                  EmbxSettingsRow(
-                    destructive: true,
-                    title: const Text('Reset Home rows to defaults'),
-                    onTap: _confirmReset,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
     }
   }
 
-  Future<void> _confirmReset() async {
-    final reset = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (dialogContext) => SettingsPickerDialog(
-        title: 'Reset Home rows?',
-        children: [
-          SettingsPickerOption(
-            label: 'Reset',
-            subtitle: 'Shows the default rows in their default order.',
-            selected: false,
-            onTap: () => Navigator.of(dialogContext).pop(true),
-          ),
-          SettingsPickerOption(
-            label: 'Cancel',
-            selected: false,
-            autofocus: true,
-            onTap: () => Navigator.of(dialogContext).pop(false),
-          ),
-        ],
+  /// BK's choice of where Next Up goes: inside Continue Watching or its own
+  /// row.
+  Widget _nextUpCard() {
+    final merged = _nextUpMerged;
+    return EmbxCard(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Next up episodes',
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            EmbxControlButton(
+              label: merged ? 'With Continue Watching' : 'Separate row',
+              onPressed: () async {
+                await _prefs.set(
+                  UserPreferences.mergeContinueWatchingNextUp,
+                  !merged,
+                );
+                if (!mounted) return;
+                setState(() {});
+                _queueRows();
+              },
+            ),
+          ],
+        ),
       ),
     );
-    if (reset != true || !mounted) return;
-    _rowsTimer?.cancel();
-    await _prefs.set(
-      UserPreferences.mergeContinueWatchingNextUp,
-      UserPreferences.mergeContinueWatchingNextUp.defaultValue,
-    );
-    _prefs.setHomeSectionsConfig(HomeSectionConfig.defaults());
-    _readRows();
-    _saveRows();
-    _openPage(_Page.home);
   }
 
   Widget _editButton(int count) => EmbxControlButton(
@@ -671,7 +627,6 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     required bool last,
     required VoidCallback onToggle,
     required void Function(int step, FocusNode node) onMove,
-    VoidCallback? onSettings,
   }) {
     final nodes = _nodesFor(id);
     const gap = SizedBox(width: 8);
@@ -726,14 +681,6 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
                 focusNode: nodes[2],
                 onPressed: last ? null : () => onMove(1, nodes[2]),
               ),
-            ] else if (onSettings != null) ...[
-              gap,
-              EmbxControlButton(
-                icon: Icons.tune,
-                tooltip: '$title settings',
-                focusNode: nodes[3],
-                onPressed: onSettings,
-              ),
             ],
             gap,
             EmbxControlButton(
@@ -758,6 +705,7 @@ class _ListPanel extends StatelessWidget {
     required this.itemCount,
     required this.keyOf,
     required this.itemBuilder,
+    this.lead,
     this.message,
     this.onRetry,
   });
@@ -768,6 +716,9 @@ class _ListPanel extends StatelessWidget {
   final int itemCount;
   final String Function(int index) keyOf;
   final Widget Function(int index) itemBuilder;
+
+  /// A card above the list, as BK's Next Up choice sits above the rows.
+  final Widget? lead;
 
   /// Shown in place of the cards: loading, failed or empty.
   final String? message;
@@ -781,6 +732,7 @@ class _ListPanel extends StatelessWidget {
       children: [
         _HeaderCard(title: title, hint: hint, actions: actions),
         const SizedBox(height: 12),
+        if (lead case final lead?) ...[lead, const SizedBox(height: 7)],
         if (message != null)
           Padding(
             padding: const EdgeInsets.all(14),

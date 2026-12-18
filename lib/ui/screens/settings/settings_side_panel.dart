@@ -777,45 +777,33 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     ];
   }
 
-  /// EmbX's sections, in BK's rail order.
+  /// EmbX's sections: BK's rail, in BK's order.
   List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
     _SettingsCategory(
       l10n.general,
-      'Language, clock, theme and display',
+      'Language, clock and startup',
       () => const _EmbxGeneralPage(),
     ),
     _SettingsCategory(
-      'Home & Libraries',
-      'Home rows, libraries and cards',
-      () => const _EmbxHomeLibrariesPage(),
-      icon: Icons.home_outlined,
-    ),
-    _SettingsCategory(
-      'Show Pages',
-      'Movie and show pages, theme music',
-      () => const _EmbxShowPagesPage(),
-      icon: Icons.movie_outlined,
+      l10n.appearance,
+      'Home, cards and title pages',
+      () => const _EmbxAppearancePage(),
+      icon: Icons.palette_outlined,
     ),
     _SettingsCategory(
       l10n.playback,
-      'Quality, player and autoplay',
+      'Quality, audio and episodes',
       () => const _EmbxPlaybackPage(),
       icon: Icons.smart_display_outlined,
     ),
     _SettingsCategory(
-      l10n.audio,
-      'Passthrough, languages and output',
-      () => const _AudioPreferencesScreen(),
-      icon: Icons.surround_sound_outlined,
-    ),
-    _SettingsCategory(
       l10n.subtitles,
-      'Languages, style and behavior',
+      'Tracks and caption style',
       () => const SubtitleSettingsScreen(),
       icon: Icons.closed_caption_outlined,
     ),
     _SettingsCategory(
-      l10n.account,
+      'Account & Server',
       'Sign-in, PIN and parental controls',
       () => const _AccountScreen(),
       icon: Icons.person_outline,
