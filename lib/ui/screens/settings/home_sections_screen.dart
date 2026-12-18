@@ -28,7 +28,6 @@ import '../../../util/platform_detection.dart';
 import '../../../util/server_section_title.dart';
 import '../../../util/home_row_server.dart';
 import '../../../util/server_url.dart';
-import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_panel.dart';
@@ -41,6 +40,12 @@ import 'home_row_settings_screen.dart';
 import 'settings_app_bar.dart';
 
 const double _kHomeSectionTileRadius = 16;
+
+/// How long a background discovery fetch may take before the screen moves on
+/// without it. Nothing waits on these, so the limit only stops a dead server
+/// from holding a request open.
+const Duration _kDiscoveryTimeout = Duration(seconds: 20);
+
 const EdgeInsets _kHomeSectionTileContentPadding = EdgeInsets.symmetric(
   horizontal: 16,
   vertical: 8,
@@ -105,8 +110,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   HomeSectionConfig? _mediaBarConfig;
   final _focusNodes = <FocusNode>[];
   final Map<String, FocusNode> _focusNodesByStableId = {};
-  bool _isLoading = true;
-  bool _showOverlay = true;
 
   /// Arrange Rows on TV. While it's on, Select turns rows on and off and
   /// Left and Right move them instead of opening a row's page.
@@ -835,7 +838,27 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
     if (addedBuiltins || orderChanged) {
       _persistSections(pushSync: false);
     }
-    _refreshPluginSections();
+    if (PlatformDetection.isTV) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirstRow());
+    }
+    unawaited(_refreshPluginSections());
+  }
+
+  /// Settings parks focus on the reset button on the way in; the first
+  /// enabled row takes it over unless focus already sits on a row.
+  void _focusFirstRow() {
+    if (!mounted) return;
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused != null &&
+        (_focusNodes.contains(focused) ||
+            _groupHeaderFocusNodes.containsValue(focused))) {
+      return;
+    }
+    // A disabled row waits in a closed group, so it can't take focus.
+    final first = _visibleSectionIndices()
+        .where((i) => _sections[i].enabled)
+        .firstOrNull;
+    if (first != null) _focusSectionAndEnsureVisible(first);
   }
 
   bool _ensureBuiltinSectionsPresent() {
@@ -868,89 +891,63 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
   /// Probes for newly discovered plugin sections in the background and
   /// re-merges the result into the visible list.
   Future<void> _refreshPluginSections() async {
+    final (
+      collections,
+      discoveredGenres,
+      discoveredPlaylists,
+      discoveredSeerrSliders,
+      discoveredServerSections,
+    ) = await (
+      _discover(_fetchCollectionsPerServer),
+      _discover(_fetchGenresForHomeSections),
+      _discover(_fetchPlaylistsForHomeSections),
+      _discover(_fetchSeerrSlidersForHomeSections),
+      _discover(_fetchServerSectionsForHomeSections),
+    ).wait;
+    if (!mounted) return;
+    final discoveredCollections =
+        collections ?? const <String, List<_DiscoveredCollectionRow>>{};
+
+    var changed = false;
     setState(() {
-      _isLoading = true;
-      _showOverlay = true;
+      final mergedPluginSections = _mergeDiscoveredPluginSections();
+      final mergedCollectionSections = [
+        for (final MapEntry(key: serverId, value: rows)
+            in discoveredCollections.entries)
+          _mergeCollectionSections(serverId, rows),
+      ].contains(true);
+      final mergedGenreSections =
+          discoveredGenres != null && _mergeGenreSections(discoveredGenres);
+      final mergedPlaylistSections = discoveredPlaylists != null &&
+          _mergePlaylistSections(discoveredPlaylists);
+      final mergedSeerrSliderSections = discoveredSeerrSliders != null &&
+          _mergeSeerrSliderSections(discoveredSeerrSliders);
+      final mergedServerSections = discoveredServerSections != null &&
+          _mergeServerSections(discoveredServerSections);
+
+      changed = mergedPluginSections ||
+          mergedCollectionSections ||
+          mergedGenreSections ||
+          mergedPlaylistSections ||
+          mergedSeerrSliderSections ||
+          mergedServerSections;
+      if (!changed) return;
+      _sortSectionsEnabledAboveDisabled();
+      _rebuildFocusNodes();
     });
+    if (changed) _persistSections(pushSync: false);
+    // The empty checks send a request per row, so they run after the list is
+    // already on screen and the empty rows gray out as the answers come back.
+    unawaited(_checkEmptyStates());
+  }
+
+  /// Runs one discovery fetch. A source that fails or answers too slowly
+  /// returns null and its rows are left as they are.
+  Future<T?> _discover<T>(Future<T?> Function() fetch) async {
     try {
-      final collectionsFuture = _fetchCollectionsPerServer();
-      final genresFuture = _fetchGenresForHomeSections();
-      final playlistsFuture = _fetchPlaylistsForHomeSections();
-      final seerrSlidersFuture = _fetchSeerrSlidersForHomeSections();
-      final serverSectionsFuture = _fetchServerSectionsForHomeSections();
-      final discoveredCollections = await collectionsFuture;
-      final discoveredGenres = await genresFuture;
-      final discoveredPlaylists = await playlistsFuture;
-      final discoveredSeerrSliders = await seerrSlidersFuture;
-      final discoveredServerSections = await serverSectionsFuture;
-      if (!mounted) return;
-      var changed = false;
-      setState(() {
-        final mergedPluginSections = _mergeDiscoveredPluginSections();
-        final mergedCollectionSections = [
-          for (final MapEntry(key: serverId, value: collections)
-              in discoveredCollections.entries)
-            _mergeCollectionSections(serverId, collections),
-        ].contains(true);
-        final mergedGenreSections = discoveredGenres != null &&
-            _mergeGenreSections(discoveredGenres);
-        final mergedPlaylistSections = discoveredPlaylists != null &&
-            _mergePlaylistSections(discoveredPlaylists);
-        final mergedSeerrSliderSections = discoveredSeerrSliders != null &&
-            _mergeSeerrSliderSections(discoveredSeerrSliders);
-        final mergedServerSections = discoveredServerSections != null &&
-            _mergeServerSections(discoveredServerSections);
-
-        final beforeIds = _sections.map((s) => s.stableId).toList();
-        _sortSectionsEnabledAboveDisabled();
-        var sortChanged = false;
-        for (var i = 0; i < beforeIds.length; i++) {
-          if (beforeIds[i] != _sections[i].stableId) {
-            sortChanged = true;
-            break;
-          }
-        }
-
-        changed =
-            mergedPluginSections ||
-            mergedCollectionSections ||
-            mergedGenreSections ||
-            mergedPlaylistSections ||
-            mergedSeerrSliderSections ||
-            mergedServerSections ||
-            sortChanged;
-        _rebuildFocusNodes();
-      });
-      if (changed) {
-        _persistSections(pushSync: false);
-      }
-      // The empty checks send a request per row, so the rows open without
-      // waiting and the empty ones gray out as the answers come back.
-      unawaited(_checkEmptyStates());
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        if (PlatformDetection.isTV) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            // The rows can't take focus while they load, so Settings parks it
-            // on the reset button on the way in. The first row takes it over.
-            final focused = FocusManager.instance.primaryFocus;
-            if (focused != null &&
-                (_focusNodes.contains(focused) ||
-                    _groupHeaderFocusNodes.containsValue(focused))) {
-              return;
-            }
-            // A disabled row waits in a closed group, so it can't take focus.
-            final first = _visibleSectionIndices()
-                .where((i) => _sections[i].enabled)
-                .firstOrNull;
-            if (first != null) _focusSectionAndEnsureVisible(first);
-          });
-        }
-      }
+      return await fetch().timeout(_kDiscoveryTimeout);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -1818,95 +1815,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
         : label;
   }
 
-  Widget _buildLoadingOverlay(BuildContext context) {
-    final theme = Theme.of(context);
-    return Positioned.fill(
-      child: AnimatedOpacity(
-        opacity: _isLoading ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        onEnd: () {
-          if (!_isLoading && mounted) {
-            setState(() {
-              _showOverlay = false;
-            });
-          }
-        },
-        child: Container(
-          color: theme.scaffoldBackgroundColor,
-          child: SkeletonShimmer(
-            child: ListView(
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 32),
-              children: [
-                for (int i = 0; i < 9; i++)
-                  Padding(
-                    padding: _kHomeSectionTileOuterPadding,
-                    child: Container(
-                      height: 64,
-                      padding: _kHomeSectionTileContentPadding,
-                      decoration: _homeSectionTileDecoration(
-                        context,
-                        focused: false,
-                      ),
-                      child: Row(
-                        children: [
-                          const SkeletonBox(
-                            width: 32,
-                            height: 32,
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SkeletonBox(
-                                  width: 120.0 + ((i * 17) % 80),
-                                  height: 15,
-                                  borderRadius: const BorderRadius.all(Radius.circular(4)),
-                                ),
-                                if (i % 3 != 0) ...[
-                                  const SizedBox(height: 6),
-                                  SkeletonBox(
-                                    width: 80.0 + ((i * 13) % 50),
-                                    height: 11,
-                                    borderRadius: const BorderRadius.all(Radius.circular(4)),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SkeletonBox(
-                            width: 28,
-                            height: 28,
-                            borderRadius: BorderRadius.all(Radius.circular(14)),
-                          ),
-                          const SizedBox(width: 8),
-                          const SkeletonBox(
-                            width: 28,
-                            height: 28,
-                            borderRadius: BorderRadius.all(Radius.circular(14)),
-                          ),
-                          const SizedBox(width: 12),
-                          const SkeletonBox(
-                            width: 44,
-                            height: 24,
-                            borderRadius: BorderRadius.all(Radius.circular(12)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1943,20 +1851,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
                 title: l10n.homeRows,
                 prefKey: UserPreferences.homeSectionsJson.key,
               ),
-          child: ExcludeFocus(
-            excluding: _isLoading,
-            child: IgnorePointer(
-              ignoring: _isLoading,
-              child: Stack(
-                children: [
-                  PlatformDetection.isTV
-                      ? _buildTvList(l10n)
-                      : _buildReorderableList(l10n),
-                  if (_showOverlay) _buildLoadingOverlay(context),
-                ],
-              ),
-            ),
-          ),
+          child: PlatformDetection.isTV
+              ? _buildTvList(l10n)
+              : _buildReorderableList(l10n),
         ),
       ),
     );
