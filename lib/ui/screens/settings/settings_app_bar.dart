@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../util/platform_detection.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 
 /// Wraps a category's first screen in the Settings panel. On a phone the
 /// category pill above already names it, so that screen drops its title bar.
@@ -11,7 +12,7 @@ class SettingsCategoryRoot extends InheritedWidget {
   bool updateShouldNotify(SettingsCategoryRoot oldWidget) => false;
 }
 
-AppBar? buildSettingsAppBar(
+PreferredSizeWidget? buildSettingsAppBar(
   BuildContext context,
   Widget title, {
   List<Widget>? actions,
@@ -22,19 +23,18 @@ AppBar? buildSettingsAppBar(
     return null;
   }
   if (PlatformDetection.isTV) {
-    // BK's pane header: a bold title flush with the rows under it, with no
-    // back arrow, since the remote's Back key leaves.
-    return AppBar(
-      title: DefaultTextStyle.merge(
-        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-        child: title,
+    // BK's pane header. A section's first page carries its glyph and line;
+    // the pages it opens show their title alone. Back leaves on a remote, so
+    // there is no back arrow.
+    final info = EmbxPaneInfo.maybeOf(context);
+    return PreferredSize(
+      preferredSize: Size.fromHeight(info == null ? 50 : 60),
+      child: EmbxSettingsPaneHeader(
+        icon: info?.icon,
+        title: title,
+        blurb: info?.blurb,
+        actions: actions,
       ),
-      actions: actions,
-      automaticallyImplyLeading: false,
-      leadingWidth: 0,
-      titleSpacing: 4,
-      backgroundColor: Colors.transparent,
-      scrolledUnderElevation: 0,
     );
   }
   return AppBar(

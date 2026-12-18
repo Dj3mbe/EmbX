@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -53,6 +52,7 @@ import '../../../util/embx_build.dart';
 import '../../../util/user_image_url.dart';
 import '../../widgets/profile_carousel.dart' show profileInitialsColor;
 import '../../widgets/user_avatar_image.dart';
+import '../../widgets/profile_dropdown.dart' show confirmSignOut;
 import '../../widgets/user_menu_dialog.dart' show showUserMenu;
 import '../../../util/pin_code_util.dart';
 import '../../../util/personal_rating_intervals.dart';
@@ -96,6 +96,7 @@ import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/settings/preference_binding.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/button_layout_list.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_panel.dart';
 import '../../widgets/settings/settings_preview_scope.dart';
@@ -428,32 +429,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     }
   }
 
-  Future<void> _confirmSignOut() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showFocusRestoringDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.signOut),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.signOut),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final router = GoRouter.of(context);
-    await GetIt.instance<SessionRepository>().signOutSiloAccount();
-    if (!mounted) return;
-    _closeSettingsPanel();
-    router.go(Destinations.serverSelect);
-  }
+  Future<void> _confirmSignOut() =>
+      confirmSignOut(context, beforeLeave: _closeSettingsPanel);
 
   void _closeSettingsPanel() {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
@@ -669,7 +646,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => SettingsPreviewPath(
           path: [category.title],
-          child: SettingsCategoryRoot(child: screen),
+          child: SettingsCategoryRoot(child: _withPaneInfo(category, screen)),
         ),
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
@@ -677,6 +654,16 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       (_) => false,
     );
   }
+
+  /// A section's first page shows the section's glyph and line in its
+  /// header, as BK's do.
+  Widget _withPaneInfo(_SettingsCategory category, Widget screen) => _tv
+      ? EmbxPaneInfo(
+          icon: category.icon,
+          blurb: category.subtitle,
+          child: screen,
+        )
+      : screen;
 
   /// The inspector speaks for the category until a setting takes focus.
   void _describeCategory(_SettingsCategory category) {
@@ -944,7 +931,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               return MaterialPageRoute<void>(
                 builder: (_) => SettingsPreviewPath(
                   path: [category.title],
-                  child: SettingsCategoryRoot(child: category.screen()),
+                  child: SettingsCategoryRoot(
+                    child: _withPaneInfo(category, category.screen()),
+                  ),
                 ),
               );
             },
@@ -993,18 +982,26 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         onSignOut: () => unawaited(_confirmSignOut()),
       ),
     );
-    return Material(
-      color: AppColorScheme.background,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(53, 24, 53, 20),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: _EmbxSettingsRail.width, child: rail),
-              const SizedBox(width: 31),
-              Expanded(child: list),
-            ],
+    return EmbxSettingsScope(
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          scaffoldBackgroundColor: EmbxSettingsMetrics.background,
+        ),
+        child: Material(
+          color: EmbxSettingsMetrics.background,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(53, 48, 53, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 29),
+                  child: SizedBox(width: _EmbxSettingsRail.width, child: rail),
+                ),
+                const SizedBox(width: 31),
+                Expanded(child: list),
+              ],
+            ),
           ),
         ),
       ),

@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../util/idiom/app_ui_idiom.dart';
+import '../settings/embx_settings_style.dart';
 import 'adaptive_glass.dart';
 
-Widget adaptiveListSection({required List<Widget> children}) {
+Widget adaptiveListSection({required List<Widget> children}) => Builder(
+  builder: (context) => embxSettingsRows(context)
+      ? EmbxSettingsGroupRows(children: children)
+      : _adaptiveListSection(children),
+);
+
+Widget _adaptiveListSection(List<Widget> children) {
   if (AppUiIdiomResolver.isApple) {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {

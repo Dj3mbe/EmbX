@@ -106,6 +106,19 @@ class _TvSettingsListTileState extends State<_TvSettingsListTile> {
       widget is Text ? (widget.data ?? widget.textSpan?.toPlainText()) : null;
 
   Widget _buildTile(Widget? resolvedTrailing) {
+    if (embxSettingsRows(context)) {
+      // A row that opens something gets BK's chevron. One that only reports
+      // a fact (the version, the audio route) shows it as its value.
+      final opens = widget.onTap != null;
+      return EmbxSettingsRow(
+        focusNode: _focusNode,
+        autofocus: widget.autofocus,
+        title: widget.title,
+        value: opens ? null : _plainText(widget.subtitle),
+        chevron: opens,
+        onTap: widget.onTap,
+      );
+    }
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,

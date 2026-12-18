@@ -13,6 +13,7 @@ import '../../../util/focus/input_mode_tracker.dart';
 import '../adaptive/adaptive_icons.dart';
 import '../adaptive/sf_symbol.dart';
 import '../overlay_sheet.dart';
+import 'embx_settings_style.dart';
 import 'multi_select_dialog.dart';
 import 'preference_binding.dart';
 import 'settings_preview_scope.dart';
@@ -409,7 +410,30 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
     );
   }
 
+  void _toggle() {
+    final next = !_binding.value;
+    _binding.value = next;
+    widget.onChanged?.call();
+    widget.onChangedValue?.call(next);
+  }
+
   Widget _buildTile(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: _binding,
+        builder: (context, value, _) {
+          final on = widget.inverted ? !value : value;
+          return EmbxSettingsRow(
+            focusNode: widget.focusNode,
+            enabled: widget.enabled,
+            title: Text(widget.title),
+            value: on ? 'On' : 'Off',
+            valueEmphasis: on,
+            onTap: _toggle,
+          );
+        },
+      );
+    }
     return TvFocusHighlight(
       enabled: widget.enabled,
       builder: (context, focused) {
@@ -550,6 +574,23 @@ class _EnumPreferenceTileState<T extends Enum>
   }
 
   Widget _buildTile(BuildContext context, List<T> values) {
+    if (embxSettingsRows(context)) {
+      return ValueListenableBuilder<T>(
+        valueListenable: _binding,
+        builder: (context, value, _) {
+          final current = values.contains(value) ? value : values.first;
+          return EmbxSettingsRow(
+            focusNode: _effectiveFocusNode,
+            autofocus: widget.autofocus,
+            enabled: widget.enabled,
+            title: Text(widget.title),
+            value: widget.labelOf(current),
+            chevron: true,
+            onTap: () => _showPicker(context, current),
+          );
+        },
+      );
+    }
     return TvFocusHighlight(
       enabled: widget.enabled,
       builder: (context, focused) => ValueListenableBuilder<T>(
@@ -685,6 +726,9 @@ class SettingsPickerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return EmbxPickerCard(title: title, children: children);
+    }
     return SimpleDialog(
       backgroundColor: settingsPickerBackground(context),
       titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 12),
@@ -720,6 +764,15 @@ class SettingsPickerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return EmbxPickerOption(
+        label: label,
+        subtitle: subtitle,
+        selected: selected,
+        autofocus: autofocus,
+        onTap: onTap,
+      );
+    }
     final appleCheck =
         AppUiIdiomResolver.isApple || AppUiIdiomResolver.appleTvStyle;
     return Semantics(
@@ -939,6 +992,21 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
   }
 
   Widget _buildTile(BuildContext context, {required bool invert}) {
+    if (embxSettingsRows(context)) {
+      // BK has no sliders: the value sits where a picker's would, and Left
+      // and Right step it.
+      return ValueListenableBuilder<int>(
+        valueListenable: _binding,
+        builder: (context, value, _) => EmbxSettingsRow(
+          focusNode: _outerFocusNode,
+          autofocus: widget.autofocus,
+          enabled: widget.enabled,
+          title: Text(widget.title),
+          value: '‹  ${widget.labelOf?.call(value) ?? value}  ›',
+          onKeyEvent: _onKeyEvent,
+        ),
+      );
+    }
     return Focus(
       focusNode: _outerFocusNode,
       autofocus: widget.autofocus,
@@ -1129,6 +1197,17 @@ class _StringPickerPreferenceTileState
   }
 
   Widget _buildTile(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return ValueListenableBuilder<String>(
+        valueListenable: _binding,
+        builder: (context, value, _) => EmbxSettingsRow(
+          title: Text(widget.title),
+          value: widget.options[value] ?? value,
+          chevron: true,
+          onTap: () => _showPicker(context, value),
+        ),
+      );
+    }
     return TvFocusHighlight(
       builder: (context, focused) => ValueListenableBuilder<String>(
         valueListenable: _binding,
@@ -1253,6 +1332,22 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return ValueListenableBuilder<String>(
+        valueListenable: _binding,
+        builder: (context, value, _) {
+          final picked = _picked(value);
+          return EmbxSettingsRow(
+            title: Text(widget.title),
+            value: picked.isEmpty
+                ? widget.emptyLabel
+                : picked.map((key) => widget.options[key]!).join(', '),
+            chevron: true,
+            onTap: () => _showPicker(context, picked),
+          );
+        },
+      );
+    }
     return TvFocusHighlight(
       builder: (context, focused) => ValueListenableBuilder<String>(
         valueListenable: _binding,
@@ -1387,6 +1482,17 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
   }
 
   Widget _buildTile(BuildContext context) {
+    if (embxSettingsRows(context)) {
+      return ValueListenableBuilder<int>(
+        valueListenable: _binding,
+        builder: (context, value, _) => EmbxSettingsRow(
+          title: Text(widget.title),
+          value: widget.options[value] ?? value.toString(),
+          chevron: true,
+          onTap: () => _showPicker(context, value),
+        ),
+      );
+    }
     return TvFocusHighlight(
       builder: (context, focused) => ValueListenableBuilder<int>(
         valueListenable: _binding,

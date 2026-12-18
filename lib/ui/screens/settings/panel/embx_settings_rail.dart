@@ -43,7 +43,7 @@ class _EmbxSettingsRail extends StatelessWidget {
                 fontSize: 29,
                 height: 1.2,
                 fontWeight: FontWeight.w700,
-                color: AppColorScheme.onSurface,
+                color: Colors.white,
               ),
             ),
           ),
@@ -122,7 +122,9 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = AppColorScheme.onSurface;
+    final foreground = _focused
+        ? EmbxSettingsMetrics.focusedText
+        : Colors.white;
     final description = widget.description;
     return Focus(
       focusNode: widget.focusNode,
@@ -140,25 +142,24 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
             horizontal: _EmbxSettingsRail._rowPadding,
           ),
           decoration: BoxDecoration(
-            color: widget.selected || _focused
-                ? onSurface.withValues(alpha: 0.07)
+            color: _focused
+                ? EmbxSettingsMetrics.focusedFill
+                : widget.selected
+                ? Colors.white.withValues(alpha: 0.14)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
-            border: _focused
-                ? Border.all(color: AppColorScheme.accent, width: 2)
-                : widget.selected
-                ? Border.all(color: onSurface.withValues(alpha: 0.10))
-                : null,
+            border: Border.all(
+              color: _focused
+                  ? AppColorScheme.accent
+                  : widget.selected
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.transparent,
+              width: _focused ? 2 : 1,
+            ),
           ),
           child: Row(
             children: [
-              Icon(
-                widget.icon,
-                size: 20,
-                color: _focused || widget.selected
-                    ? AppColorScheme.accent
-                    : onSurface.withValues(alpha: 0.7),
-              ),
+              Icon(widget.icon, size: 20, color: foreground),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -173,7 +174,7 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
                         fontSize: 18,
                         height: 1.2,
                         fontWeight: FontWeight.w500,
-                        color: onSurface,
+                        color: foreground,
                       ),
                     ),
                     if (description != null)
@@ -182,9 +183,9 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 17,
                           height: 1.2,
-                          color: onSurface.withValues(alpha: 0.6),
+                          color: foreground.withValues(alpha: 0.62),
                         ),
                       ),
                   ],
@@ -223,7 +224,9 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
         imageUrl = taggedUserImageUrl(GetIt.instance<MediaServerClient>(), user);
       } catch (_) {}
     }
-    final onSurface = AppColorScheme.onSurface;
+    final foreground = _focused
+        ? EmbxSettingsMetrics.focusedText
+        : Colors.white;
     final initial = name.trim().characters.firstOrNull;
     const avatarSize = 41.0;
     return Focus(
@@ -244,10 +247,14 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
             vertical: 10,
           ),
           decoration: BoxDecoration(
+            color: _focused
+                ? EmbxSettingsMetrics.focusedFill
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
-            border: _focused
-                ? Border.all(color: AppColorScheme.accent, width: 2)
-                : Border.all(color: Colors.transparent, width: 2),
+            border: Border.all(
+              color: _focused ? AppColorScheme.accent : Colors.transparent,
+              width: 2,
+            ),
           ),
           child: Row(
             children: [
@@ -286,7 +293,7 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: onSurface,
+                        color: foreground,
                       ),
                     ),
                     Text(
@@ -296,12 +303,17 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
-                        color: onSurface.withValues(alpha: 0.6),
+                        fontSize: 16,
+                        color: foreground.withValues(alpha: 0.62),
                       ),
                     ),
                   ],
                 ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 19,
+                color: foreground.withValues(alpha: 0.55),
               ),
             ],
           ),

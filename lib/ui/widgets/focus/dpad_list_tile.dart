@@ -4,6 +4,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import '../settings/embx_settings_style.dart';
 import '../settings/preference_tiles.dart';
 
 /// A list tile with a visible keyboard/D-pad focus state and reliable select
@@ -74,6 +75,20 @@ class DpadListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Inside Settings a plain row becomes BK's. One carrying its own control
+    // (a switch, a button) keeps it.
+    if (embxSettingsRows(context) && (trailing == null || trailing is Icon)) {
+      final subtitle = this.subtitle;
+      return EmbxSettingsRow(
+        focusNode: focusNode,
+        autofocus: autofocus,
+        enabled: enabled,
+        title: title,
+        value: subtitle is Text ? subtitle.data : null,
+        chevron: onTap != null,
+        onTap: onTap,
+      );
+    }
     if (PlatformDetection.isTV) {
       return Focus(
         canRequestFocus: false,

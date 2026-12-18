@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'embx_settings_style.dart';
 import 'package:flutter/rendering.dart';
 
 /// Section header above a group of settings. Public so both the side-panel
@@ -10,6 +12,7 @@ class SettingsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (embxSettingsRows(context)) return EmbxSettingsGroupTitle(text);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(

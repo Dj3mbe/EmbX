@@ -59,6 +59,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
+import 'profile_dropdown.dart';
 import 'user_avatar_image.dart';
 
 const _kToolbarHeightTV = 95.0;
@@ -1543,6 +1544,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   }
 
   void _showUserMenu() {
+    if (PlatformDetection.isTV) {
+      showProfileDropdown(context, anchor: _avatarFocus.context);
+      return;
+    }
     showUserMenu(context);
   }
 
