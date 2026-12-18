@@ -56,17 +56,18 @@ class _AboutCategoryScreen extends StatelessWidget {
                   title: l10n.settingsReportAnIssue,
                 ),
               ),
-              _TvSettingsListTile(
-                leading: const Icon(Icons.troubleshoot),
-                title: const Text('Diagnostics & Logging'),
-                subtitle: const Text(
-                  'Capture media, login and network logs and send them to the '
-                  'server as a report',
+              if (isEmbxLab)
+                _TvSettingsListTile(
+                  leading: const Icon(Icons.troubleshoot),
+                  title: const Text('Diagnostics & Logging'),
+                  subtitle: const Text(
+                    'Capture media, login and network logs and send them to '
+                    'the server as a report',
+                  ),
+                  onTap: () => context.pushSettingsScreen(
+                    const DiagnosticsSettingsScreen(),
+                  ),
                 ),
-                onTap: () => context.pushSettingsScreen(
-                  const DiagnosticsSettingsScreen(),
-                ),
-              ),
               if (PlatformDetection.useDesktopUi)
                 _TvSettingsListTile(
                   leading: const Icon(Icons.keyboard_outlined),

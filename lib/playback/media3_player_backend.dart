@@ -685,6 +685,11 @@ class Media3PlayerBackend extends PlayerBackend
           ..audioEncoding = map['encodingName']?.toString()
           ..audioChannels = _toInt(map['outputChannels'])
           ..audioPassthrough = map['passthrough'] == true;
+      case 'passthroughRetry':
+        _diag(
+          'Media3: ${map['mimeType']} opened decoded though the output takes '
+          'its bitstream now (${map['trigger']}), re-opening the audio',
+        );
       case 'audioTrackMapping':
         _onAudioTrackMapping(map);
       case 'doviCompat':
@@ -795,6 +800,11 @@ class Media3PlayerBackend extends PlayerBackend
       'offload=${map['offload'] == true} '
       'buffer=${_toInt(map['bufferSize'])}B '
       'downmix=${map['stereoDownmix'] ?? 'off'})',
+    );
+    LabTimer.note(
+      passthrough
+          ? 'Audio: passthrough $encodingName'
+          : 'Audio: decoded here, ${channels}ch PCM',
     );
   }
 

@@ -33,9 +33,19 @@ abstract final class LabTimer {
     _record(label, watch);
   }
 
+  /// Records a plain [line] with no time, for what a step ended up doing.
+  static void note(String line) {
+    if (!isEmbxLab) return;
+    _push(line);
+  }
+
   static void _record(String label, Stopwatch watch) {
     final seconds = (watch.elapsedMilliseconds / 1000).toStringAsFixed(2);
-    results.value = ['$label  ${seconds}s', ...results.value.take(5)];
+    _push('$label  ${seconds}s');
+  }
+
+  static void _push(String line) {
+    results.value = [line, ...results.value.take(5)];
   }
 }
 

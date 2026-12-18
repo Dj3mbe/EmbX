@@ -615,9 +615,6 @@ class ItemDetailViewModel extends ChangeNotifier {
   List<CrossLibraryCopy> get crossLibraryCopies => _crossCopies;
   int _crossCopiesRequest = 0;
 
-  /// Why the other-library lookup found what it did, for EmbX Lab's readout.
-  String crossDebug = 'not run';
-
   /// The other-library copy that owns [mediaSourceId], if any.
   CrossLibraryCopy? crossCopyForSource(String? mediaSourceId) {
     if (mediaSourceId == null) return null;
@@ -1992,7 +1989,6 @@ class ItemDetailViewModel extends ChangeNotifier {
     final number = target.indexNumber;
     final ids = series.rawData['ProviderIds'];
     if (season == null || number == null || ids is! Map) {
-      crossDebug = 'no ids/episode number';
       return;
     }
 
@@ -2007,12 +2003,10 @@ class ItemDetailViewModel extends ChangeNotifier {
           '$provider.${provider == 'imdb' ? id.toLowerCase() : id}',
     ];
     if (keys.isEmpty) {
-      crossDebug = 'no provider ids';
       return;
     }
 
     final request = ++_crossCopiesRequest;
-    var seen = 0;
     final copies = <CrossLibraryCopy>[];
     try {
       final found = await _client.itemsApi.getItems(
@@ -2026,7 +2020,6 @@ class ItemDetailViewModel extends ChangeNotifier {
       for (final raw in (found['Items'] as List?) ?? const []) {
         final siblingId = (raw as Map)['Id']?.toString();
         if (siblingId == null || siblingId == itemId) continue;
-        seen++;
         final seasons = await _client.itemsApi.getItems(
           parentId: siblingId,
           includeItemTypes: const ['Season'],
@@ -2038,10 +2031,7 @@ class ItemDetailViewModel extends ChangeNotifier {
             .where((e) => e['IndexNumber'] == season)
             .map((e) => e['Id']?.toString())
             .firstOrNull;
-        if (seasonId == null) {
-          crossDebug = 'other show has no season $season';
-          continue;
-        }
+        if (seasonId == null) continue;
         final data = await _client.itemsApi.getEpisodes(
           siblingId,
           seasonId: seasonId,
@@ -2053,14 +2043,9 @@ class ItemDetailViewModel extends ChangeNotifier {
         final at = episodes.indexWhere((e) => e.indexNumber == number);
         if (at >= 0) {
           copies.add(CrossLibraryCopy(episodes: episodes, index: at));
-        } else {
-          crossDebug = 'other show has no episode $number';
         }
       }
-      if (seen == 0) crossDebug = 'no other show matched ${keys.join(' ')}';
-      if (copies.isNotEmpty) crossDebug = 'found ${copies.length}';
-    } catch (e) {
-      crossDebug = 'error $e';
+    } catch (_) {
       notifyListeners();
       return;
     }

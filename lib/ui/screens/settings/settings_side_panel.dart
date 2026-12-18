@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -48,6 +49,11 @@ import '../../../util/device_hinge.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/app_beta.dart';
 import '../../../util/app_distribution.dart';
+import '../../../util/embx_build.dart';
+import '../../../util/user_image_url.dart';
+import '../../widgets/profile_carousel.dart' show profileInitialsColor;
+import '../../widgets/user_avatar_image.dart';
+import '../../widgets/user_menu_dialog.dart' show showUserMenu;
 import '../../../util/pin_code_util.dart';
 import '../../../util/personal_rating_intervals.dart';
 import '../../../util/signed_in_server_features.dart';
@@ -61,6 +67,7 @@ import '../../../auth/repositories/server_repository.dart';
 import '../../../data/services/client_certificate_service.dart';
 import '../../../util/server_url.dart';
 import '../../../auth/repositories/session_repository.dart';
+import '../../../auth/repositories/user_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import '../../../playback/audio_capability_profile.dart';
@@ -167,6 +174,8 @@ part 'panel/automation_queue_screen.dart';
 part 'panel/advanced_options_screen.dart';
 part 'panel/syncplay_settings_screen.dart';
 part 'panel/settings_panel_tiles.dart';
+part 'panel/embx_settings_rail.dart';
+part 'panel/embx_settings_pages.dart';
 
 /// The Navigation Bar screen on its own, which the panel otherwise only opens
 /// from inside its private navigator.
@@ -243,6 +252,9 @@ class _SettingsCategory {
   final String subtitle;
   final Widget Function() screen;
 
+  /// The glyph beside the title in EmbX's rail.
+  final IconData icon;
+
   /// Off for a category whose settings never change the live preview, so the
   /// phone gives that room to the list.
   final bool preview;
@@ -252,6 +264,7 @@ class _SettingsCategory {
     this.subtitle,
     this.screen, {
     this.preview = true,
+    this.icon = Icons.settings_outlined,
   });
 }
 
@@ -300,6 +313,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   final _searchFieldFocus = FocusNode(debugLabel: 'SettingsSearchField');
   final _searchTvFieldKey = GlobalKey<CustomTVTextFieldState>();
   final _scenesFocus = FocusNode(debugLabel: 'SettingsPreviewScenes');
+  final _railProfileFocus = FocusNode(debugLabel: 'SettingsRailProfile');
+  final _railFocus = <FocusNode>[];
 
   /// The setting Right crossed to the scenes from, for Left and Back to
   /// return to.
@@ -388,6 +403,58 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     );
   }
 
+  /// The category row on a TV, the pill elsewhere.
+  void _focusTopBar() {
+    if (!_tv) {
+      _pillFocus.requestFocus();
+      return;
+    }
+    _syncRailFocus();
+    if (_categoryIndex < _railFocus.length) {
+      _railFocus[_categoryIndex].requestFocus();
+    }
+  }
+
+  bool get _topBarHasFocus => _tv
+      ? _railProfileFocus.hasFocus || _railFocus.any((node) => node.hasFocus)
+      : _pillFocus.hasFocus;
+
+  void _syncRailFocus() {
+    while (_railFocus.length < _categories.length) {
+      _railFocus.add(FocusNode(debugLabel: 'SettingsRail${_railFocus.length}'));
+    }
+    while (_railFocus.length > _categories.length) {
+      _railFocus.removeLast().dispose();
+    }
+  }
+
+  Future<void> _confirmSignOut() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showFocusRestoringDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.signOut),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.signOut),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final router = GoRouter.of(context);
+    await GetIt.instance<SessionRepository>().signOutSiloAccount();
+    if (!mounted) return;
+    _closeSettingsPanel();
+    router.go(Destinations.serverSelect);
+  }
+
   void _closeSettingsPanel() {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     if (rootNavigator.canPop()) {
@@ -409,7 +476,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     }
     if (!_phone) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _pillFocus.requestFocus();
+        if (mounted) _focusTopBar();
       });
     }
   }
@@ -421,6 +488,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     _listScope.dispose();
     _pillFocus.dispose();
     _scenesFocus.dispose();
+    _railProfileFocus.dispose();
+    for (final node in _railFocus) {
+      node.dispose();
+    }
     _searchController.dispose();
     _searchFieldFocus.dispose();
     super.dispose();
@@ -439,8 +510,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       navigator.pop();
       return true;
     }
-    if (!_phone && !_pillFocus.hasFocus) {
-      _pillFocus.requestFocus();
+    if (!_phone && !_topBarHasFocus) {
+      _focusTopBar();
       return true;
     }
     return false;
@@ -484,7 +555,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       return KeyEventResult.handled;
     }
     if (event.logicalKey.isLeftKey) {
-      _pillFocus.requestFocus();
+      _focusTopBar();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -497,6 +568,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    if (_tv) return _onTvListKey(event);
     final up = event.logicalKey.isUpKey;
     // Only a fresh press crosses, so holding Right along a row stops at its
     // end instead of running on into the scenes.
@@ -516,11 +588,26 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       return KeyEventResult.handled;
     }
     if (up) {
-      _pillFocus.requestFocus();
+      _focusTopBar();
     } else {
       _scenesReturnFocus = primary;
       _scenesFocus.requestFocus();
     }
+    return KeyEventResult.handled;
+  }
+
+  /// BK's rail: Left past a page's own controls goes back to its section.
+  KeyEventResult _onTvListKey(KeyEvent event) {
+    if (!event.logicalKey.isLeftKey) return KeyEventResult.ignored;
+    final primary = FocusManager.instance.primaryFocus;
+    final primaryContext = primary?.context;
+    if (primary == null || primaryContext == null) {
+      return KeyEventResult.ignored;
+    }
+    if (ModalRoute.of(primaryContext) is! PageRoute) {
+      return KeyEventResult.ignored;
+    }
+    if (!primary.focusInDirection(TraversalDirection.left)) _focusTopBar();
     return KeyEventResult.handled;
   }
 
@@ -536,7 +623,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// The inspector speaks for the category while the pill has focus, since
   /// nothing else on screen says what the category holds.
   void _onPillFocusChanged() {
-    if (_pillFocus.hasFocus && _categoryIndex < _categories.length) {
+    if (_topBarHasFocus && _categoryIndex < _categories.length) {
       _describeCategory(_categories[_categoryIndex]);
     }
   }
@@ -563,12 +650,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     if (index == _categoryIndex && _shownCategory == _categories[index].title) {
       return;
     }
-    final keepPill = _pillFocus.hasFocus;
+    final keepPill = _topBarHasFocus;
     setState(() => _categoryIndex = index);
     _showCategory(_categories[index]);
     if (keepPill) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _pillFocus.requestFocus();
+        if (mounted) _focusTopBar();
       });
     }
   }
@@ -633,6 +720,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         ),
       ];
     }
+    if (_tv) return _embxCategories(l10n);
     return [
       if (showAdmin)
         _SettingsCategory(
@@ -700,6 +788,57 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     ];
   }
 
+  /// EmbX's sections, in BK's rail order.
+  List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
+    _SettingsCategory(
+      l10n.general,
+      'Language, clock, theme and display',
+      () => const _EmbxGeneralPage(),
+    ),
+    _SettingsCategory(
+      'Home & Libraries',
+      'Home rows, libraries and cards',
+      () => const _EmbxHomeLibrariesPage(),
+      icon: Icons.home_outlined,
+    ),
+    _SettingsCategory(
+      'Show Pages',
+      'Movie and show pages, theme music',
+      () => const _EmbxShowPagesPage(),
+      icon: Icons.movie_outlined,
+    ),
+    _SettingsCategory(
+      l10n.playback,
+      'Quality, player and autoplay',
+      () => const _EmbxPlaybackPage(),
+      icon: Icons.smart_display_outlined,
+    ),
+    _SettingsCategory(
+      l10n.audio,
+      'Passthrough, languages and output',
+      () => const _AudioPreferencesScreen(),
+      icon: Icons.surround_sound_outlined,
+    ),
+    _SettingsCategory(
+      l10n.subtitles,
+      'Languages, style and behavior',
+      () => const SubtitleSettingsScreen(),
+      icon: Icons.closed_caption_outlined,
+    ),
+    _SettingsCategory(
+      l10n.account,
+      'Sign-in, PIN and parental controls',
+      () => const _AccountScreen(),
+      icon: Icons.person_outline,
+    ),
+    _SettingsCategory(
+      l10n.aboutTitle,
+      'Version and updates',
+      () => const _AboutCategoryScreen(),
+      icon: Icons.info_outline,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -733,6 +872,14 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           if (mounted) _showCategory(category);
         });
       }
+    }
+
+    if (_tv) {
+      _syncRailFocus();
+      return SettingsPreviewScope(
+        controller: _preview,
+        child: _buildTv(_buildListColumn(context, l10n, showAdmin, false)),
+      );
     }
 
     final searching = _query.isNotEmpty && !kidsMode;
@@ -820,6 +967,48 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       );
     }
     return body;
+  }
+
+  /// BK's Settings: the rail on the left, the open section's page beside it.
+  Widget _buildTv(Widget list) {
+    final rail = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focused) {
+        if (focused != _topBarFocused) {
+          setState(() => _topBarFocused = focused);
+        }
+      },
+      child: _EmbxSettingsRail(
+        categories: _categories,
+        selectedIndex: _categoryIndex,
+        categoryFocus: _railFocus,
+        profileFocus: _railProfileFocus,
+        onCategoryFocused: _selectCategory,
+        onCategoryEntered: (index) {
+          _selectCategory(index);
+          _enterList();
+        },
+        onProfile: () => showUserMenu(context),
+        onSignOut: () => unawaited(_confirmSignOut()),
+      ),
+    );
+    return Material(
+      color: AppColorScheme.background,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(53, 24, 53, 20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: _EmbxSettingsRail.width, child: rail),
+              const SizedBox(width: 31),
+              Expanded(child: list),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildWide(
@@ -922,7 +1111,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       onLeaveScenes: _leaveScenes,
       // Up climbs to the category pill and Down stays.
       onScenesVertical: (isUp) {
-        if (isUp) _pillFocus.requestFocus();
+        if (isUp) _focusTopBar();
         return true;
       },
     );

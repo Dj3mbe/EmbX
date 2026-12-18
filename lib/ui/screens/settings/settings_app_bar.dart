@@ -21,11 +21,26 @@ AppBar? buildSettingsAppBar(
       context.getInheritedWidgetOfExactType<SettingsCategoryRoot>() != null) {
     return null;
   }
+  if (PlatformDetection.isTV) {
+    // BK's pane header: a bold title flush with the rows under it, with no
+    // back arrow, since the remote's Back key leaves.
+    return AppBar(
+      title: DefaultTextStyle.merge(
+        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+        child: title,
+      ),
+      actions: actions,
+      automaticallyImplyLeading: false,
+      leadingWidth: 0,
+      titleSpacing: 4,
+      backgroundColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+    );
+  }
   return AppBar(
     title: title,
     actions: actions,
-    automaticallyImplyLeading: !PlatformDetection.isTV,
-    leading: PlatformDetection.isTV ? const SizedBox.shrink() : leading,
+    leading: leading,
     scrolledUnderElevation: 0,
   );
 }

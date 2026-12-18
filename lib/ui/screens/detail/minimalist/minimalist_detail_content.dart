@@ -39,7 +39,6 @@ import '../../../../util/original_title.dart';
 import '../../../../util/playback_time_label.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
-import '../../../../util/embx_build.dart';
 
 /// The smallest detail screen: artwork, the title, one play button and the
 /// episodes. No cast, no chapters, no recommendations. Extras and collections
@@ -93,7 +92,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   String? _cleanUrl;
   double? _tmdbScore;
   bool _cleanResolved = false;
-  String _cleanNote = '';
 
   ItemDetailViewModel get _vm => widget.viewModel;
 
@@ -104,7 +102,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     _cleanUrl = null;
     _tmdbScore = null;
     _cleanResolved = true;
-    _cleanNote = 'not asked';
     final type = switch (item.type) {
       'Movie' => 'movie',
       'Series' => 'tv',
@@ -113,11 +110,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final tmdbId = CleanBackdropService.tmdbIdOf(item.rawData);
     final apiKey = widget.prefs.effectiveTmdbApiKey;
     if (type == null || tmdbId == null || tmdbId.isEmpty || apiKey.isEmpty) {
-      _cleanNote = type == null
-          ? 'not a movie or show'
-          : (tmdbId == null || tmdbId.isEmpty)
-          ? 'no TMDB id on this item'
-          : 'no TMDB key in this build';
       return;
     }
     // Home already asked when the card was picked: no wait, no swap.
@@ -128,12 +120,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     if (known != null) {
       _cleanUrl = known.backdrop;
       _tmdbScore = known.score;
-      _cleanNote = known.backdrop == null
-          ? 'TMDB had none, using the server'
-          : 'TMDB';
       return;
     }
-    _cleanNote = 'asking TMDB';
     _cleanResolved = false;
     CleanBackdropService.instance
         .lookup(type: type, tmdbId: tmdbId, apiKey: apiKey)
@@ -143,11 +131,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             _cleanUrl = art?.backdrop;
             _tmdbScore = art?.score;
             _cleanResolved = true;
-            _cleanNote = art == null
-                ? 'TMDB failed (${CleanBackdropService.instance.lastFailure}), using the server'
-                : art.backdrop == null
-                ? 'TMDB had none, using the server'
-                : 'TMDB';
           });
         });
   }
@@ -624,14 +607,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         part('VERSION', version),
         part('AUDIO', audioText),
         part('SUBTITLES', subtitleText),
-        if (isEmbxLab) part('BACKDROP', _cleanNote),
-        if (isEmbxLab && item.type == 'Series')
-          part(
-            'LAB',
-            'files ${(_vm.playEpisode?.mediaSources.length ?? 0)} · '
-                'other libraries: ${_vm.crossLibraryCopies.length} '
-                '(${_vm.crossDebug})',
-          ),
       ],
     );
   }

@@ -76,6 +76,7 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
@@ -750,6 +751,7 @@ class Media3VideoView(
         private const val TS_SEARCH_BYTES_DEFAULT = TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES
         private const val EXTERNAL_SUBTITLE_ID_BASE = 10000
         private const val RETIME_DEBOUNCE_MS = 300L
+        private const val PASSTHROUGH_RETRY_GAP_MS = 250L
         private const val STREAMING_MAX_BUFFER_MS = 120_000
         // Memory stops at the byte target long before this.
         private const val WHOLE_VIDEO_BUFFER_MS = 6 * 60 * 60 * 1000
@@ -1084,6 +1086,7 @@ class Media3VideoView(
     private var startupRateStartedAtMs = 0L
     private var startupVideoDelayMs = 0L
     private var audioTrackOpenedForSource = false
+    private var passthroughRetriedForSource = false
     private var startupVideoFrameReady = false
     private var startupReleaseReady = false
     // The evidence budget runs from the first video sample, since a transcode
@@ -1941,6 +1944,7 @@ class Media3VideoView(
                     "iecCarrierChannels" to (iecCarrier?.channelCount ?: 0),
                 ),
             )
+            if (!audioTrackIsPassthrough) retryPassthroughIfNowSupported("track opened")
         }
     }
 
@@ -2986,6 +2990,48 @@ class Media3VideoView(
         }
     }
 
+    /**
+     * Re-opens the audio once when a surround track went to a decoder although
+     * the output accepts its bitstream right now. A sink opened while the HDMI
+     * or ARC chain was still settling reads the reduced capabilities, and
+     * Media3 keeps decoding the same selection after they recover. Turning the
+     * audio track off and back on makes the renderer ask the sink again. The
+     * gap lets the first selection land before the second.
+     */
+    private fun retryPassthroughIfNowSupported(trigger: String) {
+        if (passthroughRetriedForSource || role != "main" || isDisposed || isPlayerReleased) return
+        if (stereoDownmixEnabled || Media3Bridge.nightModeEnabled()) return
+        val format = player.audioFormat ?: return
+        if (AudioPassthroughPolicy.codecKeyForMime(format.sampleMimeType) == null) return
+        val sinkFormat = AudioPassthroughPolicy.fromWire(passthroughMode, passthroughCodecs)
+            .sinkFormatFor(format) ?: return
+        val attributes = androidx.media3.common.AudioAttributes.DEFAULT
+        val supported = runCatching {
+            AudioCapabilities.getCapabilities(context, attributes, null)
+                .isPassthroughPlaybackSupported(sinkFormat, attributes)
+        }.getOrDefault(false)
+        if (!supported) return
+        passthroughRetriedForSource = true
+        Media3Bridge.emitEvent(
+            mapOf(
+                "event" to "passthroughRetry",
+                "mimeType" to format.sampleMimeType,
+                "trigger" to trigger,
+            ),
+        )
+        val retryPlayer = player
+        val params = retryPlayer.trackSelectionParameters
+        retryPlayer.trackSelectionParameters =
+            params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+        mainHandler.postDelayed({
+            if (isDisposed || isPlayerReleased || player !== retryPlayer) return@postDelayed
+            retryPlayer.trackSelectionParameters = retryPlayer.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                .build()
+        }, PASSTHROUGH_RETRY_GAP_MS)
+    }
+
     private fun createPlayer(): ExoPlayer {
         Media3LogRelay.install()
         audioAttributeState.reset()
@@ -3348,6 +3394,13 @@ class Media3VideoView(
 
                 "updateRequestHeaders" -> {
                     updateRequestHeaders(call.arguments)
+                    result.success(null)
+                }
+
+                "recheckPassthrough" -> {
+                    if (audioTrackOpenedForSource && !audioTrackIsPassthrough) {
+                        retryPassthroughIfNowSupported("audio route changed")
+                    }
                     result.success(null)
                 }
 
@@ -3746,6 +3799,7 @@ class Media3VideoView(
         frameTiming.reset()
         startupCodecGate.block(frameTiming.generationToken)
         audioTrackOpenedForSource = false
+        passthroughRetriedForSource = false
         startupVideoFrameReady = false
         lastReportedPlaybackFrameRate = null
         lastFrameOffsetPositionMs = null

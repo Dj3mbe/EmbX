@@ -26,6 +26,7 @@ class AudioCapabilityProbe {
   static const _androidEventChannel = EventChannel(
     'org.moonfin.androidtv/audioCapabilitiesEvents',
   );
+  static const _media3Control = MethodChannel('moonfin/media3_video_control');
   static const _tvosMethodChannel = MethodChannel('moonfin/appletv_audio');
   static const _tvosEventChannel = EventChannel('moonfin/appletv_audio_events');
 
@@ -192,6 +193,16 @@ class AudioCapabilityProbe {
   static void _publish(AudioCapabilityProfile profile) {
     final values = profile.toMap();
     PlatformDetection.setAudioCapabilities(values);
+    // A track already playing decoded gets one chance to switch to the
+    // bitstream the output now accepts. Nothing is playing most of the time,
+    // and then the native side has no view to answer.
+    if (PlatformDetection.isAndroid && profile.hasCompressedPassthroughRoute) {
+      unawaited(
+        _media3Control
+            .invokeMethod<void>('recheckPassthrough')
+            .catchError((Object _) {}),
+      );
+    }
     if (!looksEmpty(profile)) {
       unawaited(
         DeviceCapabilityCache.writeMap(DeviceCapabilityCache.audioKey, values),
