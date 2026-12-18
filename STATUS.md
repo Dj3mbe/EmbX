@@ -1,7 +1,8 @@
 # EmbX status
 
 ## Now
-- [ ] Settings rebuild (Opus), round 2 on Lab Dec 18 — owner to test.
+- [ ] Settings rebuild (Opus): round 2 on Lab Dec 18, owner says "a lot better" but
+      still needs work. Next settings round: owner lists what looks off (photos).
       Rail is BK's six: General, Appearance, Playback (Audio inside), Subtitles,
       Account & Server, Support & About. Home Sections editor (Home / Top bar, BK's
       Next up choice). Layout knobs removed from Settings (row type/image type, Row
