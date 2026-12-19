@@ -153,6 +153,7 @@ class ThemeMusicService implements AudioOwnable {
 
     ThemeAudioPlayer? localPlayer;
     var source = 'server';
+    String? url;
     try {
       final data = await _client.itemsApi.getThemeMedia(themeItemId);
       if (generation != _playGeneration || _activeDetailScreens.isEmpty) return;
@@ -160,7 +161,6 @@ class ThemeMusicService implements AudioOwnable {
       final songsResult = data['ThemeSongsResult'] as Map<String, dynamic>?;
       final songs =
           (songsResult?['Items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-      final String? url;
       if (songs.isEmpty) {
         // Emby keeps no theme of its own; Plex's online theme service has
         // most shows by their TVDB id.
@@ -221,8 +221,10 @@ class ThemeMusicService implements AudioOwnable {
     } catch (e) {
       if (generation == _playGeneration) {
         final reason = e is PlatformException ? e.message ?? e.code : '$e';
+        // The online theme's address, so it can be tried in a browser.
+        final tried = source == 'TV themes' ? ' $url' : '';
         LabTimer.note(
-          'Theme music: $source failed ($reason)',
+          'Theme music: $source failed ($reason)$tried',
           replacing: 'Theme music',
         );
       }

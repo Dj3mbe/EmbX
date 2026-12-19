@@ -95,6 +95,14 @@
       PlaybackManager source switch), Font row (Settings keeps it: it downloads files),
       HDR/Dolby Vision toggles. test/playback/video_player_osd_hide_test.dart: old held-seek
       tests removed; the TV tests there aren't run by CI and need a pass.
+      Dec 19 TV test: all passed. Fixes on lab, not built: Play/Pause takes focus when a
+      play starts; Back or Down from Info opened in the Playback menu returns to it;
+      Quality as Auto/1080p/720p/480p (20/8/3 Mbps caps); a TV themes failure shows its
+      address in the Lab line (The Mentalist got 403 from tvthemes.plexapp.com).
+      Still to do: chapters as BK's card strip with trickplay frames where the server has
+      no chapter image; episodes panel with the show page's season pills; BK's splash
+      video (BK custom android-shared/.../raw/startup_splash.mp4, played natively once,
+      ends when the video and Home are both done) instead of the rays.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).

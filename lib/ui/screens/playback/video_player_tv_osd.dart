@@ -5,7 +5,13 @@ part of 'video_player_screen.dart';
 /// Info at the top. Other platforms keep the Moonfin overlay.
 extension _TvPlayerOsd on _VideoPlayerScreenState {
   static const _sleepPresets = [15, 30, 45, 60, 90];
-  static const _qualityCaps = <int?>[null, 40, 20, 12, 8, 4, 2];
+  /// Quality as BK names it. Emby takes only a bitrate cap and sizes the
+  /// picture to fit, so each resolution is the cap that lands on it.
+  static const _qualityCaps = <(String, int)>[
+    ('1080p', 20),
+    ('720p', 8),
+    ('480p', 3),
+  ];
 
   bool get _tvMenuOpen => _tvOpenMenu != null;
 
@@ -418,7 +424,10 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     final menu = _tvOpenMenu;
     if (menu == null) return null;
     if (menu == TvPlayerMenu.info) {
-      return TvPlayerInfoPanel(info: _tvInfo(), onClose: _closeTvMenu);
+      return TvPlayerInfoPanel(
+        info: _tvInfo(),
+        onClose: () => _closeTvMenu(stepBack: true),
+      );
     }
     if (!_controlsVisible) return null;
     return TvPlayerMenuPanel(
@@ -460,9 +469,23 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
   /// Closes the open menu. Focus goes back to the button that opened it, to
   /// the timeline when that button is gone, or to the player when Info
   /// closes over hidden controls.
-  void _closeTvMenu() {
+  ///
+  /// [stepBack] is Back or Down: Info opened from the Playback menu then
+  /// returns to that menu, on its Info row.
+  void _closeTvMenu({bool stepBack = false}) {
     final menu = _tvOpenMenu;
     if (menu == null) return;
+    final returnRow = _tvInfoReturnRow;
+    _tvInfoReturnRow = null;
+    if (stepBack && menu == TvPlayerMenu.info && returnRow != null) {
+      _hideTimer?.cancel();
+      _refresh(() {
+        _tvOpenMenu = TvPlayerMenu.playback;
+        _controlsVisible = true;
+      });
+      _tvMenu.open(_tvPlaybackPage, focusRow: returnRow);
+      return;
+    }
     _tvMenu.close();
     _refresh(() => _tvOpenMenu = null);
     if (!_controlsVisible) {
@@ -490,7 +513,9 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     }
     final menu = _tvOpenMenu;
     if (menu == null) return false;
-    if (menu == TvPlayerMenu.info || !_tvMenu.back()) _closeTvMenu();
+    if (menu == TvPlayerMenu.info || !_tvMenu.back()) {
+      _closeTvMenu(stepBack: true);
+    }
     return true;
   }
 
@@ -929,6 +954,8 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
             label: 'Info',
             icon: Icons.info_outline_rounded,
             onSelect: () {
+              // Back from Info opened here returns to this row, as on BK.
+              _tvInfoReturnRow = _tvMenu.selectingRow;
               _tvMenu.close();
               unawaited(_openTvMenu(TvPlayerMenu.info));
             },
@@ -940,20 +967,31 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         items: [
           TvMenuItem(
             label: l10n.quality,
-            value: cap == null ? l10n.auto : l10n.bitrateValueMbps(cap),
+            value: cap == null
+                ? l10n.auto
+                : _qualityCaps.where((q) => q.$2 == cap).firstOrNull?.$1 ??
+                      l10n.bitrateValueMbps(cap),
             onSelect: () => _tvMenu.pushPicker(
               TvMenuPicker(
                 title: l10n.quality,
                 options: [
-                  for (final mbps in _qualityCaps)
+                  TvMenuOption(l10n.auto),
+                  for (final (label, mbps) in _qualityCaps)
                     TvMenuOption(
-                      mbps == null ? l10n.auto : l10n.bitrateValueMbps(mbps),
+                      label,
+                      trailing: l10n.bitrateValueMbps(mbps),
                     ),
                 ],
-                selected: _qualityCaps.indexOf(cap),
+                selected: cap == null
+                    ? 0
+                    : switch (_qualityCaps.indexWhere((q) => q.$2 == cap)) {
+                        -1 => null,
+                        final i => i + 1,
+                      },
                 onChosen: (i) {
-                  if (_qualityCaps[i] == cap) return;
-                  _manager.changeBitrate(_qualityCaps[i]);
+                  final mbps = i == 0 ? null : _qualityCaps[i - 1].$2;
+                  if (mbps == cap) return;
+                  _manager.changeBitrate(mbps);
                   unawaited(_pushMedia3UiMetadata());
                 },
               ),

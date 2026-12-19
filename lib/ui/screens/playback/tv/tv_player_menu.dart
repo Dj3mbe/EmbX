@@ -89,18 +89,23 @@ class TvPlayerMenuController extends ChangeNotifier {
   /// The row to focus when the level on top shows; -1 for its default.
   int get focusRow => _focusRow;
 
-  void open(TvMenuPageBuilder root) {
+  /// Opens on [root], at [focusRow] when given.
+  void open(TvMenuPageBuilder root, {int focusRow = -1}) {
     _levels
       ..clear()
       ..add(root);
     _returnRows.clear();
-    _focusRow = -1;
+    _focusRow = focusRow;
     notifyListeners();
   }
 
   /// The row whose OK is running, so a level it opens knows where Back
   /// returns to.
   int _selectingRow = -1;
+
+  /// The row whose OK is running, for a row that leaves the menu and comes
+  /// back to it.
+  int get selectingRow => _selectingRow;
 
   void push(TvMenuPageBuilder page) => _push(page);
 

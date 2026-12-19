@@ -546,6 +546,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// The TV menu open over the controls, or Info at the top.
   TvPlayerMenu? _tvOpenMenu;
+  int? _tvInfoReturnRow;
   final _tvMenu = TvPlayerMenuController();
   TrackChoices? _tvAudioChoices;
   TrackChoices? _tvSubtitleChoices;
@@ -1085,7 +1086,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _tvSeekbarFocus.addListener(_onSeekbarFocusChange);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showControls(focusSeekbar: true);
+      // As BK: a new play opens on Play/Pause, a press on the remote on the
+      // timeline.
+      _showControls();
+      _focusPreferredTvOverlayTarget(preferPlay: true);
       if (PlatformDetection.useNativeVideoSurface) {
         _syncSubtitleActive();
       }
@@ -3273,11 +3277,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (mounted) setState(() => _seekbarFocused = _tvSeekbarFocus.hasFocus);
   }
 
-  void _focusTvPrimaryButton() {
+  void _focusTvPrimaryButton({int attempt = 0}) {
     if (!PlatformDetection.isTV) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible) return;
+      // A retry stays out of the way of a press that already moved focus.
+      if (attempt > 0 &&
+          FocusManager.instance.primaryFocus != _overlayFocus) {
+        return;
+      }
       _primaryPlayFocus.requestFocus();
+      if (!_primaryPlayFocus.hasFocus && attempt < 8) {
+        Future<void>.delayed(const Duration(milliseconds: 50), () {
+          if (mounted) _focusTvPrimaryButton(attempt: attempt + 1);
+        });
+      }
     });
   }
 
@@ -3337,7 +3351,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     });
   }
 
-  void _focusPreferredTvOverlayTarget() {
+  void _focusPreferredTvOverlayTarget({bool preferPlay = false}) {
     if (!PlatformDetection.isTV) return;
     if (_showNextUp) {
       _focusNextUpPlay();
@@ -3348,7 +3362,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       return;
     }
     // The kid controls have no seek bar, so Play takes the focus.
-    if (_kidsMode) {
+    if (_kidsMode || preferPlay) {
       _focusTvPrimaryButton();
       return;
     }
