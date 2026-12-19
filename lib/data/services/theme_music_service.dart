@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter/widgets.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
@@ -217,10 +218,11 @@ class ThemeMusicService implements AudioOwnable {
 
       LabTimer.note('Theme music: playing ($source)', replacing: 'Theme music');
       _fadeIn(generation);
-    } catch (_) {
+    } catch (e) {
       if (generation == _playGeneration) {
+        final reason = e is PlatformException ? e.message ?? e.code : '$e';
         LabTimer.note(
-          'Theme music: none ($source failed)',
+          'Theme music: $source failed ($reason)',
           replacing: 'Theme music',
         );
       }

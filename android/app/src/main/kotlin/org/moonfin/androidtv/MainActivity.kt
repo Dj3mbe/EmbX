@@ -127,7 +127,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
     private var externalPlayerPendingResult: MethodChannel.Result? = null
     private var gamepadChannel: MethodChannel? = null
     private var libretroBridge: LibretroBridge? = null
-    private val themeMusicPlayer = ThemeMusicPlayer()
+    private val themeMusicPlayer by lazy { ThemeMusicPlayer(applicationContext) }
     // Native path: constructed alongside libretroBridge in configureFlutterEngine
     // (it needs that instance to reach nativeSetMask). Nullable rather than
     // lateinit since dispatchKeyEvent can run before the engine is configured.

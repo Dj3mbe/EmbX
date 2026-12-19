@@ -59,7 +59,6 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
-import 'profile_dropdown.dart';
 import 'user_avatar_image.dart';
 
 const _kToolbarHeightTV = 95.0;
@@ -1544,8 +1543,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   }
 
   void _showUserMenu() {
+    // On TV the avatar goes straight to Settings, which has Sign Out; the
+    // profile menu (profile_dropdown.dart) is kept but unused.
     if (PlatformDetection.isTV) {
-      showProfileDropdown(context, anchor: _avatarFocus.context);
+      unawaited(SettingsPanel.open(context, const SettingsSidePanel()));
       return;
     }
     showUserMenu(context);

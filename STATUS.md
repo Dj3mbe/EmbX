@@ -47,6 +47,22 @@
       and hides on Settings. Title art: TMDB logo from the same lookup (include_image_language
       null,en; English backdrops skipped; PNG logos only), server logo as fallback.
       Episode tiles: BK width 216 x poster scale (0.86/1/1.2), 24 apart.
+- [ ] Round 5 pushed to lab, NOT built: owner starts one Lab build after the player
+      controls chat. Round 4 tested: white frame gone, title art and episode tiles right
+      (owner's card size was Compact; default is already Standard). Fixes:
+      Theme music: the Lab line said "playing" while silent (it only knew the link was
+      handed over). Now plays through Media3 (ThemeMusicPlayer.kt; follows https→http
+      redirects MediaPlayer refuses); open() answers once sound starts, else the Lab line
+      reads "TV themes failed (<reason>)". Same theme plays in Plex on the Shield.
+      Speed test: EmbX ~40 Mbps vs BK 140–159 to the same host (Silo and Emby share it);
+      the row already shows the raw rate. Lab caption now gives method, MB per download,
+      seconds and how many ended early, to tell Emby's BitrateTest, Dart reading on the
+      UI thread, or a proxy apart. Fix the cause next round.
+      Splash: BK's look (BK plays a 4 s video, BK logo with turning gold rays): EmbX logo
+      over assets/images/embx_splash_rays.jpg (one 47 KB image, rotated ~12° and faded in),
+      always 4 s, Home loads underneath, 6 s cap, 0.3 s fade out.
+      Avatar on TV opens Settings directly (Sign Out is in Settings); profile_dropdown.dart
+      kept, unused.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
@@ -54,6 +70,8 @@
       types arrive hidden; "Reset to EmbX defaults" in About.
 
 ## Next
+- Player controls in BK's new style (owner asked Dec 18): own chat on Opus; read BK's
+  player overlay on `custom` first. Round 5 + this share one Lab build.
 - Settings audit leftovers vs BK (owner to decide): Playback Advanced is 5 old Moonfin
   screens (BK: one group of 8 rows) and Subtitles has an extra "More" group (BK has none);
   suggestion: BK's rows first, extras behind a "More" row (EmbX never does less than Emby's

@@ -198,23 +198,25 @@ class AutoBitrateService {
     return null;
   }
 
-  /// Which way the last Settings test measured, for EmbX Lab.
+  /// How the last Settings test measured, for EmbX Lab: the method, what
+  /// each download got, how long the reading took and how many ended early.
   String? lastTestMethod;
 
   /// The Settings test, as Silo's: four BitrateTest downloads at once on one
   /// clock, since a single stream reads low on a fast link. Falls back to one
   /// download, then to the short probes playback starts with.
   Future<int?> _measureForTest(MediaServerClient client) async {
+    lastTestMethod = null;
     if (client.serverType != ServerType.plex) {
       for (final streams in const [4, 1]) {
         final bps = await _measureDownloads(client, streams);
-        if (bps != null) {
-          lastTestMethod = streams == 1 ? '1 download' : '$streams parallel downloads';
-          return bps;
-        }
+        if (bps != null) return bps;
       }
     }
-    lastTestMethod = 'short probes';
+    final failed = lastTestMethod;
+    lastTestMethod = failed == null
+        ? 'short probes'
+        : 'short probes (downloads failed: $failed)';
     return _measure(client);
   }
 
@@ -241,6 +243,7 @@ class AutoBitrateService {
     // One clock for every stream, from the first byte any of them gets.
     final clock = Stopwatch();
     final received = List.filled(streams, 0);
+    var endedEarly = 0;
 
     Future<void> read(int index) async {
       try {
@@ -260,6 +263,7 @@ class AutoBitrateService {
             break;
           }
         }
+        if (!meter.stopped) endedEarly++;
       } catch (e) {
         if (!meter.stopped) {
           log.log(LogCategory.playback, 'Speed test: stream failed ($e)');
@@ -270,6 +274,11 @@ class AutoBitrateService {
     try {
       await Future.wait([for (var i = 0; i < streams; i++) read(i)]);
       if (!meter.stopped) meter.onEnd(clock.elapsedMilliseconds);
+      final mb = received.map((b) => (b / 1000000).round()).join(' + ');
+      final seconds = (clock.elapsedMilliseconds / 1000).toStringAsFixed(1);
+      lastTestMethod =
+          '${streams == 1 ? '1 download' : '$streams parallel downloads'}, '
+          '$mb MB in $seconds s, $endedEarly of $streams ended early';
       if (received.contains(0)) return null;
       final measured = meter.bps;
       if (measured == null) return null;

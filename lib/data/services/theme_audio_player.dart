@@ -52,8 +52,9 @@ class MediaKitThemeAudioPlayer implements ThemeAudioPlayer {
   Future<void> dispose() => MpvPlayerRegistry.instance.dispose(_player);
 }
 
-/// Theme music through the platform's own player: MediaPlayer on Android,
-/// AVPlayer on Apple TV. Only the Android side can loop.
+/// Theme music through the platform's own player: Media3 on Android, AVPlayer
+/// on Apple TV. Only the Android side can loop. On Android, [open] completes
+/// once sound starts and throws with the reason when it can't.
 class NativeThemeAudioPlayer implements ThemeAudioPlayer {
   NativeThemeAudioPlayer(String channel, {this.loops = false})
     : _channel = MethodChannel(channel);
@@ -81,7 +82,8 @@ class NativeThemeAudioPlayer implements ThemeAudioPlayer {
   }
 
   @override
-  Future<void> open(String url) => _send('open', {'url': url});
+  Future<void> open(String url) =>
+      _channel.invokeMethod('open', {'token': _token, 'url': url});
 
   @override
   Future<void> setLoop() async {

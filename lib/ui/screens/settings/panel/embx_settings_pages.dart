@@ -804,7 +804,7 @@ class _ConnectionSpeedRowState extends State<_ConnectionSpeedRow> {
       title: const Text('Connection speed'),
       value: _value(context),
       caption: isEmbxLab && method != null
-          ? 'Lab: the last test used $method.'
+          ? 'Lab: $method.'
           : 'OK tests the connection to the server again.',
       chevron: true,
       onTap: _test,
