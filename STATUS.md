@@ -21,11 +21,12 @@
       types arrive hidden; "Reset to EmbX defaults" in About.
 
 ## Next
-- Old screens not opened on TV, owner to decide: HomeRowTogglesScreen, MediaBarSettingsScreen,
-  _OsdButtonsScreen, _PlaybackTimeLayoutScreen are only reached from the old non-TV
-  category pages and the settings search index (both unused on TV) plus tests.
-  home_sections_screen.dart must stay (Home Layout uses its helpers); only its
-  HomeSectionsScreen class and home_row_settings_screen.dart are test-only.
+- Phone/desktop Settings (later, owner's call): the old non-TV Settings path is still shipped
+  and still uses HomeRowTogglesScreen, MediaBarSettingsScreen, _OsdButtonsScreen,
+  _PlaybackTimeLayoutScreen, the old Home Screen category page, the settings search index and
+  9 tests. Plan: (1) report what the new BK-style pages need for touch/mouse (Sonnet, no code),
+  (2) make them the only Settings on every device, (3) then delete the old screens.
+  Keep home_sections_screen.dart helpers (Home Layout uses them). Delete nothing until then.
 - Owner still to check the Lab corner audio line while playing E-AC3 (passthrough vs decoded).
 - Save settings on the Emby user account (follow across TVs, reinstalls, Lab ↔ EmbX).
 - Speed: Collections page (~4.7s server query: show saved list instantly and/or ask the
