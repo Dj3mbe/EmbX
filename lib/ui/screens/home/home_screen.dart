@@ -4749,8 +4749,9 @@ class HomeRowListState extends State<HomeRowList>
     if (mounted) setState(() {});
   }
 
-  /// Continue Watching and Next Up cards show TMDB's clean picture. A card
-  /// whose picture isn't known yet waits for it rather than swapping later.
+  /// Continue Watching cards show their title's clean backdrop (a show's, for
+  /// an episode), and Next Up cards the episode's still. A card whose picture
+  /// isn't known yet waits for it rather than swapping later.
   String? _cleanCardArt(
     HomeRow row,
     AggregatedItem item,
@@ -4764,10 +4765,11 @@ class HomeRowListState extends State<HomeRowList>
     final apiKey = prefs.effectiveTmdbApiKey;
     if (apiKey.isEmpty) return serverUrl;
     final art = CleanCardArt.instance;
-    final known = art.cached(item);
+    final byShow = row.rowType == HomeRowType.resume;
+    final known = art.cached(item, byShow: byShow);
     if (known != null) return known.isEmpty ? serverUrl : known;
-    art.request(item, apiKey);
-    return art.isAsking(item) ? null : serverUrl;
+    art.request(item, apiKey, byShow: byShow);
+    return art.isAsking(item, byShow: byShow) ? null : serverUrl;
   }
 
   String? _cachedRowImageUrl(

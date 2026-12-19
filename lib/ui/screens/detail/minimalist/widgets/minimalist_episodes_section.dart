@@ -273,7 +273,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   /// TMDB's still for [episode], or an empty address while its season is
   /// being asked for, so a card waits rather than swapping pictures.
   String? _tmdbStill(AggregatedItem episode) {
-    if (!widget.embx || !_isSeries) return null;
+    if (!widget.embx || !(_isSeries || _isSeason || _isEpisode)) return null;
     final season = episode.parentIndexNumber;
     final number = episode.indexNumber;
     if (season == null || number == null) return null;
@@ -293,28 +293,37 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   }
 
   void _askStills(int season) {
-    final series = _vm.item;
-    final tmdbId = series == null
-        ? null
-        : CleanBackdropService.tmdbIdOf(series.rawData);
+    final page = _vm.item;
     final apiKey = widget.prefs.effectiveTmdbApiKey;
-    if (tmdbId == null || apiKey.isEmpty) return;
+    if (page == null || apiKey.isEmpty) return;
     _stills[season] = null;
     // TMDB's small still covers a card on a 720p screen; on 1080p and up a
     // card is wider than it, so the full one, shrunk to the card as decoded.
     final view = View.of(context);
     final size = view.physicalSize.width >= 1900 ? 'original' : 'w300';
-    CleanBackdropService.instance
-        .seasonEpisodes(
-          tmdbId: tmdbId,
-          season: season,
-          apiKey: apiKey,
-          size: size,
-        )
+    _fetchStills(page, season, apiKey, size)
         .timeout(const Duration(seconds: 2), onTimeout: () => null)
         .then((stills) {
           if (mounted) setState(() => _stills[season] = stills ?? const {});
         });
+  }
+
+  /// A season's or episode's page finds its show through the server, once.
+  Future<Map<int, TmdbEpisode>?> _fetchStills(
+    AggregatedItem page,
+    int season,
+    String apiKey,
+    String size,
+  ) async {
+    final tmdb = CleanBackdropService.instance;
+    final ref = await tmdb.refFor(page);
+    if (ref == null) return null;
+    return tmdb.seasonEpisodes(
+      tmdbId: ref.id,
+      season: season,
+      apiKey: apiKey,
+      size: size,
+    );
   }
 
   /// The page follows the card the rail rests on, once moving stops, so

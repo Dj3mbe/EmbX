@@ -7,16 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/aggregated_item.dart';
 import 'clean_backdrop_service.dart';
 
-/// Clean TMDB pictures for Continue Watching cards: an episode's still, or a
-/// film's textless backdrop, in place of server art that can carry a third
-/// party's overlay. Each answer is kept on the device, so a title costs one
-/// lookup ever, and Home draws known ones straight away.
+/// Clean TMDB pictures for Home cards, in place of server art that can carry a
+/// third party's overlay: a film's or show's textless backdrop, or, for Next
+/// Up, an episode's still. Each answer is kept on the device, so a title costs
+/// one lookup ever, and Home draws known ones straight away. A show's cards
+/// share one answer, whichever episode is next.
 class CleanCardArt extends ChangeNotifier {
   CleanCardArt._();
 
   static final instance = CleanCardArt._();
 
-  static const _storeKey = 'embx_card_art';
+  static const _storeKey = 'embx_card_art2';
+  static const _oldStoreKey = 'embx_card_art';
   static const _kept = 600;
   static const _wait = Duration(seconds: 2);
 
@@ -34,7 +36,10 @@ class CleanCardArt extends ChangeNotifier {
     if (_loaded) return;
     _loaded = true;
     try {
-      final raw = (await SharedPreferences.getInstance()).getString(_storeKey);
+      final prefs = await SharedPreferences.getInstance();
+      // The first format kept an episode's small still under its own id.
+      if (prefs.containsKey(_oldStoreKey)) unawaited(prefs.remove(_oldStoreKey));
+      final raw = prefs.getString(_storeKey);
       if (raw == null) return;
       final stored = jsonDecode(raw);
       if (stored is Map) {
@@ -46,39 +51,51 @@ class CleanCardArt extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Where an item's answer is kept: an episode shown by its show's art shares
+  /// the show's entry.
+  static String _key(AggregatedItem item, bool byShow) =>
+      byShow && item.type == 'Episode' && item.seriesId != null
+      ? 's:${item.seriesId}'
+      : item.id;
+
   /// The card's clean picture, '' when TMDB has none, or null while unknown.
-  String? cached(AggregatedItem item) =>
-      _known[item.id] ?? (_failed.contains(item.id) ? '' : null);
+  /// With [byShow] an episode gets its show's backdrop rather than its still.
+  String? cached(AggregatedItem item, {bool byShow = false}) {
+    final key = _key(item, byShow);
+    return _known[key] ?? (_failed.contains(key) ? '' : null);
+  }
 
-  bool isAsking(AggregatedItem item) => _asking.contains(item.id);
+  bool isAsking(AggregatedItem item, {bool byShow = false}) =>
+      _asking.contains(_key(item, byShow));
 
-  void request(AggregatedItem item, String apiKey) {
-    if (_known.containsKey(item.id) ||
-        _failed.contains(item.id) ||
-        !_asking.add(item.id)) {
+  void request(AggregatedItem item, String apiKey, {bool byShow = false}) {
+    final key = _key(item, byShow);
+    if (_known.containsKey(key) || _failed.contains(key) || !_asking.add(key)) {
       return;
     }
-    _find(item, apiKey).timeout(_wait, onTimeout: () => null).then((url) {
-      _asking.remove(item.id);
+    _find(item, apiKey, byShow).timeout(_wait, onTimeout: () => null).then((
+      url,
+    ) {
+      _asking.remove(key);
       // Unreachable stays unknown, to be asked again next session; an answer
       // with no picture is kept so the server's art is used without asking.
       if (url != null) {
-        _remember(item.id, url);
+        _remember(key, url);
       } else {
-        _failed.add(item.id);
+        _failed.add(key);
       }
       _notify?.cancel();
       _notify = Timer(const Duration(milliseconds: 150), notifyListeners);
     });
   }
 
-  Future<String?> _find(AggregatedItem item, String apiKey) async {
+  Future<String?> _find(AggregatedItem item, String apiKey, bool byShow) async {
     final tmdb = CleanBackdropService.instance;
-    if (item.type == 'Movie') {
+    if (item.type == 'Movie' || (byShow && item.type == 'Episode')) {
       final art = await tmdb.forItem(item, apiKey);
       if (art == null) return null;
-      // Sized for a card rather than the screen.
-      return art.backdrop?.replaceFirst('/original/', '/w780/') ?? '';
+      // A card on a 4K screen is wider than the 780 size.
+      return art.backdrop?.replaceFirst('/original/', '/w1280/') ?? '';
     }
     final season = item.parentIndexNumber;
     final number = item.indexNumber;
