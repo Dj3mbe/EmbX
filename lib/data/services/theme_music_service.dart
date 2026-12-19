@@ -21,6 +21,10 @@ class ThemeMusicService implements AudioOwnable {
   ThemeAudioPlayer? _player;
   String? _currentThemeSourceId;
 
+  /// Plex's online theme service (tvthemes.plexapp.com, by TVDB id) for shows
+  /// the server has no theme for. Off: it blocks apps other than Plex's.
+  static const _onlineThemes = false;
+
   /// TVDB ids of shows opened this session, so their seasons and episodes
   /// can find the show's online theme too.
   final _tvdbBySeries = <String, String>{};
@@ -162,11 +166,12 @@ class ThemeMusicService implements AudioOwnable {
       final songs =
           (songsResult?['Items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       if (songs.isEmpty) {
-        // Emby keeps no theme of its own; Plex's online theme service has
-        // most shows by their TVDB id.
-        final tvdb = _tvdbBySeries[themeItemId];
+        final tvdb = _onlineThemes ? _tvdbBySeries[themeItemId] : null;
         if (tvdb == null) {
-          LabTimer.note('Theme music: none', replacing: 'Theme music');
+          LabTimer.note(
+            'Theme music: none on the server',
+            replacing: 'Theme music',
+          );
           return;
         }
         source = 'TV themes';
