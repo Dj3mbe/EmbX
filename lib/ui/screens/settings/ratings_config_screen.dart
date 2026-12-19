@@ -498,8 +498,7 @@ class _ReorderableTileState extends State<_ReorderableTile> {
       return EmbxSettingsRow(
         focusNode: widget.focusNode,
         title: Text(widget.label),
-        value: widget.enabled ? 'On' : 'Off',
-        valueEmphasis: widget.enabled,
+        switchValue: widget.enabled,
         onKeyEvent: _onKey,
         onTap: () => widget.onToggle(!widget.enabled),
       );

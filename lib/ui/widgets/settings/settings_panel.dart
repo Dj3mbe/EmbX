@@ -105,6 +105,11 @@ class SettingsPanel extends StatelessWidget {
         ),
       ),
     );
+    // A full-screen page draws its own canvas edge to edge; the panel's glass,
+    // fill and border would only show as a frame around it.
+    if (fullScreen) {
+      return Material(type: MaterialType.transparency, child: body);
+    }
     Widget content;
     if (glass) {
       content = GlassSurface(

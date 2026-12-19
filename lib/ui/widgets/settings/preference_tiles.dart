@@ -427,8 +427,7 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
             focusNode: widget.focusNode,
             enabled: widget.enabled,
             title: Text(widget.title),
-            value: on ? 'On' : 'Off',
-            valueEmphasis: on,
+            switchValue: on,
             onTap: _toggle,
           );
         },

@@ -97,10 +97,12 @@ class _EmbxPickerRow<T> extends StatelessWidget {
     required this.labelOf,
     required this.onPick,
     this.subtitleOf,
+    this.caption,
     this.autofocus = false,
   });
 
   final String title;
+  final String? caption;
   final List<T> values;
   final T current;
   final String Function(T value) labelOf;
@@ -113,6 +115,7 @@ class _EmbxPickerRow<T> extends StatelessWidget {
     return EmbxSettingsRow(
       autofocus: autofocus,
       title: Text(title),
+      caption: caption,
       value: labelOf(current),
       chevron: true,
       onTap: () async {
@@ -133,6 +136,35 @@ class _EmbxPickerRow<T> extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // General
 // ---------------------------------------------------------------------------
+
+/// How many profiles this server offers: the ones signed in on this TV and
+/// the ones it lists publicly. Profile Selection only shows with more than
+/// one, since a single shared login has nothing to pick. Asked once a session,
+/// after the page is up.
+abstract final class _ServerProfiles {
+  static final count = ValueNotifier<int?>(null);
+  static bool _asked = false;
+
+  static void load() {
+    if (_asked) return;
+    _asked = true;
+    final serverId = GetIt.instance<SessionRepository>().activeServerId;
+    final server = serverId == null
+        ? null
+        : GetIt.instance<ServerRepository>().getServer(serverId);
+    if (server == null) return;
+    final users = GetIt.instance<ServerUserRepository>();
+    final ids = {for (final u in users.getStoredServerUsers(server.id)) u.id};
+    count.value = ids.length;
+    if (ids.length > 1) return;
+    unawaited(
+      users.getPublicServerUsers(server).then((public) {
+        ids.addAll(public.map((u) => u.id));
+        count.value = ids.length;
+      }, onError: (_) {}),
+    );
+  }
+}
 
 class _EmbxGeneralPage extends _EmbxRebuilding {
   const _EmbxGeneralPage();
@@ -190,22 +222,34 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
       langOptions[tag] = kLocaleDisplayNames[tag] ?? locale.toString();
     }
 
+    _ServerProfiles.load();
+    final profileLaunch = prefs.get(UserPreferences.profileLaunchBehavior);
     return _EmbxPage(
       title: l10n.general,
       children: [
-        const _SectionHeader('Startup'),
-        adaptiveListSection(
-          children: [
-            _EmbxPickerRow<ProfileLaunchBehavior>(
-              autofocus: true,
-              title: 'Profile Selection',
-              values: ProfileLaunchBehavior.values,
-              current: prefs.get(UserPreferences.profileLaunchBehavior),
-              labelOf: _profileLabel,
-              subtitleOf: _profileDetail,
-              onPick: (value) => unawaited(_setProfileLaunch(value)),
-            ),
-          ],
+        ValueListenableBuilder<int?>(
+          valueListenable: _ServerProfiles.count,
+          builder: (context, count, _) => (count ?? 0) < 2
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SectionHeader('Startup'),
+                    adaptiveListSection(
+                      children: [
+                        _EmbxPickerRow<ProfileLaunchBehavior>(
+                          title: 'Profile Selection',
+                          caption: _profileDetail(profileLaunch),
+                          values: ProfileLaunchBehavior.values,
+                          current: profileLaunch,
+                          labelOf: _profileLabel,
+                          subtitleOf: _profileDetail,
+                          onPick: (value) => unawaited(_setProfileLaunch(value)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
         ),
         const _SectionHeader('Languages'),
         adaptiveListSection(
@@ -272,6 +316,9 @@ enum _ThemeMusicMode { off, once, loop }
 class _EmbxAppearancePage extends _EmbxRebuilding {
   const _EmbxAppearancePage();
 
+  /// Rows the owner took off the page; their settings and code stay.
+  static const _showRemovedRows = false;
+
   static _ThemeMusicMode _themeMusic(UserPreferences prefs) =>
       !prefs.get(UserPreferences.themeMusicEnabled)
       ? _ThemeMusicMode.off
@@ -326,7 +373,9 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
               autofocus: true,
               leading: const Icon(Icons.view_agenda_outlined),
               title: const Text('Home Sections'),
-              subtitle: const Text('Show, hide and order Home rows and libraries'),
+              subtitle: const Text(
+                'Choose which Home rows are visible and the order they appear in.',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => unawaited(openHomeSections(context)),
             ),
@@ -359,11 +408,13 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
           children: [
             EmbxSwitchRow(
               title: 'Show title art',
+              caption: 'Show logo artwork instead of plain text.',
               value: _showsTitleArt(prefs),
               onChanged: (show) => unawaited(_setTitleArt(show)),
             ),
             EmbxSegmentedRow<_ThemeMusicMode>(
               title: l10n.themeMusic,
+              caption: "Play a show's theme while viewing its page.",
               options: const [
                 (_ThemeMusicMode.off, 'Off'),
                 (_ThemeMusicMode.once, 'Once'),
@@ -372,11 +423,12 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
               selected: _themeMusic(prefs),
               onSelect: (mode) => unawaited(_setThemeMusic(mode)),
             ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.showAdvisoryAge,
-              title: 'Show Advisory Age',
-              subtitle: 'Suggested viewer ages. Doesn’t restrict playback.',
-            ),
+            if (_showRemovedRows)
+              SwitchPreferenceTile(
+                preference: UserPreferences.showAdvisoryAge,
+                title: 'Show Advisory Age',
+                subtitle: 'Suggested viewer ages. Doesn’t restrict playback.',
+              ),
             SwitchPreferenceTile(
               preference: UserPreferences.hideUnwatchedEpisodeImages,
               title: 'Blur unwatched episode images',
@@ -389,25 +441,27 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             ),
           ],
         ),
-        const _SectionHeader('More'),
-        adaptiveListSection(
-          children: [
-            SwitchPreferenceTile(
-              preference: UserPreferences.mediaBarTrailerCaptions,
-              title: l10n.trailerCaptions,
-              subtitle: l10n.trailerCaptionsDescription,
-              icon: Icons.closed_caption_outlined,
-              onChanged: _pushPersonalizationSync,
-            ),
-            SwitchPreferenceTile(
-              preference: UserPreferences.groupItemsIntoCollections,
-              title: l10n.groupItemsIntoCollections,
-              subtitle: l10n.hideCollectionAssociatedItems,
-              icon: Icons.collections_bookmark,
-              onChanged: () => unawaited(_explainServerGrouping(context)),
-            ),
-          ],
-        ),
+        if (_showRemovedRows) ...[
+          const _SectionHeader('More'),
+          adaptiveListSection(
+            children: [
+              SwitchPreferenceTile(
+                preference: UserPreferences.mediaBarTrailerCaptions,
+                title: l10n.trailerCaptions,
+                subtitle: l10n.trailerCaptionsDescription,
+                icon: Icons.closed_caption_outlined,
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.groupItemsIntoCollections,
+                title: l10n.groupItemsIntoCollections,
+                subtitle: l10n.hideCollectionAssociatedItems,
+                icon: Icons.collections_bookmark,
+                onChanged: () => unawaited(_explainServerGrouping(context)),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -526,6 +580,13 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
               autofocus: true,
               preference: UserPreferences.maxVideoResolution,
               title: 'Resolution',
+              values: const [
+                MaxVideoResolution.auto,
+                MaxVideoResolution.res2160p,
+                MaxVideoResolution.res1080p,
+                MaxVideoResolution.res720p,
+                MaxVideoResolution.res480p,
+              ],
               labelOf: (v) => switch (v) {
                 MaxVideoResolution.auto => l10n.auto,
                 MaxVideoResolution.res480p => '480p',
@@ -545,6 +606,7 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
             ),
             EmbxSegmentedRow<BufferingQualityMode>(
               title: 'Lower quality when buffering',
+              caption: 'What EmbX does on Auto when playback keeps buffering.',
               options: const [
                 (BufferingQualityMode.never, 'Never'),
                 (BufferingQualityMode.ask, 'Ask first'),
@@ -572,6 +634,7 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
             ),
             EmbxSegmentedRow<_NextEpisodeMode>(
               title: 'Next episode',
+              caption: 'What happens when an episode ends.',
               options: const [
                 (_NextEpisodeMode.autoPlay, 'Auto-play'),
                 (_NextEpisodeMode.ask, 'Ask'),
@@ -593,6 +656,9 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
             ),
             EmbxSwitchRow(
               title: 'Auto-skip recaps',
+              caption:
+                  'Skip "previously on" recaps automatically when EmbX can '
+                  'detect them.',
               value: _segment(prefs, MediaSegmentType.recap) == MediaSegmentAction.skip,
               onChanged: (on) => unawaited(
                 _setSegment(
@@ -620,7 +686,7 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
             ),
           ],
         ),
-        const _SectionHeader('Seeking'),
+        const _SectionHeader('Video'),
         adaptiveListSection(
           children: [
             IntPickerPreferenceTile(

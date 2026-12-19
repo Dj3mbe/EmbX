@@ -194,8 +194,9 @@ class AppTheme {
         inactiveTrackColor: c.rangeTrack,
         thumbColor: c.rangeThumb,
       ),
+      // Spinners follow the viewer's Theme Colors accent.
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: c.rangeProgress,
+        color: AppColorScheme.accent,
         linearTrackColor: c.rangeTrack,
       ),
       textTheme: _buildTextTheme(spec),

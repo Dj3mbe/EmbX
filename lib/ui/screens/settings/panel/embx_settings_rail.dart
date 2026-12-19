@@ -24,9 +24,9 @@ class _EmbxSettingsRail extends StatelessWidget {
   final VoidCallback onSignOut;
 
   static const width = 294.0;
-  static const _rowHeight = 60.0;
-  static const _rowRadius = 8.0;
-  static const _rowPadding = 14.0;
+  static const _rowHeight = 57.6;
+  static const _rowRadius = EmbxSettingsMetrics.rowRadius;
+  static const _rowPadding = 14.4;
 
   @override
   Widget build(BuildContext context) {
@@ -36,19 +36,19 @@ class _EmbxSettingsRail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: _rowPadding, bottom: 12),
+            padding: const EdgeInsets.only(left: _rowPadding, bottom: 7.2),
             child: Text(
               l10n.settings,
-              style: TextStyle(
-                fontSize: 29,
+              style: const TextStyle(
+                fontSize: 27.6,
                 height: 1.2,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: EmbxSettingsMetrics.text,
               ),
             ),
           ),
           _EmbxProfileRow(focusNode: profileFocus, onTap: onProfile),
-          const SizedBox(height: 11),
+          const SizedBox(height: 10.8),
           for (var i = 0; i < categories.length; i++) ...[
             _EmbxRailRow(
               focusNode: categoryFocus[i],
@@ -60,14 +60,15 @@ class _EmbxSettingsRail extends StatelessWidget {
               onFocused: () => onCategoryFocused(i),
               onTap: () => onCategoryEntered(i),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3.6),
           ],
           const Spacer(),
           _EmbxRailRow(
             icon: Icons.logout,
             title: l10n.signOut,
             selected: false,
-            height: 48,
+            destructive: true,
+            height: 45.6,
             onTap: onSignOut,
           ),
           const Padding(
@@ -90,11 +91,13 @@ class _EmbxRailRow extends StatefulWidget {
     this.description,
     required this.selected,
     required this.height,
+    this.destructive = false,
     this.onFocused,
     required this.onTap,
   });
 
   final FocusNode? focusNode;
+  final bool destructive;
   final IconData icon;
   final String title;
   final String? description;
@@ -124,7 +127,9 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
   Widget build(BuildContext context) {
     final foreground = _focused
         ? EmbxSettingsMetrics.focusedText
-        : Colors.white;
+        : widget.destructive
+        ? EmbxSettingsMetrics.destructive
+        : EmbxSettingsMetrics.text;
     final description = widget.description;
     return Focus(
       focusNode: widget.focusNode,
@@ -145,21 +150,21 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
             color: _focused
                 ? EmbxSettingsMetrics.focusedFill
                 : widget.selected
-                ? Colors.white.withValues(alpha: 0.14)
+                ? EmbxSettingsMetrics.railSelected
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
             border: Border.all(
               color: _focused
                   ? AppColorScheme.accent
                   : widget.selected
-                  ? Colors.white.withValues(alpha: 0.10)
+                  ? EmbxSettingsMetrics.specular
                   : Colors.transparent,
               width: _focused ? 2 : 1,
             ),
           ),
           child: Row(
             children: [
-              Icon(widget.icon, size: 20, color: foreground),
+              Icon(widget.icon, size: 20.4, color: foreground),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -183,7 +188,7 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 16.8,
                           height: 1.2,
                           color: foreground.withValues(alpha: 0.62),
                         ),
@@ -226,9 +231,9 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
     }
     final foreground = _focused
         ? EmbxSettingsMetrics.focusedText
-        : Colors.white;
+        : EmbxSettingsMetrics.text;
     final initial = name.trim().characters.firstOrNull;
-    const avatarSize = 41.0;
+    const avatarSize = 38.4;
     return Focus(
       focusNode: widget.focusNode,
       onKeyEvent: (node, event) {
@@ -244,16 +249,18 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: _EmbxSettingsRail._rowPadding,
-            vertical: 10,
+            vertical: 9.6,
           ),
           decoration: BoxDecoration(
             color: _focused
                 ? EmbxSettingsMetrics.focusedFill
-                : Colors.transparent,
+                : EmbxSettingsMetrics.glass,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
             border: Border.all(
-              color: _focused ? AppColorScheme.accent : Colors.transparent,
-              width: 2,
+              color: _focused
+                  ? AppColorScheme.accent
+                  : EmbxSettingsMetrics.hairline,
+              width: _focused ? 2 : 1,
             ),
           ),
           child: Row(
@@ -291,7 +298,7 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 16.8,
                         fontWeight: FontWeight.w600,
                         color: foreground,
                       ),
@@ -303,7 +310,7 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 16.8,
                         color: foreground.withValues(alpha: 0.62),
                       ),
                     ),

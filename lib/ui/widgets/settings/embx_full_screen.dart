@@ -53,22 +53,24 @@ class _EmbxFullScreenState extends State<_EmbxFullScreen> {
       child: EmbxSettingsScope(
         child: Theme(
           data: Theme.of(context).copyWith(
-            scaffoldBackgroundColor: EmbxSettingsMetrics.background,
+            scaffoldBackgroundColor: Colors.transparent,
           ),
-          child: Material(
-            color: EmbxSettingsMetrics.background,
-            child: Padding(
-              padding: EmbxFullScreenMetrics.padding,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: EmbxFullScreenMetrics.maxWidth,
-                  ),
-                  child: Navigator(
-                    key: _navigator,
-                    onGenerateRoute: (_) => PageRouteBuilder<void>(
-                      pageBuilder: (_, _, _) => widget.page,
-                      transitionDuration: Duration.zero,
+          child: EmbxSettingsCanvas(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: EmbxFullScreenMetrics.padding,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: EmbxFullScreenMetrics.maxWidth,
+                    ),
+                    child: Navigator(
+                      key: _navigator,
+                      onGenerateRoute: (_) => PageRouteBuilder<void>(
+                        pageBuilder: (_, _, _) => widget.page,
+                        transitionDuration: Duration.zero,
+                      ),
                     ),
                   ),
                 ),

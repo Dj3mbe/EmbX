@@ -68,6 +68,7 @@ import '../../../auth/repositories/server_repository.dart';
 import '../../../data/services/client_certificate_service.dart';
 import '../../../util/server_url.dart';
 import '../../../auth/repositories/session_repository.dart';
+import '../../../auth/repositories/server_user_repository.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
@@ -314,6 +315,7 @@ class SettingsSidePanel extends ConsumerStatefulWidget
 class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     with HingeAware {
   final _preview = SettingsPreviewController();
+  final _caption = EmbxCaptionController();
   final _listNavKey = GlobalKey<NavigatorState>();
   final _listScope = FocusScopeNode(debugLabel: 'SettingsListColumn');
   final _pillFocus = FocusNode(debugLabel: 'SettingsCategoryPill');
@@ -469,6 +471,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   void dispose() {
     SettingsPanel.backHandlers.remove(_handleBack);
     _preview.dispose();
+    _caption.dispose();
     _listScope.dispose();
     _pillFocus.dispose();
     _scenesFocus.dispose();
@@ -977,25 +980,38 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         onSignOut: () => unawaited(_confirmSignOut()),
       ),
     );
+    final blurb = _categoryIndex < _categories.length
+        ? _categories[_categoryIndex].subtitle
+        : '';
     return EmbxSettingsScope(
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          scaffoldBackgroundColor: EmbxSettingsMetrics.background,
-        ),
-        child: Material(
-          color: EmbxSettingsMetrics.background,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(53, 48, 53, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 29),
-                  child: SizedBox(width: _EmbxSettingsRail.width, child: rail),
+      child: EmbxCaptionScope(
+        controller: _caption,
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+          ),
+          child: EmbxSettingsCanvas(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(53, 48, 53, 29),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: _EmbxSettingsRail.width, child: rail),
+                    const SizedBox(width: 31),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: list),
+                          EmbxCaptionBar(controller: _caption, fallback: blurb),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 31),
-                Expanded(child: list),
-              ],
+              ),
             ),
           ),
         ),

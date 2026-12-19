@@ -417,8 +417,12 @@ class SettingsPreviewReporter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final described = SettingsPreviewDescription._(
+      describe: describe,
+      child: child,
+    );
     final controller = SettingsPreviewScope.maybeOf(context);
-    if (controller == null) return child;
+    if (controller == null) return described;
     void report() {
       final entry = describe();
       controller.focus(
@@ -435,10 +439,29 @@ class SettingsPreviewReporter extends StatelessWidget {
       },
       child: MouseRegion(
         onEnter: (_) => report(),
-        child: Listener(onPointerDown: (_) => report(), child: child),
+        child: Listener(onPointerDown: (_) => report(), child: described),
       ),
     );
   }
+}
+
+/// The description a [SettingsPreviewReporter] gives for the tile under it,
+/// for rows that show it themselves (BK's caption bar).
+class SettingsPreviewDescription extends InheritedWidget {
+  const SettingsPreviewDescription._({
+    required this.describe,
+    required super.child,
+  });
+
+  final SettingsPreviewEntry Function() describe;
+
+  static String? of(BuildContext context) => context
+      .getInheritedWidgetOfExactType<SettingsPreviewDescription>()
+      ?.describe()
+      .description;
+
+  @override
+  bool updateShouldNotify(SettingsPreviewDescription oldWidget) => false;
 }
 
 /// Wraps one picker option so focusing or hovering it previews [onTry].

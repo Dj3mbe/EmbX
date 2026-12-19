@@ -183,8 +183,11 @@ class DpadSwitchListTile extends StatelessWidget {
         autofocus: autofocus,
         enabled: canToggle,
         title: title,
-        value: value ? 'On' : 'Off',
-        valueEmphasis: value,
+        switchValue: value,
+        caption: switch (subtitle) {
+          final Text text => text.data,
+          _ => null,
+        },
         onTap: canToggle ? () => onChanged!(!value) : null,
       );
     }

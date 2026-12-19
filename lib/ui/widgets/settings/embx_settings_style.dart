@@ -4,6 +4,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import 'settings_preview_scope.dart';
 
 /// BK's Settings look on EmbX's TV canvas: BK's dp sizes times 1.2.
 ///
@@ -22,26 +23,192 @@ bool embxSettingsRows(BuildContext context) =>
     PlatformDetection.isTV &&
     context.getInheritedWidgetOfExactType<EmbxSettingsScope>() != null;
 
+/// BK's Theatre Glass settings (TheatreGlassTokens.kt), BK dp times 1.2.
 abstract final class EmbxSettingsMetrics {
-  static const rowHeight = 46.0;
-  static const rowMaxWidth = 648.0;
-  static const rowRadius = 8.0;
-  static const rowPadding = 14.0;
-  static const rowGap = 5.0;
+  static const rowHeight = 48.0;
+  static const rowMaxWidth = 672.0;
+  static const rowRadius = 10.8;
+  static const rowPadding = 14.4;
+  static const rowGap = 4.8;
   static const groupGap = 12.0;
-  static const textSize = 18.0;
+  static const textSize = 19.2;
 
-  /// Settings is drawn on black, as BK's is.
-  static const background = Color(0xFF000000);
+  /// BK's deep cinema canvas, under [EmbxSettingsCanvas]'s glow.
+  static const background = Color(0xFF060608);
 
   /// Picker cards and the profile menu.
   static const elevated = Color(0xFF15171C);
 
-  /// The white platter a focused row turns into, and the text on it.
-  static const focusedFill = Color(0xFFF2F2F7);
-  static const focusedText = Color(0xFF0B0B0F);
-  static const destructive = Color(0xFFF06A6A);
+  static const text = Color(0xFFF4F4F7);
+  static const secondaryText = Color(0xC2F4F4F7);
+  static const restingFill = Color(0x09FFFFFF);
+  static const glass = Color(0x0BFFFFFF);
+  static const hairline = Color(0x11FFFFFF);
+  static const specular = Color(0x17FFFFFF);
+  static const divider = Color(0x0FFFFFFF);
+  static const railSelected = Color(0x1AFFFFFF);
+
+  /// The platter a focused row turns into, and the text on it.
+  static const focusedFill = Color(0xFFF4F4F7);
+  static const focusedText = Color(0xFF060608);
+  static const destructive = Color(0xFFFF453A);
   static const destructiveFocused = Color(0xFFB00020);
+
+  static const switchOn = Color(0xFF30D158);
+  static const switchOff = Color(0x29FFFFFF);
+  static const switchOffFocused = Color(0x3D060608);
+}
+
+/// BK's settings canvas: near-black with a soft glow of the theme accent from
+/// above the top centre.
+class EmbxSettingsCanvas extends StatelessWidget {
+  const EmbxSettingsCanvas({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _CanvasPainter(AppColorScheme.accent),
+    child: RepaintBoundary(child: child),
+  );
+}
+
+class _CanvasPainter extends CustomPainter {
+  _CanvasPainter(this.accent);
+
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = EmbxSettingsMetrics.background);
+    if (size.isEmpty) return;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -1.16),
+          radius: size.longestSide * 0.72 / size.shortestSide,
+          colors: [
+            accent.withValues(alpha: 0.18),
+            accent.withValues(alpha: 0.18 * 0.35),
+            accent.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.42, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CanvasPainter old) => old.accent != accent;
+}
+
+/// What the focused settings row says about itself, shown in BK's caption bar
+/// along the bottom of the page. A row clears it only while it still owns it,
+/// so the next row's caption is never wiped by the last one losing focus.
+class EmbxCaptionController extends ValueNotifier<String?> {
+  EmbxCaptionController() : super(null);
+
+  Object? _owner;
+
+  void show(Object owner, String? text) {
+    _owner = owner;
+    value = text;
+  }
+
+  void hide(Object owner) {
+    if (!identical(_owner, owner)) return;
+    _owner = null;
+    value = null;
+  }
+}
+
+class EmbxCaptionScope extends InheritedWidget {
+  const EmbxCaptionScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final EmbxCaptionController controller;
+
+  static EmbxCaptionController? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<EmbxCaptionScope>()?.controller;
+
+  @override
+  bool updateShouldNotify(EmbxCaptionScope oldWidget) =>
+      oldWidget.controller != controller;
+}
+
+/// BK's caption bar: a hairline, then two lines describing the focused row,
+/// or [fallback] (the section's line) when the row has nothing to say.
+class EmbxCaptionBar extends StatelessWidget {
+  const EmbxCaptionBar({
+    super.key,
+    required this.controller,
+    required this.fallback,
+  });
+
+  final EmbxCaptionController controller;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 67,
+      padding: const EdgeInsets.fromLTRB(5, 10, 5, 0),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: EmbxSettingsMetrics.divider)),
+      ),
+      alignment: Alignment.topLeft,
+      child: ValueListenableBuilder<String?>(
+        valueListenable: controller,
+        builder: (context, caption, _) => Text(
+          (caption == null || caption.isEmpty) ? fallback : caption,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 19.2,
+            height: 1.25,
+            color: EmbxSettingsMetrics.secondaryText,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// BK's green switch, drawn at the end of a switch row.
+class EmbxSwitch extends StatelessWidget {
+  const EmbxSwitch({super.key, required this.value, required this.focused});
+
+  final bool value;
+  final bool focused;
+
+  @override
+  Widget build(BuildContext context) {
+    final track = value
+        ? EmbxSettingsMetrics.switchOn
+        : focused
+        ? EmbxSettingsMetrics.switchOffFocused
+        : EmbxSettingsMetrics.switchOff;
+    return Container(
+      width: 48,
+      height: 26.4,
+      padding: const EdgeInsets.all(2.4),
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: track,
+        borderRadius: BorderRadius.circular(13.2),
+      ),
+      child: const SizedBox.square(
+        dimension: 21.6,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        ),
+      ),
+    );
+  }
 }
 
 /// One BK settings row: the name on the left, the value and a chevron on the
@@ -62,10 +229,19 @@ class EmbxSettingsRow extends StatefulWidget {
     this.enabled = true,
     this.destructive = false,
     this.trailing,
+    this.switchValue,
+    this.caption,
   });
 
   final Widget title;
   final String? value;
+
+  /// Draws BK's green switch in this state instead of a value.
+  final bool? switchValue;
+
+  /// The caption bar's text while the row has focus. Without one the row
+  /// shows the description its preview reporter gives, if any.
+  final String? caption;
 
   /// Drawn after [value], for rows that show options or colours inline.
   /// Given whether the row has focus.
@@ -91,6 +267,32 @@ class EmbxSettingsRow extends StatefulWidget {
 
 class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
   bool _focused = false;
+  EmbxCaptionController? _caption;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _caption = EmbxCaptionScope.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    _caption?.hide(this);
+    super.dispose();
+  }
+
+  void _reportCaption(bool focused) {
+    final caption = _caption;
+    if (caption == null) return;
+    if (!focused) {
+      caption.hide(this);
+      return;
+    }
+    caption.show(
+      this,
+      widget.caption ?? SettingsPreviewDescription.of(context),
+    );
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (!widget.enabled) return KeyEventResult.ignored;
@@ -111,8 +313,11 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
         ? (widget.destructive
               ? EmbxSettingsMetrics.destructiveFocused
               : EmbxSettingsMetrics.focusedText)
-        : (widget.destructive ? EmbxSettingsMetrics.destructive : Colors.white);
-    final value = widget.value;
+        : (widget.destructive
+              ? EmbxSettingsMetrics.destructive
+              : EmbxSettingsMetrics.text);
+    final value = widget.switchValue == null ? widget.value : null;
+    final switchValue = widget.switchValue;
     final row = Focus(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -127,6 +332,7 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
           );
         }
         setState(() => _focused = focused);
+        _reportCaption(focused);
         widget.onFocusChange?.call(focused);
       },
       child: GestureDetector(
@@ -139,12 +345,12 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
           decoration: BoxDecoration(
             color: _focused
                 ? EmbxSettingsMetrics.focusedFill
-                : Colors.white.withValues(alpha: 0.07),
+                : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
             border: Border.all(
               color: _focused
                   ? AppColorScheme.accent
-                  : Colors.white.withValues(alpha: 0.09),
+                  : EmbxSettingsMetrics.hairline,
               width: _focused ? 2 : 1,
             ),
           ),
@@ -187,6 +393,10 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
                 const SizedBox(width: 12),
                 trailing(_focused),
               ],
+              if (switchValue != null) ...[
+                const SizedBox(width: 12),
+                EmbxSwitch(value: switchValue, focused: _focused),
+              ],
               if (widget.chevron) ...[
                 const SizedBox(width: 10),
                 Icon(
@@ -220,15 +430,15 @@ class EmbxSettingsGroupTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, EmbxSettingsMetrics.groupGap + 10, 0, 7),
+    padding: const EdgeInsets.fromLTRB(12, EmbxSettingsMetrics.groupGap + 7, 0, 2.4),
     child: Text(
       text.toUpperCase(),
       style: TextStyle(
-        fontSize: 17,
+        fontSize: 16.8,
         height: 1.3,
         letterSpacing: 1.2,
         fontWeight: FontWeight.w600,
-        color: Colors.white.withValues(alpha: 0.6),
+        color: EmbxSettingsMetrics.secondaryText,
       ),
     ),
   );
@@ -252,7 +462,7 @@ class EmbxSettingsGroupRows extends StatelessWidget {
   );
 }
 
-/// BK's page header: the section glyph on a graphite tile, the title, and a
+/// BK's page header: the section glyph on a glass tile, the title, and a
 /// line saying what the page holds.
 class EmbxSettingsPaneHeader extends StatelessWidget {
   const EmbxSettingsPaneHeader({
@@ -273,18 +483,19 @@ class EmbxSettingsPaneHeader extends StatelessWidget {
     final icon = this.icon;
     final blurb = this.blurb;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 17),
+      padding: const EdgeInsets.only(bottom: 14.4),
       child: Row(
         children: [
           if (icon != null) ...[
             Container(
-              width: 43,
-              height: 43,
+              width: 40.8,
+              height: 40.8,
               decoration: BoxDecoration(
-                color: const Color(0xFF3A3A3C),
-                borderRadius: BorderRadius.circular(11),
+                color: EmbxSettingsMetrics.glass,
+                borderRadius: BorderRadius.circular(10.8),
+                border: Border.all(color: EmbxSettingsMetrics.specular),
               ),
-              child: Icon(icon, size: 22, color: Colors.white),
+              child: Icon(icon, size: 21.6, color: EmbxSettingsMetrics.text),
             ),
             const SizedBox(width: 14),
           ],
@@ -297,10 +508,10 @@ class EmbxSettingsPaneHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 25,
+                    fontSize: 24,
                     height: 1.2,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: EmbxSettingsMetrics.text,
                   ),
                   child: title,
                 ),
@@ -310,10 +521,10 @@ class EmbxSettingsPaneHeader extends StatelessWidget {
                     blurb,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
+                    style: const TextStyle(
+                      fontSize: 16.8,
                       height: 1.3,
-                      color: Colors.white.withValues(alpha: 0.6),
+                      color: EmbxSettingsMetrics.secondaryText,
                     ),
                   ),
                 ],
@@ -471,7 +682,7 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
                 ? EmbxSettingsMetrics.focusedFill
                 : widget.selected
                 ? AppColorScheme.selectedFill
-                : Colors.white.withValues(alpha: 0.07),
+                : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
             border: Border.all(
               color: _focused ? AppColorScheme.accent : Colors.transparent,
@@ -525,9 +736,9 @@ class EmbxCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(8.4),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+      color: EmbxSettingsMetrics.restingFill,
+      borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
+      border: Border.all(color: EmbxSettingsMetrics.hairline),
     ),
     child: child,
   );
@@ -737,8 +948,7 @@ class _EmbxPageButtonState extends State<EmbxPageButton> {
   }
 }
 
-/// A BK switch row for a value that isn't a stored preference: "On" or "Off"
-/// as its value, OK flips it.
+/// A BK switch row for a value that isn't a stored preference: OK flips it.
 class EmbxSwitchRow extends StatelessWidget {
   const EmbxSwitchRow({
     super.key,
@@ -747,10 +957,12 @@ class EmbxSwitchRow extends StatelessWidget {
     required this.onChanged,
     this.focusNode,
     this.autofocus = false,
+    this.caption,
   });
 
   final String title;
   final bool value;
+  final String? caption;
 
   /// Null shows the row disabled.
   final ValueChanged<bool>? onChanged;
@@ -765,8 +977,8 @@ class EmbxSwitchRow extends StatelessWidget {
       autofocus: autofocus,
       enabled: onChanged != null,
       title: Text(title),
-      value: value ? 'On' : 'Off',
-      valueEmphasis: value,
+      switchValue: value,
+      caption: caption,
       onTap: onChanged == null ? null : () => onChanged(!value),
     );
   }
@@ -784,9 +996,11 @@ class EmbxSegmentedRow<T> extends StatelessWidget {
     required this.onSelect,
     this.autofocus = false,
     this.focusNode,
+    this.caption,
   });
 
   final String title;
+  final String? caption;
   final List<(T, String)> options;
   final T selected;
   final ValueChanged<T> onSelect;
@@ -819,6 +1033,7 @@ class EmbxSegmentedRow<T> extends StatelessWidget {
       autofocus: autofocus,
       focusNode: focusNode,
       title: Text(title),
+      caption: caption,
       onKeyEvent: _onKey,
       onTap: options.isEmpty
           ? null
