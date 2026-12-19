@@ -793,7 +793,8 @@ void main() {
         String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
         await playOnTv(tester);
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        // Down from clean playback opens Info, so Up brings the controls.
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await advance(tester, 30);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await advance(tester, 20);
@@ -808,51 +809,6 @@ void main() {
 
         await tester.pumpWidget(const SizedBox());
       });
-    });
-
-    test('grows from the set step to 30, 60 and 180 seconds', () {
-      expect(
-        [
-          for (var count = 1; count <= 18; count++)
-            heldSeekStepMs(10000, count) ~/ 1000,
-        ],
-        [10, 10, 10, 30, 30, 30, 30, 30, 60, 60, 60, 60, 60, 60, 60, 60, 180, 180],
-      );
-      expect(heldSeekStepMs(60000, 5), 60000, reason: 'never below the set step');
-    });
-
-    testWidgets('steps on a timer, not on key repeats', (tester) async {
-      await playOnTv(tester);
-
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
-      expect(manager.seeks, [const Duration(seconds: 10)]);
-      manager.state.setPosition(const Duration(seconds: 10));
-      await advance(tester, 200);
-      for (var i = 0; i < 5; i++) {
-        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
-      }
-      // Steps land at 350 ms, then every 110 ms, through the eighth.
-      await advance(tester, 850);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      expect(manager.seeks, [
-        const Duration(seconds: 10),
-        const Duration(seconds: 10 + 10 + 10 + 5 * 30),
-      ]);
-
-      await advance(tester, 1000);
-      expect(manager.seeks, hasLength(2), reason: 'release stops the hold');
-
-      // A tap on the seek bar moves one set step.
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      expect(manager.seeks.last, const Duration(seconds: 190));
-      await advance(tester, 1000);
-      expect(manager.seeks, hasLength(3));
-
-      // Lets the last commit stop waiting for the player to land.
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('set to seek with the controls up, a press first shows them', (
@@ -944,28 +900,6 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await advance(tester, 600);
       expect(manager.seeks, isEmpty);
-
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('stops by itself when the release never comes', (
-      tester,
-    ) async {
-      await playOnTv(tester);
-
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
-      manager.state.setPosition(const Duration(seconds: 10));
-      await advance(tester, 1000);
-      await tester.pump(const Duration(seconds: 11));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      // From 10 s, ten seconds of steps: 10, 10, five of 30, eight of 60 and
-      // 73 of 180.
-      expect(
-        manager.seeks.last,
-        const Duration(seconds: 10 + 10 + 10 + 5 * 30 + 8 * 60 + 73 * 180),
-      );
 
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpWidget(const SizedBox());

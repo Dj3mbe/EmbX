@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart' show Preference;
 import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -23,6 +24,14 @@ import 'package:volume_controller/volume_controller.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../../data/utils/chapter_markers.dart';
+import '../../../data/utils/media_segment_actions.dart';
+import '../../../playback/sleep_timer_controller.dart';
+import '../../../playback/subtitle_appearance_options.dart';
+import '../../widgets/playback/track_choices.dart';
+import 'tv/tv_player_chrome.dart';
+import 'tv/tv_player_info_panel.dart';
+import 'tv/tv_player_menu.dart';
+import 'tv/tv_seek_rate_ladder.dart';
 import '../../../data/utils/episode_cast_utils.dart';
 import '../../../data/utils/server_trickplay.dart';
 import '../../../data/utils/trickplay_headers.dart';
@@ -131,6 +140,8 @@ import 'playback_ended_by_server.dart';
 import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 
+part 'video_player_tv_osd.dart';
+
 class _SubtitleLoadingSpinner extends StatefulWidget {
   const _SubtitleLoadingSpinner();
 
@@ -173,18 +184,6 @@ class _SubtitleLoadingSpinnerState extends State<_SubtitleLoadingSpinner>
   }
 }
 
-@visibleForTesting
-int heldSeekStepMs(int baseMs, int count) {
-  final tierMs = count <= 3
-      ? 0
-      : count <= 8
-      ? 30000
-      : count <= 16
-      ? 60000
-      : 180000;
-  return math.max(baseMs, tierMs);
-}
-
 class VideoPlayerScreen extends StatefulWidget {
   const VideoPlayerScreen({super.key});
 
@@ -200,9 +199,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   static const _staleSuspendExit = Duration(minutes: 30);
   static const _temporarySpeed = 2.0;
   static const _tvTemporarySpeedHoldDelay = Duration(milliseconds: 420);
-  static const _heldSeekStartDelay = Duration(milliseconds: 350);
-  static const _heldSeekStepEvery = Duration(milliseconds: 110);
-  static const _heldSeekLimit = Duration(seconds: 10);
   static const _seekPromptSuppressionDuration = Duration(milliseconds: 1200);
   static const _seekDragPromptSuppressionDuration = Duration(seconds: 4);
   static const _scrubSeekConvergeTolerance = Duration(milliseconds: 800);
@@ -320,6 +316,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// video window down, since routes live outside the captured subtree and
   /// the video would cover them; in DWM mode it does neither.
   bool get _routeCovered => !(ModalRoute.of(context)?.isCurrent ?? true);
+
+  /// setState for the TV controls' extension, which can't call it itself.
+  void _refresh(VoidCallback change) => setState(change);
 
   HtmlVideoBackend? get _activeHtmlVideoBackend {
     final backend = _activeBackend;
@@ -539,6 +538,35 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   final _tvSecondaryLastFocus = FocusNode(
     debugLabel: 'video_player_tv_secondary_last',
   );
+  final _tvSkipForwardFocus = FocusNode(
+    debugLabel: 'video_player_tv_skip_forward',
+  );
+  final _tvUpNextFocus = FocusNode(debugLabel: 'video_player_tv_up_next');
+  final _tvMenuButtons = <TvPlayerMenu, FocusNode>{};
+
+  /// The TV menu open over the controls, or Info at the top.
+  TvPlayerMenu? _tvOpenMenu;
+  final _tvMenu = TvPlayerMenuController();
+  TrackChoices? _tvAudioChoices;
+  TrackChoices? _tvSubtitleChoices;
+
+  /// Moves the TV timeline during a held seek without rebuilding the player.
+  final _tvScrubTick = ValueNotifier<int>(0);
+
+  /// The held seek's speed, signed; zero when none is running.
+  int _tvSeekRate = 0;
+  Timer? _tvSeekTicker;
+  Timer? _tvSeekRamp;
+  Timer? _tvSeekHold;
+  DateTime? _tvSeekLastTick;
+  LogicalKeyboardKey? _tvSeekPressKey;
+  bool _tvSeekPressHeld = false;
+  LogicalKeyboardKey? _tvSeekTapKey;
+  Duration? _tvSeekTapAt;
+
+  /// Set when this player started the sleep timer, so leaving it stops a
+  /// timer nobody else asked for.
+  bool _sleepTimerStartedHere = false;
   bool _seekbarFocused = false;
   bool _isDesktopFullscreen = false;
   bool _isAlwaysOnTop = false;
@@ -550,10 +578,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   // A held Left or Right on a TV steps on its own timer, so a remote that
   // repeats keys faster doesn't seek faster.
-  LogicalKeyboardKey? _heldSeekKey;
-  int _heldSeekBaseMs = 0;
-  int _heldSeekCount = 0;
-  Timer? _heldSeekTimer;
 
   /// A Left or Right that wasn't allowed to seek stays blocked while held.
   LogicalKeyboardKey? _clickpadBlockedKey;
@@ -1243,7 +1267,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       windowManager.removeListener(this);
     }
     _cancelTemporarySpeed();
-    _endHeldSeek();
     _hideTimer?.cancel();
     _skipSegmentAutoHideTimer?.cancel();
     _cinemaSkipDurationSub?.cancel();
@@ -1323,6 +1346,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _tvSecondaryFocus.dispose();
     _tvTransportLastFocus.dispose();
     _tvSecondaryLastFocus.dispose();
+    _tvSkipForwardFocus.dispose();
+    _tvUpNextFocus.dispose();
+    for (final node in _tvMenuButtons.values) {
+      node.dispose();
+    }
+    _tvMenu.dispose();
+    _tvScrubTick.dispose();
+    _tvSeekTicker?.cancel();
+    _tvSeekRamp?.cancel();
+    _tvSeekHold?.cancel();
+    if (_sleepTimerStartedHere) GetIt.instance<SleepTimerController>().cancel();
     if (!_isMinimizing) unawaited(_autoHdrSwitcher.restore());
     if (!_isMinimizing) TrackPicker.resetDelays();
     _themeMusicService.setExternalAudioActive(false);
@@ -1646,7 +1680,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
     if (lifecycleState != AppLifecycleState.resumed) {
       _cancelTemporarySpeed();
-      _endHeldSeek();
+      _tvSeekHold?.cancel();
+      _tvSeekPressKey = null;
     }
     switch (lifecycleState) {
       case AppLifecycleState.inactive:
@@ -2738,7 +2773,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // Holds the player on the last frame so the card isn't closed with it.
     _manager.suppressAutoNext = true;
     _resetSkipSegmentAutoHide();
+    _tvMenu.close();
     setState(() {
+      _tvOpenMenu = null;
       _showNextUp = true;
       _nextUpItem = null;
       _controlsVisible = false;
@@ -2813,15 +2850,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     return nextItem is AggregatedItem ? nextItem : null;
   }
 
-  void _presentNextUpOverlay() {
-    if (!_shouldShowNextUpOverlay()) return;
+  /// [manual] is the TV's Up Next button, which shows the card early
+  /// whatever the automatic prompt would decide.
+  void _presentNextUpOverlay({bool manual = false}) {
+    if (manual ? _showNextUp : !_shouldShowNextUpOverlay()) return;
 
     final nextItem = _nextUpCandidate();
     if (nextItem == null) return;
 
     _manager.suppressAutoNext = true;
     _resetSkipSegmentAutoHide();
+    _tvMenu.close();
     setState(() {
+      _tvOpenMenu = null;
       _showNextUp = true;
       _nextUpItem = nextItem;
       _controlsVisible = false;
@@ -3203,7 +3244,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (!mounted) return;
       // Closing a dialog gives focus back to the button that opened it, so the
       // controls stay up while one is open.
-      if (_routeCovered) {
+      if (_routeCovered || _tvControlsHeld) {
         _scheduleHide(delay: hideDelay);
         return;
       }
@@ -3213,6 +3254,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
+
+  /// A TV menu or a held seek keeps the controls up.
+  bool get _tvControlsHeld =>
+      (_tvOpenMenu != null && _tvOpenMenu != TvPlayerMenu.info) ||
+      _tvSeekRate != 0;
 
   // The paused description covers the picture where the controls sit, so
   // with one to show the controls still hide while paused and it shows once
@@ -3314,6 +3360,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _syncPrerollOsdState();
       return;
     }
+    // Info stands in for the controls, so they replace it.
+    if (_tvOpenMenu == TvPlayerMenu.info) this._closeTvMenu();
     final wasVisible = _controlsVisible;
     setState(() => _controlsVisible = true);
     if (!wasVisible) {
@@ -3358,6 +3406,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   bool _dismissControlsOrOverlays() {
+    if (PlatformDetection.isTV && this._tvBack()) return true;
     if (_isCinemaSkipVisible) {
       _dismissCinemaSkip();
       return true;
@@ -3410,6 +3459,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _dropScrubSession({required bool resume}) {
+    this._tvStopScan();
     if (_pendingScrubSeekTarget == null &&
         !_isPausedScrubActive &&
         !_isSeeking) {
@@ -3533,6 +3583,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// session. Called on Slider drag-end and on play during a paused D-pad
   /// scrub session - the actual "go" signals, not a timer guess.
   void _commitPendingScrub() {
+    this._tvStopScan();
     _noteViewerActivity();
     _isPausedScrubActive = false;
     final pendingTarget = _pendingScrubSeekTarget;
@@ -3639,11 +3690,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ((_state.playbackSpeed * 100).round() / 100).toString();
 
   // Space is a tap to toggle play/pause and a hold for temporary speed, on
-  // any platform with a hardware keyboard.
-  bool _isTvTemporarySpeedKey(LogicalKeyboardKey key) {
-    return key == LogicalKeyboardKey.space ||
-        (PlatformDetection.isTV && key == LogicalKeyboardKey.mediaPause);
-  }
+  // a computer's keyboard. The TV scans with a held Left or Right instead.
+  bool _isTvTemporarySpeedKey(LogicalKeyboardKey key) =>
+      !PlatformDetection.isTV && key == LogicalKeyboardKey.space;
 
   // A dialog that takes focus mid-hold never delivers the key-up.
   void _onOverlayFocusChanged() {
@@ -3706,14 +3755,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       return KeyEventResult.handled;
     }
 
-    if (key == LogicalKeyboardKey.mediaPause) {
-      _manager.pause();
-      _showControls();
-      _focusTvPrimaryButton();
-    } else {
-      _togglePlayPause();
-      _revealControlsAfterTransport();
-    }
+    _togglePlayPause();
+    _revealControlsAfterTransport();
     return KeyEventResult.handled;
   }
 
@@ -3783,53 +3826,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _resetSeekAcceleration() {
     _seekDirection = null;
     _seekRepeatCount = 0;
-  }
-
-  /// The first step lands now through [firstStep], and the rest scrub on a
-  /// timer until the key comes up, or after ten seconds in case the release
-  /// never arrives.
-  bool _beginHeldSeek(KeyEvent event, ValueChanged<int> firstStep) {
-    final key = event.logicalKey;
-    if (event is! KeyDownEvent || key == _heldSeekKey) return false;
-    _endHeldSeek();
-    final back = key == LogicalKeyboardKey.arrowLeft;
-    _heldSeekKey = key;
-    _heldSeekBaseMs = _prefs.get(
-      back ? UserPreferences.skipBackLength : UserPreferences.skipForwardLength,
-    );
-    _heldSeekCount = 1;
-    firstStep(back ? -_heldSeekBaseMs : _heldSeekBaseMs);
-    _heldSeekTimer = Timer(_heldSeekStartDelay, () {
-      _stepHeldSeek();
-      if (_heldSeekKey == null) return;
-      _heldSeekTimer = Timer.periodic(_heldSeekStepEvery, (timer) {
-        if (_heldSeekStartDelay + _heldSeekStepEvery * timer.tick >
-            _heldSeekLimit) {
-          _endHeldSeek();
-          return;
-        }
-        _stepHeldSeek();
-      });
-    });
-    return true;
-  }
-
-  void _stepHeldSeek() {
-    if (!_clickpadSeekAllowed) {
-      _endHeldSeek();
-      _dropScrubSession(resume: false);
-      return;
-    }
-    final ms = heldSeekStepMs(_heldSeekBaseMs, ++_heldSeekCount);
-    _seekRelativeAccumulate(
-      _heldSeekKey == LogicalKeyboardKey.arrowLeft ? -ms : ms,
-    );
-  }
-
-  void _endHeldSeek() {
-    _heldSeekTimer?.cancel();
-    _heldSeekTimer = null;
-    _heldSeekKey = null;
   }
 
   bool get _clickpadSeekAllowed => _prefs
@@ -4023,6 +4019,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (PlatformDetection.isTV && _controlsVisible && !_isOsdLocked) {
         _scheduleHide();
       }
+      if (PlatformDetection.isTV && !_kidsMode) {
+        final seek = this._tvSeekKey(event);
+        if (seek != KeyEventResult.ignored) return seek;
+      }
       if (event.logicalKey == LogicalKeyboardKey.closedCaptionToggle &&
           _ccLongPressTimer?.isActive == true) {
         _ccLongPressTimer!.cancel();
@@ -4032,7 +4032,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
           event.logicalKey == LogicalKeyboardKey.arrowRight) {
         _resetSeekAcceleration();
-        if (event.logicalKey == _heldSeekKey) _endHeldSeek();
         // While the preview holds a paused frame the session survives
         // key-release and play is what commits. Otherwise release commits
         // directly.
@@ -4095,11 +4094,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
 
     if (PlatformDetection.isTV || fromRemote) {
-      // The timer does the stepping, so repeats would only move focus around
-      // while the seek bar is still taking it.
-      if (event is KeyRepeatEvent && event.logicalKey == _heldSeekKey) {
-        return KeyEventResult.handled;
-      }
       if (_showNextUp) {
         switch (event.logicalKey) {
           case LogicalKeyboardKey.arrowLeft:
@@ -4181,16 +4175,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           if (!_controlsVisible) {
             if (_kidsMode) {
               _showControls(focusSeekbar: true);
-            } else if (!_clickpadSeekAllowed) {
-              _clickpadBlockedKey = event.logicalKey;
-              _showControls(focusSeekbar: true);
-            } else if (_beginHeldSeek(
-              event,
-              (ms) => _seekRelative(ms, showControls: false),
-            )) {
-              _showControls(focusSeekbar: true);
+              return KeyEventResult.handled;
             }
-            return KeyEventResult.handled;
+            return this._tvSeekKey(event);
           }
           return KeyEventResult.ignored;
         case LogicalKeyboardKey.arrowUp:
@@ -4200,10 +4187,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           }
           if (_quickSubtitleUp(event)) return KeyEventResult.handled;
           if (!_controlsVisible) {
+            // Down from clean playback opens Info, as on BK.
+            if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+                PlatformDetection.isTV &&
+                !_kidsMode &&
+                !_isSkipSegmentButtonVisible &&
+                !_isCinemaSkipVisible) {
+              if (event is KeyDownEvent) {
+                unawaited(this._openTvMenu(TvPlayerMenu.info));
+              }
+              return KeyEventResult.handled;
+            }
             _showControls(focusSeekbar: true);
             return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
+        case LogicalKeyboardKey.contextMenu:
+          // The remote's Menu key opens Playback, as its button does.
+          if (PlatformDetection.isTV && !_kidsMode && event is KeyDownEvent) {
+            unawaited(this._openTvMenu(TvPlayerMenu.playback));
+          }
+          return KeyEventResult.handled;
         case LogicalKeyboardKey.select:
         case LogicalKeyboardKey.enter:
           if (_showNextUp) {
@@ -4252,7 +4256,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               _ccLongPressTimer?.cancel();
               _ccLongPressTimer = Timer(const Duration(milliseconds: 450), () {
                 if (_hasSubtitleChoices) {
-                  _showTrackSelector(
+                  _openTrackChoices(
                     audio: false,
                     closeKeys: {LogicalKeyboardKey.closedCaptionToggle},
                   );
@@ -4262,12 +4266,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             return KeyEventResult.handled;
           }
           if (event is KeyDownEvent && _hasSubtitleChoices) {
-            _showTrackSelector(audio: false, closeKeys: {event.logicalKey});
+            _openTrackChoices(audio: false, closeKeys: {event.logicalKey});
           }
           return KeyEventResult.handled;
         case LogicalKeyboardKey.mediaAudioTrack:
           if (event is KeyDownEvent) {
-            _showTrackSelector(audio: true, closeKeys: {event.logicalKey});
+            _openTrackChoices(audio: true, closeKeys: {event.logicalKey});
           }
           return KeyEventResult.handled;
         default:
@@ -4568,7 +4572,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       _buildPausedDescriptionOverlay(),
                       if (_controlsVisible &&
                           !_isOsdLocked &&
-                          !hideOsdForPreroll)
+                          !hideOsdForPreroll &&
+                          _tvOpenMenu != TvPlayerMenu.info)
                         // Hidden rather than removed while the subtitle delay
                         // is open, so closing it can hand focus back to the
                         // button that opened it.
@@ -4582,13 +4587,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               maintainFocusability: true,
                               child: Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ColoredBox(
-                                        color: Color(0x4D000000),
+                                  // The TV controls bring BK's own scrim.
+                                  if (!PlatformDetection.isTV || kidsMode)
+                                    const Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: ColoredBox(
+                                          color: Color(0x4D000000),
+                                        ),
                                       ),
                                     ),
-                                  ),
                                   // The chrome stays in the tree while mpv owns
                                   // its own window: both native windows are
                                   // WS_EX_TRANSPARENT, so these widgets are still
@@ -4596,6 +4603,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                   // re-sent by HdrOverlayCapture.
                                   if (kidsMode)
                                     Positioned.fill(child: _buildKidsControls())
+                                  else if (PlatformDetection.isTV)
+                                    Positioned.fill(
+                                      child: this._buildTvOsd(context),
+                                    )
                                   else ...[
                                     _buildTopOverlay(context),
                                     if (!PlatformDetection.useLeanbackUi &&
@@ -4610,7 +4621,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                               _buildCenterTransportControls(),
                                         ),
                                       ),
-                                    _buildBottomOverlay(context),
+                                    _buildStandardBottomOverlay(context),
                                   ],
                                 ],
                               ),
@@ -4625,6 +4636,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             !_isOsdLocked &&
                             !hideOsdForPreroll,
                       ),
+                      if (PlatformDetection.isTV &&
+                          _tvOpenMenu != null &&
+                          !hideOsdForPreroll)
+                        Positioned.fill(
+                          child:
+                              this._buildTvMenuLayer() ??
+                              const SizedBox.shrink(),
+                        ),
                       // The controls carry the indicator while they're up.
                       // Once they hide it stays in the corner, since the wait
                       // can outlast the controls by minutes.
@@ -5637,13 +5656,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         imageApi.getPrimaryImageUrl(itemId, maxHeight: 420);
   }
 
-  Widget _buildBottomOverlay(BuildContext context) {
-    if (PlatformDetection.isTV) {
-      return _buildTvBottomOverlay(context);
-    }
-    return _buildStandardBottomOverlay(context);
-  }
-
   Widget _buildStandardBottomOverlay(BuildContext context) {
     final padding = MediaQuery.of(context).padding;
     final sidePadding = EdgeInsets.only(
@@ -5680,51 +5692,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                   _buildDockedControlsRow()
                 else
                   _buildSecondaryControlsRow(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTvBottomOverlay(BuildContext context) {
-    final padding = MediaQuery.of(context).padding;
-    return Positioned(
-      bottom: 0,
-      left: 0,
-      right: 0,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.spaceLg,
-              right: AppSpacing.spaceLg,
-            ),
-            child: _buildTrickplaySeekPreview(),
-          ),
-          Container(
-            key: _bottomOverlayKey,
-            padding: EdgeInsets.only(
-              bottom: padding.bottom + AppSpacing.spaceSm,
-              left: AppSpacing.spaceLg,
-              right: AppSpacing.spaceLg,
-            ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [Colors.black87, Colors.transparent],
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildSeekbar(),
-                const SizedBox(height: AppSpacing.spaceXs),
-                _buildTvBottomControlsRow(),
               ],
             ),
           ),
@@ -5842,48 +5809,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               : null,
                           child: Focus(
                             focusNode: _tvSeekbarFocus,
-                            onKeyEvent: (node, event) {
-                              if (!PlatformDetection.isTV ||
-                                  (event is! KeyDownEvent &&
-                                      event is! KeyRepeatEvent)) {
-                                return KeyEventResult.ignored;
-                              }
-                              switch (event.logicalKey) {
-                                case LogicalKeyboardKey.arrowLeft:
-                                case LogicalKeyboardKey.arrowRight:
-                                  if (event is KeyRepeatEvent &&
-                                      event.logicalKey == _clickpadBlockedKey) {
-                                    return KeyEventResult.handled;
-                                  }
-                                  if (!_clickpadSeekAllowed) {
-                                    _clickpadBlockedKey = event.logicalKey;
-                                    _showControls();
-                                    return KeyEventResult.handled;
-                                  }
-                                  _beginHeldSeek(
-                                    event,
-                                    _seekRelativeAccumulate,
-                                  );
-                                  return KeyEventResult.handled;
-                                case LogicalKeyboardKey.arrowUp:
-                                  // The skip button sits just above the
-                                  // seek bar, so Up is how you get back to it.
-                                  _focusTvSkipSegment();
-                                  return KeyEventResult.handled;
-                                case LogicalKeyboardKey.arrowDown:
-                                  if (_primaryPlayFocus.context != null) {
-                                    _primaryPlayFocus.requestFocus();
-                                  }
-                                  return KeyEventResult.handled;
-                                case LogicalKeyboardKey.select:
-                                case LogicalKeyboardKey.enter:
-                                  _togglePlayPause();
-                                  _showControls(focusSeekbar: true);
-                                  return KeyEventResult.handled;
-                                default:
-                                  return KeyEventResult.ignored;
-                              }
-                            },
                             child: ExcludeFocus(
                               excluding: PlatformDetection.isTV,
                               child: Stack(
@@ -6349,31 +6274,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             tooltip: l10n.next,
           ),
         },
-      ),
-    );
-  }
-
-  Widget _buildTvBottomControlsRow() {
-    return Focus(
-      skipTraversal: true,
-      canRequestFocus: false,
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-          return KeyEventResult.ignored;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-          _tvSeekbarFocus.requestFocus();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _buildDockedTransportRow(),
-          const SizedBox(width: AppSpacing.spaceXs),
-          Expanded(child: _buildSecondaryControlsRow()),
-        ],
       ),
     );
   }
@@ -8244,6 +8144,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
+  /// The remote's subtitle and audio keys: the TV's own menus, the track
+  /// picker elsewhere.
+  void _openTrackChoices({
+    required bool audio,
+    Set<LogicalKeyboardKey> closeKeys = const {},
+  }) {
+    if (PlatformDetection.isTV && !_kidsMode) {
+      _showControls();
+      unawaited(
+        this._openTvMenu(audio ? TvPlayerMenu.audio : TvPlayerMenu.subtitles),
+      );
+      return;
+    }
+    _showTrackSelector(audio: audio, closeKeys: closeKeys);
+  }
+
   void _showTrackSelector({
     required bool audio,
     bool secondary = false,
@@ -9220,7 +9136,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // mpv's own statistics overlay, the Shift+I one, offered as a button so
     // it can be found without knowing the key.
     final mediaKit = _mpvStatsBackend;
-    final hasPlaybackStats = _activeBackend is PlaybackNetworkStatsSource;
+    // The live graphs redraw every second, so the TV shows the plain stats.
+    final hasPlaybackStats =
+        !PlatformDetection.isTV && _activeBackend is PlaybackNetworkStatsSource;
     unawaited(
       showStreamInfoDialog(
         context: context,

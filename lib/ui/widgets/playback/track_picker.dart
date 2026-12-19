@@ -202,18 +202,13 @@ abstract final class TrackPicker {
     final audioBase = audio && backend is SavedAudioDelay
         ? (backend as SavedAudioDelay).audioDelayBaseSeconds
         : 0.0;
-    double ms(double seconds) => (seconds * 1000).roundToDouble() / 1000;
-    double? shifted(double? limit) =>
-        limit == null ? null : ms(limit + audioBase);
     final delay = secondary
         ? manager.secondarySubtitleDelaySeconds
         : audio
-        ? ms(audioDelay + audioBase)
+        ? _ms(audioDelay + audioBase)
         : backend?.subtitleDelaySeconds ?? 0;
     final delayLabel = audio ? l10n.audioDelay : l10n.subtitleDelay;
-    String formatDelay(double seconds) => seconds == 0
-        ? l10n.none
-        : '${seconds >= 0 ? '+' : ''}${(seconds * 1000).round()} ms';
+    String delayText(double seconds) => formatDelay(l10n, seconds);
     final syncRow = syncTarget == null ? null : options.length;
     if (syncTarget != null) {
       options.add(
@@ -228,7 +223,7 @@ abstract final class TrackPicker {
       options.add(
         TrackOption(
           label: delayLabel,
-          subtitle: formatDelay(delay),
+          subtitle: delayText(delay),
           icon: Icons.av_timer,
         ),
       );
@@ -351,51 +346,20 @@ abstract final class TrackPicker {
       return;
     }
     if (delayLimits != null && result == options.length - 1) {
-      final label = secondary ? l10n.secondaryDelayAdjustment : delayLabel;
-      void onDelayChanged(double d) => secondary
-          ? unawaited(manager.setSecondarySubtitleDelay(d))
-          : _applyDelay(manager, audio: audio, delay: ms(d - audioBase));
-      final cues = audio
-          ? null
-          : SubtitleCueLoader.load(
-              manager,
-              secondary
-                  ? manager.secondarySubtitleStreamIndex
-                  : manager.subtitleStreamIndex,
-              client: item is AggregatedItem ? clientFor(item) : null,
-              itemId: item is AggregatedItem ? item.id : null,
-            );
-      await _whileOpen(
-        (open) {
-          onDialogOpenChanged?.call(open);
-          if (!audio) onSubtitleDelayOpenChanged?.call(open);
-        },
-        () => _showDelayBar(
-          context,
-          useRootNavigator: useRootNavigator,
-          top: !audio,
-          wide: cues != null,
-          bar: audio
-              ? DelayFooter(
-                  initialDelay: delay,
-                  label: label,
-                  minDelay: shifted(delayLimits.$1),
-                  maxDelay: shifted(delayLimits.$2),
-                  onDelayChanged: onDelayChanged,
-                  formatDelay: formatDelay,
-                  resetDelay: audioBase,
-                )
-              : SubtitleDelayPanel(
-                  initialDelay: delay,
-                  label: label,
-                  minDelay: delayLimits.$1,
-                  maxDelay: delayLimits.$2,
-                  onDelayChanged: onDelayChanged,
-                  formatDelay: formatDelay,
-                  state: manager.state,
-                  cues: cues,
-                ),
-        ),
+      await _openDelayBar(
+        context,
+        manager: manager,
+        audio: audio,
+        secondary: secondary,
+        delay: delay,
+        audioBase: audioBase,
+        limits: delayLimits,
+        label: secondary ? l10n.secondaryDelayAdjustment : delayLabel,
+        formatDelay: delayText,
+        clientFor: clientFor,
+        useRootNavigator: useRootNavigator,
+        onDialogOpenChanged: onDialogOpenChanged,
+        onSubtitleDelayOpenChanged: onSubtitleDelayOpenChanged,
       );
       return;
     }
@@ -470,6 +434,153 @@ abstract final class TrackPicker {
         () => manager.changeAudioTrack(streamIndex),
       );
     }
+  }
+
+  static double _ms(double seconds) => (seconds * 1000).roundToDouble() / 1000;
+
+  static double _audioDelayBase(PlayerBackend? backend) =>
+      backend is SavedAudioDelay
+      ? (backend as SavedAudioDelay).audioDelayBaseSeconds
+      : 0.0;
+
+  /// The audio or subtitle delay as the picker shows it, or null where this
+  /// player can't offset that track.
+  static double? currentDelay(PlaybackManager manager, {required bool audio}) {
+    final backend = manager.backend;
+    if (delayLimitsFor(backend, audio: audio) == null) return null;
+    return audio
+        ? _ms(audioDelay + _audioDelayBase(backend))
+        : backend?.subtitleDelaySeconds ?? 0;
+  }
+
+  static String formatDelay(AppLocalizations l10n, double seconds) =>
+      seconds == 0
+      ? l10n.none
+      : '${seconds >= 0 ? '+' : ''}${(seconds * 1000).round()} ms';
+
+  /// The audio or subtitle delay bar on its own, as the picker's delay row
+  /// opens it.
+  static Future<void> openDelay(
+    BuildContext context, {
+    required PlaybackManager manager,
+    required bool audio,
+    required MediaServerClient Function(AggregatedItem item) clientFor,
+    bool useRootNavigator = true,
+    ValueChanged<bool>? onDialogOpenChanged,
+    ValueChanged<bool>? onSubtitleDelayOpenChanged,
+  }) async {
+    final limits = delayLimitsFor(manager.backend, audio: audio);
+    final delay = currentDelay(manager, audio: audio);
+    if (limits == null || delay == null) return;
+    final l10n = AppLocalizations.of(context);
+    await _openDelayBar(
+      context,
+      manager: manager,
+      audio: audio,
+      secondary: false,
+      delay: delay,
+      audioBase: audio ? _audioDelayBase(manager.backend) : 0.0,
+      limits: limits,
+      label: audio ? l10n.audioDelay : l10n.subtitleDelay,
+      formatDelay: (seconds) => formatDelay(l10n, seconds),
+      clientFor: clientFor,
+      useRootNavigator: useRootNavigator,
+      onDialogOpenChanged: onDialogOpenChanged,
+      onSubtitleDelayOpenChanged: onSubtitleDelayOpenChanged,
+    );
+  }
+
+  /// Searches the server's subtitle providers for the playing item and loads
+  /// the one picked, as the picker's download row does.
+  static Future<void> openRemoteSubtitleSearch(
+    BuildContext context, {
+    required PlaybackManager manager,
+    required MediaServerClient Function(AggregatedItem item) clientFor,
+    PlayerMutation? runMutation,
+    VoidCallback? onSubtitlesChanged,
+    ValueChanged<bool>? onDialogOpenChanged,
+  }) async {
+    final item = manager.queueService.currentItem;
+    if (item is! AggregatedItem || !canDownloadRemoteSubtitles(item)) return;
+    final streams =
+        manager.currentResolution?.mediaStreams ??
+        const <Map<String, dynamic>>[];
+    await _downloadRemoteSubtitles(
+      context,
+      manager: manager,
+      item: item,
+      client: clientFor(item),
+      subtitleStreams: streams.where((s) => s['Type'] == 'Subtitle').toList(),
+      audioStreams: streams.where((s) => s['Type'] == 'Audio').toList(),
+      mutate: runMutation ?? _runDirectly,
+      onSubtitlesChanged: onSubtitlesChanged,
+      onDialogOpenChanged: onDialogOpenChanged,
+    );
+  }
+
+  static Future<void> _openDelayBar(
+    BuildContext context, {
+    required PlaybackManager manager,
+    required bool audio,
+    required bool secondary,
+    required double delay,
+    required double audioBase,
+    required (double?, double?) limits,
+    required String label,
+    required String Function(double seconds) formatDelay,
+    required MediaServerClient Function(AggregatedItem item) clientFor,
+    required bool useRootNavigator,
+    ValueChanged<bool>? onDialogOpenChanged,
+    ValueChanged<bool>? onSubtitleDelayOpenChanged,
+  }) {
+    double? shifted(double? limit) =>
+        limit == null ? null : _ms(limit + audioBase);
+    void onDelayChanged(double d) => secondary
+        ? unawaited(manager.setSecondarySubtitleDelay(d))
+        : _applyDelay(manager, audio: audio, delay: _ms(d - audioBase));
+    final item = manager.queueService.currentItem;
+    final cues = audio
+        ? null
+        : SubtitleCueLoader.load(
+            manager,
+            secondary
+                ? manager.secondarySubtitleStreamIndex
+                : manager.subtitleStreamIndex,
+            client: item is AggregatedItem ? clientFor(item) : null,
+            itemId: item is AggregatedItem ? item.id : null,
+          );
+    return _whileOpen(
+      (open) {
+        onDialogOpenChanged?.call(open);
+        if (!audio) onSubtitleDelayOpenChanged?.call(open);
+      },
+      () => _showDelayBar(
+        context,
+        useRootNavigator: useRootNavigator,
+        top: !audio,
+        wide: cues != null,
+        bar: audio
+            ? DelayFooter(
+                initialDelay: delay,
+                label: label,
+                minDelay: shifted(limits.$1),
+                maxDelay: shifted(limits.$2),
+                onDelayChanged: onDelayChanged,
+                formatDelay: formatDelay,
+                resetDelay: audioBase,
+              )
+            : SubtitleDelayPanel(
+                initialDelay: delay,
+                label: label,
+                minDelay: limits.$1,
+                maxDelay: limits.$2,
+                onDelayChanged: onDelayChanged,
+                formatDelay: formatDelay,
+                state: manager.state,
+                cues: cues,
+              ),
+      ),
+    );
   }
 
   static Future<bool> _runDirectly(

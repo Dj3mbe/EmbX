@@ -850,12 +850,12 @@ class _HevcLevelTile extends StatelessWidget {
 
 enum _SubtitleBehavior { off, auto, always }
 
-enum _SubtitleBackground { box, shadow, outline, none }
+typedef _SubtitleBackground = SubtitleBackgroundStyle;
 
-int _alphaPercent(int argb) => ((argb >> 24) & 0xFF) * 100 ~/ 255;
+int _alphaPercent(int argb) => SubtitleAppearanceOptions.alphaPercent(argb);
 
 int _withAlphaPercent(int argb, int percent) =>
-    ((percent * 255 ~/ 100) << 24) | (argb & 0xFFFFFF);
+    SubtitleAppearanceOptions.withAlphaPercent(argb, percent);
 
 /// The option in [options] nearest [value].
 T _nearest<T extends num>(List<T> options, num value) => options.reduce(
@@ -868,33 +868,21 @@ T _nearest<T extends num>(List<T> options, num value) => options.reduce(
 class _EmbxSubtitlesPage extends _EmbxRebuilding {
   const _EmbxSubtitlesPage();
 
-  static const _fontSizes = [16.0, 20.0, 24.0, 28.0, 34.0];
-  static const _positions = [0.04, 0.14, 0.30];
-  static const _opacities = [25, 50, 75, 100];
-
-  static const _fontColors = [
-    Color(0xFFFFFFFF),
-    Color(0xFFFACC15),
-    Color(0xFF22C55E),
-    Color(0xFF06B6D4),
-    Color(0xFFD946EF),
-    Color(0xFFEF4444),
-    Color(0xFF3B82F6),
-    Color(0xFF9CA3AF),
-    Color(0xFF000000),
+  static final _fontSizes = [
+    for (final (size, _) in SubtitleAppearanceOptions.sizes) size,
   ];
-  static const _backgroundColors = [
-    Color(0xFF000000),
-    Color(0xFF374151),
-    Color(0xFF1E3A5F),
-    Color(0xFF7F1D1D),
-    Color(0xFF14532D),
+  static final _positions = [
+    for (final (offset, _) in SubtitleAppearanceOptions.positions) offset,
   ];
-  static const _outlineColors = [
-    Color(0xFF000000),
-    Color(0xFF374151),
-    Color(0xFFFFFFFF),
-    Color(0xFF1E3A5F),
+  static const _opacities = SubtitleAppearanceOptions.opacities;
+  static final _fontColors = [
+    for (final (color, _) in SubtitleAppearanceOptions.fontColors) color,
+  ];
+  static final _backgroundColors = [
+    for (final (color, _) in SubtitleAppearanceOptions.backgroundColors) color,
+  ];
+  static final _outlineColors = [
+    for (final (color, _) in SubtitleAppearanceOptions.outlineColors) color,
   ];
 
   static _SubtitleBehavior _behavior(UserPreferences prefs) =>
@@ -916,45 +904,14 @@ class _EmbxSubtitlesPage extends _EmbxRebuilding {
     });
   }
 
-  static _SubtitleBackground _background(UserPreferences prefs) {
-    if (_alphaPercent(prefs.get(UserPreferences.subtitlesBackgroundColor)) > 0) {
-      return _SubtitleBackground.box;
-    }
-    if (prefs.get(UserPreferences.subtitlesShadow)) {
-      return _SubtitleBackground.shadow;
-    }
-    return prefs.get(UserPreferences.subtitlesStrokeWidth) > 0
-        ? _SubtitleBackground.outline
-        : _SubtitleBackground.none;
-  }
+  static _SubtitleBackground _background(UserPreferences prefs) =>
+      SubtitleAppearanceKeys.standard.background(prefs);
 
-  /// The box keeps its colour while hidden, so it comes back the same.
-  static Future<void> _setBackground(_SubtitleBackground style) async {
-    final prefs = _embxPrefs;
-    final box = prefs.get(UserPreferences.subtitlesBackgroundColor);
-    await prefs.set(
-      UserPreferences.subtitlesBackgroundColor,
-      style == _SubtitleBackground.box
-          ? _withAlphaPercent(box, _alphaPercent(box) > 0 ? _alphaPercent(box) : 75)
-          : box & 0xFFFFFF,
-    );
-    await prefs.set(
-      UserPreferences.subtitlesShadow,
-      style == _SubtitleBackground.shadow,
-    );
-    final stroke = prefs.get(UserPreferences.subtitlesStrokeWidth);
-    if (style == _SubtitleBackground.outline && stroke == 0) {
-      await prefs.set(UserPreferences.subtitlesStrokeWidth, 100);
-    } else if (style == _SubtitleBackground.none) {
-      await prefs.set(UserPreferences.subtitlesStrokeWidth, 0);
-    }
-  }
+  static Future<void> _setBackground(_SubtitleBackground style) =>
+      SubtitleAppearanceKeys.standard.setBackground(_embxPrefs, style);
 
-  static Future<void> _setColor(Preference<int> preference, Color color) {
-    final prefs = _embxPrefs;
-    final alpha = prefs.get(preference) & 0xFF000000;
-    return prefs.set(preference, alpha | (color.toARGB32() & 0xFFFFFF));
-  }
+  static Future<void> _setColor(Preference<int> preference, Color color) =>
+      SubtitleAppearanceKeys.setColor(_embxPrefs, preference, color);
 
   static Future<void> _resetStyle(BuildContext context) async {
     final confirmed = await showFocusRestoringDialog<bool>(

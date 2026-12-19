@@ -64,6 +64,9 @@ class SyncPlayPlayerButton extends StatelessWidget {
     );
   }
 
+  /// The group's sheet, for a player that offers it from its own menu.
+  Future<void> open(BuildContext context) => _showSheet(context);
+
   Future<void> _showSheet(BuildContext context) {
     return showFocusRestoringModalBottomSheet<void>(
       context: context,

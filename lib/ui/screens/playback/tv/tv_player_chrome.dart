@@ -1,0 +1,485 @@
+import 'dart:ui' show FontFeature;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:moonfin_design/moonfin_design.dart';
+
+/// The TV player's look, after BK's (Silo's TvPlayerChrome): smoked panels
+/// over the picture, Paper for whatever has focus with Ink content on it,
+/// the theme accent as the focus outline, never a scale.
+///
+/// Sizes are BK's dp on its 960 wide canvas times 1.2, for EmbX's 1150.
+abstract final class TvPlayerChrome {
+  static const paper = Color(0xFFEDEDED);
+  static const ink = Color(0xFF0B0B0C);
+  static final graphite = paper.withValues(alpha: 0.60);
+  static final faint = paper.withValues(alpha: 0.38);
+  static final inkMuted = ink.withValues(alpha: 0.58);
+
+  /// Panels and menus over the picture, opaque enough that nothing reads
+  /// through.
+  static const smoke = Color(0xF4131417);
+  static const card = Color(0xFF17181B);
+  static final panelStroke = Colors.white.withValues(alpha: 0.10);
+
+  /// Transport buttons at rest: a dark disc and a ring, so they read on a
+  /// letterbox bar as well as on the picture.
+  static final buttonRest = Colors.black.withValues(alpha: 0.38);
+  static final buttonRing = Colors.white.withValues(alpha: 0.24);
+
+  /// The open menu's button: lighter than rest, darker than focus.
+  static final openMenuFill = Colors.white.withValues(alpha: 0.22);
+  static final chip = Colors.white.withValues(alpha: 0.10);
+
+  static const sideInset = 58.0;
+  static const bottomInset = 31.0;
+  static const buttonSize = 53.0;
+  static const buttonGap = 12.0;
+  static const focusBorder = 2.4;
+  static const scrimHeight = 324.0;
+
+  /// Room the scrubber and its clock row take.
+  static const timelineHeight = 34.0;
+  static const timelineClockGap = 10.0;
+  static const rowGap = 19.0;
+
+  /// Where a menu's bottom edge sits: the transport, the gap, the timeline
+  /// with its clock row, and a little clear room above.
+  static const menuBottomInset = 182.0;
+  static const menuTopInset = 29.0;
+  static const menuWidth = 384.0;
+  static const pickerWidth = 432.0;
+  static const infoWidth = 672.0;
+  static const infoTop = 36.0;
+  static const panelCorner = 26.0;
+  static const rowHeight = 41.0;
+  static const rowCorner = 12.0;
+  static const rowPadding = 12.0;
+  static const sectionGap = 14.0;
+
+  static BoxDecoration panel({Color? color}) => BoxDecoration(
+    color: color ?? smoke,
+    borderRadius: BorderRadius.circular(panelCorner),
+    border: Border.all(color: panelStroke),
+    boxShadow: const [
+      BoxShadow(color: Color(0x99000000), blurRadius: 29, offset: Offset(0, 6)),
+    ],
+  );
+}
+
+/// BK's player type: anything that counts time uses tabular figures.
+abstract final class TvPlayerType {
+  static const _tabular = [FontFeature.tabularFigures()];
+
+  static final eyebrow = TextStyle(
+    fontSize: 13,
+    height: 17 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.8,
+    color: TvPlayerChrome.graphite,
+  );
+  static const title = TextStyle(
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+    color: TvPlayerChrome.paper,
+  );
+  static const time = TextStyle(
+    fontSize: 17,
+    height: 22 / 17,
+    fontWeight: FontWeight.w600,
+    color: TvPlayerChrome.paper,
+    fontFeatures: _tabular,
+  );
+  static const buttonLabel = TextStyle(
+    fontSize: 17,
+    height: 22 / 17,
+    fontWeight: FontWeight.w600,
+  );
+  static const row = TextStyle(
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w500,
+  );
+  static const rowDetail = TextStyle(
+    fontSize: 16,
+    height: 21 / 16,
+    fontWeight: FontWeight.w500,
+  );
+  static const figures = TextStyle(
+    fontSize: 16,
+    height: 21 / 16,
+    fontWeight: FontWeight.w500,
+    fontFeatures: _tabular,
+  );
+  static const dialogTitle = TextStyle(
+    fontSize: 25,
+    height: 31 / 25,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.25,
+    color: TvPlayerChrome.paper,
+  );
+  static final chip = TextStyle(
+    fontSize: 11,
+    height: 13 / 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.8,
+    color: TvPlayerChrome.paper.withValues(alpha: 0.78),
+  );
+}
+
+/// One control on the transport row: a disc, or a pill when it has a
+/// [label]. At rest a dark disc with a faint ring; focused it turns Paper
+/// with an Ink glyph and the theme accent around it. While a menu is open
+/// the row stays on screen out of the focus order, and the open menu's
+/// button keeps a light wash.
+class TvTransportButton extends StatefulWidget {
+  const TvTransportButton({
+    super.key,
+    required this.focusNode,
+    required this.onPressed,
+    this.icon,
+    this.glyph,
+    this.label,
+    this.semanticLabel,
+    this.primary = false,
+    this.isOpen = false,
+    this.enabled = true,
+  });
+
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+  final IconData? icon;
+
+  /// A glyph drawn in place of [icon], such as the seek interval.
+  final Widget Function(Color color, double size)? glyph;
+  final String? label;
+  final String? semanticLabel;
+  final bool primary;
+  final bool isOpen;
+  final bool enabled;
+
+  @override
+  State<TvTransportButton> createState() => _TvTransportButtonState();
+}
+
+class _TvTransportButtonState extends State<TvTransportButton> {
+  @override
+  void initState() {
+    super.initState();
+    widget.focusNode.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(TvTransportButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode.removeListener(_onFocus);
+      widget.focusNode.addListener(_onFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (mounted) setState(() {});
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.select ||
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (event is KeyDownEvent) widget.onPressed();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = widget.focusNode.hasFocus;
+    final fill = focused
+        ? TvPlayerChrome.paper
+        : widget.isOpen
+        ? TvPlayerChrome.openMenuFill
+        : TvPlayerChrome.buttonRest;
+    final tint = focused ? TvPlayerChrome.ink : TvPlayerChrome.paper;
+    final symbol = widget.primary ? 26.0 : 24.0;
+    final label = widget.label;
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel ?? label,
+      child: Focus(
+        focusNode: widget.focusNode,
+        canRequestFocus: widget.enabled,
+        skipTraversal: !widget.enabled,
+        onKeyEvent: _onKey,
+        child: GestureDetector(
+          onTap: widget.enabled ? widget.onPressed : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            height: TvPlayerChrome.buttonSize,
+            constraints: const BoxConstraints(
+              minWidth: TvPlayerChrome.buttonSize,
+            ),
+            padding: EdgeInsets.symmetric(horizontal: label != null ? 18 : 0),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(TvPlayerChrome.buttonSize),
+              border: Border.all(
+                color: focused ? AppColorScheme.accent : TvPlayerChrome.buttonRing,
+                width: focused ? TvPlayerChrome.focusBorder : 1.2,
+              ),
+              boxShadow: focused
+                  ? const [BoxShadow(color: Color(0x66000000), blurRadius: 12)]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.glyph != null)
+                  widget.glyph!(tint, symbol)
+                else if (widget.icon != null)
+                  Icon(widget.icon, color: tint, size: symbol),
+                if (label != null) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TvPlayerType.buttonLabel.copyWith(color: tint),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A coloured stretch of the timeline: an intro, recap, credits or preview.
+typedef TvTimelineBand = ({double start, double end, Color color});
+
+/// TheIntroDB's segment colours, as BK draws them.
+abstract final class TvTimelineBandColors {
+  static const intro = Color(0xFF51A2FF);
+  static const recap = Color(0xFFFF8904);
+  static const credits = Color(0xFFC27AFF);
+  static const preview = Color(0xFF00D3F2);
+}
+
+/// BK's timeline bar: a capsule split at chapter starts, the played part in
+/// Paper, segment bands over it, and a white puck only while it has focus.
+/// Fractions run 0 to 1.
+class TvTimelineBar extends StatelessWidget {
+  const TvTimelineBar({
+    super.key,
+    required this.played,
+    required this.buffered,
+    required this.chapters,
+    required this.bands,
+    required this.focused,
+    required this.scrubbing,
+    this.seekRate = 0,
+  });
+
+  final double played;
+  final double buffered;
+  final List<double> chapters;
+  final List<TvTimelineBand> bands;
+  final bool focused;
+  final bool scrubbing;
+
+  /// The hold-seek speed, signed; zero hides the chip.
+  final int seekRate;
+
+  @override
+  Widget build(BuildContext context) {
+    final trackHeight = scrubbing ? 8.4 : (focused ? 6.0 : 4.8);
+    final puck = focused || scrubbing ? 25.0 : 18.0;
+    final trackAlpha = scrubbing ? 0.45 : (focused ? 0.32 : 0.22);
+    final bandAlpha = scrubbing || focused ? 0.45 : 0.34;
+    return SizedBox(
+      height: TvPlayerChrome.timelineHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final x = width * played.clamp(0.0, 1.0);
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerLeft,
+            children: [
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    height: trackHeight,
+                    width: width,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _SegmentedTrackPainter(
+                          played: played,
+                          buffered: buffered,
+                          chapters: chapters,
+                          bands: [
+                            for (final band in bands)
+                              (
+                                start: band.start,
+                                end: band.end,
+                                color: band.color.withValues(alpha: bandAlpha),
+                              ),
+                          ],
+                          trackColor: Colors.white.withValues(
+                            alpha: trackAlpha,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (focused || scrubbing)
+                Positioned(
+                  left: (x - puck / 2).clamp(-puck / 2, width - puck / 2),
+                  child: Container(
+                    width: puck,
+                    height: puck,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x66000000), blurRadius: 10),
+                      ],
+                    ),
+                  ),
+                ),
+              if (seekRate != 0)
+                Positioned(
+                  left: (x - 30).clamp(0.0, (width - 60).clamp(0.0, width)),
+                  top: -32,
+                  child: _SeekRateChip(rate: seekRate),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SeekRateChip extends StatelessWidget {
+  const _SeekRateChip({required this.rate});
+
+  final int rate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            rate < 0 ? Icons.fast_rewind_rounded : Icons.fast_forward_rounded,
+            size: 14,
+            color: Colors.black,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '${rate.abs()}x',
+            style: const TextStyle(
+              color: Colors.black,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentedTrackPainter extends CustomPainter {
+  _SegmentedTrackPainter({
+    required this.played,
+    required this.buffered,
+    required this.chapters,
+    required this.bands,
+    required this.trackColor,
+  });
+
+  final double played;
+  final double buffered;
+  final List<double> chapters;
+  final List<TvTimelineBand> bands;
+  final Color trackColor;
+
+  static const _gap = 2.4;
+  static final _bufferedColor = Colors.white.withValues(alpha: 0.20);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+    final radius = Radius.circular(height / 2);
+    final boundaries =
+        chapters.where((c) => c > 0.001 && c < 0.999).toList()..sort();
+    final edges = [0.0, ...boundaries, 1.0].map((f) => f * width).toList();
+    // Gaps drop out when the chapters are so short the segments would stop
+    // reading as bars.
+    var useGaps = boundaries.isNotEmpty;
+    for (var i = 0; useGaps && i < edges.length - 1; i++) {
+      if (edges[i + 1] - edges[i] < height * 2 + _gap) useGaps = false;
+    }
+    final segments = useGaps
+        ? [for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1])]
+        : [(0.0, width)];
+    final paint = Paint();
+    for (var i = 0; i < segments.length; i++) {
+      final start = i == 0 ? segments[i].$1 : segments[i].$1 + _gap / 2;
+      final end = i == segments.length - 1
+          ? segments[i].$2
+          : segments[i].$2 - _gap / 2;
+      if (end <= start) continue;
+      final rect = RRect.fromLTRBR(start, 0, end, height, radius);
+      void fill(Color color, double untilX, [double? fromX]) {
+        final from = fromX ?? start;
+        final until = untilX.clamp(start, end);
+        if (until <= from) return;
+        canvas.save();
+        canvas.clipRect(Rect.fromLTRB(from, 0, until, height));
+        canvas.drawRRect(rect, paint..color = color);
+        canvas.restore();
+      }
+
+      canvas.drawRRect(rect, paint..color = trackColor);
+      fill(_bufferedColor, buffered.clamp(played, 1.0) * width);
+      fill(TvPlayerChrome.paper, played * width);
+      for (final band in bands) {
+        final from = (band.start * width).clamp(start, end);
+        fill(band.color, band.end * width, from);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SegmentedTrackPainter old) =>
+      old.played != played ||
+      old.buffered != buffered ||
+      old.trackColor != trackColor ||
+      !identical(old.chapters, chapters) ||
+      !identical(old.bands, bands);
+}

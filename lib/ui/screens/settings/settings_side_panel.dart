@@ -78,6 +78,7 @@ import '../../../playback/audio_capability_probe.dart';
 import '../../../playback/auto_bitrate_service.dart';
 import '../../../playback/device_profile_builder.dart';
 import '../../../playback/subtitle_style.dart';
+import '../../../playback/subtitle_appearance_options.dart';
 import '../../../playback/system_caption_style.dart';
 import '../../../util/remote_subtitle_labels.dart'
     show maxSubtitleDownloadLanguages;

@@ -74,6 +74,27 @@
       always 4 s, Home loads underneath, 6 s cap, 0.3 s fade out.
       Avatar on TV opens Settings directly (Sign Out is in Settings); profile_dropdown.dart
       kept, unused.
+- [ ] Player controls in BK's layout (Silo #1251, in BK Dec 18), pushed to lab, one Lab
+      build with round 5 and the avatar pack (owner approved). TV only; phones keep Moonfin's.
+      Files: playback/video_player_tv_osd.dart (part of video_player_screen.dart: layout,
+      menus, Info, remote) and playback/tv/ (tv_player_chrome, tv_player_menu,
+      tv_player_info_panel, tv_seek_rate_ladder). Bottom only: eyebrow + title, BK's bar
+      (chapter gaps, intro/recap/credits bands, puck only when focused), elapsed left and
+      "−left · Ends at" right; Back 10 / Play / Fwd 30 left, Up Next (next episode),
+      Audio, Subtitles, Playback, Close right; Paper focus with accent outline. Menus sit
+      above the timeline at the right; a choice closes them; Back steps out a level.
+      Audio: tracks, Timing (delay). Subtitles: Tracks page, Search online (OpenSubtitles),
+      Delay, Appearance page (BK's options, writes the HDR set when that is on screen).
+      Playback: Chapters, Info, Quality (Mbps caps), Aspect, Black bars, Speed, Skip
+      intros, Autoplay next, Sleep timer, Episodes / Watch Party, Stats (plain, no graphs).
+      Remote: Down from clean playback opens Info, Down again or Back closes it; Menu key
+      opens Playback; CC/audio keys open their menus; L/R tap skips, hold scans 1-2-4-8x
+      (BK's ladder up to 32x, taps change speed, OK lands, Back cancels).
+      Owner cut (Dec 19): Queue, Cast & Crew, Favourite, second subtitles, live stats
+      graphs, hold-Pause 2x. Not this round: Version switch in the player (needs a
+      PlaybackManager source switch), Font row (Settings keeps it: it downloads files),
+      HDR/Dolby Vision toggles. test/playback/video_player_osd_hide_test.dart: old held-seek
+      tests removed; the TV tests there aren't run by CI and need a pass.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
@@ -81,8 +102,6 @@
       types arrive hidden; "Reset to EmbX defaults" in About.
 
 ## Next
-- Player controls in BK's new style (owner asked Dec 18): own chat on Opus; read BK's
-  player overlay on `custom` first. Round 5 + this share one Lab build.
 - Settings audit leftovers vs BK (owner to decide): Playback Advanced is 5 old Moonfin
   screens (BK: one group of 8 rows) and Subtitles has an extra "More" group (BK has none);
   suggestion: BK's rows first, extras behind a "More" row (EmbX never does less than Emby's

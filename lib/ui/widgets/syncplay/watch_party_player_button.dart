@@ -34,9 +34,7 @@ class WatchPartyPlayerButton extends StatelessWidget {
           height: extent,
           child: IconButton(
             tooltip: l10n.watchParty,
-            onPressed: () => _manager.isMoonbase
-                ? showWatchPartyPanel(context)
-                : _showSheet(context),
+            onPressed: () => open(context),
             icon: Icon(
               Icons.groups_rounded,
               color: AppColorScheme.onSurface,
@@ -49,6 +47,12 @@ class WatchPartyPlayerButton extends StatelessWidget {
       },
     );
   }
+
+  /// The room's panel or sheet, for a player that offers it from its own
+  /// menu.
+  Future<void> open(BuildContext context) => _manager.isMoonbase
+      ? showWatchPartyPanel(context)
+      : _showSheet(context);
 
   Future<void> _showSheet(BuildContext context) {
     return showFocusRestoringModalBottomSheet<void>(
