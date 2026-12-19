@@ -113,8 +113,8 @@
       2 s connect / 3 s read), then TMDB directly, then callers use Emby art. A helper failure
       rests it 1 min so a dead Worker costs one timeout a minute. Art: fanart.tv backdrop/logo
       first, TMDB second (Worker's choice). Seasons: used only when the Worker sends name,
-      overview and airDate (gap cards need them), else TMDB directly. Owner pastes the updated
-      Worker (season fields + season2 cache keys). /ratings (MDBList) not used yet: later, for
+      overview and airDate (gap cards need them), else TMDB directly. Updated Worker (season
+      fields + season2 cache keys) deployed by owner Dec 19; check on a show page in the next Lab build. /ratings (MDBList) not used yet: later, for
       BK-style rating logos.
       Theme music: tvthemes.plexapp.com blocks non-Plex apps, so the online fallback is off
       (_onlineThemes = false, code kept); server themes only, like Emby's app. Lab line:
