@@ -26,6 +26,8 @@ These apply to every chat (Claude, Duet, any model).
 - Reset to a new chat when the task's Lab build is confirmed working, or at ~15 messages.
 - Before finishing or resetting: update STATUS.md (Now/Next/Done), commit with
   `[skip ci]`, push to lab, give a 2-line hand-off.
+- Moving to a new chat: give one ready-to-paste prompt that names the model to use
+  and carries every question still waiting on the owner. Never hand off without them.
 
 ## How the owner wants me to work
 - Short, direct answers, lead with the answer, plain words.

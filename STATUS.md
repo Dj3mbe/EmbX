@@ -118,7 +118,14 @@
       BK-style rating logos.
       Theme music: tvthemes.plexapp.com blocks non-Plex apps, so the online fallback is off
       (_onlineThemes = false, code kept); server themes only, like Emby's app. Lab line:
-      "Theme music: none on the server". Owner: Lab line never said playing (server)?
+      "Theme music: none on the server". Owner (Dec 19): the Lab line has never said
+      "playing (server)", so the server holds no theme songs. Fix is server-side: Emby's
+      theme songs plugin, which the friend who runs the server would install.
+      Speed test answered (Dec 19): EmbX Lab caption "4 parallel downloads, 9+9+9+9 MB in
+      7.0 s, 0 of 4 ended early" = 41 Mbps; BK 143 Mbps on Ethernet to the same host.
+      The server never cut a download short; 4 streams total what 1 did, so the limit is
+      shared: most likely Dart reading on the UI thread. Next round: read in a background
+      isolate; if still ~40, time a real media file to rule out Emby's BitrateTest.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
       Untouched settings follow new defaults; changed ones never overridden; new row
       types arrive hidden; "Reset to EmbX defaults" in About.
