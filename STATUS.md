@@ -58,8 +58,7 @@
       and hides on Settings. Title art: TMDB logo from the same lookup (include_image_language
       null,en; English backdrops skipped; PNG logos only), server logo as fallback.
       Episode tiles: BK width 216 x poster scale (0.86/1/1.2), 24 apart.
-- [ ] Round 5 pushed to lab, NOT built: owner starts one Lab build after the player
-      controls chat. Round 4 tested: white frame gone, title art and episode tiles right
+- [ ] Round 5 built in Lab with the player controls (code 230000091, Dec 19); owner to test. Round 4 tested: white frame gone, title art and episode tiles right
       (owner's card size was Compact; default is already Standard). Fixes:
       Theme music: the Lab line said "playing" while silent (it only knew the link was
       handed over). Now plays through Media3 (ThemeMusicPlayer.kt; follows https→http
@@ -74,8 +73,8 @@
       always 4 s, Home loads underneath, 6 s cap, 0.3 s fade out.
       Avatar on TV opens Settings directly (Sign Out is in Settings); profile_dropdown.dart
       kept, unused.
-- [ ] Player controls in BK's layout (Silo #1251, in BK Dec 18), pushed to lab, one Lab
-      build with round 5 and the avatar pack (owner approved). TV only; phones keep Moonfin's.
+- [ ] Player controls in BK's layout (Silo #1251, in BK Dec 18): built in Lab with round 5
+      and the avatar pack (lab-latest code 230000091, 6a5ac0f, Dec 19). Owner to test. TV only; phones keep Moonfin's.
       Files: playback/video_player_tv_osd.dart (part of video_player_screen.dart: layout,
       menus, Info, remote) and playback/tv/ (tv_player_chrome, tv_player_menu,
       tv_player_info_panel, tv_seek_rate_ladder). Bottom only: eyebrow + title, BK's bar
