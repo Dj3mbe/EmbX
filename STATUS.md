@@ -1,6 +1,17 @@
 # EmbX status
 
 ## Now
+- [ ] Upcoming episode tiles (pushed to lab, NOT built yet: owner starts the Lab build).
+      Show, season and episode rails add TMDB's episodes still to air that the server
+      lacks, placed by number, drawn like BK's: greyed art (TMDB still, else the show's
+      clean backdrop), hatching, dashed outline, "Airs – <date>" pill, italic
+      "S01E03 · Title", UPCOMING tag + "In N days". OK and long press do nothing, as on BK.
+      They ride on the season lookup the cards already make (no extra call), so they
+      arrive with the TMDB stills. Files: minimalist/widgets/upcoming_episode_card.dart,
+      minimalist_episodes_section.dart, clean_backdrop_service.dart (TmdbEpisode now has
+      name + airDate). Not matched yet: BK's header switches to the upcoming episode
+      (title, overview, dimmed "Airs" button) when its tile has focus; EmbX's header stays
+      on the last real episode. BK's amber "missing" tiles (aired, not on server) skipped.
 - [ ] Settings round 3 fixes built (Lab): owner to test on the Shield. Title art now draws
       the show logo in the BK header; Settings speed test reads one 100 MB download in 0.5 s
       windows like Silo's (playback start keeps the short probes); PIN dialog in BK style;

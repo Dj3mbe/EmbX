@@ -7,8 +7,14 @@ import 'media_server_client_factory.dart';
 /// What TMDB has for a title: its textless backdrop and its TMDB score.
 typedef TmdbArt = ({String? backdrop, double? score});
 
-/// An episode as TMDB has it: its still and its TMDB score.
-typedef TmdbEpisode = ({String? still, double? score});
+/// An episode as TMDB has it: its still, its TMDB score, its title and its
+/// air date (`YYYY-MM-DD`).
+typedef TmdbEpisode = ({
+  String? still,
+  double? score,
+  String? name,
+  String? airDate,
+});
 
 /// A title's own backdrop from TMDB, the textless one, for places where the
 /// server's copy has a third party's rating overlay stamped on it, and the
@@ -176,7 +182,8 @@ class CleanBackdropService {
   final _stills = <String, Future<Map<int, TmdbEpisode>?>>{};
 
   /// A season's episodes by number, their stills at TMDB's [size] (`w300` or
-  /// `original`) and scores: one lookup per season for the session.
+  /// `original`), scores, titles and air dates: one lookup per season for the
+  /// session.
   Future<Map<int, TmdbEpisode>?> seasonEpisodes({
     required String tmdbId,
     required int season,
@@ -225,6 +232,8 @@ class CleanBackdropService {
                       ((e['vote_average'] as num?) ?? 0) > 0
                   ? (e['vote_average'] as num).toDouble()
                   : null,
+              name: e['name'] as String?,
+              airDate: e['air_date'] as String?,
             ),
       };
     } catch (_) {
