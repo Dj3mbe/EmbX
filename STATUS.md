@@ -12,7 +12,7 @@
       inside Edit Profile with category chips (one pack here, no chips); cells 72 px (BK
       48 dp = 57.6) so faces read on a TV; Moonfin's Moonbase avatar pack in the old
       account window is untouched.
-- [ ] Episode rail gaps like BK (pushed to lab, NOT built yet: owner starts the Lab build).
+- [ ] Episode rail gaps like BK: in Lab build "EmbX Lab Dec 18 22:24" (653cfce); owner to check on a show page.
       Show, season and episode rails add TMDB's episodes the server lacks, placed by number,
       from the season lookup the cards already make (no extra call; real episodes draw
       first). Upcoming: greyed hatched art, dashed outline, "Airs – <date>" pill, italic
