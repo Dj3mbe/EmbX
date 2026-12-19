@@ -3361,7 +3361,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       return;
     }
     // Info stands in for the controls, so they replace it.
-    if (_tvOpenMenu == TvPlayerMenu.info) this._closeTvMenu();
+    if (_tvOpenMenu == TvPlayerMenu.info) _closeTvMenu();
     final wasVisible = _controlsVisible;
     setState(() => _controlsVisible = true);
     if (!wasVisible) {
@@ -3406,7 +3406,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   bool _dismissControlsOrOverlays() {
-    if (PlatformDetection.isTV && this._tvBack()) return true;
+    if (PlatformDetection.isTV && _tvBack()) return true;
     if (_isCinemaSkipVisible) {
       _dismissCinemaSkip();
       return true;
@@ -3459,7 +3459,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _dropScrubSession({required bool resume}) {
-    this._tvStopScan();
+    _tvStopScan();
     if (_pendingScrubSeekTarget == null &&
         !_isPausedScrubActive &&
         !_isSeeking) {
@@ -3583,7 +3583,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// session. Called on Slider drag-end and on play during a paused D-pad
   /// scrub session - the actual "go" signals, not a timer guess.
   void _commitPendingScrub() {
-    this._tvStopScan();
+    _tvStopScan();
     _noteViewerActivity();
     _isPausedScrubActive = false;
     final pendingTarget = _pendingScrubSeekTarget;
@@ -4020,7 +4020,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         _scheduleHide();
       }
       if (PlatformDetection.isTV && !_kidsMode) {
-        final seek = this._tvSeekKey(event);
+        final seek = _tvSeekKey(event);
         if (seek != KeyEventResult.ignored) return seek;
       }
       if (event.logicalKey == LogicalKeyboardKey.closedCaptionToggle &&
@@ -4177,7 +4177,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               _showControls(focusSeekbar: true);
               return KeyEventResult.handled;
             }
-            return this._tvSeekKey(event);
+            return _tvSeekKey(event);
           }
           return KeyEventResult.ignored;
         case LogicalKeyboardKey.arrowUp:
@@ -4194,7 +4194,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 !_isSkipSegmentButtonVisible &&
                 !_isCinemaSkipVisible) {
               if (event is KeyDownEvent) {
-                unawaited(this._openTvMenu(TvPlayerMenu.info));
+                unawaited(_openTvMenu(TvPlayerMenu.info));
               }
               return KeyEventResult.handled;
             }
@@ -4205,7 +4205,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         case LogicalKeyboardKey.contextMenu:
           // The remote's Menu key opens Playback, as its button does.
           if (PlatformDetection.isTV && !_kidsMode && event is KeyDownEvent) {
-            unawaited(this._openTvMenu(TvPlayerMenu.playback));
+            unawaited(_openTvMenu(TvPlayerMenu.playback));
           }
           return KeyEventResult.handled;
         case LogicalKeyboardKey.select:
@@ -4605,7 +4605,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                     Positioned.fill(child: _buildKidsControls())
                                   else if (PlatformDetection.isTV)
                                     Positioned.fill(
-                                      child: this._buildTvOsd(context),
+                                      child: _buildTvOsd(context),
                                     )
                                   else ...[
                                     _buildTopOverlay(context),
@@ -4641,7 +4641,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           !hideOsdForPreroll)
                         Positioned.fill(
                           child:
-                              this._buildTvMenuLayer() ??
+                              _buildTvMenuLayer() ??
                               const SizedBox.shrink(),
                         ),
                       // The controls carry the indicator while they're up.
@@ -8153,7 +8153,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (PlatformDetection.isTV && !_kidsMode) {
       _showControls();
       unawaited(
-        this._openTvMenu(audio ? TvPlayerMenu.audio : TvPlayerMenu.subtitles),
+        _openTvMenu(audio ? TvPlayerMenu.audio : TvPlayerMenu.subtitles),
       );
       return;
     }

@@ -1183,9 +1183,12 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     };
     final position = _state.position.inMicroseconds * 10;
     final chapter = item is AggregatedItem
-        ? _playingChapters(item)
-              .where((c) => (c['StartPositionTicks'] as int? ?? 0) <= position)
-              .lastOrNull?['Name'] as String?
+        ? (_playingChapters(item)
+                  .where(
+                    (c) => (c['StartPositionTicks'] as int? ?? 0) <= position,
+                  )
+                  .lastOrNull?['Name']
+              as String?)
         : null;
     final subtitle = (_manager.subtitleStreamIndex ?? -1) >= 0
         ? display(stream('Subtitle', _manager.subtitleStreamIndex))
