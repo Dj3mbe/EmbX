@@ -103,6 +103,11 @@
       no chapter image; episodes panel with the show page's season pills; BK's splash
       video (BK custom android-shared/.../raw/startup_splash.mp4, played natively once,
       ends when the video and Home are both done) instead of the rays.
+      Lab build of these 4 (Dec 19 run 50492941564): focus, Info and Quality confirmed.
+      Owner added for tonight: Version row in the Playback menu (4K and HD copies, which sit in
+      separate libraries matched by provider ids; picking one restarts it at the same spot);
+      theme music: tvthemes.plexapp.com blocks non-Plex apps ("you have been blocked"), so try
+      it through embx-helper, else drop the online fallback and keep server themes only.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
