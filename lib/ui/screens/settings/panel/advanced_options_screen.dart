@@ -1,7 +1,10 @@
 part of '../settings_side_panel.dart';
 
 class _AdvancedOptionsScreen extends StatefulWidget {
-  const _AdvancedOptionsScreen();
+  const _AdvancedOptionsScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced.
+  final bool embedded;
 
   @override
   State<_AdvancedOptionsScreen> createState() => _AdvancedOptionsScreenState();
@@ -22,13 +25,7 @@ class _AdvancedOptionsScreenState extends State<_AdvancedOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.advancedPlayback)),
-      body: FocusScope(
-        node: _advancedScope,
-        autofocus: true,
-        child: ListView(
-          children: [
+    final rows = <Widget>[
             if (PlatformDetection.isAndroid) ...[
               _SectionHeader(l10n.playerRouting),
               adaptiveListSection(
@@ -103,8 +100,16 @@ class _AdvancedOptionsScreenState extends State<_AdvancedOptionsScreen> {
                 ],
               ),
             ],
-          ],
-        ),
+    ];
+    if (widget.embedded) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    }
+    return Scaffold(
+      appBar: buildSettingsAppBar(context, Text(l10n.advancedPlayback)),
+      body: FocusScope(
+        node: _advancedScope,
+        autofocus: true,
+        child: ListView(children: rows),
       ),
     );
   }

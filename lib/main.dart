@@ -58,6 +58,8 @@ import 'util/http_overrides_stub.dart'
     if (dart.library.io) 'util/http_overrides_io.dart';
 import 'util/device_performance.dart';
 import 'ui/navigation/app_router.dart';
+import 'auth/profile_launch_observer.dart';
+import 'playback/system_caption_style.dart';
 import 'ui/screensaver/screensaver_controller.dart';
 import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
@@ -977,6 +979,11 @@ void main() async {
   WidgetsBinding.instance.addObserver(_ImageCacheSweepObserver(prefs));
   WidgetsBinding.instance.addObserver(_CapabilityRefreshObserver());
   WidgetsBinding.instance.addObserver(_AutoDownloadResumeObserver());
+  WidgetsBinding.instance.addObserver(ProfileLaunchObserver(prefs));
+  PlatformDetection.hevcLevelOverride = prefs.get(
+    UserPreferences.hevcLevelOverride,
+  );
+  unawaited(SystemCaptionStyle.refresh());
   WidgetsBinding.instance.addPostFrameCallback((_) => _sweepImageCache(prefs));
 
   GetIt.instance<PlaybackManager>().queueService.queueChangedStream.listen((_) {

@@ -47,6 +47,36 @@ class AuthenticationPreferences {
   UserSelectBehavior get loginBehavior =>
       _store.get(autoLoginUserBehavior);
 
+  /// Same keys as UserPreferences.profileLaunchBehavior and
+  /// profileLaunchBackgroundedAt.
+  static final profileLaunchBehavior = EnumPreference(
+    key: 'embx_profile_launch_behavior',
+    defaultValue: ProfileLaunchBehavior.automatic,
+    values: ProfileLaunchBehavior.values,
+  );
+  static final profileLaunchBackgroundedAt = Preference(
+    key: 'embx_profile_launch_backgrounded_at',
+    defaultValue: 0,
+  );
+
+  /// Whether Profile Selection wants the picker now: Every Time always,
+  /// the timed choices once EmbX has been away longer than they allow.
+  bool profilePickerDue(DateTime now) {
+    final limit = _store.get(profileLaunchBehavior).awayLimit;
+    if (limit == null) return false;
+    if (limit == Duration.zero) return true;
+    final since = _store.get(profileLaunchBackgroundedAt);
+    return since > 0 &&
+        now.millisecondsSinceEpoch - since >= limit.inMilliseconds;
+  }
+
+  /// [loginBehavior] for a cold start, which shows the picker instead when
+  /// Profile Selection asks for it.
+  UserSelectBehavior get launchLoginBehavior =>
+      profilePickerDue(DateTime.now())
+          ? UserSelectBehavior.disabled
+          : loginBehavior;
+
   String get savedAutoLoginServerId => _store.get(autoLoginServerId);
   String get savedAutoLoginUserId => _store.get(autoLoginUserId);
   String get savedLastServerId => _store.get(lastServerId);

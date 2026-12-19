@@ -138,9 +138,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     leading: const Icon(Icons.palette_outlined),
                     title: const Text('Theme Colors'),
                     subtitle: const Text('Look, accent and selected colors'),
-                    onTap: () => context.pushSettingsScreen(
-                      const _ThemeColorsScreen(),
-                    ),
+                    onTap: () => unawaited(showThemeColorsPanel(context)),
                   ),
                 ],
               ),

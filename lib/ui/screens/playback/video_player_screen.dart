@@ -27,6 +27,8 @@ import '../../../data/utils/episode_cast_utils.dart';
 import '../../../data/utils/server_trickplay.dart';
 import '../../../data/utils/trickplay_headers.dart';
 import '../../../playback/now_playing_artwork.dart';
+import '../../../playback/buffering_quality_watcher.dart';
+import '../../widgets/overlay_sheet.dart' show showFocusRestoringDialog;
 import '../../../playback/subtitle_style.dart';
 import '../../../playback/subtitle_view_config.dart';
 import '../../../playback/system_volume.dart';
@@ -491,6 +493,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   StreamSubscription? _pipActionSub;
   StreamSubscription? _playingSub;
   StreamSubscription? _bufferingSub;
+  late final BufferingQualityWatcher _bufferingQuality;
   StreamSubscription<bool>? _subtitleLoadingSub;
   Timer? _subtitleLoadingTimer;
   bool _showSubtitleLoading = false;
@@ -962,8 +965,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       setState(() => _reconnecting = reconnecting);
     });
     _bringupState = _manager.bringupState;
+    _bufferingQuality = BufferingQualityWatcher(
+      state: _state,
+      isSettling: () =>
+          _isBringupInProgress(_bringupState.phase) ||
+          _isSeeking ||
+          (_lastSeekTime != null &&
+              DateTime.now().difference(_lastSeekTime!) <
+                  const Duration(seconds: 4)),
+      onStalling: _onPlaybackKeepsBuffering,
+    )..start();
     _bringupSub = _manager.bringupStateStream.listen((state) {
       if (!mounted) return;
+      if (state.phase.isInProgress) _bufferingQuality.reset();
       setState(() {
         _bringupState = state;
       });
@@ -1277,6 +1291,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _letterboxCropGeometrySub?.cancel();
     _letterboxScanResultSub?.cancel();
     _bringupSub?.cancel();
+    _bufferingQuality.dispose();
     _reconnectingSub?.cancel();
     _pipChangedSub?.cancel();
     _userLeftAppSub?.cancel();
@@ -8377,6 +8392,67 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _showZoomModeToast(ZoomMode mode) {
     final l10n = AppLocalizations.of(context);
     _showPlayerToast('${l10n.playerZoomMode}: ${_zoomModeLabel(l10n, mode)}');
+  }
+
+  /// Settings → Playback → Lower quality when buffering. Automatically lowers
+  /// an Auto stream at once; a quality the viewer picked, or Ask first, gets
+  /// asked about.
+  void _onPlaybackKeepsBuffering() {
+    if (!mounted || _manager.isOfflinePlayback) return;
+    final mode = _prefs.get(UserPreferences.bufferingQualityMode);
+    if (mode == BufferingQualityMode.never) return;
+    final current = _manager.maxBitrateOverrideMbps;
+    final lower = lowerBitrateStepMbps(
+      currentMbps: current,
+      sourceMbps: _currentVideoMbps(),
+    );
+    if (lower == null) return;
+    final l10n = AppLocalizations.of(context);
+    void apply() {
+      _manager.changeBitrate(lower);
+      unawaited(_pushMedia3UiMetadata());
+      _showPlayerToast('Quality lowered to ${l10n.bitrateValueMbps(lower)}');
+    }
+
+    if (mode == BufferingQualityMode.always && current == null) {
+      apply();
+      return;
+    }
+    unawaited(() async {
+      final lowerIt = await showFocusRestoringDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Playback keeps buffering'),
+          content: Text(
+            'Lower the quality to ${l10n.bitrateValueMbps(lower)} so it plays smoothly?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep quality'),
+            ),
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Lower quality'),
+            ),
+          ],
+        ),
+      );
+      if (lowerIt == true && mounted) apply();
+    }());
+  }
+
+  /// The playing video stream's bitrate in Mbps, when the server says.
+  int? _currentVideoMbps() {
+    final streams = _manager.currentResolution?.mediaStreams;
+    if (streams == null) return null;
+    for (final stream in streams) {
+      if (stream['Type'] != 'Video') continue;
+      final bitrate = stream['BitRate'];
+      if (bitrate is num && bitrate > 0) return (bitrate / 1000000).ceil();
+    }
+    return null;
   }
 
   void _showPlayerToast(String message) {

@@ -113,7 +113,7 @@ class _StartupScreenState extends State<StartupScreen>
       return;
     }
 
-    final behavior = authPrefs.loginBehavior;
+    final behavior = authPrefs.launchLoginBehavior;
     String? targetUserId;
 
     // Always start with the last-used server as a universal fallback so that

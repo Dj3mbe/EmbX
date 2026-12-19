@@ -465,6 +465,7 @@ void registerPlaybackModule() {
     );
   });
   final autoBitrate = AutoBitrateService(_getIt<MediaServerClientFactory>());
+  _getIt.registerSingleton<AutoBitrateService>(autoBitrate);
   manager
     ..autoBitrateProvider = autoBitrate.measuredBpsForActiveServer
     ..savedAutoBitrateProvider = autoBitrate.savedBpsForActiveServer;

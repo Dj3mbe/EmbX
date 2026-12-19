@@ -663,12 +663,16 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                           : widget.embx &&
                                 episode.id == _vm.upNextEpisode?.id,
                       description: descriptions
-                          ? detailOverview(
+                          ? spoilerSafeOverview(
                               episode,
                               widget.prefs,
                               isSeerr: _vm.isSeerrOnly,
                             )
                           : null,
+                      blurImage: hidesUnwatchedEpisodeImage(
+                        episode,
+                        widget.prefs,
+                      ),
                       showDetails: widget.details,
                       embx: widget.embx,
                       score: widget.embx && _isSeries

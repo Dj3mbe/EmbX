@@ -73,7 +73,12 @@ import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import '../../../playback/audio_capability_profile.dart';
 import '../../../playback/audio_capability_probe.dart';
+import '../../../playback/auto_bitrate_service.dart';
 import '../../../playback/device_profile_builder.dart';
+import '../../../playback/subtitle_style.dart';
+import '../../../playback/system_caption_style.dart';
+import '../../../util/remote_subtitle_labels.dart'
+    show maxSubtitleDownloadLanguages;
 import '../../../playback/external_player_service.dart';
 import '../../../playback/known_defects.dart';
 import '../../../playback/letterbox_croppers.dart';
@@ -799,7 +804,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     _SettingsCategory(
       l10n.subtitles,
       'Tracks and caption style',
-      () => const SubtitleSettingsScreen(),
+      () => const _EmbxSubtitlesPage(),
       icon: Icons.closed_caption_outlined,
     ),
     _SettingsCategory(

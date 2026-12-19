@@ -1,7 +1,10 @@
 part of '../settings_side_panel.dart';
 
 class _AudioPreferencesScreen extends StatefulWidget {
-  const _AudioPreferencesScreen();
+  const _AudioPreferencesScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced, without the rows Playback shows.
+  final bool embedded;
 
   @override
   State<_AudioPreferencesScreen> createState() =>
@@ -238,10 +241,11 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
     };
     final fallbackAudioLangOptions = {'': l10n.none, ...languages};
 
-    return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.audio)),
-      body: ListView(
-        children: [
+    return _settingsBody(
+      context,
+      embedded: widget.embedded,
+      title: l10n.audio,
+      children: [
           _SectionHeader(l10n.mediaPlayerBehavior),
           adaptiveListSection(
             children: [
@@ -268,6 +272,7 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
           _SectionHeader(l10n.settingsAudioStreamSection),
           adaptiveListSection(
             children: [
+              if (!widget.embedded)
               StringPickerPreferenceTile(
                 preference: UserPreferences.defaultAudioLanguage,
                 title: l10n.defaultAudioLanguage,
@@ -543,8 +548,7 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
               ],
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 }

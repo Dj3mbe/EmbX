@@ -4755,6 +4755,52 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
+  static final bufferingQualityMode = EnumPreference(
+    key: 'embx_buffering_quality_mode',
+    defaultValue: BufferingQualityMode.ask,
+    values: BufferingQualityMode.values,
+  );
+
+  /// HEVC level the hardware decoder is trusted to play, as Emby counts it
+  /// (level x 30). 0 keeps the level the decoder reports.
+  static final hevcLevelOverride = Preference(
+    key: 'embx_hevc_level_override',
+    defaultValue: 0,
+  );
+
+  static final showAdvisoryAge = Preference(
+    key: 'embx_show_advisory_age',
+    defaultValue: false,
+  );
+
+  static final hideUnwatchedEpisodeImages = Preference(
+    key: 'embx_hide_unwatched_episode_images',
+    defaultValue: false,
+  );
+
+  static final hideUnwatchedEpisodeOverviews = Preference(
+    key: 'embx_hide_unwatched_episode_overviews',
+    defaultValue: false,
+  );
+
+  /// Draws subtitles in the caption style set in Android's own settings.
+  static final subtitlesUseSystemStyle = Preference(
+    key: 'embx_subtitles_use_system_style',
+    defaultValue: false,
+  );
+
+  static final profileLaunchBehavior = EnumPreference(
+    key: 'embx_profile_launch_behavior',
+    defaultValue: ProfileLaunchBehavior.automatic,
+    values: ProfileLaunchBehavior.values,
+  );
+
+  /// When EmbX last went to the background, in epoch ms; 0 while in use.
+  static final profileLaunchBackgroundedAt = Preference(
+    key: 'embx_profile_launch_backgrounded_at',
+    defaultValue: 0,
+  );
+
   static final remoteMediaNotification = Preference(
     key: 'remote_media_notification',
     defaultValue: false,

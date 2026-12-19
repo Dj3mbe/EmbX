@@ -37,6 +37,7 @@ import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
 import '../../../../util/playback_time_label.dart';
+import '../../../../util/advisory_age.dart';
 import '../../../../util/overview_text.dart';
 import '../detail_hold.dart';
 
@@ -257,12 +258,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   Widget _embxHeader(AggregatedItem item) {
     final width = MediaQuery.sizeOf(context).width * 0.52;
     final episode = item.type == 'Series' ? _vm.playEpisode : null;
-    final episodeOverview = episode?.overview;
-    final overview = episode != null &&
-            episodeOverview != null &&
-            episodeOverview.isNotEmpty
-        ? '${episode.name} · $episodeOverview'
-        : detailOverview(item, widget.prefs, isSeerr: _vm.isSeerrOnly);
+    final episodeOverview = episode == null
+        ? null
+        : spoilerSafeOverview(episode, widget.prefs);
+    final overview = episodeOverview != null
+        ? '${episode!.name} · $episodeOverview'
+        : spoilerSafeOverview(item, widget.prefs, isSeerr: _vm.isSeerrOnly);
     final starring = [
       for (final person in item.people)
         if (person['Type'] == 'Actor' && person['Name'] != null)
@@ -376,6 +377,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       style: style,
     );
     if (rating == null || rating.isEmpty) return rest;
+    final age = widget.prefs.get(UserPreferences.showAdvisoryAge)
+        ? advisoryAge(rating)
+        : null;
     return Row(
       children: [
         Container(
@@ -389,6 +393,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             style: style.copyWith(fontWeight: FontWeight.w700, fontSize: 14),
           ),
         ),
+        if (age != null) ...[
+          const SizedBox(width: 8),
+          Text(age, style: style),
+        ],
         const SizedBox(width: 12),
         Flexible(child: rest),
       ],

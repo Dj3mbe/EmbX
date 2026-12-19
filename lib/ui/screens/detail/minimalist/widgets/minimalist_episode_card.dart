@@ -70,6 +70,10 @@ class MinimalistEpisodeCard extends StatefulWidget {
   /// progress bar.
   final bool embx;
 
+  /// Draws the still too soft to make out, for an episode not started yet
+  /// with Settings' spoiler blur on.
+  final bool blurImage;
+
   const MinimalistEpisodeCard({
     super.key,
     required this.episode,
@@ -84,6 +88,7 @@ class MinimalistEpisodeCard extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.embx = false,
+    this.blurImage = false,
   });
 
   @override
@@ -286,9 +291,13 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
   Widget _buildImage() {
     final url = widget.imageUrl;
     if (url == null || url.isEmpty) return _placeholder();
+    // A few pixels across, stretched over the card, blurs at no cost
+    // where a blur filter would redraw every frame.
     return OfflineAwareImage(
       imageUrl: url,
       fit: BoxFit.cover,
+      memCacheWidth: widget.blurImage ? 16 : null,
+      filterQuality: widget.blurImage ? FilterQuality.medium : FilterQuality.low,
       placeholder: (_, _) => _placeholder(),
       errorWidget: (_, _, _) => _placeholder(),
     );

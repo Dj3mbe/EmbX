@@ -1416,3 +1416,21 @@ enum DateFormatSetting {
   monthDay,
   dayMonth,
 }
+
+/// What playback does when a stream keeps buffering: nothing, offer a lower
+/// quality, or lower it at once. A quality the viewer picked is always asked
+/// about first.
+enum BufferingQualityMode { never, ask, always }
+
+/// When the profile picker shows on its own, as BK's Profile Selection.
+enum ProfileLaunchBehavior {
+  automatic(null),
+  everyTime(Duration.zero),
+  afterOneHour(Duration(hours: 1)),
+  afterTwelveHours(Duration(hours: 12));
+
+  const ProfileLaunchBehavior(this.awayLimit);
+
+  /// How long EmbX can be away before the picker shows again; null never.
+  final Duration? awayLimit;
+}

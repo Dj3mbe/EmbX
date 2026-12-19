@@ -248,7 +248,7 @@ class _SubtitleCustomizationScreenState
               normalizeStepGrid: true,
               labelBuilder: (v) => l10n.percentValue((v * 100).round()),
             ),
-            const _FontTile(),
+            const SubtitleFontTile(),
             SwitchPreferenceTile(
               preference: UserPreferences.subtitlesShadow,
               title: l10n.subtitleShadow,
@@ -815,14 +815,14 @@ class _BoldTileState extends State<_BoldTile> {
 /// Picks a subtitle font, downloading it first when it isn't on the device.
 /// The choice is only saved once the files are here, so a failed download
 /// leaves the old font in place.
-class _FontTile extends StatefulWidget {
-  const _FontTile();
+class SubtitleFontTile extends StatefulWidget {
+  const SubtitleFontTile({super.key});
 
   @override
-  State<_FontTile> createState() => _FontTileState();
+  State<SubtitleFontTile> createState() => _SubtitleFontTileState();
 }
 
-class _FontTileState extends State<_FontTile> {
+class _SubtitleFontTileState extends State<SubtitleFontTile> {
   late final PreferenceBinding<String> _binding;
   String? _downloading;
   bool _pickerOpen = false;

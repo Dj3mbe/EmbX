@@ -57,6 +57,33 @@ String? detailOverview(
   return overview.isEmpty ? null : overview;
 }
 
+/// Whether [item] is an episode nobody has started, which Settings' spoiler
+/// options keep covered.
+bool _unwatchedEpisode(AggregatedItem item) =>
+    item.type == 'Episode' &&
+    !item.isPlayed &&
+    (item.playedPercentage ?? 0) <= 0;
+
+/// [detailOverview], except for an unwatched episode while Settings hides
+/// their descriptions.
+String? spoilerSafeOverview(
+  AggregatedItem item,
+  UserPreferences prefs, {
+  bool isSeerr = false,
+}) {
+  if (_unwatchedEpisode(item) &&
+      prefs.get(UserPreferences.hideUnwatchedEpisodeOverviews)) {
+    return null;
+  }
+  return detailOverview(item, prefs, isSeerr: isSeerr);
+}
+
+/// Whether Settings blurs [item]'s still: an unwatched episode with the
+/// spoiler blur on.
+bool hidesUnwatchedEpisodeImage(AggregatedItem item, UserPreferences prefs) =>
+    _unwatchedEpisode(item) &&
+    prefs.get(UserPreferences.hideUnwatchedEpisodeImages);
+
 /// The tagline a details page shows for [item], or null when it has none or
 /// the Tagline section is off.
 String? detailTagline(AggregatedItem item, DetailSectionVisibility sections) {

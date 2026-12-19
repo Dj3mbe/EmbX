@@ -1,16 +1,20 @@
 part of '../settings_side_panel.dart';
 
 class _VideoPlaybackScreen extends StatelessWidget {
-  const _VideoPlaybackScreen();
+  const _VideoPlaybackScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced, without the rows Playback shows.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final prefs = GetIt.instance<UserPreferences>();
-    return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.player)),
-      body: ListView(
-        children: [
+    return _settingsBody(
+      context,
+      embedded: embedded,
+      title: l10n.player,
+      children: [
           _SectionHeader(l10n.mediaPlayerBehavior),
           adaptiveListSection(
             children: [
@@ -112,6 +116,7 @@ class _VideoPlaybackScreen extends StatelessWidget {
                   30000: l10n.thirtySeconds,
                 },
               ),
+              if (!embedded) ...[
               IntPickerPreferenceTile(
                 preference: UserPreferences.skipBackLength,
                 title: l10n.skipBackLength,
@@ -144,6 +149,7 @@ class _VideoPlaybackScreen extends StatelessWidget {
                   60000: l10n.settingsSixtySeconds,
                 },
               ),
+              ],
               if (PlatformDetection.isAppleTV)
                 EnumPreferenceTile<AppleTvClickpadSeekMode>(
                   preference: UserPreferences.appleTvClickpadSeekMode,
@@ -272,8 +278,7 @@ class _VideoPlaybackScreen extends StatelessWidget {
               );
             },
           ),
-        ],
-      ),
+      ],
     );
   }
 }

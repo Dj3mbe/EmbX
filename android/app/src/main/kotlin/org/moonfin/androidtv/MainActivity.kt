@@ -220,6 +220,21 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
         audioEmit.cancel()
     }
 
+    /** The caption style set in Android's accessibility settings, for "Use system captions". */
+    private fun captionStyle(): Map<String, Any> {
+        val manager = getSystemService(Context.CAPTIONING_SERVICE) as android.view.accessibility.CaptioningManager
+        val style = manager.userStyle
+        return mapOf(
+            "enabled" to manager.isEnabled,
+            "fontScale" to manager.fontScale.toDouble(),
+            "foreground" to style.foregroundColor,
+            "background" to style.backgroundColor,
+            "window" to style.windowColor,
+            "edgeType" to style.edgeType,
+            "edgeColor" to style.edgeColor,
+        )
+    }
+
     companion object {
         private var engineHandedToActivity: FlutterEngine? = null
         private const val CHANNEL = "org.moonfin.androidtv/pip"
@@ -444,6 +459,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
                 }
                 "supportsTouchLayout" -> result.success(supportsTouchLayoutOrNull(this))
                 "displayHdrTypes" -> result.success(getDisplayHdrTypes())
+                "captionStyle" -> result.success(captionStyle())
                 "displayCapabilities" -> {
                     // The caller stamps why it asked, so the probe log can tell
                     // a launch answer from a resume or retry one.

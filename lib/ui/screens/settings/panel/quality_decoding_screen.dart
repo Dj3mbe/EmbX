@@ -1,19 +1,24 @@
 part of '../settings_side_panel.dart';
 
 class _QualityDecodingScreen extends StatelessWidget {
-  const _QualityDecodingScreen();
+  const _QualityDecodingScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced, without the rows Playback shows.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isAndroidTv = PlatformDetection.isAndroid && PlatformDetection.isTV;
-    return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.qualityAndDecoding)),
-      body: ListView(
-        children: [
+    return _settingsBody(
+      context,
+      embedded: embedded,
+      title: l10n.qualityAndDecoding,
+      children: [
           _SectionHeader(l10n.streaming),
           adaptiveListSection(
             children: [
+              if (!embedded) ...[
               StringPickerPreferenceTile(
                 preference: UserPreferences.maxBitrate,
                 title: l10n.maxStreamingBitrate,
@@ -45,6 +50,7 @@ class _QualityDecodingScreen extends StatelessWidget {
                   MaxVideoResolution.res2160p => '2160p (4K)',
                 },
               ),
+              ],
               if (!PlatformDetection.isWeb)
                 StringPickerPreferenceTile(
                   preference: UserPreferences.bufferAhead,
@@ -134,6 +140,7 @@ class _QualityDecodingScreen extends StatelessWidget {
                     '1500': '1500 nits',
                   },
                 ),
+              if (isAndroidTv) const _HevcLevelTile(),
               if (DisplayHdrProbe.isSupported) const _RedetectDisplayTile(),
               if (PlatformDetection.isAppleTV)
                 SwitchPreferenceTile(
@@ -244,8 +251,7 @@ class _QualityDecodingScreen extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 }

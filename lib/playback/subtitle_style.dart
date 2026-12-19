@@ -4,6 +4,7 @@ import 'package:playback_core/playback_core.dart';
 import '../preference/user_preferences.dart';
 import 'aether_backend.dart';
 import 'native_apple_player_backend.dart';
+import 'system_caption_style.dart';
 
 const double primarySubtitleMaxOffset = 0.36;
 const double secondarySubtitleMinOffset =
@@ -222,6 +223,10 @@ class SubtitleStyle {
     T Function<T>(Preference<T> preference) get, {
     required bool isHdr,
   }) {
+    final system = SystemCaptionStyle.current;
+    if (system != null && get(UserPreferences.subtitlesUseSystemStyle)) {
+      return SubtitleStyle._system(system, get);
+    }
     final useHdr = isHdr && get(UserPreferences.subtitlesHdrSeparate);
     T pick<T>(Preference<T> base, Preference<T> hdr) => get(useHdr ? hdr : base);
     final shadowAlpha =
@@ -257,6 +262,36 @@ class SubtitleStyle {
       shadowOffset: get(UserPreferences.subtitlesShadowOffset) * 0.02,
       shadowBlur: get(UserPreferences.subtitlesShadowBlur) * 0.02,
       fontFamily: get(UserPreferences.subtitlesFont),
+    );
+  }
+
+  /// Android's caption style, sized from the default text size by the
+  /// system's font scale. The position stays the viewer's.
+  factory SubtitleStyle._system(
+    SystemCaptionStyle system,
+    T Function<T>(Preference<T> preference) get,
+  ) {
+    final edge = system.edgeType;
+    final shadowed =
+        edge == SystemCaptionStyle.edgeDropShadow ||
+        edge == SystemCaptionStyle.edgeRaised ||
+        edge == SystemCaptionStyle.edgeDepressed;
+    return SubtitleStyle(
+      textColor: system.foreground,
+      backgroundColor: system.background,
+      strokeColor: system.edgeColor,
+      fontSize: (UserPreferences.subtitlesTextSize.defaultValue *
+              system.fontScale)
+          .clamp(12.0, 48.0)
+          .toDouble(),
+      fontWeight: UserPreferences.subtitlesTextWeight.defaultValue,
+      verticalOffset: get(
+        UserPreferences.subtitlesOffsetPosition,
+      ).clamp(0.0, primarySubtitleMaxOffset).toDouble(),
+      strokeScale: edge == SystemCaptionStyle.edgeOutline ? 1 : 0,
+      shadowColor: shadowed ? system.edgeColor : 0,
+      shadowOffset: shadowed ? 0.04 : 0,
+      shadowBlur: shadowed ? 0.04 : 0,
     );
   }
 

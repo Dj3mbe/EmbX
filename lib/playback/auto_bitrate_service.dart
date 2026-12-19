@@ -86,6 +86,35 @@ class AutoBitrateService {
     return _cache[client.baseUrl]?.bps ?? _fallbackBps;
   }
 
+  /// What the link to the active server managed at the last measurement,
+  /// before the safety margin, with when it was taken. Null before the first
+  /// one or with no server to measure. Never runs a test.
+  Future<({int bps, DateTime measuredAt})?> lastMeasurement() async {
+    final client = _measurableClient();
+    if (client == null) return null;
+    await _loaded;
+    final saved = _cache[client.baseUrl];
+    if (saved == null) return null;
+    return (bps: (saved.bps / _safetyFactor).round(), measuredAt: saved.measuredAt);
+  }
+
+  /// Settings' speed test: measures the active server's link now, whatever
+  /// was saved, and returns the new measurement, or null when nothing could
+  /// be measured.
+  Future<({int bps, DateTime measuredAt})?> testNow() async {
+    final client = _measurableClient();
+    if (client == null) return null;
+    await _loaded;
+    final key = client.baseUrl;
+    final before = _cache[key]?.measuredAt;
+    await (_inFlight[key] ??= _measure(client).whenComplete(() {
+      _inFlight.remove(key);
+    }));
+    final after = _cache[key];
+    if (after == null || after.measuredAt == before) return null;
+    return (bps: (after.bps / _safetyFactor).round(), measuredAt: after.measuredAt);
+  }
+
   MediaServerClient? _measurableClient() {
     if (_clientFactory.clients.isEmpty) return null;
     // Offline playback would otherwise wait out the probe's timeout before

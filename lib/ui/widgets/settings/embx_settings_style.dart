@@ -61,10 +61,15 @@ class EmbxSettingsRow extends StatefulWidget {
     this.autofocus = false,
     this.enabled = true,
     this.destructive = false,
+    this.trailing,
   });
 
   final Widget title;
   final String? value;
+
+  /// Drawn after [value], for rows that show options or colours inline.
+  /// Given whether the row has focus.
+  final Widget Function(bool focused)? trailing;
 
   /// Draws [value] bolder and brighter, as BK's switches show "On".
   final bool valueEmphasis;
@@ -177,6 +182,10 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
                     ),
                   ),
                 ),
+              ],
+              if (widget.trailing case final trailing?) ...[
+                const SizedBox(width: 12),
+                trailing(_focused),
               ],
               if (widget.chevron) ...[
                 const SizedBox(width: 10),
@@ -759,6 +768,183 @@ class EmbxSwitchRow extends StatelessWidget {
       value: value ? 'On' : 'Off',
       valueEmphasis: value,
       onTap: onChanged == null ? null : () => onChanged(!value),
+    );
+  }
+}
+
+/// BK's segmented row: the options sit inline on the right, Left and Right
+/// step through them and OK moves to the next. Left on the first option
+/// goes back to the rail.
+class EmbxSegmentedRow<T> extends StatelessWidget {
+  const EmbxSegmentedRow({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.selected,
+    required this.onSelect,
+    this.autofocus = false,
+    this.focusNode,
+  });
+
+  final String title;
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onSelect;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  int get _index {
+    final index = options.indexWhere((option) => option.$1 == selected);
+    return index < 0 ? 0 : index;
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || options.isEmpty) return KeyEventResult.ignored;
+    final index = _index;
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      if (index == 0) return KeyEventResult.ignored;
+      onSelect(options[index - 1].$1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      if (index < options.length - 1) onSelect(options[index + 1].$1);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return EmbxSettingsRow(
+      autofocus: autofocus,
+      focusNode: focusNode,
+      title: Text(title),
+      onKeyEvent: _onKey,
+      onTap: options.isEmpty
+          ? null
+          : () => onSelect(options[(_index + 1) % options.length].$1),
+      trailing: (focused) => Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: focused
+              ? EmbxSettingsMetrics.focusedText.withValues(alpha: 0.09)
+              : Colors.white.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (value, label) in options)
+              _segment(label, active: value == selected, focused: focused),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(String label, {required bool active, required bool focused}) {
+    final fill = active
+        ? (focused ? EmbxSettingsMetrics.focusedText : AppColorScheme.selectedFill)
+        : Colors.transparent;
+    final color = active
+        ? (focused ? EmbxSettingsMetrics.focusedFill : AppColorScheme.selectedContent)
+        : (focused
+              ? EmbxSettingsMetrics.focusedText.withValues(alpha: 0.72)
+              : Colors.white.withValues(alpha: 0.6));
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 16,
+          height: 1.2,
+          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+/// BK's colour row: a line of dots, Left and Right move through them and the
+/// pick applies at once; OK opens [onOpen] when given.
+class EmbxSwatchRow extends StatelessWidget {
+  const EmbxSwatchRow({
+    super.key,
+    required this.title,
+    required this.colors,
+    required this.selected,
+    required this.onSelect,
+    this.onOpen,
+  });
+
+  final String title;
+  final List<Color> colors;
+  final Color selected;
+  final ValueChanged<Color> onSelect;
+  final VoidCallback? onOpen;
+
+  int get _index => colors.indexWhere(
+    (color) => color.toARGB32() & 0xFFFFFF == selected.toARGB32() & 0xFFFFFF,
+  );
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || colors.isEmpty) return KeyEventResult.ignored;
+    final index = _index;
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      if (index <= 0) return KeyEventResult.ignored;
+      onSelect(colors[index - 1]);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      if (index < colors.length - 1) onSelect(colors[index + 1]);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _index;
+    return EmbxSettingsRow(
+      title: Text(title),
+      onKeyEvent: _onKey,
+      onTap: onOpen,
+      trailing: (focused) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < colors.length; i++)
+            Container(
+              width: i == current ? 24 : 19,
+              height: i == current ? 24 : 19,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              padding: EdgeInsets.all(i == current ? 2 : 0),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  width: i == current ? 2 : 1,
+                  color: i == current
+                      ? (focused ? EmbxSettingsMetrics.focusedText : Colors.white)
+                      : (focused
+                            ? EmbxSettingsMetrics.focusedText.withValues(alpha: 0.25)
+                            : Colors.white.withValues(alpha: 0.25)),
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors[i].withValues(alpha: 1),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

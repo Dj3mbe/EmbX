@@ -226,7 +226,7 @@ class SessionRepository {
   Future<bool> restoreSession() async {
     _setState(SessionState.restoring);
 
-    final behavior = _authPrefs.loginBehavior;
+    final behavior = _authPrefs.launchLoginBehavior;
     String serverId;
     String userId;
 

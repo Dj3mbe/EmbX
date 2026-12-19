@@ -1,7 +1,10 @@
 part of '../settings_side_panel.dart';
 
 class _AutomationQueueScreen extends StatefulWidget {
-  const _AutomationQueueScreen();
+  const _AutomationQueueScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced, without the rows Playback shows.
+  final bool embedded;
 
   @override
   State<_AutomationQueueScreen> createState() => _AutomationQueueScreenState();
@@ -68,10 +71,12 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
         showNextUpOptions &&
         segmentActions[MediaSegmentType.outro] == MediaSegmentAction.askToSkip;
 
-    return Scaffold(
-      appBar: buildSettingsAppBar(context, Text(l10n.skippingAndAutoplay)),
-      body: ListView(
-        children: [
+    final playbackRows = !widget.embedded;
+    return _settingsBody(
+      context,
+      embedded: widget.embedded,
+      title: l10n.skippingAndAutoplay,
+      children: [
           _SectionHeader(l10n.playbackEnhancements),
           adaptiveListSection(
             children: [
@@ -98,6 +103,7 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
               // same across picks so the tile, and the focus on it, survive.
               // The tile picks up a sibling's change on rebuild.
               for (final type in configurableMediaSegmentTypes)
+                if (playbackRows || !_playbackPageSegments.contains(type))
                 StringPickerPreferenceTile(
                   key: ValueKey('segmentAction_${type.name}'),
                   preference: UserPreferences.mediaSegmentActions,
@@ -139,6 +145,7 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
           _SectionHeader(l10n.automaticQueuing),
           adaptiveListSection(
             children: [
+              if (playbackRows) ...[
               DpadListTile(
                 leading: const Icon(Icons.queue),
                 title: Text(l10n.mediaQueuing),
@@ -150,6 +157,7 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
                 subtitle: l10n.autoplayNextEpisodeSubtitle,
                 icon: Icons.play_circle,
               ),
+              ],
               EnumPreferenceTile<NextUpBehavior>(
                 preference: UserPreferences.nextUpBehavior,
                 title: l10n.nextUpDisplay,
@@ -185,6 +193,7 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
                   subtitle: l10n.showNextAirDateSubtitle,
                   icon: Icons.event_available_outlined,
                 ),
+              if (playbackRows)
               EnumPreferenceTile<StillWatchingBehavior>(
                 preference: UserPreferences.stillWatchingBehavior,
                 title: l10n.stillWatchingPrompt,
@@ -201,10 +210,16 @@ class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
               ),
             ],
           ),
-        ],
-      ),
+      ],
     );
   }
+
+  /// The segments Playback's own Skip Intros, recaps and credits rows set.
+  static const _playbackPageSegments = {
+    MediaSegmentType.intro,
+    MediaSegmentType.recap,
+    MediaSegmentType.outro,
+  };
 }
 
 /// The Skipping & Autoplay page on its own, which the panel otherwise only

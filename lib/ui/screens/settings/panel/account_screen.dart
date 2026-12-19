@@ -14,42 +14,7 @@ class _AccountScreen extends StatelessWidget {
           _SectionHeader(l10n.settingsSignInSection),
           adaptiveListSection(
             children: [
-              EnumPreferenceTile<UserSelectBehavior>(
-                autofocus: true,
-                preference: UserPreferences.autoLoginUserBehavior,
-                title: l10n.autoLogin,
-                icon: Icons.person,
-                labelOf: (v) {
-                  if (v == UserSelectBehavior.currentUser) {
-                    final session = GetIt.instance<SessionRepository>();
-                    // If I'm the auto-login user, just say "Current User"
-                    // If someone else is, show their name so it's clear
-                    if (session.activeUserIsAutoLoginTarget) {
-                      return l10n.currentUser;
-                    }
-                    return session.autoLoginTargetDisplayName() ??
-                        l10n.currentUser;
-                  }
-                  return switch (v) {
-                    UserSelectBehavior.disabled => l10n.disabled,
-                    UserSelectBehavior.lastUser => l10n.lastUser,
-                    _ => l10n.currentUser,
-                  };
-                },
-                dialogLabelOf: (v) => switch (v) {
-                  UserSelectBehavior.disabled => l10n.disabled,
-                  UserSelectBehavior.lastUser => l10n.lastUser,
-                  UserSelectBehavior.currentUser => l10n.currentUser,
-                },
-                onChanged: () {
-                  final behavior = GetIt.instance<PreferenceStore>().get(
-                    UserPreferences.autoLoginUserBehavior,
-                  );
-                  GetIt.instance<SessionRepository>().applyAutoLoginForBehavior(
-                    behavior,
-                  );
-                },
-              ),
+              // Which profile opens is General → Profile Selection, as in BK.
               SwitchPreferenceTile(
                 preference: UserPreferences.alwaysAuthenticate,
                 title: l10n.alwaysAuthenticate,

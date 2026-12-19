@@ -168,7 +168,17 @@ class PlatformDetection {
 
   static bool get supportsHevc => _capabilityBool('supportsHevc');
   static bool get supportsHevcMain10 => _capabilityBool('supportsHevcMain10');
-  static int get hevcMainLevel => _capabilityInt('hevcMainLevel');
+  /// The HEVC level the server is told this device plays: the decoder's own,
+  /// or Settings' HEVC Level Override when that is higher. Decoders such as
+  /// the 2015 Shield report 5.1 yet play most files tagged above it.
+  static int get hevcMainLevel {
+    final reported = _capabilityInt('hevcMainLevel');
+    return hevcLevelOverride > reported ? hevcLevelOverride : reported;
+  }
+
+  /// Settings' HEVC Level Override (level x 30), 0 for none. Set at start
+  /// and whenever the setting changes.
+  static int hevcLevelOverride = 0;
   static int get hevcMain10Level => _capabilityInt('hevcMain10Level');
   static bool get offersHevcSoftwareDecode =>
       _capabilityBool('offersHevcSoftwareDecode');
