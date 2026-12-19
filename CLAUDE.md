@@ -8,28 +8,38 @@ Test device: 2015 Nvidia Shield → LG C1 → Klipsch 2.1 soundbar.
 ## Repos
 - Dj3mbe/EmbX (push). Branches: `main` = untouched upstream, `lab` = work,
   `release` = users. Work on `lab` only; `release` moves only when the owner says so.
-  New chats: `git fetch origin lab && git checkout -B lab origin/lab`.
+  New chats: `git fetch origin lab:refs/remotes/origin/lab && git checkout -B lab origin/lab`
+  (plain `git fetch origin lab` doesn't create origin/lab in a shallow clone).
 - Dj3mbe/silo-android, branch `custom`: BK reference, READ-ONLY. Never change it.
 - Never touch Dj3mbe/EmbX-silo.
 
 ## Session rules
-- Read STATUS.md first. One task per chat. New bugs or ideas go to Next in STATUS.md.
+These apply to every chat (Claude, Duet, any model).
+- Start: fetch and reset to lab (command above), then read STATUS.md. Another chat
+  may have pushed since you last looked.
+- One task per chat. New bugs or ideas go to Next in STATUS.md.
 - Read only the files the task needs (plus BK's matching screen for clone work).
-- Reset to a new chat when the task's Lab build is confirmed working, or at ~15
-  messages. Before reset: update STATUS.md, commit with `[skip ci]`, give a 2-line hand-off.
+- Before editing a file, check its git log. If it changed since this chat started,
+  say so before touching it.
+- If you can't switch models, say which model the task needs (see Which model) and
+  whether the current one is fine.
+- Reset to a new chat when the task's Lab build is confirmed working, or at ~15 messages.
+- Before finishing or resetting: update STATUS.md (Now/Next/Done), commit with
+  `[skip ci]`, push to lab, give a 2-line hand-off.
 
 ## How the owner wants me to work
 - Short, direct answers, lead with the answer, plain words.
 - Photos or feedback: explain what's going on and what I'd change, then WAIT for go.
   When they clearly say go, do it.
-- One consolidated Lab build per round. Start it, reply, don't poll on a timer;
-  check when asked.
+- Never start a Lab build unless the owner says so. One consolidated build per round.
+  Once started, reply, don't poll on a timer; check when asked.
 - Speed first: fast menus and zap times, then play start. Never add buffering.
   Every change must work on all devices and respect API limits (TMDB: one lookup
   per title/season, remembered).
 - Clean, professional code, no filler. Check claims against code and logs.
   If a build fails, read the real error and fix the cause.
-- Check before deleting anything, and say so.
+- Never push to release unless the owner says to release (see Releasing).
+- Never delete anything without telling the owner first.
 - GitHub steps for the owner: one at a time, each with its direct link.
 - EmbX never does less than Emby's own Android TV app (Live TV/DVR excepted).
 - Colours and focus rings come from the theme system.
