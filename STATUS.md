@@ -34,8 +34,7 @@
       (focused row's description, else the section's line); uppercase 76% group titles;
       glass pane-header tile; rail selected white 10% with a 9% edge, glass profile row,
       red Sign Out. Full-screen editors share the canvas. White frame: SettingsPanel no
-      longer wraps full-screen Settings in its glass/fill/border (ask owner if it was gone
-      and whether Home ever showed it). Profile Selection only when the server has more
+      longer wraps full-screen Settings in its glass/fill/border (owner confirmed gone). Profile Selection only when the server has more
       than one profile (stored + /Users/Public, asked once a session after the page is up).
       Resolution order Auto, 4K, 1080p, 720p, 480p. Show Advisory Age, Trailer captions,
       Group into collections hidden (_showRemovedRows, code kept). Seek group titled
@@ -44,7 +43,7 @@
       the Connection speed row names the method. Animated splash: the launch logo stays,
       an accent light band sweeps it, gone the moment Home shows rows (6 s cap; ends early
       for sign-in, PIN or warnings). Theme music: shows with none on the server try
-      tvthemes.plexapp.com/<tvdbId>.mp3 (untested); Lab corner keeps one Theme music line
+      tvthemes.plexapp.com/<tvdbId>.mp3 (owner confirmed playing on Lab); Lab corner keeps one Theme music line
       and hides on Settings. Title art: TMDB logo from the same lookup (include_image_language
       null,en; English backdrops skipped; PNG logos only), server logo as fallback.
       Episode tiles: BK width 216 x poster scale (0.86/1/1.2), 24 apart.
