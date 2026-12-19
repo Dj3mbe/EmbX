@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/offline/connectivity_aware_media_server_client.dart';
 import '../data/services/log_service.dart';
 import '../data/services/media_server_client_factory.dart';
+import 'speed_test_meter.dart';
 
 /// Measures what the link to the active server can carry, so an Auto bitrate
 /// setting means a measured ceiling. A request is never left without one,
@@ -107,7 +108,7 @@ class AutoBitrateService {
     await _loaded;
     final key = client.baseUrl;
     final before = _cache[key]?.measuredAt;
-    await (_inFlight[key] ??= _measure(client).whenComplete(() {
+    await (_inFlight[key] ??= _measureForTest(client).whenComplete(() {
       _inFlight.remove(key);
     }));
     final after = _cache[key];
@@ -195,6 +196,60 @@ class AutoBitrateService {
       }
     } catch (_) {}
     return null;
+  }
+
+  /// The Settings test reads one big download for a few seconds, as BK's
+  /// does, since the short probes playback starts with read low on a fast
+  /// link. Falls back to those probes when the server won't serve one.
+  Future<int?> _measureForTest(MediaServerClient client) async {
+    final accurate = await _measureAccurate(client);
+    return accurate ?? await _measure(client);
+  }
+
+  static const _testBytes = 100000000;
+
+  Future<int?> _measureAccurate(MediaServerClient client) async {
+    if (client.serverType == ServerType.plex) return null;
+    final log = GetIt.instance<LogService>();
+    log.log(LogCategory.playback, 'Speed test: measuring');
+    final base = client.baseUrl.endsWith('/')
+        ? client.baseUrl.substring(0, client.baseUrl.length - 1)
+        : client.baseUrl;
+    final dio = Dio(
+      BaseOptions(
+        responseType: ResponseType.stream,
+        receiveTimeout: _requestTimeout,
+        connectTimeout: _requestTimeout,
+        headers: serverAuthHeaders(client),
+      ),
+    );
+    try {
+      final response = await dio.get<ResponseBody>(
+        '$base/Playback/BitrateTest?size=$_testBytes',
+      );
+      final body = response.data;
+      if (body == null) return null;
+      final meter = SpeedTestMeter(requestBytes: _testBytes);
+      final clock = Stopwatch();
+      await for (final chunk in body.stream.timeout(_requestTimeout)) {
+        if (!clock.isRunning) clock.start();
+        meter.onBytes(clock.elapsedMilliseconds, chunk.length);
+        if (meter.stopped) break;
+      }
+      if (!meter.stopped) meter.onEnd(clock.elapsedMilliseconds);
+      final measured = meter.bps;
+      if (measured == null) return null;
+      final bps = min((measured * _safetyFactor).round(), _maxBps);
+      _cache[client.baseUrl] = (bps: bps, measuredAt: DateTime.now());
+      unawaited(_save());
+      log.log(LogCategory.playback, 'Speed test: measured ${measured}bps');
+      return bps;
+    } catch (e) {
+      log.log(LogCategory.playback, 'Speed test: failed ($e)');
+      return null;
+    } finally {
+      dio.close(force: true);
+    }
   }
 
   Future<int> _measure(MediaServerClient client) async {

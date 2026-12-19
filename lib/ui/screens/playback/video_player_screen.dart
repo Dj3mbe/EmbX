@@ -8401,6 +8401,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (!mounted || _manager.isOfflinePlayback) return;
     final mode = _prefs.get(UserPreferences.bufferingQualityMode);
     if (mode == BufferingQualityMode.never) return;
+    // The server has no 4K transcoding, so a lower quality can't be served.
+    final video = _currentVideoStream();
+    if (isUltraHd(
+      width: (video?['Width'] as num?)?.toInt(),
+      height: (video?['Height'] as num?)?.toInt(),
+    )) {
+      return;
+    }
     final current = _manager.maxBitrateOverrideMbps;
     final lower = lowerBitrateStepMbps(
       currentMbps: current,
@@ -8445,12 +8453,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// The playing video stream's bitrate in Mbps, when the server says.
   int? _currentVideoMbps() {
+    final bitrate = _currentVideoStream()?['BitRate'];
+    return bitrate is num && bitrate > 0 ? (bitrate / 1000000).ceil() : null;
+  }
+
+  /// The playing video stream as the server describes it.
+  Map<String, dynamic>? _currentVideoStream() {
     final streams = _manager.currentResolution?.mediaStreams;
     if (streams == null) return null;
     for (final stream in streams) {
-      if (stream['Type'] != 'Video') continue;
-      final bitrate = stream['BitRate'];
-      if (bitrate is num && bitrate > 0) return (bitrate / 1000000).ceil();
+      if (stream['Type'] == 'Video') return stream;
     }
     return null;
   }

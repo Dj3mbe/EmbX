@@ -1,19 +1,17 @@
 # EmbX status
 
 ## Now
-- [ ] Settings round 3 built (Lab, 9fb78c5): owner to test on the Shield. BK's Playback
-      (one page + Advanced), Subtitles (Tracks/Appearance + preview, More group),
-      Appearance (3 poster sizes, Off/Once/Loop, title art, advisory age, spoilers),
-      BK Theme Colors panel, General (Profile Selection, App Language, Clock & Exit).
-      New wiring: lower quality when buffering (Ask/Automatic, dialog in player),
-      connection speed test (AutoBitrateService.testNow), HEVC Level Override
-      (PlatformDetection.hevcLevelOverride), Use system captions (CaptioningManager →
-      SubtitleStyle), spoiler blur (16 px decode) and hidden descriptions, advisory
-      age from OfficialRating, Profile Selection (cold start + resume observer).
-      Auto-login row removed from Account (Profile Selection replaces it).
-      Skipped: Metadata language (Emby titles come from the server library's
-      language), "This device only" (all settings are per device until account
-      sync), Watch Party, Audiobooks toggle (no audiobooks section).
+- [ ] Settings round 3 fixes built (Lab): owner to test on the Shield. Title art now draws
+      the show logo in the BK header; Settings speed test reads one 100 MB download in 0.5 s
+      windows like Silo's (playback start keeps the short probes); PIN dialog in BK style;
+      Parental controls asks the server for its ratings in one request; self-signed and
+      client certificate rows only when already on; Settings sync row only when the plugin
+      answers; startup screen matches the native splash (no spinner) and Home no longer waits
+      on a server recheck when the last check said it was up; no "lower quality when
+      buffering" on 4K (server has no 4K transcoding); Lab line says if theme music is none
+      on the server or playing.
+      Round 3 base (9fb78c5): BK's Playback, Subtitles, Appearance, Theme Colors, General.
+      Skipped: Metadata language, "This device only", Watch Party, Audiobooks toggle.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
@@ -27,6 +25,8 @@
   9 tests. Plan: (1) report what the new BK-style pages need for touch/mouse (Sonnet, no code),
   (2) make them the only Settings on every device, (3) then delete the old screens.
   Keep home_sections_screen.dart helpers (Home Layout uses them). Delete nothing until then.
+- Buffering on 4K: offer "Switch to the HD version" (4K/HD copies match by provider id).
+- Husband/wife on one shared Emby login share Continue Watching: a second Emby user fixes it.
 - Owner still to check the Lab corner audio line while playing E-AC3 (passthrough vs decoded).
 - Save settings on the Emby user account (follow across TVs, reinstalls, Lab ↔ EmbX).
 - Speed: Collections page (~4.7s server query: show saved list instantly and/or ask the

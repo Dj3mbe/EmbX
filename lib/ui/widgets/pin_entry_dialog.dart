@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../data/services/pin_guard.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/focus/dpad_keys.dart';
 import 'overlay_sheet.dart';
+import 'settings/embx_settings_style.dart';
 
 enum PinEntryMode { set, verify }
 
@@ -299,7 +299,6 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final borders = ThemeRegistry.active.borders;
     final l10n = AppLocalizations.of(context);
 
     return PopScope(
@@ -309,20 +308,30 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
         skipTraversal: true,
         onKeyEvent: _onDialogKey,
         child: Dialog(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.circular(16)),
+          backgroundColor: EmbxSettingsMetrics.elevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-            Icon(Icons.lock, size: 40, color: colorScheme.primary),
+            const Icon(Icons.lock, size: 40, color: Colors.white),
             const SizedBox(height: 12),
-            Text(_title(l10n), style: theme.textTheme.headlineSmall),
+            Text(
+              _title(l10n),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
               _subtitle(l10n),
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: Colors.white.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 20),
@@ -336,14 +345,10 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
                   height: 16,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isFilled
-                        ? colorScheme.primary
-                        : colorScheme.surfaceContainerHighest,
-                    border: Border.fromBorderSide(
-                      borders.chipBorder.copyWith(
-                        color: colorScheme.outline,
-                        width: 1.5,
-                      ),
+                    color: isFilled ? Colors.white : Colors.transparent,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.5),
+                      width: 1.5,
                     ),
                   ),
                 );
@@ -373,12 +378,14 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
                       Navigator.of(context).pop(false);
                       widget.onForgotPin!();
                     },
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
                     child: Text(l10n.pinForgot),
                   )
                 else
                   const SizedBox.shrink(),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: Text(l10n.cancel),
                 ),
               ],
@@ -482,23 +489,22 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
 
   ButtonStyle _keypadButtonStyle() {
     return ElevatedButton.styleFrom(
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.circular(12),
-      ),
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ).copyWith(
       backgroundColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.focused)) return AppColorScheme.onSurface;
-        if (states.contains(WidgetState.pressed)) {
-          return AppColorScheme.onSurface.withValues(alpha: 0.92);
+        if (states.contains(WidgetState.focused) ||
+            states.contains(WidgetState.pressed)) {
+          return EmbxSettingsMetrics.focusedFill;
         }
-        return null;
+        return Colors.white.withValues(alpha: 0.08);
       }),
       foregroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.focused) ||
             states.contains(WidgetState.pressed)) {
-          return AppColors.black;
+          return EmbxSettingsMetrics.focusedText;
         }
-        return null;
+        return Colors.white;
       }),
     );
   }

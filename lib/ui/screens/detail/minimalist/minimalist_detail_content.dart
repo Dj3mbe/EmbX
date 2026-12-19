@@ -274,23 +274,35 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final title = item.type == 'Episode' || item.type == 'Season'
         ? (item.seriesName ?? item.name)
         : detailHeading(widget.prefs, item);
+    final logo = detailLogoRef(item, DetailSectionVisibility.of(widget.prefs));
     return SizedBox(
       width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            title.toUpperCase(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: _titleStyle(true).copyWith(
-              fontSize: 48,
-              letterSpacing: -1.2,
-              height: 1.0,
-              fontWeight: FontWeight.w900,
+          if (logo != null)
+            LogoView(
+              imageUrl: _vm.imageApi.getLogoImageUrl(
+                logo.id,
+                maxWidth: 700,
+                tag: logo.tag,
+              ),
+              maxWidth: width * 0.8,
+              maxHeight: 130,
+            )
+          else
+            Text(
+              title.toUpperCase(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: _titleStyle(true).copyWith(
+                fontSize: 48,
+                letterSpacing: -1.2,
+                height: 1.0,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
           if (item.type == 'Episode') ...[
             const SizedBox(height: 6),
             Text(

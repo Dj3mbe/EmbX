@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:moonfin_design/moonfin_design.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
@@ -34,30 +34,11 @@ class StartupScreen extends StatefulWidget {
   State<StartupScreen> createState() => _StartupScreenState();
 }
 
-class _StartupScreenState extends State<StartupScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _fadeController;
-  late final Animation<double> _fadeAnimation;
-
+class _StartupScreenState extends State<StartupScreen> {
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    );
-    _fadeController.forward();
     _initialize();
-  }
-
-  @override
-  void dispose() {
-    _fadeController.dispose();
-    super.dispose();
   }
 
   /// On a cold boot the app can win the race against Wi-Fi association and
@@ -74,12 +55,21 @@ class _StartupScreenState extends State<StartupScreen>
     // A server that just left the token check's ping unanswered is already
     // marked down and retried in the background, so asking again would only
     // hold the splash. A network that only now came up still gets its check.
-    if (connectivity.isOnline &&
-        (cameOnline || connectivity.serverReachable) &&
-        GetIt.instance.isRegistered<MediaServerClient>()) {
+    if (!connectivity.isOnline ||
+        !GetIt.instance.isRegistered<MediaServerClient>()) {
+      return;
+    }
+    if (cameOnline) {
       try {
         await connectivity.recheckNow(budget: const Duration(seconds: 2));
       } catch (_) {}
+    } else if (connectivity.serverReachable) {
+      // Already up at the last check, so Home doesn't wait to confirm it.
+      unawaited(
+        connectivity
+            .recheckNow(budget: const Duration(seconds: 2))
+            .catchError((_) {}),
+      );
     }
   }
 
@@ -208,53 +198,18 @@ class _StartupScreenState extends State<StartupScreen>
     );
   }
 
-  bool get _isLargeScreen {
-    final platform = defaultTargetPlatform;
-    return platform == TargetPlatform.linux ||
-        platform == TargetPlatform.macOS ||
-        platform == TargetPlatform.windows;
-  }
-
+  /// The same black and logo as Android's launch screen, with no spinner or
+  /// fade, so the app opens without a visible change of screen. One image
+  /// pixel is one screen pixel, as in the launch screen.
   @override
-  Widget build(BuildContext context) =>
-      RequestInitialFocus(child: _buildContent(context));
-
-  Widget _buildContent(BuildContext context) {
-    final gradientColors = [
-      AppColorScheme.background,
-      AppColorScheme.surfaceVariant,
-      AppColorScheme.surface,
-    ];
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradientColors,
-          ),
-        ),
+  Widget build(BuildContext context) {
+    return RequestInitialFocus(
+      child: ColoredBox(
+        color: Colors.black,
         child: Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/images/logo_and_text.png',
-                  height: _isLargeScreen ? 80 : 56,
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  height: 24,
-                  width: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColorScheme.accent.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
+          child: Image.asset(
+            'assets/images/embx_launch_logo.png',
+            scale: MediaQuery.devicePixelRatioOf(context),
           ),
         ),
       ),

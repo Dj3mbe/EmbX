@@ -79,57 +79,13 @@ class _ParentalSettingsScreenState extends State<ParentalSettingsScreen> {
 
   Future<void> _loadServerRatings() async {
     try {
-      final client = GetIt.instance<MediaServerClient>();
-      final discovered = <String>{};
-      const pageSize = 200;
-      var startIndex = 0;
-      var safetyPages = 0;
-
-      while (safetyPages < 15) {
-        final response = await client.itemsApi.getItems(
-          includeItemTypes: const [
-            'Movie',
-            'Series',
-            'Episode',
-            'Video',
-            'MusicVideo',
-            'Book',
-            'AudioBook',
-          ],
-          recursive: true,
-          fields: 'OfficialRating',
-          startIndex: startIndex,
-          limit: pageSize,
-          enableTotalRecordCount: true,
-        );
-
-        final items = response['Items'];
-        final totalRecordCount = response['TotalRecordCount'] as num?;
-        final page = items is List
-            ? items
-                  .whereType<Map>()
-                  .map((e) => Map<String, dynamic>.from(e))
-                  .toList()
-            : const <Map<String, dynamic>>[];
-
-        for (final item in page) {
-          final rating = item['OfficialRating']?.toString().trim();
-          if (rating != null && rating.isNotEmpty) {
-            discovered.add(rating.toUpperCase());
-          }
-        }
-
-        if (page.length < pageSize) {
-          break;
-        }
-
-        startIndex += page.length;
-        safetyPages += 1;
-        if (totalRecordCount != null &&
-            startIndex >= totalRecordCount.toInt()) {
-          break;
-        }
-      }
+      // The server's own list of ratings in use, in one small request.
+      final filters = await GetIt.instance<MediaServerClient>().itemsApi
+          .getQueryFilters();
+      final discovered = {
+        for (final rating in filters.officialRatings)
+          if (rating.trim().isNotEmpty) rating.trim().toUpperCase(),
+      };
 
       if (!mounted) {
         return;
@@ -263,7 +219,7 @@ class _ParentalSettingsScreenState extends State<ParentalSettingsScreen> {
                 if (_loadingRatings)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: CircularProgressIndicator(color: EmbxSettingsMetrics.focusedFill)),
                   )
                 else if (ratings.isEmpty)
                   Padding(

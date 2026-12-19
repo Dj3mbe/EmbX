@@ -6,6 +6,7 @@ import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../preference/user_preferences.dart';
+import '../../util/lab_timer.dart';
 import '../../util/platform_detection.dart';
 import '../models/aggregated_item.dart';
 import 'theme_audio_player.dart';
@@ -149,7 +150,10 @@ class ThemeMusicService implements AudioOwnable {
       final songsResult = data['ThemeSongsResult'] as Map<String, dynamic>?;
       final songs =
           (songsResult?['Items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-      if (songs.isEmpty) return;
+      if (songs.isEmpty) {
+        LabTimer.note('Theme music: none on the server');
+        return;
+      }
 
       final song = songs[Random().nextInt(songs.length)];
       final songId = song['Id']?.toString() ?? '';
@@ -194,6 +198,7 @@ class ThemeMusicService implements AudioOwnable {
         }
       }
 
+      LabTimer.note('Theme music: playing');
       _fadeIn(generation);
     } catch (_) {
       if (localPlayer != null &&

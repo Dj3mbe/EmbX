@@ -103,3 +103,8 @@ int? lowerBitrateStepMbps({int? currentMbps, int? sourceMbps}) {
   }
   return null;
 }
+
+/// Whether a video this size is 4K, which this server can't transcode, so
+/// lowering its quality would fail instead of helping. Wide crops of 4K count.
+bool isUltraHd({int? width, int? height}) =>
+    (width ?? 0) >= 3000 || (height ?? 0) >= 2000;

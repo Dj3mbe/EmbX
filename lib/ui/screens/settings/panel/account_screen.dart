@@ -48,9 +48,12 @@ class _AccountScreen extends StatelessWidget {
               ),
             ],
           ),
-          // Certificate trust is the browser's job on web, so this is
-          // native-only.
-          if (!PlatformDetection.isWeb) ...[
+          // Only for someone who already turned it on: a server with its own
+          // certificate is set up when adding it, and most never need this.
+          if (!PlatformDetection.isWeb &&
+              GetIt.instance<UserPreferences>().get(
+                UserPreferences.allowSelfSignedCerts,
+              )) ...[
             _SectionHeader(l10n.settingsServersSection),
             adaptiveListSection(
               children: [
@@ -72,9 +75,10 @@ class _AccountScreen extends StatelessWidget {
               ],
             ),
           ],
-          // Settings sync is the Moonfin plugin's. Not offered when no
-          // signed-in server could have it (all Silo, say).
-          if (moonfinPluginOnAnySignedInServer())
+          // Settings sync is the Moonfin plugin's, which Emby servers don't
+          // have. Offered only when a server answered as having it.
+          if (moonfinPluginOnAnySignedInServer() &&
+              GetIt.instance<PluginSyncService>().pluginAvailable)
             adaptiveListSection(
               children: [
                 _TvSettingsListTile(
