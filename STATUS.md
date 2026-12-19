@@ -1,6 +1,17 @@
 # EmbX status
 
 ## Now
+- [ ] BingeKings avatar pack (pushed to lab, NOT built: owner starts the Lab build).
+      Settings > Account & Server > Profile picture opens BK's picker: the focused avatar
+      large on top with its name, the 24 avatars in an 8 x 3 grid of circles (accent ring
+      and lift on focus, Selected-colour check on the one just saved). OK uploads the
+      bundled 512 px WebP as the user's Emby picture (POST /Users/{id}/Images/Primary via
+      ProfilePictureService), then the new image tag refreshes the top bar and the Settings
+      rail. Art bundled in assets/avatars/ (~820 KB), decoded only while the page is open,
+      at cell size. Masters: project files avatars/*.png. Not matched: BK's picker sits
+      inside Edit Profile with category chips (one pack here, no chips); cells 72 px (BK
+      48 dp = 57.6) so faces read on a TV; Moonfin's Moonbase avatar pack in the old
+      account window is untouched.
 - [ ] Episode rail gaps like BK (pushed to lab, NOT built yet: owner starts the Lab build).
       Show, season and episode rails add TMDB's episodes the server lacks, placed by number,
       from the season lookup the cards already make (no extra call; real episodes draw

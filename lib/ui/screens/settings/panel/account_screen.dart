@@ -11,6 +11,17 @@ class _AccountScreen extends StatelessWidget {
       appBar: buildSettingsAppBar(context, const Text('Account & Server')),
       body: ListView(
         children: [
+          _SectionHeader('Profile'),
+          adaptiveListSection(
+            children: [
+              _TvSettingsListTile(
+                leading: const Icon(Icons.face),
+                title: const Text('Profile picture'),
+                subtitle: const Text('Pick a BingeKings avatar'),
+                onTap: () => context.pushSettingsScreen(const AvatarPackPage()),
+              ),
+            ],
+          ),
           _SectionHeader(l10n.settingsSignInSection),
           adaptiveListSection(
             children: [

@@ -221,7 +221,10 @@ class _EmbxProfileRowState extends ConsumerState<_EmbxProfileRow> {
 
   @override
   Widget build(BuildContext context) {
-    final user = GetIt.instance<UserRepository>().currentUser;
+    // Watched, so a new picture shows here as soon as it's saved.
+    final user =
+        ref.watch(currentUserProvider).valueOrNull ??
+        GetIt.instance<UserRepository>().currentUser;
     final name = user?.name ?? '';
     String? imageUrl;
     if (user != null) {

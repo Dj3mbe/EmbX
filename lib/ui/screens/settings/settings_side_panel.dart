@@ -51,6 +51,7 @@ import '../../../util/app_beta.dart';
 import '../../../util/app_distribution.dart';
 import '../../../util/embx_build.dart';
 import '../../../util/user_image_url.dart';
+import 'avatar_pack_page.dart';
 import '../../widgets/profile_carousel.dart' show profileInitialsColor;
 import '../../widgets/user_avatar_image.dart';
 import '../../widgets/profile_dropdown.dart' show confirmSignOut;
