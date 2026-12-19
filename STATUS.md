@@ -42,8 +42,12 @@
          row white 3.6%, focused platter #F4F4F7 on #060608 text, rail selected white 10%,
          switch ON #30D158 / OFF white 16%. Use the EmbX theme accent for the glow, not Silo
          blue. First audit BK's settings (custom) against EmbX for anything else missed.
-         11. White thin frame near the screen edge on Settings (photo): cause not found in
-         code, ask whether it also shows on Home. 12. Lab corner readout repeats "Theme music"
+         11. White thin frame near the screen edge, Settings only (owner confirmed): likely
+         SettingsPanel (lib/ui/widgets/settings/settings_panel.dart) wrapping the full-screen
+         Settings page in its own Material (theme surface colour) plus the theme's navBorder
+         on the left; the page inside is black, so the wrapper shows as a line at the edge.
+         For FullScreenSettingsContent skip the wrapper's colour and border. Unverified on device.
+         12. Lab corner readout repeats "Theme music"
          lines and overlaps the Settings rail: one line, hidden on Settings.
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
