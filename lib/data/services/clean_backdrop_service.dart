@@ -18,10 +18,11 @@ typedef TmdbEpisode = ({
   String? airDate,
 });
 
-/// A title's own backdrop from TMDB, the textless one, for places where the
-/// server's copy has a third party's rating overlay stamped on it, and the
-/// TMDB score from the same answer. Looked up once per title and kept for the
-/// session, so a page asks at most once.
+/// A title's own backdrop, the textless one, for places where the server's
+/// copy has a third party's rating overlay stamped on it, with its logo and
+/// TMDB score. Asked of embx-helper first (fanart.tv, then TMDB, cached at the
+/// edge), then of TMDB directly; callers fall back to the server's art. Looked
+/// up once per title and kept for the session, so a page asks at most once.
 class CleanBackdropService {
   CleanBackdropService._();
 
@@ -30,12 +31,27 @@ class CleanBackdropService {
   static const _imageBase = 'https://image.tmdb.org/t/p/';
   static const _kept = 200;
 
+  static const _helperKey = String.fromEnvironment('EMBX_HELPER_KEY');
+
+  /// How long the helper is skipped after it fails, so a helper that is down
+  /// costs one timeout a minute rather than one per title.
+  static const _helperRest = Duration(minutes: 1);
+
   final _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 2),
       receiveTimeout: const Duration(seconds: 2),
     ),
   );
+  final _helper = Dio(
+    BaseOptions(
+      baseUrl: 'https://embx-helper.dddrumzzz.workers.dev',
+      connectTimeout: const Duration(seconds: 2),
+      receiveTimeout: const Duration(seconds: 3),
+      headers: {'X-EmbX-Key': _helperKey},
+    ),
+  );
+  DateTime _helperBackAt = DateTime(0);
   final _found = <String, Future<TmdbArt?>>{};
   final _answered = <String, TmdbArt>{};
   final _showRefs = <String, Future<({String type, String id})?>>{};
@@ -113,7 +129,7 @@ class CleanBackdropService {
     final cached = _found.remove(key);
     if (cached != null) return _found[key] = cached;
     if (_found.length >= _kept) _found.remove(_found.keys.first);
-    return _found[key] = _fetch(type, tmdbId, apiKey).then((art) {
+    return _found[key] = _fetchArt(type, tmdbId, apiKey).then((art) {
       // A failed call is tried again next time.
       if (art == null) {
         _found.remove(key);
@@ -123,6 +139,40 @@ class CleanBackdropService {
       }
       return art;
     });
+  }
+
+  /// The helper's answer, or null when it is off, resting or fails.
+  Future<Map?> _askHelper(String path, [Map<String, Object>? query]) async {
+    if (_helperKey.isEmpty || DateTime.now().isBefore(_helperBackAt)) {
+      return null;
+    }
+    try {
+      final response = await _helper.get<Object?>(path, queryParameters: query);
+      final data = response.data;
+      if (data is Map) return data;
+      lastFailure = 'helper: bad answer';
+    } on DioException catch (e) {
+      lastFailure = 'helper: ${e.response?.statusCode ?? e.type.name}';
+    } catch (_) {
+      lastFailure = 'helper: error';
+    }
+    _helperBackAt = DateTime.now().add(_helperRest);
+    return null;
+  }
+
+  static String? _text(Object? value) =>
+      value is String && value.isNotEmpty ? value : null;
+
+  Future<TmdbArt?> _fetchArt(String type, String tmdbId, String apiKey) async {
+    final art = await _askHelper('/art/$type/$tmdbId');
+    if (art != null) {
+      return (
+        backdrop: _text(art['backdrop']),
+        logo: _text(art['logo']),
+        score: (art['tmdbScore'] as num?)?.toDouble(),
+      );
+    }
+    return _fetch(type, tmdbId, apiKey);
   }
 
   /// The best voted English logo, else one with no language. PNG only: some
@@ -225,12 +275,40 @@ class CleanBackdropService {
     final known = _stills[key];
     if (known != null) return known;
     if (_stills.length >= _kept) _stills.remove(_stills.keys.first);
-    return _stills[key] = _fetchStills(tmdbId, season, apiKey, size).then((
+    return _stills[key] = _fetchSeason(tmdbId, season, apiKey, size).then((
       stills,
     ) {
       if (stills == null) _stills.remove(key);
       return stills;
     });
+  }
+
+  /// The helper's season when it carries the episodes' titles and air dates
+  /// (the gap cards need them), else TMDB's.
+  Future<Map<int, TmdbEpisode>?> _fetchSeason(
+    String tmdbId,
+    int season,
+    String apiKey,
+    String size,
+  ) async {
+    final answer = await _askHelper('/season/$tmdbId/$season', {'size': size});
+    final episodes = answer?['episodes'];
+    if (episodes is Map &&
+        (episodes.isEmpty ||
+            episodes.values.every((e) => e is Map && e.containsKey('airDate')))) {
+      return {
+        for (final MapEntry(:key, :value) in episodes.entries)
+          if (int.tryParse('$key') case final number? when value is Map)
+            number: (
+              still: _text(value['still']),
+              score: (value['score'] as num?)?.toDouble(),
+              name: _text(value['name']),
+              overview: _text(value['overview']),
+              airDate: _text(value['airDate']),
+            ),
+      };
+    }
+    return _fetchStills(tmdbId, season, apiKey, size);
   }
 
   Future<Map<int, TmdbEpisode>?> _fetchStills(

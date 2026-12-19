@@ -325,6 +325,7 @@ jobs:
       - name: Build
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          EMBX_HELPER_KEY: ${{ secrets.EMBX_HELPER_KEY }}
         run: |
           chmod +x build-android.sh
           ./build-android.sh

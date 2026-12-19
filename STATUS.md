@@ -108,8 +108,17 @@
       separate libraries matched by provider ids; picking one restarts it at the same spot);
       theme music: tvthemes.plexapp.com blocks non-Plex apps ("you have been blocked"), so try
       it through embx-helper, else drop the online fallback and keep server themes only.
-- [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
-      timeouts at each step, cached like today.
+- [ ] embx-helper connected (lab, not built). CleanBackdropService asks the Worker first
+      (X-EmbX-Key from secret EMBX_HELPER_KEY via build.yml → build-android.sh dart-define;
+      2 s connect / 3 s read), then TMDB directly, then callers use Emby art. A helper failure
+      rests it 1 min so a dead Worker costs one timeout a minute. Art: fanart.tv backdrop/logo
+      first, TMDB second (Worker's choice). Seasons: used only when the Worker sends name,
+      overview and airDate (gap cards need them), else TMDB directly. Owner pastes the updated
+      Worker (season fields + season2 cache keys). /ratings (MDBList) not used yet: later, for
+      BK-style rating logos.
+      Theme music: tvthemes.plexapp.com blocks non-Plex apps, so the online fallback is off
+      (_onlineThemes = false, code kept); server themes only, like Emby's app. Lab line:
+      "Theme music: none on the server". Owner: Lab line never said playing (server)?
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
       Untouched settings follow new defaults; changed ones never overridden; new row
       types arrive hidden; "Reset to EmbX defaults" in About.

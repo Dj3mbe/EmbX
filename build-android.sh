@@ -68,6 +68,7 @@ echo "Building Android release APK (arm64-v8a and armeabi-v7a)..."
   --build-number "$APP_BUILD_NUMBER" \
   --dart-define=DISTRIBUTION_CHANNEL=apk \
   --dart-define=TMDB_API_KEY="${TMDB_API_KEY:-}" \
+  --dart-define=EMBX_HELPER_KEY="${EMBX_HELPER_KEY:-}" \
   --dart-define=EMBX_CHANNEL="${EMBX_CHANNEL:-}"
 
 if [ ! -f "$APK_SOURCE" ]; then
