@@ -14,6 +14,7 @@ import '../../preference/detail_section_layout.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../models/aggregated_item.dart';
+import '../models/episode_gap.dart';
 import '../models/lyrics.dart';
 import '../models/tmdb_item_ref.dart';
 import '../services/blocked_content_gate.dart';
@@ -556,6 +557,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// The season tabs moved to [number]. Play, the header and the file lines
   /// follow it: the season's first episode still to watch, or its first.
   void browseSeason(int? number) {
+    if (_leaveGaps()) notifyListeners();
     final base = _baseEpisode;
     if (base == null) return;
     if (number == null || number == base.parentIndexNumber) {
@@ -589,8 +591,35 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// The episode picked in the rail, by focus or to play it: Play, the header
   /// and the file lines follow it, as they do a season tab.
   void browseEpisode(AggregatedItem episode) {
+    if (_leaveGaps()) notifyListeners();
     if (episode.id == _baseEpisode?.id) return browseSeason(null);
     _browseTo(episode);
+  }
+
+  /// The upcoming or missing episodes the rail rests on: one, or a folded
+  /// run's. The header shows them in place of [playEpisode], as BK's does,
+  /// and Play waits on them. Empty while the rail is on an episode.
+  List<EpisodeGap> get focusedGaps => _focusedGaps;
+  List<EpisodeGap> _focusedGaps = const [];
+
+  void browseGaps(List<EpisodeGap> gaps) {
+    if (identical(gaps, _focusedGaps)) return;
+    _focusedGaps = gaps;
+    notifyListeners();
+  }
+
+  /// The rail left its upcoming or missing episodes: the header goes back to
+  /// the episode Play is on. False when it wasn't showing any.
+  bool leaveGaps() {
+    if (!_leaveGaps()) return false;
+    notifyListeners();
+    return true;
+  }
+
+  bool _leaveGaps() {
+    if (_focusedGaps.isEmpty) return false;
+    _focusedGaps = const [];
+    return true;
   }
 
   void _browseTo(AggregatedItem pick) {

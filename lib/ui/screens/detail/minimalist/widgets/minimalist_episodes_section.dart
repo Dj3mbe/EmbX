@@ -6,6 +6,7 @@ import 'package:moonfin/util/season_queue_context.dart';
 
 import '../../../../../data/services/clean_backdrop_service.dart';
 import '../../../../../data/models/aggregated_item.dart';
+import '../../../../../data/models/episode_gap.dart';
 import '../../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../preference/user_preferences.dart';
@@ -26,26 +27,10 @@ import '../../detail_episode_images.dart';
 import '../../detail_layout_metrics.dart';
 import '../../play_item_on_screen.dart';
 import 'minimalist_episode_card.dart';
-import 'upcoming_episode_card.dart';
+import 'episode_gap_card.dart';
 
 /// The gap between the season tabs and the rail under them.
 const double _kTabsToRail = 18;
-
-/// One card of a season's rail: an episode on the server, or one TMDB lists
-/// that is still to air.
-sealed class _RailCard {
-  const _RailCard();
-}
-
-class _EpisodeCard extends _RailCard {
-  final AggregatedItem episode;
-  const _EpisodeCard(this.episode);
-}
-
-class _UpcomingCard extends _RailCard {
-  final UpcomingEpisode episode;
-  const _UpcomingCard(this.episode);
-}
 
 /// Season tabs over a rail of episodes, and nothing else.
 ///
@@ -111,7 +96,7 @@ class MinimalistEpisodesSection extends StatefulWidget {
 }
 
 class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
-  final _railKey = GlobalKey<LockedFocusRowState<_RailCard>>();
+  final _railKey = GlobalKey<LockedFocusRowState<EpisodeRailEntry>>();
   final _railController = ScrollController();
   int? _selectedSeason;
   Timer? _browseTimer;
@@ -215,13 +200,13 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   /// rather than on the season's first, both where it's scrolled to and
   /// where focus lands coming down into it. Once only, and not over a place
   /// the viewer already left the rail at.
-  void _startOnEpisode(List<_RailCard> rail, int? season) {
+  void _startOnEpisode(List<EpisodeRailEntry> rail, int? season) {
     final start = _startEpisode;
     if (_startedOnEpisode || start == null) return;
     // Next up can arrive after the viewer has picked a season of their own.
     if (!_isEpisode && _selectedSeason != null) return;
     final current = rail.indexWhere(
-      (card) => card is _EpisodeCard && card.episode.id == start.id,
+      (entry) => entry is EpisodeEntry && entry.episode.id == start.id,
     );
     // Not in this list yet, while the series' episodes are still arriving.
     if (current < 0) return;
@@ -278,7 +263,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
           .toList()
         ..sort(ItemDetailViewModel.compareEpisodes);
       final next = _railFor(season, number).indexWhere(
-        (card) => card is _EpisodeCard && !card.episode.isPlayed,
+        (entry) => entry is EpisodeEntry && !entry.episode.isPlayed,
       );
       if (next < 0) return;
       HubFocusMemory.set(_hubKey(number), next);
@@ -308,37 +293,26 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   bool get _usesTmdb => widget.embx && (_isSeries || _isSeason || _isEpisode);
 
   /// The show's TMDB id, once a season lookup has found it: its backdrop
-  /// stands in on an upcoming card with no still.
+  /// stands in on a gap card with no still.
   String? _tmdbShowId;
 
-  /// [episodes] (one season, in order) with TMDB's episodes still to air
-  /// placed among them by number. They come from the season lookup the cards
-  /// already make, so they cost no extra call and arrive with the stills.
-  List<_RailCard> _railFor(List<AggregatedItem> episodes, int? season) {
-    final upcoming = _upcomingIn(episodes, season);
-    final rail = <_RailCard>[];
-    var next = 0;
-    for (final episode in episodes) {
-      final number = episode.indexNumber;
-      while (number != null &&
-          next < upcoming.length &&
-          upcoming[next].number < number) {
-        rail.add(_UpcomingCard(upcoming[next++]));
-      }
-      rail.add(_EpisodeCard(episode));
-    }
-    for (; next < upcoming.length; next++) {
-      rail.add(_UpcomingCard(upcoming[next]));
-    }
-    return rail;
-  }
+  /// The missing runs the viewer has unfolded, by key.
+  final _unfolded = <String>{};
 
-  /// TMDB's episodes of [season] still to air that no file in [episodes]
-  /// covers. A season with nothing on the server gets none, as on BK.
-  List<UpcomingEpisode> _upcomingIn(
-    List<AggregatedItem> episodes,
-    int? season,
-  ) {
+  /// The rail last built and its memory key, to keep focus on the same card
+  /// when it changes.
+  List<EpisodeRailEntry> _rail = const [];
+  String _railHub = '';
+
+  /// [episodes] (one season, in order) with the season's upcoming and missing
+  /// episodes placed among them, as on BK. They come from the season lookup
+  /// the cards already make, so they cost no extra call.
+  List<EpisodeRailEntry> _railFor(List<AggregatedItem> episodes, int? season) =>
+      EpisodeRail.build(episodes, _gapsIn(episodes, season), _unfolded);
+
+  /// TMDB's episodes of [season] that no file in [episodes] covers. A season
+  /// with nothing on the server gets none, as on BK.
+  List<EpisodeGap> _gapsIn(List<AggregatedItem> episodes, int? season) {
     if (!_usesTmdb || season == null || episodes.isEmpty) return const [];
     if (!_stills.containsKey(season)) _askStills(season);
     final tmdb = _stills[season];
@@ -348,23 +322,60 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
         if (e.indexNumber case final first?)
           for (var n = first; n <= (e.indexNumberEnd ?? first); n++) n,
     };
-    return UpcomingEpisode.fromTmdb(
-      season,
-      tmdb,
-      onServer,
-      UpcomingEpisode.today(),
-    );
+    return EpisodeGap.fromTmdb(season, tmdb, onServer, EpisodeGap.today());
   }
 
-  /// An upcoming card's art: its TMDB still, else the show's clean backdrop
-  /// the page has already looked up.
-  String? _upcomingImage(UpcomingEpisode episode) {
-    if (episode.still case final still?) return still;
+  /// A gap card's art: its TMDB still, else the show's clean backdrop the page
+  /// has already looked up. A gap is never watched, so Settings' spoiler blur
+  /// skips its still.
+  String? _gapImage(EpisodeGap gap) {
+    final hideStill = widget.prefs.get(
+      UserPreferences.hideUnwatchedEpisodeImages,
+    );
+    if (gap.still case final still? when !hideStill) return still;
     final show = _tmdbShowId;
     if (show == null) return null;
     return CleanBackdropService.instance
         .answered(type: 'tv', tmdbId: show)
         ?.backdrop;
+  }
+
+  /// Unfolds a missing run, or folds it back. Folding from the run's end
+  /// card, whose slot goes away, takes focus to the stack.
+  void _toggleRun(MissingRun run, {required bool fromEnd}) {
+    setState(() {
+      if (!_unfolded.remove(run.key)) _unfolded.add(run.key);
+    });
+    if (!fromEnd) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final index = _rail.indexWhere((entry) => entry.key == run.key);
+      if (mounted && index >= 0) _railKey.currentState?.requestFocusAt(index);
+    });
+  }
+
+  /// Keeps the rail on the card it was on when the season's gaps land among
+  /// the cards before it.
+  void _holdFocusedCard(String? key) {
+    if (key == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _railKey.currentState;
+      if (!mounted || row == null) return;
+      final index = _rail.indexWhere((entry) => entry.key == key);
+      if (index < 0 || index == row.focusedIndex) return;
+      if (row.hasFocusedItem) {
+        row.requestFocusAt(index);
+      } else {
+        HubFocusMemory.set(_railHub, index);
+        row.showFromMemory();
+      }
+    });
+  }
+
+  /// The card the rail is on, by identity.
+  String? get _focusedKey {
+    final index = _railKey.currentState?.focusedIndex;
+    if (index == null || index < 0 || index >= _rail.length) return null;
+    return _rail[index].key;
   }
 
   /// TMDB's score for [episode], once its season is in: the same source on
@@ -388,7 +399,10 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     _fetchStills(page, season, apiKey, size)
         .timeout(const Duration(seconds: 2), onTimeout: () => null)
         .then((stills) {
-          if (mounted) setState(() => _stills[season] = stills ?? const {});
+          if (!mounted) return;
+          final focused = _focusedKey;
+          setState(() => _stills[season] = stills ?? const {});
+          _holdFocusedCard(focused);
         });
   }
 
@@ -413,11 +427,47 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
   /// The page follows the card the rail rests on, once moving stops, so
   /// passing over cards doesn't rebuild it at every step.
-  void _browseAfterPause(AggregatedItem episode) {
+  void _browseAfterPause(EpisodeRailEntry entry) {
     _browseTimer?.cancel();
     _browseTimer = Timer(const Duration(milliseconds: 200), () {
-      if (mounted) _vm.browseEpisode(episode);
+      if (!mounted) return;
+      switch (entry) {
+        case EpisodeEntry(:final episode):
+          _vm.browseEpisode(episode);
+        case GapEntry(:final gap):
+          _vm.browseGaps([gap]);
+        case StackEntry(:final run) || FoldEntry(:final run):
+          _vm.browseGaps(run.gaps);
+      }
     });
+  }
+
+  /// Drops the header's upcoming or missing episodes, and any about to land,
+  /// when focus leaves one of their cards. True when the header was showing
+  /// them.
+  bool _leaveGapCard() {
+    final index = _railKey.currentState?.focusedIndex;
+    if (index == null || index >= _rail.length || _rail[index] is EpisodeEntry) {
+      return false;
+    }
+    _browseTimer?.cancel();
+    return _vm.leaveGaps();
+  }
+
+  /// Select on a card: an episode opens or plays, a stack unfolds and a Fold
+  /// card folds its run back. A single upcoming or missing card does nothing,
+  /// as on BK.
+  void _select(BuildContext context, EpisodeRailEntry entry) {
+    switch (entry) {
+      case EpisodeEntry(:final episode):
+        _openEpisode(context, episode);
+      case StackEntry(:final run):
+        _toggleRun(run, fromEnd: false);
+      case FoldEntry(:final run, :final atEnd):
+        _toggleRun(run, fromEnd: atEnd);
+      case GapEntry():
+        break;
+    }
   }
 
   void _openEpisode(BuildContext context, AggregatedItem episode) {
@@ -669,7 +719,8 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
         );
         _railStride =
             cardWidth + minimalistEpisodeRailGap(landscape: widget.landscape);
-        final rail = _railFor(episodes, selected);
+        final rail = _rail = _railFor(episodes, selected);
+        _railHub = hubKey;
         _startOnEpisode(rail, selected);
 
         return Column(
@@ -701,15 +752,10 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
               height: railHeight,
               child: ScrollEdgeArrows(
                 controller: _railController,
-                child: LockedFocusRow<_RailCard>(
+                child: LockedFocusRow<EpisodeRailEntry>(
                   key: _railKey,
                   items: rail,
-                  itemKey: (card, _) => switch (card) {
-                    _EpisodeCard(:final episode) =>
-                      '${episode.serverId}|${episode.id}',
-                    _UpcomingCard(:final episode) =>
-                      'upcoming|${episode.season}|${episode.number}',
-                  },
+                  itemKey: (entry, _) => entry.key,
                   hubKey: hubKey,
                   itemExtent: cardWidth,
                   itemSpacing: minimalistEpisodeRailGap(
@@ -728,40 +774,55 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                   onLeftEdge: widget.onLeftEdge,
                   clipBehavior: Clip.none,
                   // The row handles the remote's select and hold. The card
-                  // below handles the pointer, so both have to agree. An
-                  // upcoming card takes neither, as on BK.
-                  onTap: (_, card) {
-                    if (card is _EpisodeCard) _openEpisode(context, card.episode);
-                  },
-                  onLongPress: (_, card) {
-                    if (card is _EpisodeCard) {
-                      _showEpisodeMenu(context, card.episode);
+                  // below handles the pointer, so both have to agree.
+                  onTap: (_, entry) => _select(context, entry),
+                  onLongPress: (_, entry) {
+                    if (entry is EpisodeEntry) {
+                      _showEpisodeMenu(context, entry.episode);
                     }
                   },
                   onIndexChanged: widget.embx && _isSeries
-                      ? (_, card) {
-                          if (card is _EpisodeCard) {
-                            _browseAfterPause(card.episode);
-                          }
-                        }
+                      ? (_, entry) => _browseAfterPause(entry)
                       : null,
                   onVerticalNavigation: (isUp) {
-                    if (isUp && showTabs) {
-                      widget.episodesFocusNode?.requestFocus();
+                    bool leave() {
+                      if (isUp && showTabs) {
+                        widget.episodesFocusNode?.requestFocus();
+                        return true;
+                      }
+                      return widget.onVerticalNavigation?.call(isUp) ?? false;
+                    }
+
+                    // Up from an upcoming or missing card leaves it, as on
+                    // BK: the header and its buttons come back first, then
+                    // focus goes up to them.
+                    if (isUp && _leaveGapCard()) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) leave();
+                      });
                       return true;
                     }
-                    return widget.onVerticalNavigation?.call(isUp) ?? false;
+                    return leave();
                   },
-                  itemBuilder: (context, card, index, isFocused) {
-                    if (card case _UpcomingCard(episode: final upcoming)) {
-                      return UpcomingEpisodeCard(
-                        episode: upcoming,
-                        imageUrl: _upcomingImage(upcoming),
-                        width: cardWidth,
-                        isFocused: isFocused,
+                  itemBuilder: (context, entry, index, isFocused) {
+                    if (entry is! EpisodeEntry) {
+                      final first = switch (entry) {
+                        GapEntry(:final gap) => gap,
+                        StackEntry(:final run) || FoldEntry(:final run) =>
+                          run.first,
+                        EpisodeEntry() => null,
+                      };
+                      return GestureDetector(
+                        onTap: () => _select(context, entry),
+                        child: EpisodeGapCard(
+                          entry: entry,
+                          imageUrl: first == null ? null : _gapImage(first),
+                          width: cardWidth,
+                          isFocused: isFocused,
+                        ),
                       );
                     }
-                    final episode = (card as _EpisodeCard).episode;
+                    final episode = entry.episode;
                     return MinimalistEpisodeCard(
                       episode: episode,
                       width: cardWidth,

@@ -10,6 +10,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'package:playback_core/playback_core.dart';
 
 import '../../../../data/models/aggregated_item.dart';
+import '../../../../data/models/episode_gap.dart';
 import '../../../../data/services/clean_backdrop_service.dart';
 import '../../../../data/services/rating_icon_provider.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
@@ -33,6 +34,7 @@ import '../spotlight/widgets/spotlight_section_modal.dart';
 import 'minimalist_landscape_layout.dart';
 import 'minimalist_portrait_layout.dart';
 import 'embx_detail_sections.dart';
+import 'widgets/episode_gap_card.dart';
 import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
@@ -235,7 +237,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                         const SizedBox(height: 16),
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: _buildActions(true),
+                          child: _embxActions(item),
                         ),
                         if (episodes != null) ...[
                           const SizedBox(height: 16),
@@ -255,13 +257,63 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 
+  /// The upcoming or missing episodes the rail rests on, which the header
+  /// shows in place of an episode, as BK's does.
+  List<EpisodeGap> _focusedGaps(AggregatedItem item) =>
+      item.type == 'Series' ? _vm.focusedGaps : const [];
+
+  /// The buttons, or while the rail rests on an upcoming or missing episode,
+  /// only what BK's header offers for it: the air date for one episode still
+  /// to come, else nothing, since every button would act on another episode.
+  /// The row keeps its room so the page doesn't move.
+  Widget _embxActions(AggregatedItem item) {
+    final gaps = _focusedGaps(item);
+    final actions = _buildActions(true);
+    if (gaps.isEmpty) return actions;
+    final airing = gaps.length == 1 && gaps.single.upcoming
+        ? gaps.single
+        : null;
+    return Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: actions,
+        ),
+        if (airing != null) _AirsPill(date: gapDate(airing.airDate)),
+      ],
+    );
+  }
+
+  /// "Title · description" for one gap, as an episode reads; a run's count and
+  /// air dates.
+  String _gapOverview(List<EpisodeGap> gaps) {
+    if (gaps.length > 1) {
+      final run = MissingRun(gaps);
+      return '${runCount(run)} · ${runAired(run)}';
+    }
+    final gap = gaps.single;
+    final name = gap.name?.trim() ?? '';
+    final about = widget.prefs.get(UserPreferences.hideUnwatchedEpisodeOverviews)
+        ? ''
+        : gap.overview?.trim() ?? '';
+    if (about.isEmpty) return name.isEmpty ? gapTitle(gap) : name;
+    return name.isEmpty ? about : '$name · $about';
+  }
+
   Widget _embxHeader(AggregatedItem item) {
     final width = MediaQuery.sizeOf(context).width * 0.52;
+    final gaps = _focusedGaps(item);
     final episode = item.type == 'Series' ? _vm.playEpisode : null;
     final episodeOverview = episode == null
         ? null
         : spoilerSafeOverview(episode, widget.prefs);
-    final overview = episodeOverview != null
+    final overview = gaps.isNotEmpty
+        ? _gapOverview(gaps)
+        : episodeOverview != null
         ? '${episode!.name} · $episodeOverview'
         : spoilerSafeOverview(item, widget.prefs, isSeerr: _vm.isSeerrOnly);
     final starring = [
@@ -349,7 +401,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             ),
           ],
           const SizedBox(height: 10),
-          _embxTrackLine(item),
+          // Nothing plays from an upcoming or missing episode.
+          Visibility(
+            visible: gaps.isEmpty,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: _embxTrackLine(item),
+          ),
         ],
       ),
     );
@@ -451,6 +510,26 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   /// The info line's parts, text or a score with its mark, without the age
   /// rating, which leads the line in its own badge.
   List<Object> _embxInfoParts(AggregatedItem item, TextStyle style) {
+    final gaps = _focusedGaps(item);
+    if (gaps.isNotEmpty) {
+      final first = gaps.first;
+      final tag = EpisodeGapTag(
+        kind: first.kind,
+        fontSize: (style.fontSize ?? 16) * 0.75,
+      );
+      if (gaps.length > 1) {
+        return [
+          tag,
+          'Season ${first.season} · '
+              'Episodes ${first.number}–${gaps.last.number}',
+        ];
+      }
+      return [
+        tag,
+        gapDate(first.airDate),
+        'Season ${first.season} · Episode ${first.number}',
+      ];
+    }
     // A show reads as the episode Play is on: its air date and length, then
     // where it sits in the show.
     final episode = item.type == 'Series' ? _vm.playEpisode : null;
@@ -1182,6 +1261,48 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext {
       0,
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
+    );
+  }
+}
+
+/// BK's main button while the rail rests on an episode still to air: its air
+/// date, dimmed, since it only shows a state.
+class _AirsPill extends StatelessWidget {
+  final String date;
+
+  const _AirsPill({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColorScheme.onSurface;
+    return Opacity(
+      opacity: 0.5,
+      child: Container(
+        height: 38,
+        constraints: const BoxConstraints(minWidth: 170),
+        padding: const EdgeInsets.only(left: 12, right: 16),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.10),
+          borderRadius: AppRadius.circular(19),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.calendar_month_outlined, size: 22, color: ink),
+            const SizedBox(width: 8),
+            Text(
+              'Airs $date',
+              maxLines: 1,
+              style: TextStyle(
+                color: ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                height: 1.1,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
