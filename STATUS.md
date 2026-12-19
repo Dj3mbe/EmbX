@@ -1,29 +1,19 @@
 # EmbX status
 
 ## Now
-- [ ] Settings polish round 3 (Opus): compared BK's four pages with EmbX, owner go still
-      to come (plus answers on the wiring items below). Findings:
-      Playback: BK is ONE flat page (Video Quality: Resolution, Max Bitrate, Lower quality
-      when buffering, Connection speed; Audio & Episodes: Audio Language, Next episode,
-      Skip Intros, Skip recap, Skip credits, Still watching; then Advanced). EmbX is a menu
-      of 5 sub-pages: flatten it, EmbX's decoding/DV/passthrough/cinema extras go in one
-      Advanced page.
-      Subtitles: BK = Tracks (Language, Behavior Off/Auto/Always, Show Forced) + Appearance
-      (Use system captions, This device only, Font Size S-2XL, Font Family, Font Color dots,
-      opacity, background) with preview card on the right; EmbX has the old Moonfin page:
-      use BK's order, extras (rewind, quick toggle, SDH/text/external, download languages,
-      PGS/ASS) in a third group.
-      Appearance: Poster Size 3 choices in BK (Compact/Standard/Large) vs 4 in EmbX; Theme
-      music one Off/Once/Loop row in BK; keep EmbX's trailer captions + group-into-collections
-      in a small bottom group.
-      Theme Colors: port BK's TvThemeColorsPanel.kt (dialog: look tiles + Glass tile, Accent
-      and Selected lists with Custom... rainbow row, colour grid dialog with names, live
-      preview; the Appearance row shows sample tabs + two colour tiles). EmbX's is 3 plain
-      rows (panel/theme_colors_screen.dart).
-      General: BK = Startup (Profile Selection), Languages (App language, Metadata Language),
-      Features (Audiobooks, Watch Party); EmbX has Clock + Confirm exit instead (keep in an
-      extra group unless owner says drop). No Watch Party in EmbX yet.
-      Rail, Home Sections, BK look pieces unchanged from round 2.
+- [ ] Settings round 3 built (Lab, 9fb78c5): owner to test on the Shield. BK's Playback
+      (one page + Advanced), Subtitles (Tracks/Appearance + preview, More group),
+      Appearance (3 poster sizes, Off/Once/Loop, title art, advisory age, spoilers),
+      BK Theme Colors panel, General (Profile Selection, App Language, Clock & Exit).
+      New wiring: lower quality when buffering (Ask/Automatic, dialog in player),
+      connection speed test (AutoBitrateService.testNow), HEVC Level Override
+      (PlatformDetection.hevcLevelOverride), Use system captions (CaptioningManager →
+      SubtitleStyle), spoiler blur (16 px decode) and hidden descriptions, advisory
+      age from OfficialRating, Profile Selection (cold start + resume observer).
+      Auto-login row removed from Account (Profile Selection replaces it).
+      Skipped: Metadata language (Emby titles come from the server library's
+      language), "This device only" (all settings are per device until account
+      sync), Watch Party, Audiobooks toggle (no audiobooks section).
 - [ ] Connect the embx-helper Worker: chain helper → TMDB directly → Emby art, short
       timeouts at each step, cached like today.
 - [ ] Built-in defaults from the owner's tuned Lab setup (export from Lab, built in).
@@ -31,13 +21,11 @@
       types arrive hidden; "Reset to EmbX defaults" in About.
 
 ## Next
-- BK settings still missing in EmbX: Spoilers (blur unwatched episode images, hide
-  unwatched descriptions), Show Advisory Age, Show title art, Metadata language,
-  Lower quality when buffering + speed test, HEVC Level Override, Use system captions,
-  "This device only" subtitles. Each needs app wiring, not just a row.
-- Screens no longer opened on TV (home_sections, home_row_toggles, home_row_settings,
-  media_bar_settings, OSD buttons, playback time layout): check what still uses them
-  before removing.
+- Old screens not opened on TV, owner to decide: HomeRowTogglesScreen, MediaBarSettingsScreen,
+  _OsdButtonsScreen, _PlaybackTimeLayoutScreen are only reached from the old non-TV
+  category pages and the settings search index (both unused on TV) plus tests.
+  home_sections_screen.dart must stay (Home Layout uses its helpers); only its
+  HomeSectionsScreen class and home_row_settings_screen.dart are test-only.
 - Owner still to check the Lab corner audio line while playing E-AC3 (passthrough vs decoded).
 - Save settings on the Emby user account (follow across TVs, reinstalls, Lab ↔ EmbX).
 - Speed: Collections page (~4.7s server query: show saved list instantly and/or ask the
