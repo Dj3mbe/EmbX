@@ -237,13 +237,27 @@ double premiereHeroHeight(Size size, {required bool landscape}) => landscape
 /// The rail owns the bottom of the screen, so its card is a share of the room
 /// it has rather than a fixed size. The peek is deliberate: half a card at the
 /// edge is what says the row runs on past it.
+/// BK's episode card: 180 by 100dp on its 960dp canvas (216 wide here), 20dp
+/// apart, times the poster size's scale.
 const minimalistEpisodeRail = NouveauRailMetrics(
-  gap: 20,
-  preferredWidth: 266,
-  minWidth: 170,
-  maxWidth: 340,
+  gap: 24,
+  preferredWidth: 216,
+  minWidth: 216,
+  maxWidth: 216,
   peek: 0.35,
 );
+
+/// BK's poster scales: Compact 0.86, Standard 1, Large 1.2.
+double _bkPosterScale(UserPreferences? prefs) {
+  final size = (prefs ?? GetIt.instance<UserPreferences>()).get(
+    UserPreferences.posterSize,
+  );
+  return switch (size) {
+    PosterSize.small => 0.86,
+    PosterSize.medium => 1.0,
+    _ => 1.2,
+  };
+}
 
 /// The same rail on a phone or a portrait tablet.
 const minimalistEpisodeRailCompact = NouveauRailMetrics(
@@ -300,14 +314,14 @@ double minimalistEpisodeCardWidth(
   UserPreferences? prefs,
   bool descriptions = false,
 }) {
-  final metrics = _scaledRail(
-    landscape
-        ? minimalistEpisodeRail
-        : descriptions
-        ? describedEpisodeRailCompact
-        : minimalistEpisodeRailCompact,
-    detailDesktopScale(prefs: prefs),
-  );
+  final metrics = landscape
+      ? _scaledRail(minimalistEpisodeRail, _bkPosterScale(prefs))
+      : _scaledRail(
+          descriptions
+              ? describedEpisodeRailCompact
+              : minimalistEpisodeRailCompact,
+          detailDesktopScale(prefs: prefs),
+        );
   final wanted = metrics.itemWidth(availableWidth);
   if (maxStillHeight == null || !maxStillHeight.isFinite) {
     return wanted.roundToDouble();

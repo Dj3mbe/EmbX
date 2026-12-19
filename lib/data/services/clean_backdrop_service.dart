@@ -4,8 +4,9 @@ import 'package:get_it/get_it.dart';
 import '../models/aggregated_item.dart';
 import 'media_server_client_factory.dart';
 
-/// What TMDB has for a title: its textless backdrop and its TMDB score.
-typedef TmdbArt = ({String? backdrop, double? score});
+/// What TMDB has for a title: its textless backdrop, its English (or
+/// language-free) logo and its TMDB score.
+typedef TmdbArt = ({String? backdrop, String? logo, double? score});
 
 /// An episode as TMDB has it: its still, TMDB score, title, description and
 /// air date (`YYYY-MM-DD`).
@@ -124,6 +125,28 @@ class CleanBackdropService {
     });
   }
 
+  /// The best voted English logo, else one with no language. PNG only: some
+  /// are SVG, which the image decoder can't draw.
+  static String? _logo(Object? logos) {
+    if (logos is! List) return null;
+    Map? best;
+    int rank(Map entry) => entry['iso_639_1'] == 'en' ? 1 : 0;
+    for (final entry in logos) {
+      if (entry is! Map) continue;
+      final path = entry['file_path'];
+      if (path is! String || !path.endsWith('.png')) continue;
+      final votes = (entry['vote_average'] as num?) ?? 0;
+      if (best == null ||
+          rank(entry) > rank(best) ||
+          (rank(entry) == rank(best) &&
+              votes > ((best['vote_average'] as num?) ?? 0))) {
+        best = entry;
+      }
+    }
+    final path = best?['file_path'] as String?;
+    return path == null ? null : '${_imageBase}w500$path';
+  }
+
   Future<TmdbArt?> _fetch(String type, String tmdbId, String apiKey) async {
     try {
       final response = await _dio.get<Object?>(
@@ -131,7 +154,8 @@ class CleanBackdropService {
         queryParameters: {
           if (!_isToken(apiKey)) 'api_key': apiKey,
           'append_to_response': 'images',
-          'include_image_language': 'null',
+          // Textless backdrops have no language; logos are English.
+          'include_image_language': 'null,en',
         },
         options: _isToken(apiKey)
             ? Options(headers: {'Authorization': 'Bearer $apiKey'})
@@ -146,8 +170,9 @@ class CleanBackdropService {
       final average = (data['vote_average'] as num?)?.toDouble();
       final score = votes > 0 && average != null && average > 0 ? average : null;
       final images = data['images'];
+      final logo = images is Map ? _logo(images['logos']) : null;
       final backdrops = images is Map ? images['backdrops'] : null;
-      if (backdrops is! List) return (backdrop: null, score: score);
+      if (backdrops is! List) return (backdrop: null, logo: logo, score: score);
       // A 1920 wide one fits a 1080p screen pixel for pixel at a light
       // download, so it wins; then bigger ones, then smaller. Votes break ties.
       int fit(Map entry) => switch ((entry['width'] as num?) ?? 0) {
@@ -158,6 +183,8 @@ class CleanBackdropService {
       Map? best;
       for (final entry in backdrops) {
         if (entry is! Map || entry['file_path'] is! String) continue;
+        // An English one has the title written on it.
+        if (entry['iso_639_1'] != null) continue;
         final score = (entry['vote_average'] as num?) ?? 0;
         final bestScore = (best?['vote_average'] as num?) ?? -1;
         if (best == null ||
@@ -167,10 +194,13 @@ class CleanBackdropService {
         }
       }
       final path = best?['file_path'] as String?;
-      if (path == null) return (backdrop: null, score: score);
       // The original, shrunk to the screen as it's decoded: a 4K one costs a
       // bigger first download, never more memory.
-      return (backdrop: '${_imageBase}original$path', score: score);
+      return (
+        backdrop: path == null ? null : '${_imageBase}original$path',
+        logo: logo,
+        score: score,
+      );
     } on DioException catch (e) {
       lastFailure = e.response?.statusCode?.toString() ?? e.type.name;
       return null;

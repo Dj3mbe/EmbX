@@ -34,8 +34,16 @@ abstract final class LabTimer {
   }
 
   /// Records a plain [line] with no time, for what a step ended up doing.
-  static void note(String line) {
+  /// Lines starting with [replacing] are dropped first, so a status that
+  /// changes keeps one line.
+  static void note(String line, {String? replacing}) {
     if (!isEmbxLab) return;
+    if (replacing != null) {
+      results.value = [
+        for (final old in results.value)
+          if (!old.startsWith(replacing)) old,
+      ];
+    }
     _push(line);
   }
 

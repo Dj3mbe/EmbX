@@ -276,8 +276,22 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
   }
 
   @override
+  void didUpdateWidget(EmbxSettingsRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_focused && widget.caption != oldWidget.caption) {
+      // Not during build: the caption bar is elsewhere in the tree.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _focused) _reportCaption(true);
+      });
+    }
+  }
+
+  @override
   void dispose() {
-    _caption?.hide(this);
+    final caption = _caption;
+    if (caption != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => caption.hide(this));
+    }
     super.dispose();
   }
 

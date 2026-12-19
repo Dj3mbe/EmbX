@@ -799,9 +799,13 @@ class _ConnectionSpeedRowState extends State<_ConnectionSpeedRow> {
 
   @override
   Widget build(BuildContext context) {
+    final method = _service.lastTestMethod;
     return EmbxSettingsRow(
       title: const Text('Connection speed'),
       value: _value(context),
+      caption: isEmbxLab && method != null
+          ? 'Lab: the last test used $method.'
+          : 'OK tests the connection to the server again.',
       chevron: true,
       onTap: _test,
     );

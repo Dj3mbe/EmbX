@@ -21,6 +21,7 @@ import '../../widgets/adaptive/adaptive_dialog.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/pin_entry_dialog.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/startup_splash.dart';
 
 class StartupScreen extends StatefulWidget {
   final bool bootstrapActiveSession;
@@ -93,6 +94,7 @@ class _StartupScreenState extends State<StartupScreen> {
     await serverRepo.loadStoredServers();
 
     if (PreviewMode.active) {
+      StartupSplash.finish();
       await startPreviewSession();
       return;
     }
@@ -139,6 +141,7 @@ class _StartupScreenState extends State<StartupScreen> {
     // that came back has the token it needs and the warning is just noise.
     final storageFailed = credentialStore.consumeSecureStorageUnavailable();
     if (storageFailed && !(restored && session.activeUserId != null)) {
+      StartupSplash.finish();
       await _showSecureStorageWarning();
       if (!mounted) return;
     }
@@ -148,6 +151,7 @@ class _StartupScreenState extends State<StartupScreen> {
       final pinUtil = PinCodeUtil(store, session.activeUserId!);
 
       if (pinUtil.isPinEnabled) {
+        StartupSplash.finish();
         final verified = await PinEntryDialog.show(
           context,
           mode: PinEntryMode.verify,
@@ -166,6 +170,8 @@ class _StartupScreenState extends State<StartupScreen> {
       await _waitForNetworkSettle();
       if (mounted) context.go(Destinations.home);
     } else {
+      // Sign-in has nothing to wait for.
+      StartupSplash.finish();
       if (mounted) {
         if (targetServerId != null && targetServerId.isNotEmpty) {
           // A previously-used server is known — go straight to user selection
@@ -200,7 +206,8 @@ class _StartupScreenState extends State<StartupScreen> {
 
   /// The same black and logo as Android's launch screen, with no spinner or
   /// fade, so the app opens without a visible change of screen. One image
-  /// pixel is one screen pixel, as in the launch screen.
+  /// pixel is one screen pixel, as in the launch screen. [StartupSplash]
+  /// draws over it and animates the logo until Home is ready.
   @override
   Widget build(BuildContext context) {
     return RequestInitialFocus(

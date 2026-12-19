@@ -198,20 +198,31 @@ class AutoBitrateService {
     return null;
   }
 
-  /// The Settings test reads one big download for a few seconds, as BK's
-  /// does, since the short probes playback starts with read low on a fast
-  /// link. Falls back to those probes when the server won't serve one.
+  /// Which way the last Settings test measured, for EmbX Lab.
+  String? lastTestMethod;
+
+  /// The Settings test, as Silo's: four BitrateTest downloads at once on one
+  /// clock, since a single stream reads low on a fast link. Falls back to one
+  /// download, then to the short probes playback starts with.
   Future<int?> _measureForTest(MediaServerClient client) async {
-    final accurate = await _measureAccurate(client);
-    return accurate ?? await _measure(client);
+    if (client.serverType != ServerType.plex) {
+      for (final streams in const [4, 1]) {
+        final bps = await _measureDownloads(client, streams);
+        if (bps != null) {
+          lastTestMethod = streams == 1 ? '1 download' : '$streams parallel downloads';
+          return bps;
+        }
+      }
+    }
+    lastTestMethod = 'short probes';
+    return _measure(client);
   }
 
   static const _testBytes = 100000000;
 
-  Future<int?> _measureAccurate(MediaServerClient client) async {
-    if (client.serverType == ServerType.plex) return null;
+  Future<int?> _measureDownloads(MediaServerClient client, int streams) async {
     final log = GetIt.instance<LogService>();
-    log.log(LogCategory.playback, 'Speed test: measuring');
+    log.log(LogCategory.playback, 'Speed test: measuring, $streams streams');
     final base = client.baseUrl.endsWith('/')
         ? client.baseUrl.substring(0, client.baseUrl.length - 1)
         : client.baseUrl;
@@ -223,20 +234,43 @@ class AutoBitrateService {
         headers: serverAuthHeaders(client),
       ),
     );
-    try {
-      final response = await dio.get<ResponseBody>(
-        '$base/Playback/BitrateTest?size=$_testBytes',
-      );
-      final body = response.data;
-      if (body == null) return null;
-      final meter = SpeedTestMeter(requestBytes: _testBytes);
-      final clock = Stopwatch();
-      await for (final chunk in body.stream.timeout(_requestTimeout)) {
-        if (!clock.isRunning) clock.start();
-        meter.onBytes(clock.elapsedMilliseconds, chunk.length);
-        if (meter.stopped) break;
+    final meter = SpeedTestMeter(
+      requestBytes: _testBytes * streams,
+      maxMs: streams > 1 ? 7000 : 8000,
+    );
+    // One clock for every stream, from the first byte any of them gets.
+    final clock = Stopwatch();
+    final received = List.filled(streams, 0);
+
+    Future<void> read(int index) async {
+      try {
+        final response = await dio.get<ResponseBody>(
+          '$base/Playback/BitrateTest?size=$_testBytes',
+        );
+        final body = response.data;
+        if (body == null) return;
+        await for (final chunk in body.stream.timeout(_requestTimeout)) {
+          if (meter.stopped) break;
+          if (!clock.isRunning) clock.start();
+          meter.onBytes(clock.elapsedMilliseconds, chunk.length);
+          received[index] += chunk.length;
+          if (meter.stopped) {
+            // The others are cut off rather than read to their next chunk.
+            dio.close(force: true);
+            break;
+          }
+        }
+      } catch (e) {
+        if (!meter.stopped) {
+          log.log(LogCategory.playback, 'Speed test: stream failed ($e)');
+        }
       }
+    }
+
+    try {
+      await Future.wait([for (var i = 0; i < streams; i++) read(i)]);
       if (!meter.stopped) meter.onEnd(clock.elapsedMilliseconds);
+      if (received.contains(0)) return null;
       final measured = meter.bps;
       if (measured == null) return null;
       final bps = min((measured * _safetyFactor).round(), _maxBps);
@@ -244,9 +278,6 @@ class AutoBitrateService {
       unawaited(_save());
       log.log(LogCategory.playback, 'Speed test: measured ${measured}bps');
       return bps;
-    } catch (e) {
-      log.log(LogCategory.playback, 'Speed test: failed ($e)');
-      return null;
     } finally {
       dio.close(force: true);
     }

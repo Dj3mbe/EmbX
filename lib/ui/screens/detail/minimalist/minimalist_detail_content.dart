@@ -93,6 +93,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   // EmbX's backdrop, taken from TMDB where the server's has an overlay on it.
   String? _cleanFor;
   String? _cleanUrl;
+  String? _tmdbLogo;
   double? _tmdbScore;
   bool _cleanResolved = false;
 
@@ -103,6 +104,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     if (_cleanFor == key) return;
     _cleanFor = key;
     _cleanUrl = null;
+    _tmdbLogo = null;
     _tmdbScore = null;
     _cleanResolved = true;
     final type = switch (item.type) {
@@ -122,6 +124,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
     if (known != null) {
       _cleanUrl = known.backdrop;
+      _tmdbLogo = known.logo;
       _tmdbScore = known.score;
       return;
     }
@@ -132,6 +135,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           if (!mounted || _cleanFor != key) return;
           setState(() {
             _cleanUrl = art?.backdrop;
+            _tmdbLogo = art?.logo;
             _tmdbScore = art?.score;
             _cleanResolved = true;
           });
@@ -326,20 +330,29 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final title = item.type == 'Episode' || item.type == 'Season'
         ? (item.seriesName ?? item.name)
         : detailHeading(widget.prefs, item);
-    final logo = detailLogoRef(item, DetailSectionVisibility.of(widget.prefs));
+    final sections = DetailSectionVisibility.of(widget.prefs);
+    final serverLogo = detailLogoRef(item, sections);
+    // TMDB's logo from the lookup the backdrop already made: the server's can
+    // carry a rating overlay, and many titles have none on the server.
+    final tmdbLogo = sections.shows(DetailSection.logo) ? _tmdbLogo : null;
+    final logoUrl =
+        tmdbLogo ??
+        (serverLogo == null
+            ? null
+            : _vm.imageApi.getLogoImageUrl(
+                serverLogo.id,
+                maxWidth: 700,
+                tag: serverLogo.tag,
+              ));
     return SizedBox(
       width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (logo != null)
+          if (logoUrl != null)
             LogoView(
-              imageUrl: _vm.imageApi.getLogoImageUrl(
-                logo.id,
-                maxWidth: 700,
-                tag: logo.tag,
-              ),
+              imageUrl: logoUrl,
               maxWidth: width * 0.8,
               maxHeight: 130,
             )

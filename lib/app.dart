@@ -62,6 +62,7 @@ import 'ui/widgets/offline_banner.dart';
 import 'ui/widgets/playback/playback_tab_title.dart';
 import 'ui/widgets/times_up_gate.dart';
 import 'ui/widgets/settings/settings_panel.dart';
+import 'ui/widgets/startup_splash.dart';
 import 'ui/widgets/server_messages_dialog.dart';
 import 'ui/widgets/exit_confirmation_dialog.dart';
 import 'ui/widgets/keyboard_shortcuts/keyboard_shortcut_reference.dart';
@@ -459,18 +460,30 @@ class _MoonfinAppState extends State<MoonfinApp> {
                                       scaffoldBackgroundColor:
                                           AppColorScheme.background,
                                     ),
-                                    child: isEmbxLab
-                                        ? Stack(
-                                            children: [
-                                              content,
-                                              const Positioned(
-                                                left: 16,
-                                                bottom: 16,
-                                                child: LabTimerReadout(),
-                                              ),
-                                            ],
-                                          )
-                                        : content,
+                                    child: Stack(
+                                      children: [
+                                        content,
+                                        const Positioned.fill(
+                                          child: StartupSplashOverlay(),
+                                        ),
+                                        if (isEmbxLab)
+                                          Positioned(
+                                            left: 16,
+                                            bottom: 16,
+                                            // Off on Settings, where it would
+                                            // sit over the rail.
+                                            child: ValueListenableBuilder<bool>(
+                                              valueListenable:
+                                                  SettingsPanel.isOpenNotifier,
+                                              builder: (context, open, child) =>
+                                                  open
+                                                  ? const SizedBox.shrink()
+                                                  : child!,
+                                              child: const LabTimerReadout(),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

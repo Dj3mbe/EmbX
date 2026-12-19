@@ -56,6 +56,7 @@ import '../../navigation/app_router.dart' show PlayerRouteObserver;
 import 'external_row_sort.dart';
 import 'home_row_source.dart';
 import 'seerr_row_loader.dart';
+import '../../widgets/startup_splash.dart';
 
 class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Cards in a merged row, matching what a single library row shows.
@@ -424,6 +425,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           _rows = cached;
           hydratedFromCache = true;
           LabTimer.lap('home', 'Start: saved rows shown');
+          StartupSplash.finish();
           notifyListeners();
         }
       }
@@ -742,6 +744,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     } finally {
       _isLoading = false;
       LabTimer.stop('home', 'Start: all rows loaded');
+      StartupSplash.finish();
       done.complete();
       notifyListeners();
       if (_reloadRequestedWhileLoading) {

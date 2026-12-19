@@ -19,6 +19,10 @@ class ThemeMusicService implements AudioOwnable {
 
   ThemeAudioPlayer? _player;
   String? _currentThemeSourceId;
+
+  /// TVDB ids of shows opened this session, so their seasons and episodes
+  /// can find the show's online theme too.
+  final _tvdbBySeries = <String, String>{};
   Timer? _fadeTimer;
   Completer<void>? _fadeCompleter;
   double _targetVolume = 0.0;
@@ -124,6 +128,10 @@ class ThemeMusicService implements AudioOwnable {
             item.seriesId != null
         ? item.seriesId!
         : item.id;
+    if (item.type == 'Series') {
+      final tvdb = item.providerIds['Tvdb'] ?? item.providerIds['tvdb'];
+      if (tvdb != null && tvdb.isNotEmpty) _tvdbBySeries[item.id] = tvdb;
+    }
 
     if (_currentThemeSourceId == themeItemId && _player != null) {
       if (_fadingOut) {
@@ -143,6 +151,7 @@ class ThemeMusicService implements AudioOwnable {
     _currentThemeSourceId = themeItemId;
 
     ThemeAudioPlayer? localPlayer;
+    var source = 'server';
     try {
       final data = await _client.itemsApi.getThemeMedia(themeItemId);
       if (generation != _playGeneration || _activeDetailScreens.isEmpty) return;
@@ -150,15 +159,23 @@ class ThemeMusicService implements AudioOwnable {
       final songsResult = data['ThemeSongsResult'] as Map<String, dynamic>?;
       final songs =
           (songsResult?['Items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final String? url;
       if (songs.isEmpty) {
-        LabTimer.note('Theme music: none on the server');
-        return;
+        // Emby keeps no theme of its own; Plex's online theme service has
+        // most shows by their TVDB id.
+        final tvdb = _tvdbBySeries[themeItemId];
+        if (tvdb == null) {
+          LabTimer.note('Theme music: none', replacing: 'Theme music');
+          return;
+        }
+        source = 'TV themes';
+        url = 'https://tvthemes.plexapp.com/$tvdb.mp3';
+      } else {
+        final song = songs[Random().nextInt(songs.length)];
+        final songId = song['Id']?.toString() ?? '';
+        final ownerId = songsResult?['OwnerId']?.toString() ?? themeItemId;
+        url = await _audioUrl(ownerId, songId);
       }
-
-      final song = songs[Random().nextInt(songs.length)];
-      final songId = song['Id']?.toString() ?? '';
-      final ownerId = songsResult?['OwnerId']?.toString() ?? themeItemId;
-      final url = await _audioUrl(ownerId, songId);
       if (url == null ||
           generation != _playGeneration ||
           _activeDetailScreens.isEmpty) {
@@ -198,9 +215,15 @@ class ThemeMusicService implements AudioOwnable {
         }
       }
 
-      LabTimer.note('Theme music: playing');
+      LabTimer.note('Theme music: playing ($source)', replacing: 'Theme music');
       _fadeIn(generation);
     } catch (_) {
+      if (generation == _playGeneration) {
+        LabTimer.note(
+          'Theme music: none ($source failed)',
+          replacing: 'Theme music',
+        );
+      }
       if (localPlayer != null &&
           (generation != _playGeneration || _player != localPlayer || _activeDetailScreens.isEmpty)) {
         await _safeDispose(localPlayer);
