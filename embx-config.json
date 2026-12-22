@@ -1,3 +1,18 @@
 {
-  "whats_new": {}
+  "whats_new": {
+    "EmbX Lab Dec 21 23:09": [
+      "Library pages now look like BK, with Sort, Filter and Group by pills",
+      "Library focus no longer jumps back to a poster while pages load",
+      "Down from the top bar lands on the Sort pill",
+      "Episodes panel in the player marks the one now playing",
+      "Person page tabs and the Favorite button use BK pills"
+    ],
+    "EmbX Dec 21 v1": [
+      "Library pages now look like BK, with Sort, Filter and Group by pills",
+      "Library focus no longer jumps back to a poster while pages load",
+      "Down from the top bar lands on the Sort pill",
+      "Episodes panel in the player marks the one now playing",
+      "Person page tabs and the Favorite button use BK pills"
+    ]
+  }
 }
