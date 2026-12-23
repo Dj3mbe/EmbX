@@ -762,5 +762,13 @@
    "type": "classic",
    "details": true
   }
+ },
+ "theme": {
+  "embx_theme_look": "gold",
+  "embx_accent_color": "gold",
+  "embx_accent_custom": 4287254527,
+  "embx_selected_color": "custom",
+  "embx_selected_custom": 4283918464,
+  "embx_selected_glass": true
  }
 }
