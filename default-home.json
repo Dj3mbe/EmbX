@@ -12,69 +12,51 @@
    "order": 1
   },
   {
-   "type": "none",
+   "type": "tmdb_trending_tv_daily",
    "enabled": true,
-   "order": 2,
-   "kind": "pluginDynamic",
-   "pluginSource": "collections",
-   "serverId": "*",
-   "pluginSection": "collection",
-   "pluginAdditionalData": "7146840",
-   "pluginDisplayText": "Christmas"
+   "order": 2
   },
   {
-   "type": "tmdb_trending_tv_weekly",
+   "type": "tmdb_trending_movie_daily",
    "enabled": true,
    "order": 3
   },
   {
-   "type": "tmdb_trending_movie_weekly",
+   "type": "none",
    "enabled": true,
-   "order": 4
+   "order": 4,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7756",
+   "pluginDisplayText": "TV Shows"
   },
   {
    "type": "none",
    "enabled": true,
    "order": 5,
    "kind": "pluginDynamic",
-   "pluginSource": "collections",
+   "pluginSource": "library",
    "serverId": "*",
-   "pluginSection": "collection",
-   "pluginAdditionalData": "7363717",
-   "pluginDisplayText": "Trending Shows"
+   "pluginSection": "latest",
+   "pluginAdditionalData": "4",
+   "pluginDisplayText": "Movies"
   },
   {
-   "type": "none",
+   "type": "sinceyouwatched1",
    "enabled": true,
-   "order": 6,
-   "kind": "pluginDynamic",
-   "pluginSource": "collections",
-   "serverId": "*",
-   "pluginSection": "collection",
-   "pluginAdditionalData": "7363462",
-   "pluginDisplayText": "Trending Movies"
+   "order": 6
   },
   {
-   "type": "none",
+   "type": "tmdb_popular_tv",
    "enabled": true,
-   "order": 7,
-   "kind": "pluginDynamic",
-   "pluginSource": "collections",
-   "serverId": "*",
-   "pluginSection": "collection",
-   "pluginAdditionalData": "7146502",
-   "pluginDisplayText": "Letterboxd Top 500"
+   "order": 7
   },
   {
-   "type": "none",
+   "type": "tmdb_popular_movies",
    "enabled": true,
-   "order": 8,
-   "kind": "pluginDynamic",
-   "pluginSource": "collections",
-   "serverId": "*",
-   "pluginSection": "collection",
-   "pluginAdditionalData": "7146826",
-   "pluginDisplayText": "Trakt Trending"
+   "order": 8
   },
   {
    "type": "none",
@@ -88,30 +70,49 @@
    "pluginDisplayText": "IMDB Top 250 Movies"
   },
   {
-   "type": "favoriteseries",
+   "type": "collections",
    "enabled": true,
    "order": 10
   },
   {
-   "type": "favoritemovies",
-   "enabled": true,
+   "type": "tmdb_top_rated_tv",
+   "enabled": false,
    "order": 11
   },
   {
-   "type": "none",
+   "type": "tmdb_top_rated_movies",
    "enabled": false,
-   "order": 12,
-   "kind": "pluginDynamic",
-   "pluginSource": "library",
-   "serverId": "*",
-   "pluginSection": "latest",
-   "pluginAdditionalData": "4",
-   "pluginDisplayText": "Movies"
+   "order": 12
+  },
+  {
+   "type": "tmdb_airing_today_tv",
+   "enabled": false,
+   "order": 13
+  },
+  {
+   "type": "tmdb_trending_tv_weekly",
+   "enabled": false,
+   "order": 14
+  },
+  {
+   "type": "tmdb_trending_movie_weekly",
+   "enabled": false,
+   "order": 15
+  },
+  {
+   "type": "favoriteseries",
+   "enabled": false,
+   "order": 16
+  },
+  {
+   "type": "favoritemovies",
+   "enabled": false,
+   "order": 17
   },
   {
    "type": "none",
    "enabled": false,
-   "order": 13,
+   "order": 18,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -122,7 +123,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 14,
+   "order": 19,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -133,7 +134,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 15,
+   "order": 20,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -144,7 +145,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 16,
+   "order": 21,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -155,7 +156,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 17,
+   "order": 22,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -166,7 +167,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 18,
+   "order": 23,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -177,7 +178,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 19,
+   "order": 24,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -188,7 +189,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 20,
+   "order": 25,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -199,7 +200,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 21,
+   "order": 26,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -210,7 +211,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 22,
+   "order": 27,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -221,18 +222,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 23,
-   "kind": "pluginDynamic",
-   "pluginSource": "library",
-   "serverId": "*",
-   "pluginSection": "latest",
-   "pluginAdditionalData": "7756",
-   "pluginDisplayText": "TV Shows"
-  },
-  {
-   "type": "none",
-   "enabled": false,
-   "order": 24,
+   "order": 28,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -243,7 +233,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 25,
+   "order": 29,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -254,7 +244,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 26,
+   "order": 30,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -265,7 +255,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 27,
+   "order": 31,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -276,7 +266,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 28,
+   "order": 32,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -287,67 +277,32 @@
   {
    "type": "genres",
    "enabled": false,
-   "order": 29
+   "order": 33
   },
   {
    "type": "playlists",
    "enabled": false,
-   "order": 30
+   "order": 34
   },
   {
    "type": "studios",
    "enabled": false,
-   "order": 31
-  },
-  {
-   "type": "sinceyouwatched1",
-   "enabled": true,
-   "order": 32
-  },
-  {
-   "type": "sinceyouwatched2",
-   "enabled": true,
-   "order": 33
-  },
-  {
-   "type": "tmdb_popular_movies",
-   "enabled": true,
-   "order": 34
-  },
-  {
-   "type": "tmdb_top_rated_movies",
-   "enabled": true,
    "order": 35
-  },
-  {
-   "type": "tmdb_popular_tv",
-   "enabled": true,
-   "order": 36
-  },
-  {
-   "type": "tmdb_top_rated_tv",
-   "enabled": true,
-   "order": 37
-  },
-  {
-   "type": "tmdb_airing_today_tv",
-   "enabled": true,
-   "order": 38
   },
   {
    "type": "latestmedia",
    "enabled": false,
-   "order": 39
+   "order": 36
   },
   {
    "type": "smalllibrarytiles",
    "enabled": false,
-   "order": 40
+   "order": 37
   },
   {
    "type": "none",
    "enabled": false,
-   "order": 41,
+   "order": 38,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -358,7 +313,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 42,
+   "order": 39,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -369,7 +324,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 43,
+   "order": 40,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -380,7 +335,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 44,
+   "order": 41,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -391,7 +346,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 45,
+   "order": 42,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -402,7 +357,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 46,
+   "order": 43,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -413,7 +368,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 47,
+   "order": 44,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -424,7 +379,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 48,
+   "order": 45,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -435,7 +390,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 49,
+   "order": 46,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -446,7 +401,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 50,
+   "order": 47,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -457,7 +412,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 51,
+   "order": 48,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -468,7 +423,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 52,
+   "order": 49,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -479,7 +434,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 53,
+   "order": 50,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -490,7 +445,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 54,
+   "order": 51,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -501,7 +456,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 55,
+   "order": 52,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -512,7 +467,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 56,
+   "order": 53,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -523,7 +478,7 @@
   {
    "type": "none",
    "enabled": false,
-   "order": 57,
+   "order": 54,
    "kind": "pluginDynamic",
    "pluginSource": "library",
    "serverId": "*",
@@ -534,227 +489,217 @@
   {
    "type": "recentlyreleased",
    "enabled": false,
-   "order": 58
+   "order": 55
   },
   {
    "type": "livetv",
    "enabled": false,
-   "order": 59
+   "order": 56
   },
   {
    "type": "librarybuttons",
    "enabled": false,
-   "order": 60
+   "order": 57
   },
   {
    "type": "activerecordings",
    "enabled": false,
-   "order": 61
-  },
-  {
-   "type": "collections",
-   "enabled": false,
-   "order": 62
+   "order": 58
   },
   {
    "type": "favoriteepisodes",
    "enabled": false,
-   "order": 63
+   "order": 59
   },
   {
    "type": "favoritepeople",
    "enabled": false,
-   "order": 64
+   "order": 60
   },
   {
    "type": "favoritemusicvideos",
    "enabled": false,
-   "order": 65
+   "order": 61
+  },
+  {
+   "type": "sinceyouwatched2",
+   "enabled": false,
+   "order": 62
   },
   {
    "type": "sinceyouwatched3",
    "enabled": false,
-   "order": 66
+   "order": 63
   },
   {
    "type": "sinceyouwatched4",
    "enabled": false,
-   "order": 67
+   "order": 64
   },
   {
    "type": "sinceyouwatched5",
    "enabled": false,
-   "order": 68
+   "order": 65
   },
   {
    "type": "rewatch",
    "enabled": false,
-   "order": 69
+   "order": 66
   },
   {
    "type": "seasonal",
    "enabled": false,
-   "order": 70
+   "order": 67
   },
   {
    "type": "onnow",
    "enabled": false,
-   "order": 71
+   "order": 68
   },
   {
    "type": "mdblist_watching_now",
    "enabled": false,
-   "order": 72
+   "order": 69
   },
   {
    "type": "imdb_top_250_movies",
    "enabled": false,
-   "order": 73
+   "order": 70
   },
   {
    "type": "imdb_top_250_tv_shows",
    "enabled": false,
-   "order": 74
+   "order": 71
   },
   {
    "type": "imdb_most_popular_movies",
    "enabled": false,
-   "order": 75
+   "order": 72
   },
   {
    "type": "imdb_most_popular_tv_shows",
    "enabled": false,
-   "order": 76
+   "order": 73
   },
   {
    "type": "imdb_lowest_rated_movies",
    "enabled": false,
-   "order": 77
+   "order": 74
   },
   {
    "type": "tmdb_upcoming_movies",
    "enabled": false,
-   "order": 78
+   "order": 75
   },
   {
    "type": "tmdb_now_playing_movies",
    "enabled": false,
-   "order": 79
+   "order": 76
   },
   {
    "type": "tmdb_on_the_air_tv",
    "enabled": false,
-   "order": 80
-  },
-  {
-   "type": "tmdb_trending_movie_daily",
-   "enabled": false,
-   "order": 81
-  },
-  {
-   "type": "tmdb_trending_tv_daily",
-   "enabled": false,
-   "order": 82
+   "order": 77
   },
   {
    "type": "tmdb_trending_all_weekly",
    "enabled": false,
-   "order": 83
+   "order": 78
   },
   {
    "type": "mdblist_most_watched_week_movies",
    "enabled": false,
-   "order": 84
+   "order": 79
   },
   {
    "type": "mdblist_most_watched_week_shows",
    "enabled": false,
-   "order": 85
+   "order": 80
   },
   {
    "type": "mdblist_most_watched_year_movies",
    "enabled": false,
-   "order": 86
+   "order": 81
   },
   {
    "type": "mdblist_most_watched_year_shows",
    "enabled": false,
-   "order": 87
+   "order": 82
   },
   {
    "type": "mdblist_anticipated_movies",
    "enabled": false,
-   "order": 88
+   "order": 83
   },
   {
    "type": "mdblist_anticipated_shows",
    "enabled": false,
-   "order": 89
+   "order": 84
   },
   {
    "type": "mdblist_streaming_charts_movies",
    "enabled": false,
-   "order": 90
+   "order": 85
   },
   {
    "type": "mdblist_streaming_charts_shows",
    "enabled": false,
-   "order": 91
+   "order": 86
   },
   {
    "type": "tmdb_trending_all_daily",
    "enabled": false,
-   "order": 92
+   "order": 87
   },
   {
    "type": "tmdb_korean_dramas",
    "enabled": false,
-   "order": 93
+   "order": 88
   },
   {
    "type": "tmdb_anime",
    "enabled": false,
-   "order": 94
+   "order": 89
   },
   {
    "type": "tmdb_new_digital_movies",
    "enabled": false,
-   "order": 95
+   "order": 90
   },
   {
    "type": "tmdb_hidden_gems",
    "enabled": false,
-   "order": 96
+   "order": 91
   },
   {
    "type": "tmdb_netflix",
    "enabled": false,
-   "order": 97
+   "order": 92
   },
   {
    "type": "tmdb_prime_video",
    "enabled": false,
-   "order": 98
+   "order": 93
   },
   {
    "type": "tmdb_disney_plus",
    "enabled": false,
-   "order": 99
+   "order": 94
   },
   {
    "type": "tmdb_hbo_max",
    "enabled": false,
-   "order": 100
+   "order": 95
   },
   {
    "type": "tmdb_apple_tv",
    "enabled": false,
-   "order": 101
+   "order": 96
   },
   {
    "type": "tmdb_paramount_plus",
    "enabled": false,
-   "order": 102
+   "order": 97
   }
  ],
  "styles": {
