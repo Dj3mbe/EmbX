@@ -1,0 +1,1246 @@
+{
+"n": 1798304508417488354,
+"items": [
+{
+"kind": "icon",
+"label": "e4cc",
+"rect": [
+32,
+226,
+68,
+262
+]
+},
+{
+"kind": "text",
+"label": "Continue Watching",
+"rect": [
+80,
+220,
+380,
+268
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+32,
+294,
+501,
+558
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+32,
+577,
+501,
+613
+]
+},
+{
+"kind": "text",
+"label": "S01E04 \u2022 Fog Signal",
+"rect": [
+32,
+613,
+501,
+647
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+525,
+294,
+995,
+558
+]
+},
+{
+"kind": "text",
+"label": "Quiet Orbit",
+"rect": [
+525,
+577,
+995,
+613
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+525,
+613,
+995,
+647
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1019,
+294,
+1488,
+558
+]
+},
+{
+"kind": "text",
+"label": "Foxglove Lane",
+"rect": [
+1019,
+577,
+1488,
+613
+]
+},
+{
+"kind": "text",
+"label": "S02E02 \u2022 The Lamp Room",
+"rect": [
+1019,
+613,
+1488,
+647
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1512,
+294,
+1981,
+558
+]
+},
+{
+"kind": "text",
+"label": "The Salt Road",
+"rect": [
+1512,
+577,
+1981,
+613
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+1512,
+613,
+1981,
+647
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+2005,
+294,
+2475,
+558
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+2379,
+294,
+2475,
+390
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+2420,
+304,
+2463,
+336
+]
+},
+{
+"kind": "text",
+"label": "The Long Fields",
+"rect": [
+2005,
+577,
+2475,
+613
+]
+},
+{
+"kind": "text",
+"label": "S01E05 \u2022 What the Tide Kept",
+"rect": [
+2005,
+613,
+2475,
+647
+]
+},
+{
+"kind": "text",
+"label": "Recently Added TV Shows",
+"rect": [
+32,
+752,
+448,
+800
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+32,
+826,
+272,
+1186
+]
+},
+{
+"kind": "icon",
+"label": "f738",
+"rect": [
+53,
+847,
+79,
+873
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+176,
+826,
+272,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+218,
+836,
+260,
+868
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+32,
+1205,
+272,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2023",
+"rect": [
+32,
+1241,
+272,
+1275
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+296,
+826,
+536,
+1186
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+440,
+826,
+536,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+482,
+836,
+524,
+868
+]
+},
+{
+"kind": "text",
+"label": "The Long Fields",
+"rect": [
+296,
+1205,
+536,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2024",
+"rect": [
+296,
+1241,
+536,
+1275
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+560,
+826,
+800,
+1186
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+704,
+826,
+800,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+746,
+836,
+788,
+868
+]
+},
+{
+"kind": "text",
+"label": "Station Kestrel",
+"rect": [
+560,
+1205,
+800,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2025",
+"rect": [
+560,
+1241,
+800,
+1275
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+824,
+826,
+1064,
+1186
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+968,
+826,
+1064,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+1010,
+836,
+1052,
+868
+]
+},
+{
+"kind": "text",
+"label": "Foxglove Lane",
+"rect": [
+824,
+1205,
+1064,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2022",
+"rect": [
+824,
+1241,
+1064,
+1275
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1088,
+826,
+1328,
+1186
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+1232,
+826,
+1328,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+1274,
+836,
+1316,
+868
+]
+},
+{
+"kind": "text",
+"label": "Nightferry",
+"rect": [
+1088,
+1205,
+1328,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2025",
+"rect": [
+1088,
+1241,
+1328,
+1275
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1352,
+826,
+1592,
+1186
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+1496,
+826,
+1592,
+922
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+1538,
+836,
+1580,
+868
+]
+},
+{
+"kind": "text",
+"label": "Red Kettle Pass",
+"rect": [
+1352,
+1205,
+1592,
+1241
+]
+},
+{
+"kind": "text",
+"label": "2021",
+"rect": [
+1352,
+1241,
+1592,
+1275
+]
+},
+{
+"kind": "text",
+"label": "Recently Added Movies",
+"rect": [
+32,
+1380,
+403,
+1428
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+32,
+1454,
+272,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+296,
+1454,
+536,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+560,
+1454,
+800,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+824,
+1454,
+1064,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1088,
+1454,
+1328,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1352,
+1454,
+1592,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1616,
+1454,
+1856,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1880,
+1454,
+2120,
+1814
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+177,
+76,
+256,
+140
+]
+},
+{
+"kind": "tip",
+"label": "You",
+"rect": [
+1476,
+56,
+1584,
+160
+]
+},
+{
+"kind": "text",
+"label": "S",
+"rect": [
+1518,
+91,
+1542,
+125
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+0,
+0,
+2560,
+1152
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+185,
+176,
+597,
+360
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+185,
+176,
+597,
+360
+]
+},
+{
+"kind": "text",
+"label": "2025",
+"rect": [
+185,
+386,
+258,
+422
+]
+},
+{
+"kind": "text",
+"label": "PG-13",
+"rect": [
+292,
+388,
+364,
+420
+]
+},
+{
+"kind": "text",
+"label": "2h 8m",
+"rect": [
+398,
+386,
+485,
+422
+]
+},
+{
+"kind": "text",
+"label": "Adventure, Drama",
+"rect": [
+505,
+386,
+759,
+422
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+185,
+439,
+255,
+474
+]
+},
+{
+"kind": "text",
+"label": "7.1",
+"rect": [
+267,
+438,
+299,
+474
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+319,
+439,
+354,
+474
+]
+},
+{
+"kind": "text",
+"label": "78%",
+"rect": [
+366,
+438,
+430,
+474
+]
+},
+{
+"kind": "text",
+"label": "1080p \u00b7 English \u00b7 2.0",
+"rect": [
+450,
+438,
+733,
+474
+]
+},
+{
+"kind": "label",
+"label": "Resume from 38m",
+"rect": [
+185,
+506,
+785,
+606
+]
+},
+{
+"kind": "icon",
+"label": "e4cb",
+"rect": [
+307,
+530,
+359,
+582
+]
+},
+{
+"kind": "text",
+"label": "Resume from 38m",
+"rect": [
+371,
+533,
+663,
+579
+]
+},
+{
+"kind": "label",
+"label": "Start Over",
+"rect": [
+805,
+510,
+913,
+602
+]
+},
+{
+"kind": "icon",
+"label": "f00fc",
+"rect": [
+837,
+534,
+881,
+578
+]
+},
+{
+"kind": "label",
+"label": "Version, Audio, Subtitles",
+"rect": [
+933,
+510,
+1041,
+602
+]
+},
+{
+"kind": "icon",
+"label": "f0258",
+"rect": [
+965,
+534,
+1009,
+578
+]
+},
+{
+"kind": "label",
+"label": "Unwatched",
+"rect": [
+1061,
+510,
+1169,
+602
+]
+},
+{
+"kind": "icon",
+"label": "f636",
+"rect": [
+1093,
+534,
+1137,
+578
+]
+},
+{
+"kind": "label",
+"label": "Favorite",
+"rect": [
+1189,
+510,
+1297,
+602
+]
+},
+{
+"kind": "icon",
+"label": "f737",
+"rect": [
+1221,
+534,
+1265,
+578
+]
+},
+{
+"kind": "label",
+"label": "More Actions",
+"rect": [
+1317,
+510,
+1425,
+602
+]
+},
+{
+"kind": "icon",
+"label": "e402",
+"rect": [
+1349,
+534,
+1393,
+578
+]
+},
+{
+"kind": "text",
+"label": "A retired map maker crosses a white desert with a girl who claims to know where the last well is. The road they follow has not been on any map for ninety years.",
+"rect": [
+185,
+638,
+1425,
+722
+]
+},
+{
+"kind": "text",
+"label": "Directed by Priya Anand",
+"rect": [
+185,
+740,
+505,
+778
+]
+},
+{
+"kind": "text",
+"label": "Cast & Crew",
+"rect": [
+185,
+1192,
+416,
+1246
+]
+},
+{
+"kind": "text",
+"label": "Priya Anand",
+"rect": [
+204,
+1439,
+342,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Director",
+"rect": [
+232,
+1469,
+314,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Mara Ellison",
+"rect": [
+388,
+1439,
+526,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Wren",
+"rect": [
+431,
+1469,
+483,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Tobias Renn",
+"rect": [
+572,
+1439,
+710,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Captain Aldous",
+"rect": [
+564,
+1469,
+718,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Ines Okafor-Hale",
+"rect": [
+745,
+1439,
+905,
+1499
+]
+},
+{
+"kind": "text",
+"label": "Dr. Sable",
+"rect": [
+779,
+1499,
+871,
+1525
+]
+},
+{
+"kind": "text",
+"label": "Jonah Vask",
+"rect": [
+943,
+1439,
+1075,
+1469
+]
+},
+{
+"kind": "text",
+"label": "The Pilot",
+"rect": [
+964,
+1469,
+1054,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Lena Marchetti",
+"rect": [
+1113,
+1439,
+1273,
+1499
+]
+},
+{
+"kind": "text",
+"label": "Iris",
+"rect": [
+1177,
+1499,
+1209,
+1525
+]
+},
+{
+"kind": "text",
+"label": "Sam Whitlock",
+"rect": [
+1299,
+1439,
+1455,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Old Tom",
+"rect": [
+1335,
+1469,
+1419,
+1495
+]
+},
+{
+"kind": "label",
+"label": "Back",
+"rect": [
+175,
+86,
+259,
+170
+]
+},
+{
+"kind": "icon",
+"label": "e092",
+"rect": [
+175,
+86,
+259,
+170
+]
+},
+{
+"kind": "label",
+"label": "More Actions",
+"rect": [
+2301,
+86,
+2385,
+170
+]
+},
+{
+"kind": "icon",
+"label": "e402",
+"rect": [
+2301,
+86,
+2385,
+170
+]
+},
+{
+"kind": "label",
+"label": "Home",
+"rect": [
+728,
+1352,
+949,
+1480
+]
+},
+{
+"kind": "icon",
+"label": "f107",
+"rect": [
+814,
+1377,
+862,
+1425
+]
+},
+{
+"kind": "text",
+"label": "Home",
+"rect": [
+807,
+1433,
+870,
+1455
+]
+},
+{
+"kind": "label",
+"label": "Movies",
+"rect": [
+949,
+1352,
+1170,
+1480
+]
+},
+{
+"kind": "icon",
+"label": "f1f5",
+"rect": [
+1035,
+1377,
+1083,
+1425
+]
+},
+{
+"kind": "text",
+"label": "Movies",
+"rect": [
+1020,
+1433,
+1098,
+1455
+]
+},
+{
+"kind": "label",
+"label": "TV Shows",
+"rect": [
+1170,
+1352,
+1390,
+1480
+]
+},
+{
+"kind": "icon",
+"label": "f46b",
+"rect": [
+1256,
+1377,
+1304,
+1425
+]
+},
+{
+"kind": "text",
+"label": "TV Shows",
+"rect": [
+1225,
+1433,
+1335,
+1455
+]
+},
+{
+"kind": "label",
+"label": "For You",
+"rect": [
+1390,
+1352,
+1611,
+1480
+]
+},
+{
+"kind": "icon",
+"label": "eea9",
+"rect": [
+1477,
+1377,
+1525,
+1425
+]
+},
+{
+"kind": "text",
+"label": "For You",
+"rect": [
+1460,
+1433,
+1542,
+1455
+]
+},
+{
+"kind": "label",
+"label": "Search",
+"rect": [
+1611,
+1352,
+1832,
+1480
+]
+},
+{
+"kind": "icon",
+"label": "f013d",
+"rect": [
+1698,
+1377,
+1746,
+1425
+]
+},
+{
+"kind": "text",
+"label": "Search",
+"rect": [
+1684,
+1433,
+1760,
+1455
+]
+}
+],
+"route": "/home"
+}

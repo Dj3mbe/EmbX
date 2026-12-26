@@ -1,0 +1,766 @@
+{
+"n": 1798304450475466611,
+"items": [
+{
+"kind": "icon",
+"label": "e4cc",
+"rect": [
+45,
+372,
+96,
+423
+]
+},
+{
+"kind": "text",
+"label": "Continue Watching",
+"rect": [
+113,
+364,
+534,
+431
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+45,
+468,
+705,
+839
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+45,
+866,
+705,
+916
+]
+},
+{
+"kind": "text",
+"label": "S01E04 \u2022 Fog Signal",
+"rect": [
+45,
+916,
+705,
+964
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+739,
+468,
+1399,
+839
+]
+},
+{
+"kind": "text",
+"label": "Quiet Orbit",
+"rect": [
+739,
+866,
+1399,
+916
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+739,
+916,
+1399,
+964
+]
+},
+{
+"kind": "text",
+"label": "Recently Added Movies",
+"rect": [
+45,
+1112,
+567,
+1179
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+45,
+1216,
+383,
+1722
+]
+},
+{
+"kind": "text",
+"label": "The Salt Road",
+"rect": [
+45,
+1749,
+383,
+1800
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+45,
+1800,
+383,
+1847
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+416,
+1216,
+754,
+1722
+]
+},
+{
+"kind": "text",
+"label": "Paper Moons",
+"rect": [
+416,
+1749,
+754,
+1800
+]
+},
+{
+"kind": "text",
+"label": "2024  \u2022 1080p",
+"rect": [
+416,
+1800,
+754,
+1847
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+788,
+1216,
+1125,
+1722
+]
+},
+{
+"kind": "text",
+"label": "Last Train to Orrin",
+"rect": [
+788,
+1749,
+1125,
+1800
+]
+},
+{
+"kind": "text",
+"label": "2023  \u2022 1080p",
+"rect": [
+788,
+1800,
+1125,
+1847
+]
+},
+{
+"kind": "text",
+"label": "Recently Added TV Shows",
+"rect": [
+45,
+1995,
+630,
+2062
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+45,
+2099,
+383,
+2605
+]
+},
+{
+"kind": "icon",
+"label": "f738",
+"rect": [
+75,
+2129,
+111,
+2165
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+248,
+2099,
+383,
+2234
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+306,
+2113,
+366,
+2158
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+416,
+2099,
+754,
+2605
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+619,
+2099,
+754,
+2234
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+677,
+2113,
+737,
+2158
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+788,
+2099,
+1125,
+2605
+]
+},
+{
+"kind": "label",
+"label": "13 left",
+"rect": [
+990,
+2099,
+1125,
+2234
+]
+},
+{
+"kind": "text",
+"label": "13",
+"rect": [
+1049,
+2113,
+1108,
+2158
+]
+},
+{
+"kind": "tip",
+"label": "Scroll to top",
+"rect": [
+878,
+1923,
+1013,
+2058
+]
+},
+{
+"kind": "label",
+"label": "Scroll to top",
+"rect": [
+878,
+1923,
+1013,
+2058
+]
+},
+{
+"kind": "icon",
+"label": "f57e",
+"rect": [
+883,
+1929,
+1007,
+2053
+]
+},
+{
+"kind": "label",
+"label": "Home",
+"rect": [
+45,
+2092,
+293,
+2272
+]
+},
+{
+"kind": "icon",
+"label": "f7f5",
+"rect": [
+135,
+2127,
+203,
+2195
+]
+},
+{
+"kind": "text",
+"label": "Home",
+"rect": [
+124,
+2206,
+214,
+2237
+]
+},
+{
+"kind": "label",
+"label": "Search",
+"rect": [
+293,
+2092,
+540,
+2272
+]
+},
+{
+"kind": "icon",
+"label": "f013d",
+"rect": [
+383,
+2127,
+450,
+2195
+]
+},
+{
+"kind": "text",
+"label": "Search",
+"rect": [
+363,
+2206,
+470,
+2237
+]
+},
+{
+"kind": "label",
+"label": "Libraries",
+"rect": [
+540,
+2092,
+788,
+2272
+]
+},
+{
+"kind": "icon",
+"label": "f488",
+"rect": [
+630,
+2127,
+698,
+2195
+]
+},
+{
+"kind": "text",
+"label": "Libraries",
+"rect": [
+597,
+2206,
+730,
+2237
+]
+},
+{
+"kind": "label",
+"label": "You",
+"rect": [
+788,
+2092,
+1035,
+2272
+]
+},
+{
+"kind": "text",
+"label": "S",
+"rect": [
+900,
+2144,
+923,
+2178
+]
+},
+{
+"kind": "text",
+"label": "You",
+"rect": [
+882,
+2209,
+940,
+2240
+]
+},
+{
+"kind": "text",
+"label": "Search settings",
+"rect": [
+186,
+341,
+1024,
+409
+]
+},
+{
+"kind": "icon",
+"label": "e567",
+"rect": [
+45,
+310,
+174,
+440
+]
+},
+{
+"kind": "text",
+"label": "Account",
+"rect": [
+90,
+504,
+243,
+558
+]
+},
+{
+"kind": "text",
+"label": "General",
+"rect": [
+328,
+504,
+469,
+558
+]
+},
+{
+"kind": "text",
+"label": "Appearance",
+"rect": [
+553,
+504,
+773,
+558
+]
+},
+{
+"kind": "text",
+"label": "Playback",
+"rect": [
+858,
+504,
+1023,
+558
+]
+},
+{
+"kind": "text",
+"label": "Active Server",
+"rect": [
+45,
+651,
+1035,
+698
+]
+},
+{
+"kind": "icon",
+"label": "efd4",
+"rect": [
+113,
+800,
+174,
+861
+]
+},
+{
+"kind": "text",
+"label": "Server",
+"rect": [
+250,
+783,
+886,
+828
+]
+},
+{
+"kind": "text",
+"label": "Sample Server",
+"rect": [
+250,
+844,
+886,
+884
+]
+},
+{
+"kind": "icon",
+"label": "e380",
+"rect": [
+113,
+1030,
+174,
+1092
+]
+},
+{
+"kind": "text",
+"label": "Address",
+"rect": [
+250,
+1013,
+886,
+1058
+]
+},
+{
+"kind": "text",
+"label": "http://10.0.2.2:8096",
+"rect": [
+250,
+1075,
+886,
+1114
+]
+},
+{
+"kind": "text",
+"label": "Profile & Sign-in",
+"rect": [
+45,
+1233,
+1035,
+1281
+]
+},
+{
+"kind": "icon",
+"label": "e252",
+"rect": [
+113,
+1382,
+174,
+1444
+]
+},
+{
+"kind": "text",
+"label": "Change Avatar",
+"rect": [
+250,
+1365,
+875,
+1410
+]
+},
+{
+"kind": "text",
+"label": "Pick a BingeKings avatar for this device",
+"rect": [
+250,
+1426,
+875,
+1466
+]
+},
+{
+"kind": "icon",
+"label": "e15f",
+"rect": [
+920,
+1385,
+976,
+1441
+]
+},
+{
+"kind": "icon",
+"label": "e3ae",
+"rect": [
+113,
+1607,
+174,
+1669
+]
+},
+{
+"kind": "text",
+"label": "Always Authenticate",
+"rect": [
+250,
+1576,
+785,
+1621
+]
+},
+{
+"kind": "text",
+"label": "Require password even with stored token",
+"rect": [
+250,
+1621,
+785,
+1700
+]
+},
+{
+"kind": "icon",
+"label": "e4c6",
+"rect": [
+113,
+1832,
+174,
+1894
+]
+},
+{
+"kind": "text",
+"label": "PIN Code",
+"rect": [
+250,
+1815,
+875,
+1860
+]
+},
+{
+"kind": "text",
+"label": "Require a PIN to access your account",
+"rect": [
+250,
+1876,
+875,
+1916
+]
+},
+{
+"kind": "icon",
+"label": "e15f",
+"rect": [
+920,
+1835,
+976,
+1891
+]
+},
+{
+"kind": "text",
+"label": "Family",
+"rect": [
+45,
+2034,
+1035,
+2082
+]
+},
+{
+"kind": "icon",
+"label": "e160",
+"rect": [
+113,
+2166,
+174,
+2228
+]
+},
+{
+"kind": "text",
+"label": "Kids Mode",
+"rect": [
+250,
+2136,
+875,
+2181
+]
+},
+{
+"kind": "text",
+"label": "Simplify the app and lock the way out with a PIN",
+"rect": [
+250,
+2181,
+875,
+2259
+]
+},
+{
+"kind": "icon",
+"label": "e15f",
+"rect": [
+920,
+2169,
+976,
+2226
+]
+},
+{
+"kind": "icon",
+"label": "e16a",
+"rect": [
+45,
+178,
+113,
+246
+]
+},
+{
+"kind": "text",
+"label": "Settings",
+"rect": [
+203,
+172,
+441,
+251
+]
+}
+],
+"route": "/home"
+}

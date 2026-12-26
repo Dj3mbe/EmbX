@@ -1,0 +1,616 @@
+{
+"n": 1798304276739992227,
+"items": [
+{
+"kind": "icon",
+"label": "e4cc",
+"rect": [
+45,
+318,
+96,
+369
+]
+},
+{
+"kind": "text",
+"label": "Continue Watching",
+"rect": [
+113,
+310,
+534,
+377
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+45,
+414,
+705,
+785
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+45,
+812,
+705,
+862
+]
+},
+{
+"kind": "text",
+"label": "S01E04 \u2022 Fog Signal",
+"rect": [
+45,
+862,
+705,
+910
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+739,
+414,
+1399,
+785
+]
+},
+{
+"kind": "text",
+"label": "Quiet Orbit",
+"rect": [
+739,
+812,
+1399,
+862
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+739,
+862,
+1399,
+910
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1433,
+414,
+2093,
+785
+]
+},
+{
+"kind": "text",
+"label": "Foxglove Lane",
+"rect": [
+1433,
+812,
+2093,
+862
+]
+},
+{
+"kind": "text",
+"label": "S02E02 \u2022 The Lamp Room",
+"rect": [
+1433,
+862,
+2093,
+910
+]
+},
+{
+"kind": "text",
+"label": "Recently Added TV Shows",
+"rect": [
+45,
+1058,
+630,
+1125
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+178,
+107,
+289,
+197
+]
+},
+{
+"kind": "tip",
+"label": "You",
+"rect": [
+906,
+79,
+1058,
+225
+]
+},
+{
+"kind": "text",
+"label": "S",
+"rect": [
+965,
+128,
+998,
+176
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+0,
+0,
+2340,
+979
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+189,
+248,
+616,
+400
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+189,
+248,
+616,
+400
+]
+},
+{
+"kind": "text",
+"label": "2023",
+"rect": [
+189,
+436,
+292,
+487
+]
+},
+{
+"kind": "text",
+"label": "TV-MA",
+"rect": [
+340,
+439,
+460,
+484
+]
+},
+{
+"kind": "text",
+"label": "2 Seasons",
+"rect": [
+508,
+436,
+712,
+487
+]
+},
+{
+"kind": "text",
+"label": "Drama, Crime",
+"rect": [
+740,
+436,
+1008,
+487
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1036,
+437,
+1135,
+486
+]
+},
+{
+"kind": "text",
+"label": "7.8",
+"rect": [
+1152,
+436,
+1208,
+487
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1236,
+437,
+1286,
+486
+]
+},
+{
+"kind": "text",
+"label": "85%",
+"rect": [
+1302,
+436,
+1393,
+487
+]
+},
+{
+"kind": "text",
+"label": "Fog Signal \u00b7 Fog Signal: a storm warning comes in an hour late, and the crew has to choose which call to answer first.",
+"rect": [
+189,
+518,
+1404,
+636
+]
+},
+{
+"kind": "label",
+"label": "Resume S1:E4",
+"rect": [
+189,
+681,
+1404,
+822
+]
+},
+{
+"kind": "icon",
+"label": "e4cb",
+"rect": [
+593,
+715,
+666,
+788
+]
+},
+{
+"kind": "text",
+"label": "Resume S1:E4",
+"rect": [
+683,
+719,
+1000,
+784
+]
+},
+{
+"kind": "label",
+"label": "Start Over",
+"rect": [
+189,
+850,
+410,
+979
+]
+},
+{
+"kind": "icon",
+"label": "f00fc",
+"rect": [
+269,
+883,
+330,
+945
+]
+},
+{
+"kind": "label",
+"label": "Version, Audio, Subtitles",
+"rect": [
+438,
+850,
+658,
+979
+]
+},
+{
+"kind": "icon",
+"label": "f0258",
+"rect": [
+517,
+883,
+579,
+945
+]
+},
+{
+"kind": "label",
+"label": "Mark Series Watched",
+"rect": [
+686,
+850,
+907,
+979
+]
+},
+{
+"kind": "icon",
+"label": "f636",
+"rect": [
+766,
+883,
+828,
+945
+]
+},
+{
+"kind": "label",
+"label": "Favorited",
+"rect": [
+935,
+850,
+1155,
+979
+]
+},
+{
+"kind": "icon",
+"label": "f738",
+"rect": [
+1014,
+883,
+1076,
+945
+]
+},
+{
+"kind": "label",
+"label": "More Actions",
+"rect": [
+1184,
+850,
+1404,
+979
+]
+},
+{
+"kind": "icon",
+"label": "e402",
+"rect": [
+1263,
+883,
+1325,
+945
+]
+},
+{
+"kind": "text",
+"label": "Season 1",
+"rect": [
+231,
+1069,
+405,
+1125
+]
+},
+{
+"kind": "text",
+"label": "Season 2",
+"rect": [
+512,
+1069,
+694,
+1125
+]
+},
+{
+"kind": "label",
+"label": "Back",
+"rect": [
+175,
+121,
+293,
+239
+]
+},
+{
+"kind": "icon",
+"label": "e092",
+"rect": [
+175,
+121,
+293,
+239
+]
+},
+{
+"kind": "label",
+"label": "More Actions",
+"rect": [
+2047,
+121,
+2165,
+239
+]
+},
+{
+"kind": "icon",
+"label": "e402",
+"rect": [
+2047,
+121,
+2165,
+239
+]
+},
+{
+"kind": "label",
+"label": "Home",
+"rect": [
+394,
+832,
+704,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f107",
+"rect": [
+515,
+867,
+583,
+935
+]
+},
+{
+"kind": "text",
+"label": "Home",
+"rect": [
+504,
+946,
+594,
+977
+]
+},
+{
+"kind": "label",
+"label": "Movies",
+"rect": [
+704,
+832,
+1015,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f1f5",
+"rect": [
+826,
+867,
+893,
+935
+]
+},
+{
+"kind": "text",
+"label": "Movies",
+"rect": [
+804,
+946,
+915,
+977
+]
+},
+{
+"kind": "label",
+"label": "TV Shows",
+"rect": [
+1015,
+832,
+1325,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f46b",
+"rect": [
+1136,
+867,
+1204,
+935
+]
+},
+{
+"kind": "text",
+"label": "TV Shows",
+"rect": [
+1093,
+946,
+1247,
+977
+]
+},
+{
+"kind": "label",
+"label": "For You",
+"rect": [
+1325,
+832,
+1636,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "eea9",
+"rect": [
+1447,
+867,
+1514,
+935
+]
+},
+{
+"kind": "text",
+"label": "For You",
+"rect": [
+1423,
+946,
+1538,
+977
+]
+},
+{
+"kind": "label",
+"label": "Search",
+"rect": [
+1636,
+832,
+1946,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f013d",
+"rect": [
+1757,
+867,
+1825,
+935
+]
+},
+{
+"kind": "text",
+"label": "Search",
+"rect": [
+1738,
+946,
+1844,
+977
+]
+}
+],
+"route": "/home"
+}
