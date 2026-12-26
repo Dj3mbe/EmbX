@@ -37,6 +37,16 @@
       "New pages for film series and actors, and letters beside your libraries",
       "Up Next shows other titles you're watching, and asks if you're still there",
       "The app now tells us when it crashes (off switch in Support & About), plus other small improvements"
+    ],
+    "EmbX Lab Dec 25 21:44": [
+      "If surround sound gets stuck, the film now carries on with normal sound",
+      "Films no longer stay frozen when the sound fails to start",
+      "\"Not responding\" reports now say much more about what got stuck",
+      "A server error when a film starts no longer counts as a crash",
+      "Closing the app no longer sends an error report",
+      "What's new can now run over two pages",
+      "Next turns the page, and Back returns to the first",
+      "Films, shows and Resume work as before, plus other small improvements"
     ]
   }
 }
