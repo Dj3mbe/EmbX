@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../preference/user_preferences.dart';
 import '../../util/device_performance.dart';
@@ -9,6 +13,12 @@ import 'media_server_client_factory.dart';
 /// What TMDB has for a title: its textless backdrop, its English (or
 /// language-free) logo and its TMDB score.
 typedef TmdbArt = ({String? backdrop, String? logo, double? score});
+
+typedef ArtLookup = Future<TmdbArt?> Function(
+  String type,
+  String tmdbId,
+  String apiKey,
+);
 
 /// An episode as TMDB has it: its still, TMDB score, title, description and
 /// air date (`YYYY-MM-DD`).
@@ -35,15 +45,20 @@ typedef TmdbSchedule = ({String? poster, List<TmdbDatedEpisode> episodes});
 /// A title's own backdrop, the textless one, for places where the server's
 /// copy has a third party's rating overlay stamped on it, with its logo and
 /// TMDB score. Asked of embx-helper first (fanart.tv, then TMDB, cached at the
-/// edge), then of TMDB directly; callers fall back to the server's art. Looked
-/// up once per title and kept for the session, so a page asks at most once.
+/// edge), then of TMDB directly; callers fall back to the server's art. An
+/// answer is kept on the device for [_keptFor], so a title shows its art at
+/// once after a restart too.
 class CleanBackdropService {
-  CleanBackdropService._();
+  CleanBackdropService({ArtLookup? lookup}) {
+    _ask = lookup ?? _fetchArt;
+  }
 
-  static final instance = CleanBackdropService._();
+  static final instance = CleanBackdropService();
 
   static const _imageBase = 'https://image.tmdb.org/t/p/';
-  static const _kept = 200;
+  static const _storeKey = 'embx_backdrops';
+  static const _keptFor = Duration(days: 30);
+  static const _kept = 300;
 
   static const _helperKey = String.fromEnvironment('EMBX_HELPER_KEY');
 
@@ -65,9 +80,15 @@ class CleanBackdropService {
       headers: {'X-EmbX-Key': _helperKey},
     ),
   );
+  late final ArtLookup _ask;
   DateTime _helperBackAt = DateTime(0);
-  final _found = <String, Future<TmdbArt?>>{};
-  final _answered = <String, TmdbArt>{};
+  final _asking = <String, Future<TmdbArt?>>{};
+
+  /// Every answer, as it came, by `type:id`, the last used at the end. [keep]
+  /// is when it was given, or null for one that is only for this session.
+  final _answered = <String, ({TmdbArt art, DateTime? keep})>{};
+  Future<void>? _loading;
+  Timer? _save;
   final _showRefs = <String, Future<({String type, String id})?>>{};
 
   /// The TMDB ids [_showRefs] has found, by show id, for a show's page drawn
@@ -84,9 +105,56 @@ class CleanBackdropService {
   /// Why the last lookup came back empty, for the Lab info line.
   String lastFailure = '';
 
+  /// Reads what earlier sessions found. Cheap, and safe to call again.
+  Future<void> load() => _loading ??= _read();
+
+  Future<void> _read() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_storeKey);
+      if (raw == null) return;
+      final oldest = DateTime.now().subtract(_keptFor);
+      final stored = jsonDecode(raw) as Map;
+      for (final MapEntry(:key, :value) in stored.entries) {
+        final [backdrop, logo, score, keep] = value as List;
+        final given = DateTime.fromMillisecondsSinceEpoch(keep as int);
+        if (given.isBefore(oldest)) continue;
+        _answered['$key'] = (
+          art: (
+            backdrop: backdrop as String?,
+            logo: logo as String?,
+            score: (score as num?)?.toDouble(),
+          ),
+          keep: given,
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _saveSoon() {
+    _save?.cancel();
+    _save = Timer(const Duration(seconds: 2), () async {
+      try {
+        await (await SharedPreferences.getInstance()).setString(
+          _storeKey,
+          jsonEncode({
+            for (final MapEntry(:key, value: (:art, :keep))
+                in _answered.entries)
+              if (keep != null)
+                key: [
+                  art.backdrop,
+                  art.logo,
+                  art.score,
+                  keep.millisecondsSinceEpoch,
+                ],
+          }),
+        );
+      } catch (_) {}
+    });
+  }
+
   /// What TMDB already answered for a title, for a page's first frame.
   TmdbArt? answered({required String type, required String tmdbId}) =>
-      _answered['$type:$tmdbId'];
+      _sized(_answered['$type:$tmdbId']?.art);
 
   /// The art for a card: a film's own, or its show's for a show, season or
   /// episode. An episode's show is asked of the server once and remembered.
@@ -155,24 +223,29 @@ class CleanBackdropService {
     required String type,
     required String tmdbId,
     required String apiKey,
-  }) {
+  }) async {
+    await load();
     final key = '$type:$tmdbId';
-    final cached = _found.remove(key);
-    if (cached != null) return _found[key] = cached;
-    if (_found.length >= _kept) _found.remove(_found.keys.first);
-    return _found[key] = _fetchArt(type, tmdbId, apiKey).then(_sized).then((
-      art,
-    ) {
-      // A failed call is tried again next time.
-      if (art == null) {
-        _found.remove(key);
-      } else {
-        if (_answered.length >= _kept) _answered.remove(_answered.keys.first);
-        _answered[key] = art;
-      }
-      return art;
-    });
+    final known = _answered.remove(key);
+    if (known != null) return _sized((_answered[key] = known).art);
+    // A failed call is tried again next time.
+    final art = await (_asking[key] ??= _ask(type, tmdbId, apiKey));
+    _asking.remove(key);
+    if (art == null) return null;
+    if (!_answered.containsKey(key)) _remember(key, art);
+    return _sized(art);
   }
+
+  void _remember(String key, TmdbArt art) {
+    if (_answered.length >= _kept) _answered.remove(_answered.keys.first);
+    // A title with no picture yet may get one, and TMDB only stands in while
+    // the helper is down, so neither is kept past this session.
+    final keeps = art.backdrop != null && !_helperRests;
+    _answered[key] = (art: art, keep: keeps ? DateTime.now() : null);
+    if (keeps) _saveSoon();
+  }
+
+  bool get _helperRests => DateTime.now().isBefore(_helperBackAt);
 
   /// The helper's answer, or null when it is off, resting or fails.
   Future<Map?> _askHelper(
@@ -180,7 +253,7 @@ class CleanBackdropService {
     Map<String, Object>? query,
     Duration? wait,
   ]) async {
-    if (_helperKey.isEmpty || DateTime.now().isBefore(_helperBackAt)) {
+    if (_helperKey.isEmpty || _helperRests) {
       return null;
     }
     try {

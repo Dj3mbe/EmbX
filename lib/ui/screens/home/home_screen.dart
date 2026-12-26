@@ -31,6 +31,7 @@ import '../../../data/repositories/tmdb_repository.dart' show tmdbPosterKey;
 import '../../../data/repositories/user_views_repository.dart';
 import '../../widgets/modern_row.dart';
 import '../../../data/services/home_show_counts.dart';
+import '../../../data/services/clean_backdrop_service.dart';
 import '../../../data/services/clean_card_art.dart';
 import '../../../data/services/clean_poster.dart';
 import '../../../data/services/theme_music_service.dart';
@@ -1329,6 +1330,7 @@ class HomeRowListState extends State<HomeRowList>
     unawaited(CleanCardArt.instance.load());
     CleanPoster.instance.addListener(_onCardArt);
     unawaited(CleanPoster.instance.load());
+    unawaited(CleanBackdropService.instance.load());
     HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
     FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     _scrollController.addListener(_onScroll);
