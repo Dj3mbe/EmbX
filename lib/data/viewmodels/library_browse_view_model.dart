@@ -227,6 +227,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   static const _firstScreenItems = 40;
   static const _firstScreensKept = 24;
 
+  /// Whether the grid opened on this list's own first screen, so the server's
+  /// answer updates it in place rather than starting a new list.
+  bool get openedOnFirstScreen => _openedOnFirstScreen && _listGeneration == 1;
+  bool _openedOnFirstScreen = false;
+
   /// Null for a browse that isn't kept: filtered, merged, or a playlist.
   String? get _firstScreenKey {
     if (isFilterBrowse ||
@@ -828,6 +833,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _shownWhileLoading = _items;
     } else if (_firstScreenKey case final key?) {
       _shownWhileLoading = _firstScreens[key] ?? const [];
+      _openedOnFirstScreen = _shownWhileLoading.isNotEmpty;
     }
     final watch = isEmbxLab ? (Stopwatch()..start()) : null;
     _state = LibraryBrowseState.loading;
@@ -941,7 +947,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       }
 
       _refreshPosterSizeFromScope();
-      if (_shownWhileLoading.isEmpty && !canSort) {
+      if (_shownWhileLoading.isEmpty) {
         unawaited(_showSavedFirstScreen(generation));
       }
 
@@ -960,7 +966,8 @@ class LibraryBrowseViewModel extends ChangeNotifier {
         if (_firstScreens.length > _firstScreensKept) {
           _firstScreens.remove(_firstScreens.keys.first);
         }
-        if (!canSort) {
+        // A random order is another one next time.
+        if (_sortBy != LibrarySortBy.random) {
           unawaited(FirstScreenStore.write(key, _firstScreens[key]!));
         }
       }
@@ -990,7 +997,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   Future<void> _showSavedFirstScreen(int generation) async {
     final key = _firstScreenKey;
     if (key == null) return;
-    final saved = await FirstScreenStore.read(key);
+    final saved = withoutBlockedItems(await FirstScreenStore.read(key));
     if (_disposed ||
         generation != _listGeneration ||
         saved.isEmpty ||
@@ -999,6 +1006,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       return;
     }
     _shownWhileLoading = saved;
+    _openedOnFirstScreen = true;
     notifyListeners();
   }
 

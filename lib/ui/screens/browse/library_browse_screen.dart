@@ -397,8 +397,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     // the reload, so its scroll and remembered card belong to the old list.
     if (_lastState == LibraryBrowseState.loading &&
         _vm.state == LibraryBrowseState.ready) {
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-      if (lastFocusedGridIndex != null) lastFocusedGridIndex = 0;
+      if (_vm.openedOnFirstScreen) {
+        _followFocusedCard();
+      } else {
+        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+        if (lastFocusedGridIndex != null) lastFocusedGridIndex = 0;
+      }
       // A new list that starts like the old one still needs the grid's focus
       // nodes and fill count reset.
       _lastGridItemsLength = -1;
@@ -415,6 +419,17 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     }
     if (mounted) setState(() {});
     _maybeBumpGridVersion();
+  }
+
+  String? _lastFocusedItemId;
+
+  /// A title added since can move the others along, so the remembered card is
+  /// the one with the same title rather than the same place.
+  void _followFocusedCard() {
+    final index = _vm.items.indexWhere((item) => item.id == _lastFocusedItemId);
+    if (index >= 0 && gridItemFocusNodes[index]?.context != null) {
+      lastFocusedGridIndex = index;
+    }
   }
 
   /// Filters that leave nothing put focus on the button that clears them. The
@@ -657,6 +672,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   }
 
   void _onItemFocused(AggregatedItem item) {
+    _lastFocusedItemId = item.id;
     // Only the other layouts show the focused title, and telling the view
     // model rebuilds the whole page, so BK's skips it on every D-pad move.
     if (!_usesBkTvLayout) _vm.setFocusedItem(item);
