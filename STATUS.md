@@ -46,6 +46,7 @@
       FIXED on lab (his go 22:11), not built: read as text and decoded in notesIn. Checked (run 51888679705): 0 errors, 3 tests pass.
       LAB 1.0.177 STARTED Dec 25 on his go (22:21): run 51889689997, code cafa0b6, with the What's new fix and SIX SPEED FIXES. The eight notes are saved as "EmbX Lab Dec 25 22:23".
       TEST: What's new (1 of 2, Next, Back, Got it), then Duet's six tests in SIX SPEED FIXES.
+      TV Dec 25 22:44: What's new PASSED, Duet's tests 1 to 4 PASSED (film page, show page, next episode, versions). Left: 5 clean background, 6 Movies > Browse.
       WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
       CHECKED (run 51885151203): 0 code errors, 60 tests pass, the same 5 old ones fail. LAB BUILD 1.0.176 STARTED: run 51885544770, code 83ad372. Next: check it and that its
       symbols artifact has functions in it, then his tests. Eight What's new test notes published Dec 25 21:46 as "EmbX Lab Dec 25 21:44" (name from the build's stamp time: check it against lab-latest).
