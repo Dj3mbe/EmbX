@@ -1,7 +1,7 @@
 # EmbX status
 
 ## Now
-- [ ] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). His Shield tests below are open.
+- [x] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). ALL FIVE Shield tests below PASSED Dec 26 11:34; phones wait for the next release.
       CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical (run 51959651278).
       LAB 1.0.179 (step 3): his five Shield tests PASSED Dec 26 08:28. Back from Movies, TV Shows and For You lands on the first Continue Watching card; he counts that as a pass.
       SLOW POSTERS (owner, Shield, Lab 179): after a long scroll in Movies > Browse, or Sort by Title and the letter Z, posters stayed blank and then filled in. CAUSE, proven by
@@ -1853,7 +1853,8 @@ Give those pickers their own fixed list first.
       separate phone build. Plan and mock-ups first.
       LAB TESTS ARE FOR THE TV ONLY (owner, Dec 26 07:35): no phone tester has Lab, they only get releases. Never put a phone test in a Lab list.
       STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36, 7f66d5a),
-      LAB 1.0.179: his five Shield tests PASSED Dec 26 08:28. STEP 4 ON LAB (his go Dec 26 08:30). Step 5 on waits for its own go. Steps are numbered from 1, as he sees them.
+      LAB 1.0.179: his five Shield tests PASSED Dec 26 08:28. STEP 4 ON LAB (his go Dec 26 08:30), passed on Lab 1.0.180.
+      STEP 5 BEING WRITTEN (his go Dec 26 11:34) on branch claude/phone-step-5, NOT on lab, so a release from lab doesn't take it. Step 6 on waits for its own go. Steps are numbered from 1, as he sees them.
       STEP 4, phones and tablets only: movie, show, season, episode, actor and collection pages follow the TV's, from the approved mock-ups (lib/ui/screens/detail/phone/). They use the
         TV page's data, buttons, sections and settings, so a change there reaches both. Everyone on a phone gets them; the style setting is hidden there (the TV keeps it).
         Play full width, then Start Over, Version/Audio/Subtitles, Watched, Favorite, More. No bottom bar on these pages, which also fixes Play being covered sideways.
