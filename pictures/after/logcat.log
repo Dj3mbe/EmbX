@@ -1,0 +1,101 @@
+--------- beginning of main
+12-20 20:41:11.750 I/EmbxRenderer( 4575): Impeller (not a TV)
+12-20 20:41:11.948 I/flutter ( 4575): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:14.575 I/flutter ( 4575): [LiquidGlass] Initializing library...
+12-20 20:41:14.634 I/flutter ( 4575): [LiquidGlass] Initialization complete.
+12-20 20:41:19.169 I/flutter ( 4575): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:18.388 I/flutter ( 4575): Bad state: Too many elements
+12-20 20:41:18.389 I/flutter ( 4575): #0      List.single (dart:core-patch/growable_array.dart:363)
+12-20 20:41:18.389 I/flutter ( 4575): #1      ScrollController.position (package:flutter/src/widgets/scroll_controller.dart:173)
+12-20 20:41:18.390 I/flutter ( 4575): #2      ScrollController.offset (package:flutter/src/widgets/scroll_controller.dart:179)
+12-20 20:41:18.390 I/flutter ( 4575): #3      _TextShadePainter.paint (package:embx/ui/screens/detail/detail_backdrop.dart:130)
+12-20 20:41:18.390 I/flutter ( 4575): #4      RenderCustomPaint._paintWithPainter (package:flutter/src/rendering/custom_paint.dart:593)
+12-20 20:41:18.390 I/flutter ( 4575): #5      RenderCustomPaint.paint (package:flutter/src/rendering/custom_paint.dart:641)
+12-20 20:41:18.390 I/flutter ( 4575): #6      RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #7      PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.390 I/flutter ( 4575): #8      RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.390 I/flutter ( 4575): #9      RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #10     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:180)
+12-20 20:41:18.390 I/flutter ( 4575): #11     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:125)
+12-20 20:41:18.390 I/flutter ( 4575): #12     PaintingContext._compositeChild (package:flutter/src/rendering/object.dart:276)
+12-20 20:41:18.390 I/flutter ( 4575): #13     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:257)
+12-20 20:41:18.390 I/flutter ( 4575): #14     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3390)
+12-20 20:41:18.390 I/flutter ( 4575): #15     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:713)
+12-20 20:41:18.390 I/flutter ( 4575): #16     RenderStack.paint (package:flutter/src/rendering/stack.dart:729)
+12-20 20:41:18.390 I/flutter ( 4575): #17     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #18     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.390 I/flutter ( 4575): #19     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3390)
+12-20 20:41:18.390 I/flutter ( 4575): #20     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:713)
+12-20 20:41:18.390 I/flutter ( 4575): #21     RenderStack.paint (package:flutter/src/rendering/stack.dart:729)
+12-20 20:41:18.390 I/flutter ( 4575): #22     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #23     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.390 I/flutter ( 4575): #24     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.390 I/flutter ( 4575): #25     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #26     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.390 I/flutter ( 4575): #27     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.390 I/flutter ( 4575): #28     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.390 I/flutter ( 4575): #29     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.390 I/flutter ( 4575): #30     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3390)
+12-20 20:41:18.390 I/flutter ( 4575): #31     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:713)
+12-20 20:41:18.390 I/flutter ( 4575): #32     RenderStack.paint (package:flutter/src/rendering/stack.dart:729)
+12-20 20:41:18.391 I/flutter ( 4575): #33     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #34     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #35     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.391 I/flutter ( 4575): #36     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #37     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #38     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3390)
+12-20 20:41:18.391 I/flutter ( 4575): #39     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:713)
+12-20 20:41:18.391 I/flutter ( 4575): #40     RenderStack.paint (package:flutter/src/rendering/stack.dart:729)
+12-20 20:41:18.391 I/flutter ( 4575): #41     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #42     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #43     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3390)
+12-20 20:41:18.391 I/flutter ( 4575): #44     RenderCustomMultiChildLayoutBox.paint (package:flutter/src/rendering/custom_layout.dart:422)
+12-20 20:41:18.391 I/flutter ( 4575): #45     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #46     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #47     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.391 I/flutter ( 4575): #48     _RenderInkFeatures.paint (package:flutter/src/material/material.dart:634)
+12-20 20:41:18.391 I/flutter ( 4575): #49     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #50     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #51     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.391 I/flutter ( 4575): #52     RenderPhysicalShape.paint.<anonymous closure> (package:flutter/src/rendering/proxy_box.dart:2357)
+12-20 20:41:18.391 I/flutter ( 4575): #53     PaintingContext.pushClipRRect (package:flutter/src/rendering/object.dart:626)
+12-20 20:41:18.391 I/flutter ( 4575): #54     RenderPhysicalModel.paint (package:flutter/src/rendering/proxy_box.dart:2239)
+12-20 20:41:18.391 I/flutter ( 4575): #55     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #56     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #57     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.391 I/flutter ( 4575): #58     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #59     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:265)
+12-20 20:41:18.391 I/flutter ( 4575): #60     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:143)
+12-20 20:41:18.391 I/flutter ( 4575): #61     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3580)
+12-20 20:41:18.391 I/flutter ( 4575): #62     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:180)
+12-20 20:41:18.391 I/flutter ( 4575): #63     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:125)
+12-20 20:41:18.391 I/flutter ( 4575): #64     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1325)
+12-20 20:41:18.391 I/flutter ( 4575): #65     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1335)
+12-20 20:41:18.392 I/flutter ( 4575): #66     RendererBinding.drawFrame (package:flutter/src/rendering/binding.dart:694)
+12-20 20:41:18.392 I/flutter ( 4575): #67     WidgetsBinding.drawFrame (package:flutter/src/widgets/binding.dart:1573)
+12-20 20:41:18.392 I/flutter ( 4575): #68     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:558)
+12-20 20:41:18.392 I/flutter ( 4575): #69     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1430)
+12-20 20:41:18.392 I/flutter ( 4575): #70     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1345)
+12-20 20:41:18.392 I/flutter ( 4575): #71     SchedulerBinding._handleDrawFrame (package:flutter/src/scheduler/binding.dart:1198)
+12-20 20:41:18.392 I/flutter ( 4575): #72     _invoke (dart:ui/hooks.dart:441)
+12-20 20:41:18.392 I/flutter ( 4575): #73     PlatformDispatcher._drawFrame (dart:ui/platform_dispatcher.dart:450)
+12-20 20:41:18.392 I/flutter ( 4575): #74     _drawFrame (dart:ui/hooks.dart:413)
+12-20 20:41:07.558 I/EmbxRenderer( 7106): Impeller (not a TV)
+12-20 20:41:07.643 I/flutter ( 7106): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:08.463 I/flutter ( 7106): [LiquidGlass] Initializing library...
+12-20 20:41:08.475 I/flutter ( 7106): [LiquidGlass] Initialization complete.
+12-20 20:41:06.347 I/EmbxRenderer( 7319): Impeller (not a TV)
+12-20 20:41:06.404 I/flutter ( 7319): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:07.305 I/flutter ( 7319): [LiquidGlass] Initializing library...
+12-20 20:41:07.309 I/flutter ( 7319): [LiquidGlass] Initialization complete.
+12-20 20:41:09.697 I/flutter ( 7319): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:07.867 I/EmbxRenderer( 7614): Impeller (not a TV)
+12-20 20:41:08.261 I/flutter ( 7614): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:09.827 I/flutter ( 7614): [LiquidGlass] Initializing library...
+12-20 20:41:09.839 I/flutter ( 7614): [LiquidGlass] Initialization complete.
+12-20 20:41:12.442 I/flutter ( 7614): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:07.439 I/EmbxRenderer( 7878): Impeller (not a TV)
+12-20 20:41:07.500 I/flutter ( 7878): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:08.660 I/flutter ( 7878): [LiquidGlass] Initializing library...
+12-20 20:41:08.667 I/flutter ( 7878): [LiquidGlass] Initialization complete.
+12-20 20:41:10.613 I/flutter ( 7878): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
