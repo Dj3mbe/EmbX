@@ -1,6 +1,15 @@
 # EmbX status
 
 ## Now
+- [x] HELPER ON D1 (owner's go Dec 26 12:38, live 12:49, no app build needed). Cloudflare warned at 90% of a free daily KV limit; 2,590 requests in 24 h, 740 on Dec 23.
+      CAUSE (read in the Worker's code): one KV write for every new title, season, ratings, episode's skip markers and calendar show; free KV allows 1,000 writes a day.
+      That it was writes is worked out from the request count, not seen in the KV metrics. The clean Home posters (TMDB directly) and the slow posters fix don't use the helper.
+      FIX: answers are saved in D1 (database embx-helper, binding DB, table answers; free 100,000 rows written a day). KV (binding ART) is only read, so old answers move over as
+      they are asked for: keep that binding until late January, when the last 30 day ones have run out. Seasons saved once for both picture sizes, calendar dates 24 h (was 12).
+      If D1 fails or is over its limit the helper still answers. Paid plan NOT wanted (owner).
+      CHECKED: same answers as the old code in 7 kinds of request, off Cloudflare. Live /health: d1-1, d1 true, d1HasAnswers true, D1 19 ms, KV 81 and 94 ms (from the owner's place).
+      https://embx-helper.dddrumzzz.workers.dev/health shows this any time. NOT DONE: copies of D1 near viewers far away; the Worker's code is only in Cloudflare, not in a repo.
+      CHECK Dec 27: no new Cloudflare KV warning.
 - [x] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). ALL FIVE Shield tests below PASSED Dec 26 11:34; phones wait for the next release.
       CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical (run 51959651278).
       LAB 1.0.179 (step 3): his five Shield tests PASSED Dec 26 08:28. Back from Movies, TV Shows and For You lands on the first Continue Watching card; he counts that as a pass.
@@ -1941,7 +1950,7 @@ Give those pickers their own fixed list first.
 - [ ] SIGN IN FROM A PHONE (owner, Dec 23 7:31 PM: look at it sometime, not now): an easy, secure way to sign in on the TV
       without typing a password: a PIN code, an authenticator app, or a QR code like Silo's, scanned by someone who has
       Emby on their phone. Not researched: find out first what an Emby server and Emby Connect really offer.
-- [ ] HELPER USE (owner's photos, Dec 23): 740 requests in 24 h (free limit 100,000 a day), 226 KV writes (limit 1,000), CPU P99
+- [ ] (storage limit fixed Dec 26, see HELPER ON D1 under Now) HELPER USE (owner's photos, Dec 23): 740 requests in 24 h (free limit 100,000 a day), 226 KV writes (limit 1,000), CPU P99
       5.9 ms (limit 10). Free plan: over a limit fails until 00:00 UTC, no bill; failed writes don't stop answers.
       Before sharing EmbX widely (not agreed yet): keep answers longer (TTL_SCHEDULE 12 h -> 24 h with the next helper
       change), protect the helper key, which ships in the app, and check MDBList's daily limit.
