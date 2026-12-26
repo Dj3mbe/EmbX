@@ -58,6 +58,12 @@
       "Up Next shows other titles you're watching, and asks if you're still there",
       "If surround sound gets stuck, the film now switches to normal sound",
       "The app now tells us when it crashes (off switch in Support & About), plus other small improvements"
+    ],
+    "EmbX Dec 26 v2": [
+      "Phones: new movie, show, episode, actor and collection pages that match the TV",
+      "Phones: the TV's colours, the same menu along the bottom, and the default Home",
+      "Phones: buttons beside Play are no longer covered when you turn the phone sideways",
+      "Posters on screen load first after a long scroll, plus other small improvements"
     ]
   }
 }
