@@ -1831,6 +1831,8 @@ subtitle language pickers from the app's own languages, so a dropped language wo
 Give those pickers their own fixed list first.
 
 ## Next
+- [ ] LIBRARY SORT: LAST PLAYED (owner, Dec 26). Add "Last played" to the library Sort menu, so series being watched sit at the top, as in Emby's official app.
+      Check first: the playlist sort bar already has a last-played sort (LibrarySortBy.datePlayed, playlist_sort_filter_bar.dart); the library grid's Sort menu may not. Not started; needs the owner's go.
 - [ ] SHOW SUBTITLES SLOWER THAN EMBY (tester, Dec 26). Subtitles on shows take longer to fetch in EmbX than in Emby's own Android TV app. Speed comes first,
       and EmbX must not do less than Emby's app. Ask: which device (Shield, Fire Stick, other), which show and episode, embedded or fetched subtitles,
       and rough times in each app. Not started; needs the owner's go.
