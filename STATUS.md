@@ -4,7 +4,7 @@
 - [x] RELEASE BUILD 178 "EmbX Dec 26 v1" IS LIVE (Latest, checked Dec 26 07:27). Built from lab 540d5ca = Lab 1.0.177 (cafa0b6) + STATUS only.
       What's new notes for it saved in embx-config.json under that name (9 notes, approved Dec 26). Reports #3 and #7 closed on the owner's go; #4, #5, #6 open.
       lab-latest still "EmbX Lab Dec 25 22:23" (pre-release). Testers still open: Formuler resume (#5), weak Fire Stick season pictures, Dolby Vision, Atmos, styled subtitles.
-      OPEN: a tester says show subtitles take longer to fetch than in Emby's own app. Not yet in Next; owner to say.
+      Subtitle fetch on shows is slower than Emby's own app (tester report, Dec 26): see Next.
 - [x] RELEASE BUILD 173 "EmbX Dec 25 v4" IS LIVE (owner promoted it Dec 25 19:34; checked). Has the welcome-channel Discord link
       https://discord.gg/SEZkGxyRDR (never expires, use it everywhere), Media Bar off on phones, the blue-eyed cat. What's new saved.
       New README is live; the Moonfin credit is in docs/NOTICE.md and must stay. Lab app has no build with the new link yet.
@@ -1831,6 +1831,9 @@ subtitle language pickers from the app's own languages, so a dropped language wo
 Give those pickers their own fixed list first.
 
 ## Next
+- [ ] SHOW SUBTITLES SLOWER THAN EMBY (tester, Dec 26). Subtitles on shows take longer to fetch in EmbX than in Emby's own Android TV app. Speed comes first,
+      and EmbX must not do less than Emby's app. Ask: which device (Shield, Fire Stick, other), which show and episode, embedded or fetched subtitles,
+      and rough times in each app. Not started; needs the owner's go.
 - [ ] EXTERNAL PLAYER: a server error on "playback started" stops the film from opening (external_player_host_screen.dart awaits onPlaybackStart). Found with report #3, not reported by anyone.
 - [ ] PHONE APP CLOSE TO THE TV APP (owner, Dec 25 17:01: "fix this permanently"; Duet/Opus). Includes the tester
       feedback: low contrast on the phone show/movie page, slow language/subtitle list scrolling. Media Bar is now
