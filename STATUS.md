@@ -1,7 +1,8 @@
 # EmbX status
 
 ## Now
-- [ ] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30), on lab, next Lab build.
+- [ ] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). His Shield tests below are open.
+      CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical (run 51959651278).
       LAB 1.0.179 (step 3): his five Shield tests PASSED Dec 26 08:28. Back from Movies, TV Shows and For You lands on the first Continue Watching card; he counts that as a pass.
       SLOW POSTERS (owner, Shield, Lab 179): after a long scroll in Movies > Browse, or Sort by Title and the letter Z, posters stayed blank and then filled in. CAUSE, proven by
         artwork_backlog_test.dart: after 5 s in line (maxWait) the oldest waiting picture goes first, so all 420 posters scrolled past loaded before the ones on screen.
