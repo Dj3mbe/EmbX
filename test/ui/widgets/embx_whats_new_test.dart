@@ -5,6 +5,13 @@ import 'package:embx/ui/widgets/embx_whats_new.dart';
 List<String> _lines(int count) => [for (var i = 1; i <= count; i++) 'Note $i'];
 
 void main() {
+  test('finds the notes of its own release in the file', () {
+    const file = '{"whats_new": {"EmbX Dec 26 v1": [" One ", "", "Two"]}}';
+    expect(EmbxWhatsNew.notesIn(file, 'EmbX Dec 26 v1'), ['One', 'Two']);
+    expect(EmbxWhatsNew.notesIn(file, 'EmbX Dec 26 v2'), isNull);
+    expect(EmbxWhatsNew.notesIn('{}', 'EmbX Dec 26 v1'), isNull);
+  });
+
   test('six notes stay on one page, more go on two even ones', () {
     expect(EmbxWhatsNew.pagesOf(_lines(6)), [_lines(6)]);
     expect(EmbxWhatsNew.pagesOf(_lines(7)).map((p) => p.length), [4, 3]);
