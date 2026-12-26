@@ -1,5 +1,5 @@
 {
-"n": 1798304381133232675,
+"n": 1798305814297178230,
 "items": [
 {
 "kind": "label",
@@ -8,7 +8,7 @@
 0,
 0,
 1080,
-743
+630
 ]
 },
 {
@@ -16,9 +16,9 @@
 "label": "Harbour Nine",
 "rect": [
 178,
-273,
+217,
 743,
-368
+312
 ]
 },
 {
@@ -26,9 +26,9 @@
 "label": "TV-MA",
 "rect": [
 198,
-397,
+340,
 318,
-442
+385
 ]
 },
 {
@@ -36,9 +36,9 @@
 "label": "S01E04 \u00b7 Fog Signal \u00b7 30m left",
 "rect": [
 363,
-394,
+338,
 902,
-444
+388
 ]
 },
 {
@@ -46,49 +46,109 @@
 "label": "Fog Signal: a storm warning comes in an hour late, and the crew has to choose which call to answer first.",
 "rect": [
 178,
-467,
+411,
 902,
-579
+467
 ]
 },
 {
 "kind": "text",
 "label": "Continue Watching",
 "rect": [
-45,
-655,
-556,
-723
+178,
+543,
+689,
+610
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-45,
-759,
-653,
-1101
+178,
+647,
+786,
+989
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+178,
+1016,
+786,
+1066
+]
+},
+{
+"kind": "text",
+"label": "S01E04 \u2022 Fog Signal",
+"rect": [
+178,
+1066,
+786,
+1113
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-686,
-759,
-1294,
-1101
+819,
+647,
+1427,
+989
+]
+},
+{
+"kind": "text",
+"label": "Quiet Orbit",
+"rect": [
+819,
+1016,
+1427,
+1066
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+819,
+1066,
+1427,
+1113
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-1328,
-759,
-1935,
-1101
+1461,
+647,
+2068,
+989
+]
+},
+{
+"kind": "text",
+"label": "Foxglove Lane",
+"rect": [
+1461,
+1016,
+2068,
+1066
+]
+},
+{
+"kind": "text",
+"label": "S02E02 \u2022 The Lamp Room",
+"rect": [
+1461,
+1066,
+2068,
+1113
 ]
 },
 {
@@ -483,7 +543,7 @@
 },
 {
 "kind": "text",
-"label": "22:35",
+"label": "22:34",
 "rect": [
 178,
 841,

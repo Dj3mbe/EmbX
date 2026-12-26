@@ -1,5 +1,5 @@
 {
-"n": 1798304282270669629,
+"n": 1798305714362232936,
 "items": [
 {
 "kind": "label",
@@ -8,7 +8,7 @@
 0,
 0,
 1080,
-822
+709
 ]
 },
 {
@@ -16,9 +16,9 @@
 "label": "Harbour Nine",
 "rect": [
 178,
-352,
+296,
 743,
-447
+391
 ]
 },
 {
@@ -26,9 +26,9 @@
 "label": "TV-MA",
 "rect": [
 198,
-476,
+419,
 318,
-521
+464
 ]
 },
 {
@@ -36,9 +36,9 @@
 "label": "S01E04 \u00b7 Fog Signal \u00b7 30m left",
 "rect": [
 363,
-473,
+417,
 902,
-523
+467
 ]
 },
 {
@@ -46,49 +46,49 @@
 "label": "Fog Signal: a storm warning comes in an hour late, and the crew has to choose which call to answer first.",
 "rect": [
 178,
-546,
+490,
 902,
-658
+546
 ]
 },
 {
 "kind": "text",
 "label": "Continue Watching",
 "rect": [
-45,
-734,
-556,
-802
+178,
+622,
+689,
+689
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-45,
-838,
-653,
-1180
+178,
+726,
+786,
+1068
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-686,
-838,
-1294,
-1180
+819,
+726,
+1427,
+1068
 ]
 },
 {
 "kind": "label",
 "label": "",
 "rect": [
-1328,
-838,
-1935,
-1180
+1461,
+726,
+2068,
+1068
 ]
 },
 {
