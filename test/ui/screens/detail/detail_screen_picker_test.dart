@@ -11,6 +11,11 @@ typedef _Row = ({
 });
 
 void main() {
+  setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop));
+  tearDown(
+    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+  );
+
   const s = DetailScreenStyle.values;
   final rows = <_Row>[
     // With no tree, each style draws its own page or hands it on.
@@ -136,9 +141,6 @@ void main() {
 
   test('a phone has one page for every title, whatever style was picked', () {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
-    addTearDown(
-      () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
-    );
     for (final style in s) {
       for (final (type, screen) in [
         ('Movie', DetailScreen.embx),

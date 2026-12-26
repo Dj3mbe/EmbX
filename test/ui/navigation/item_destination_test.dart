@@ -42,7 +42,10 @@ void main() {
   });
 
   group('Destinations.itemOrPhoto', () {
-    tearDown(() => PlatformDetection.setTvMode(false));
+    tearDown(() {
+      PlatformDetection.setTvMode(false);
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    });
 
     test('opens a collection on its own page on TV', () {
       PlatformDetection.setTvMode(true);
@@ -52,8 +55,16 @@ void main() {
       );
     });
 
+    test('opens a collection on its own page on a phone', () {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+      expect(
+        Destinations.itemOrPhoto('set', type: 'BoxSet'),
+        '/collection/set',
+      );
+    });
+
     test('opens a collection as the grid elsewhere', () {
-      PlatformDetection.setTvMode(false);
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
       expect(
         Destinations.itemOrPhoto('set', type: 'BoxSet'),
         '/library/set?types=Movie,Series',
