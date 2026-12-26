@@ -1,6 +1,12 @@
 # EmbX status
 
 ## Now
+- [x] RELEASE 1.0.181, "EmbX Dec 26 v2" (owner's yes Dec 26 13:32, with four notes). Code = Lab 180 (65d1457; only STATUS.md differs from ecbb98c). Run 51990591458 PASSED, tag build-181,
+      published as a pre-release; the notes are in embx-config. Latest is the owner's step. Brings the slow posters fix and phone steps 3 and 4. No step 5 code in it.
+      Phone testers' lists for it: steps 2, 3 and 4 under PHONE APP CLOSE TO THE TV APP.
+- [ ] FREEZE SEEN ONCE (Dec 26, picture check run 51988732397, before set, code of Lab 180): the app stopped responding as the film opened in the TV layout on the virtual device, processor
+      idle, so something waited on something. Once in all the picture runs so far. The player's code is the same in 178, 180 and step 5, so it isn't new. CAUSE NOT KNOWN: no stack was kept, and it
+      may be the virtual device. Next: have the picture check save the stacks (/data/anr) when it happens, then compare with reports #4 and #6. Small, Opus.
 - [x] HELPER ON D1 (owner's go Dec 26 12:38, live 12:49, no app build needed). Cloudflare warned at 90% of a free daily KV limit; 2,590 requests in 24 h, 740 on Dec 23.
       CAUSE (read in the Worker's code): one KV write for every new title, season, ratings, episode's skip markers and calendar show; free KV allows 1,000 writes a day.
       That it was writes is worked out from the request count, not seen in the KV metrics. The clean Home posters (TMDB directly) and the slow posters fix don't use the helper.
@@ -10,7 +16,7 @@
       CHECKED: same answers as the old code in 7 kinds of request, off Cloudflare. Live /health: d1-1, d1 true, d1HasAnswers true, D1 19 ms, KV 81 and 94 ms (from the owner's place).
       https://embx-helper.dddrumzzz.workers.dev/health shows this any time. NOT DONE: copies of D1 near viewers far away; the Worker's code is embx-helper.js in Dj3mbe/EmbX-reports (keep it the same as Cloudflare).
       CHECK Dec 27: no new Cloudflare KV warning.
-- [x] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). ALL FIVE Shield tests below PASSED Dec 26 11:34; phones wait for the next release.
+- [x] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). ALL FIVE Shield tests below PASSED Dec 26 11:34; phones get it in release 1.0.181.
       CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical (run 51959651278).
       LAB 1.0.179 (step 3): his five Shield tests PASSED Dec 26 08:28. Back from Movies, TV Shows and For You lands on the first Continue Watching card; he counts that as a pass.
       SLOW POSTERS (owner, Shield, Lab 179): after a long scroll in Movies > Browse, or Sort by Title and the letter Z, posters stayed blank and then filled in. CAUSE, proven by
@@ -1866,7 +1872,19 @@ Give those pickers their own fixed list first.
       LAB TESTS ARE FOR THE TV ONLY (owner, Dec 26 07:35): no phone tester has Lab, they only get releases. Never put a phone test in a Lab list.
       STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36, 7f66d5a),
       LAB 1.0.179: his five Shield tests PASSED Dec 26 08:28. STEP 4 ON LAB (his go Dec 26 08:30), passed on Lab 1.0.180.
-      STEP 5 BEING WRITTEN (his go Dec 26 11:34) on branch claude/phone-step-5, NOT on lab, so a release from lab doesn't take it. Step 6 on waits for its own go. Steps are numbered from 1, as he sees them.
+      STEP 5 WRITTEN AND CHECKED (his go Dec 26 11:34) on branch claude/phone-step-5, NOT ON LAB: it waits for his OK on the pictures and for his word on a Lab build. To put it on
+        lab: take the branch's lib, test and tool changes, never its pictures/ folder. Step 6 on waits for its own go. Steps are numbered from 1, as he sees them.
+      STEP 5, phones and tablets only: Home opens on what you were watching (first title of Continue Watching, else the first film or show): its picture, name, episode, time left and
+        two lines of description (lib/ui/screens/home/phone/phone_home_top.dart). The words come from the TV's own band, so a change there reaches both. A tap does what its card does.
+        WHO GETS IT: the TV's Details switch with Classic rows, which the default Home has on. A Home someone made their own keeps its top; the switch now shows on phones too
+        (Home Sections, All rows, Details). Never with the Media Bar on, which has the top already.
+        EVERY PHONE: rows spaced as on the TV, Continue Watching cards at the TV's size, headings as on the title pages, no play icon by Continue Watching (as in the mock-up), the
+        arrow button only once you scroll, and a shade behind the clock while scrolling.
+        COST: one more picture on Home, the one the title's page shows, so opening that page doesn't fetch it again. Its address is looked up once and kept 30 days. No other requests.
+        CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical. home_screen.dart is shared with the TV, so it needs the Shield list below.
+      SHIELD TESTS, STEP 5 (when it's in a Lab build): 1 Home opens as fast, with the same picture and details at the top. 2 go right along Continue Watching, then down the rows:
+        the top follows each title, and moving feels as quick. 3 open a film and press Back: you're on the same card. 4 Back from a lower row goes to the top. 5 Settings > Home
+        Sections > All rows: turn Details off and on again: the top goes and comes back.
       STEP 4, phones and tablets only: movie, show, season, episode, actor and collection pages follow the TV's, from the approved mock-ups (lib/ui/screens/detail/phone/). They use the
         TV page's data, buttons, sections and settings, so a change there reaches both. Everyone on a phone gets them; the style setting is hidden there (the TV keeps it).
         Play full width, then Start Over, Version/Audio/Subtitles, Watched, Favorite, More. No bottom bar on these pages, which also fixes Play being covered sideways.
@@ -1902,7 +1920,7 @@ Give those pickers their own fixed list first.
       1. [x] Picture check. 2. [x] Tester fixes (above).
       3. [x] Colours, bottom bar names and default Home rows follow the TV; anything a viewer changed is kept (above).
       4. [x] Movie, show, episode, actor, collection pages (above).
-      5. Home top and rows. BIG, Opus, lots of usage. Highest TV risk: home_screen.dart is shared.
+      5. Home top and rows: written, not on lab (above).
       6. Player buttons, language and subtitle lists. Medium to big, Opus. Risk: gestures, picture in picture.
       7. Library and search. Medium, Sonnet. Risk: big libraries, letters down the side.
       8. Settings, You menu, sign in, calendar (mock-ups of the last three first). Medium, Sonnet.
@@ -1913,14 +1931,16 @@ Give those pickers their own fixed list first.
       SHIELD TESTS, STEP 3 (this Lab build): 1 Home opens with the same top bar, rows and colours, and scrolls as fast. 2 Settings > Appearance > Theme Colors: another accent shows at once,
       then put yours back. 3 Movies, TV Shows and For You open from the top bar, and Back goes Home from each. 4 Movies > Browse: down to the last row, it shows whole. 5 close EmbX and
       open it: your Home and colours are still there.
-      PHONE TESTERS, NOW, ON RELEASE BUILD 178 (step 2): 1 a bright film and a dark one: every line reads, also after scrolling down. 2 on the phone that was slow: play a film, open
+      PHONE TESTERS, NOW, ON RELEASE BUILD 178 OR NEWER (step 2): 1 a bright film and a dark one: every line reads, also after scrolling down. 2 on the phone that was slow: play a film, open
       Audio, then Subtitles, and scroll: smooth?
-      PHONE TESTERS, AFTER THE NEXT RELEASE (step 3): 1 change nothing first: gold and dark colours, the five tabs, Continue Watching then Recently Added TV Shows on Home. 2 tap each
+      PHONE TESTERS, ON RELEASE 1.0.181 (step 3): 1 change nothing first: gold and dark colours, the five tabs, Continue Watching then Recently Added TV Shows on Home. 2 tap each
       tab; Movies asks which library, Back goes Home. 3 the avatar at the top of Home: account, Libraries (all of them) and Settings open. 4 a phone with its own tabs, colours or Home
       looks as it did. 5 Home and Movies scroll as smoothly as before. 6 turn the phone on a movie page: no flash.
-      PHONE TESTERS, AFTER THE NEXT RELEASE (step 4): 1 open a movie: Play, Start Over, Watched, Favorite and More all work. 2 the sliders button: pick another version, audio and subtitles,
+      PHONE TESTERS, ON RELEASE 1.0.181 (step 4): 1 open a movie: Play, Start Over, Watched, Favorite and More all work. 2 the sliders button: pick another version, audio and subtitles,
       then Play: it uses them. 3 a show: change season, tap an episode's picture (plays), tap its name (opens its page), hold it (menu). 4 open an actor and a collection, and a film from
       each. 5 turn the phone on a movie and a show: Play stays in view. 6 Back always goes one page back.
+      PHONE TESTERS, AFTER THE RELEASE THAT HAS STEP 5: 1 Home opens on the title you were last watching; tap it: its page opens. 2 watch something else for a minute, go back to Home: the
+      top changes to it. 3 scroll down and up fast: as smooth as before, and the picture is still there. 4 a phone with its own Home has no top, until Details is turned on.
 - [x] (on lab, not built) WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
       Next update, small, Sonnet. The blue-eyed cat went into release build 171.
 - [x] COLLECTIONS HOME ROW (owner, Dec 25 13:22): up to about 250 collections, sorted like the Collections area (A to Z; canSort is false for boxsets).
