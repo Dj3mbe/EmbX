@@ -1840,8 +1840,8 @@ Give those pickers their own fixed list first.
       off by default on phones (4e8b7c616). Owner has no phone: he needs pictures, testers check on phones. One app, no
       separate phone build. Plan and mock-ups first.
       LAB TESTS ARE FOR THE TV ONLY (owner, Dec 26 07:35): no phone tester has Lab, they only get releases. Never put a phone test in a Lab list.
-      STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36), one Lab
-      build started for the Shield check. Step 4 on waits for its own go. Steps are numbered from 1, as he sees them.
+      STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36, 7f66d5a),
+      LAB 1.0.179 STARTED 07:45 for the Shield check (run 51948775959). Step 4 on waits for its own go. Steps are numbered from 1, as he sees them.
       STEP 3, phones and tablets only: 1 the TV's colours, mixed down to solid ones so nothing is blurred (phone_tv_colors.dart). 2 bottom bar Home, Movies, TV Shows, For You,
         Search; several movie or TV libraries ask which, For You holds Collections, Favorites, Calendar, Playlists. You is the avatar at the top of Home, and has every library and
         Settings. The bar now stays on library pages. No movies or no TV library: that tab is left out; neither: Libraries. 3 the default Home and its later changes (default_home.dart).
