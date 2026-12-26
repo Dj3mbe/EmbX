@@ -659,7 +659,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     selectedMediaSourceId: _selectedMediaSourceId,
     onSelectedMediaSourceChanged: (id) {
       setState(() => _selectedMediaSourceId = id);
-      _viewModel.load(mediaSourceId: id);
+      _viewModel.load(mediaSourceId: id, keepPage: true);
     },
     initialFocusNode: _ensureInitialFocusNode(),
     autoPlay: widget.autoPlay,
