@@ -1,5 +1,5 @@
 {
-"n": 1798294103035459030,
+"n": 1798295659838141793,
 "items": [
 {
 "kind": "icon",
@@ -638,7 +638,7 @@
 0,
 0,
 2560,
-1440
+1152
 ]
 },
 {
@@ -906,9 +906,149 @@
 "label": "Cast & Crew",
 "rect": [
 185,
-1480,
+1192,
 416,
-1534
+1246
+]
+},
+{
+"kind": "text",
+"label": "Priya Anand",
+"rect": [
+204,
+1439,
+342,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Director",
+"rect": [
+232,
+1469,
+314,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Mara Ellison",
+"rect": [
+388,
+1439,
+526,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Wren",
+"rect": [
+431,
+1469,
+483,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Tobias Renn",
+"rect": [
+572,
+1439,
+710,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Captain Aldous",
+"rect": [
+564,
+1469,
+718,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Ines Okafor-Hale",
+"rect": [
+745,
+1439,
+905,
+1499
+]
+},
+{
+"kind": "text",
+"label": "Dr. Sable",
+"rect": [
+779,
+1499,
+871,
+1525
+]
+},
+{
+"kind": "text",
+"label": "Jonah Vask",
+"rect": [
+943,
+1439,
+1075,
+1469
+]
+},
+{
+"kind": "text",
+"label": "The Pilot",
+"rect": [
+964,
+1469,
+1054,
+1495
+]
+},
+{
+"kind": "text",
+"label": "Lena Marchetti",
+"rect": [
+1113,
+1439,
+1273,
+1499
+]
+},
+{
+"kind": "text",
+"label": "Iris",
+"rect": [
+1177,
+1499,
+1209,
+1525
+]
+},
+{
+"kind": "text",
+"label": "Sam Whitlock",
+"rect": [
+1299,
+1439,
+1455,
+1469
+]
+},
+{
+"kind": "text",
+"label": "Old Tom",
+"rect": [
+1335,
+1469,
+1419,
+1495
 ]
 },
 {
