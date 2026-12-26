@@ -6,8 +6,10 @@
       New README is live; the Moonfin credit is in docs/NOTICE.md and must stay. Lab app has no build with the new link yet.
 - [ ] GIT HISTORY CLEAN START (owner approved Dec 25 20:19). Full backup in private Dj3mbe/EmbX-history (all branches; this
       session can't push tags, so TAGS.txt on branch tag-list). DONE: release and lab rewritten.
-      NEXT: release build (174) and Lab build; owner promotes 174; he runs Clean up with "EmbX releases to keep" = 1 (removes 173
-      and older with their tags); delete the claude/ branches; check both install links. Keep embx-config and docs/NOTICE.md.
+      Dec 25 20:34: build-174 'EmbX Dec 25 v5' and Lab 175 (65947b3) built; owner's Shield tests on the Lab build pass. Phone and
+      Fire Stick tests are for testers, still open.
+      NEXT: owner promotes build-174, What's new under its name (v4's lines); he runs Clean up with "EmbX releases to keep" = 1
+      (removes 173 and older with their tags); delete the claude/ branches; check both install links. Keep embx-config and docs/NOTICE.md.
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
       STATE (Dec 25 11:35): STEPS 1 AND 2 DONE. Lab 1.0.167 (a834b5a) is the build to release; all his tests pass, the controls jump too (11:34). NOW AT STEP 3, on Haiku.
       Dec 25 11:45, BIN BUTTON (owner: "sure"): Home Sections > Home > Edit gives added rows (the default's collections too) a bin that asks first. Code 65cf53f, 0 analyze errors,
