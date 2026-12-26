@@ -1,0 +1,306 @@
+name: embx
+description: "EmbX - Jellyfin & Emby media client for mobile, tablet, and desktop"
+publish_to: 'none'
+version: 3.1.1+30000165
+
+embx:
+  beta: false
+  beta_number: 1
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Navigation
+  go_router: ^17.2.2
+  # moonfin:// deep links on Android, iOS, macOS, Windows and Linux
+  app_links: ^7.2.1
+  animated_reorderable_list: ^1.3.0
+
+  # State Management & DI
+  get_it: ^9.2.1
+  flutter_riverpod: ^2.6.1
+
+  # Networking
+  dio: ^5.11.1
+  background_downloader: ^9.6.0
+  ffi: ^2.1.0
+  web_socket_channel: ^3.0.3
+  # Decodes imported .p12/.pfx client certificates
+  pointycastle: ^4.0.0
+
+  # Local Storage
+  shared_preferences: ^2.5.5
+  # Direct because the theme preview swaps in its in-memory store.
+  shared_preferences_platform_interface: ^2.4.1
+  flutter_secure_storage: ^10.0.0
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  permission_handler: ^12.0.1
+  drift: ^2.28.2
+  sqlite3_flutter_libs: 0.5.42
+  sqlite3: ^2.7.0
+
+  # Android plays through Media3. media_kit stays for its Dart API only; no
+  # libmpv libs package is listed, so libmpv is not bundled.
+  # mpv_frame_sampler_native.dart imports media_kit's NativeLibrary and libmpv
+  # bindings from src/, so check that file when moving this pin.
+  media_kit: 1.2.6
+  media_kit_video: 2.0.1
+
+  # Image Loading
+  # Vendored fork of cached_network_image 3.4.1 that skips decoding an image
+  # again once it's been shown, since that second decode painted blank on
+  # Firefox web. See packages/cached_network_image_fork/pubspec.yaml.
+  cached_network_image:
+    path: packages/cached_network_image_fork
+  flutter_cache_manager: ^3.4.1
+  # Direct because the image cache index stamps its entries with clock.now(),
+  # the same clock the cache manager reads, so a test can drive both. Keep in
+  # step with what flutter_cache_manager resolves.
+  clock: ^1.1.2
+  # Direct because the image cache wraps the cache manager's file service in a
+  # client of its own. Keep in step with what flutter_cache_manager resolves.
+  http: ^1.6.0
+  flutter_svg: ^2.2.1
+  # Parses the seasonal effects' artwork into paths for the sprite atlas.
+  path_parsing: ^1.1.0
+
+  # Crypto
+  crypto: ^3.0.6
+
+  # Connectivity
+  connectivity_plus: ^7.1.1
+  connectivity_plus_platform_interface: ^2.1.0
+
+  # Gamepad UI navigation on desktop and iOS. Android is left out on purpose,
+  # because this plugin's setup wants to override the same Activity methods
+  # MainActivity already uses for the emulator, and pads there already arrive
+  # as key events anyway.
+  #
+  # Raw input stream only. The companion flutter_gamepads widget layer isn't
+  # used, since it drops input when nothing has focus and can't repeat a held
+  # direction. See GamepadNavigationScope.
+  gamepads: ^0.1.10
+
+  # Notifications
+  flutter_local_notifications: ^21.0.0
+  audio_service: ^0.18.18
+  audio_session: ^0.2.3
+  # Linux desktop MPRIS media controls
+  dbus: ^0.7.14
+
+  # Utilities
+  device_info_plus: ^12.4.0
+  logger: ^2.7.0
+  intl: ^0.20.2
+  punycoder: ^0.3.0
+  collection: ^1.19.1
+  package_info_plus: ^9.0.0
+  uuid: ^4.5.3
+  cupertino_icons: ^2.0.0
+  # Flutter bundles the older Material Icons font, which has no crown or owl
+  # for the achievement avatars to wear. Tree shaking keeps only the glyphs
+  # actually named.
+  material_symbols_icons: ^4.2960.0
+  # Direct because restoring a window needs the work areas of the attached
+  # displays to keep it on screen. Keep in step with what window_manager, which
+  # already pulls it in, resolves.
+  screen_retriever: ^0.2.0
+  window_manager: ^0.5.1
+
+  # Local packages
+  server_core:
+    path: packages/server_core
+  server_emby:
+    path: packages/server_emby
+  playback_core:
+    path: packages/playback_core
+  playback_emby:
+    path: packages/playback_emby
+  embx_design:
+    path: packages/design
+  jellyfin_preference:
+    path: packages/preference
+  embx_native_video:
+    path: packages/embx_native_video
+  url_launcher: ^6.3.2
+  file_picker: ^11.0.2
+  webview_flutter: ^4.13.1
+  webview_flutter_android: ^4.12.0
+  webview_flutter_wkwebview: ^3.25.1
+  archive: ^4.2.0
+  screen_brightness_platform_interface: ^2.1.0
+  screen_brightness_android: ^2.1.3
+  screen_brightness_ios: ^2.1.2
+  wakelock_plus: ^1.5.2
+  volume_controller: ^3.6.1
+  web: ^1.1.1
+  custom_tv_text_field:
+    path: packages/custom_tv_text_field_fork
+  speech_to_text: ^7.3.0
+  qr_flutter: ^4.1.0
+
+  # 1.1.1 fixed a startup race where the configure call could be silently
+  # lost, leaving the engine's aggressive default remote tuning active.
+  flutter_tvos: ^1.1.2
+  path_provider_tvos: 0.0.2
+  shared_preferences_tvos: 0.0.2
+  flutter_secure_storage_tvos: 0.0.2
+  sqflite_tvos: any
+  connectivity_plus_tvos: 0.0.2
+  wakelock_plus_tvos: 0.0.2
+  flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Live admin checks against a test server (integration_test/admin).
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.5.4
+  drift_dev: ^2.28.0
+  mocktail: ^1.0.5
+  fake_async: ^1.3.3
+  # flutter_cache_manager hands widgets package:file handles, so a test that
+  # stands in for a disk hit has to build one. Keep in step with what the
+  # cache manager resolves.
+  file: ^7.0.1
+  wakelock_plus_platform_interface: ^1.5.1
+  # Lets a test stand in for the Android side of path_provider.
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8
+
+dependency_overrides:
+  # objective_c 9.3.0's build hook imports a private path out of
+  # native_toolchain_c, which stopped compiling on the Flutter 3.47 SDK and takes
+  # `flutter test` down with it. 9.4.1 drops that import.
+  objective_c: ^9.4.1
+  # Vendored 0.1.2 that degrades instead of throwing from its detached input
+  # thread, which aborted the app at startup when /dev/input was missing or
+  # could not be watched. The changed sites carry their reasoning inline in
+  # packages/gamepads_linux/linux/connection_listener.cc. Upstream 0.1.3 still
+  # throws, so on upgrade re-vendor the matching version and diff that file
+  # against the pub.dev release to carry the fix forward.
+  gamepads_linux:
+    path: packages/gamepads_linux
+  # Fork of 9.6.0 whose desktop finalize renames the staged download onto its
+  # destination instead of copying it, falling back to copy across volumes.
+  # With staging configured onto the destination volume this makes completion
+  # instant instead of a full second copy of the file. Also widens the
+  # connectivity_plus bound to allow the v7 the app already uses, which 9.6.1
+  # took upstream, so re-basing the fork past it drops that half. The delta is
+  # the fork's own commit at the pinned ref. Upstream 9.6.2 still copies, so
+  # this is meant to go upstream: drop the fork once a published version
+  # carries the rename.
+  background_downloader:
+    git:
+      url: https://github.com/RadicalMuffinMan/background_downloader.git
+      ref: 12e2b8421b3ea7f8000045ccb29992aebbbf32a1
+  # Fork of 2.0.1 carrying a Linux renderer fix: an EGLImage that NVIDIA leaves
+  # idle under Wayland stops presenting, so a long gap between mpv frames
+  # rebuilds the texture, and frame notifications move onto the main thread.
+  # It also keeps a size set with setSize when a video with new dimensions
+  # loads, which the desktop texture cap relies on. On Windows it draws texture
+  # video through libmpv 0.42's D3D11 render API instead of ANGLE, so it needs
+  # the 0.42 headers from the libs fork above.
+  # The pinned commit sits ahead of the published release, so it also carries
+  # unreleased upstream work on the Apple and Dart sides. Re-check those builds
+  # when moving the ref, and drop this once the fixes reach a published version.
+  media_kit_video:
+    git:
+      url: https://github.com/RadicalMuffinMan/media-kit.git
+      path: media_kit_video
+      ref: cbef4b5fb4bf745450c62ba3fc0db2357eacacad
+  synchronized: 3.3.1
+  wakelock_plus: 1.5.2
+  screen_brightness_android: 2.1.3
+  screen_brightness_ios: 2.1.2
+  screen_brightness_platform_interface: 2.1.0
+  volume_controller: 3.6.1
+  universal_platform: 1.1.0
+  plugin_platform_interface: 2.1.8
+  web: 1.1.1
+
+flutter:
+  generate: true
+  uses-material-design: true
+
+  assets:
+    # Bundled so AppBeta can read the beta flag back at runtime, which keeps
+    # pubspec the one place the beta number is written.
+    - pubspec.yaml
+    - assets/images/
+    # BingeKings profile avatars (Settings > Account & Server > Profile picture).
+    - assets/avatars/
+    - assets/icons/
+    - assets/icons/ratings/
+    # Country flags for poster labels, from flag-icons (MIT, see the LICENSE beside them).
+    - assets/icons/flags/
+    - assets/icons/social/
+    - assets/fonts/
+    - assets/subtitle_fonts/
+
+  fonts:
+    # The web engine fetches Roboto from fonts.gstatic.com unless it finds a
+    # family of that name here. Material typography asks for Roboto, so this
+    # is the font nearly all of the UI renders in.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-regular.otf
+        - asset: assets/fonts/Inter-medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-semibold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-bold.otf
+          weight: 700
+        - asset: assets/fonts/Inter-black.otf
+          weight: 900
+    - family: NeonPulseDisplay
+      fonts:
+        - asset: assets/fonts/Orbitron-Regular.ttf
+        - asset: assets/fonts/Orbitron-Bold.ttf
+          weight: 700
+    - family: NeonPulseBody
+      fonts:
+        - asset: assets/fonts/Rajdhani-Regular.ttf
+        - asset: assets/fonts/Rajdhani-Bold.ttf
+          weight: 700
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+    - family: EightBitHero
+      fonts:
+        - asset: assets/fonts/PressStart2P-Regular.ttf
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Regular.ttf
+        - asset: assets/fonts/Literata-SemiBold.ttf
+          weight: 600
+    # The MakD media bar's face, as in makd's Jellyfin Media Bar.
+    # Latin subsets, unhinted, in the two weights the bar draws.
+    - family: ArchivoNarrow
+      fonts:
+        - asset: assets/fonts/ArchivoNarrow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ArchivoNarrow-Bold.ttf
+          weight: 700
+    # The After Hours arcade's display face.
+    - family: Jersey10
+      fonts:
+        - asset: assets/fonts/Jersey10-Regular.ttf

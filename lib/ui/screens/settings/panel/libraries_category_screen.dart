@@ -1,0 +1,149 @@
+part of '../settings_side_panel.dart';
+
+class _LibrariesCategoryScreen extends StatelessWidget {
+  const _LibrariesCategoryScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: buildSettingsAppBar(context, Text(l10n.libraries)),
+      body: ListView(
+        children: [
+          _SectionHeader(l10n.general),
+          adaptiveListSection(
+            children: [
+              _TvSettingsListTile(
+                leading: const Icon(Icons.visibility),
+                title: Text(l10n.libraryVisibility),
+                subtitle: Text(l10n.settingsLibraryVisibilitySubtitle),
+                onTap: () =>
+                    context.pushSettingsScreen(const LibraryVisibilityScreen()),
+              ),
+              _TvSettingsListTile(
+                leading: const Icon(Icons.swap_vert),
+                title: Text(l10n.libraryOrder),
+                subtitle: Text(l10n.libraryOrderSubtitle),
+                onTap: () =>
+                    context.pushSettingsScreen(const LibraryOrderScreen()),
+              ),
+            ],
+          ),
+          _SectionHeader(l10n.libraryView),
+          adaptiveListSection(
+            children: [
+              EnumPreferenceTile<LibraryStyle>(
+                key: const ValueKey('pref_library_style'),
+                preference: UserPreferences.libraryStyle,
+                title: l10n.libraryStyle,
+                description: PlatformDetection.useMobileUi
+                    ? l10n.libraryStyleDescriptionPhone
+                    : l10n.libraryStyleDescription,
+                icon: Icons.view_sidebar_outlined,
+                labelOf: (v) => switch (v) {
+                  LibraryStyle.classic => l10n.libraryStyleClassic,
+                  LibraryStyle.modern => l10n.libraryStyleModern,
+                  LibraryStyle.docked => l10n.libraryStyleDocked,
+                },
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.groupItemsIntoCollections,
+                title: l10n.groupItemsIntoCollections,
+                subtitle: l10n.hideCollectionAssociatedItems,
+                icon: Icons.collections_bookmark,
+                onChanged: () async {
+                  _pushPersonalizationSync();
+                  final prefs = GetIt.instance<PreferenceStore>();
+                  final isEnabled = prefs.get(UserPreferences.groupItemsIntoCollections);
+                  if (isEnabled) {
+                    final client = GetIt.instance<MediaServerClient>();
+                    try {
+                      final config =
+                          await client.adminSystemApi.getServerConfiguration();
+                      final groupMovies =
+                          (config['EnableGroupingMoviesIntoCollections'] as bool?) ??
+                          (config['EnableGroupingIntoCollections'] as bool?) ??
+                          false;
+                      final groupShows =
+                          (config['EnableGroupingShowsIntoCollections'] as bool?) ??
+                          (config['EnableGroupingIntoCollections'] as bool?) ??
+                          false;
+                      if (groupMovies && groupShows) {
+                        return;
+                      }
+                    } catch (_) {}
+
+                    if (!context.mounted) return;
+                    showFocusRestoringDialog(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: Text(l10n.groupItemsIntoCollectionsDialogTitle),
+                        content: Text(l10n.groupItemsIntoCollectionsDialogMessage),
+                        actions: [
+                          TextButton(
+                            autofocus: true,
+                            onPressed: () => Navigator.pop(dialogContext),
+                            child: Text(l10n.ok),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                },
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.showMediaDetailsOnLibraryPage,
+                title: l10n.showMediaDetailsOnLibraryPage,
+                subtitle: l10n.showMediaDetailsOnLibraryPageDescription,
+                icon: Icons.info_outline,
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.libraryCardTitles,
+                title: l10n.libraryCardTitles,
+                subtitle: l10n.libraryCardTitlesDescription,
+                icon: Icons.title,
+                onChanged: _pushPersonalizationSync,
+              ),
+              EnumPreferenceTile<OriginalTitleDisplay>(
+                key: const ValueKey('pref_library_original_title_mode'),
+                preference: UserPreferences.libraryOriginalTitleMode,
+                title: l10n.showOriginalTitle,
+                description: l10n.showOriginalTitleLibraryDescription,
+                icon: Icons.translate_outlined,
+                labelOf: (mode) => originalTitleModeLabel(l10n, mode),
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.hideBackdropsInLibraries,
+                title: l10n.libraryBackdrops,
+                icon: Icons.photo,
+                inverted: true,
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.useDetailedSubHeadings,
+                title: l10n.useDetailedSubHeadings,
+                subtitle: l10n.useDetailedSubHeadingsDescription,
+                icon: Icons.subtitles,
+                onChanged: _pushPersonalizationSync,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.hideLibraryWatchProgress,
+                title: l10n.hideHomeWatchProgress,
+                subtitle: l10n.hideHomeWatchProgressSubtitle,
+                icon: Icons.linear_scale,
+                onChanged: _pushPersonalizationSync,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The page is otherwise only reachable inside the panel's private navigator.
+@visibleForTesting
+Widget librariesSettingsScreenForTesting() => const _LibrariesCategoryScreen();

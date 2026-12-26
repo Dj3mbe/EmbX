@@ -1,0 +1,674 @@
+import 'package:flutter/material.dart';
+import 'package:embx_design/embx_design.dart';
+import 'package:server_core/server_core.dart';
+
+import '../../../../../data/models/aggregated_item.dart';
+import '../../../../../preference/preference_constants.dart';
+import '../../../../../preference/user_preferences.dart';
+import '../../../../../util/focus/dpad_keys.dart';
+import '../../../../../util/overview_text.dart';
+import '../../../../mixins/focus_state_mixin.dart';
+import '../../../../widgets/adaptive/sf_symbol.dart';
+import '../../../../widgets/focus/focus_theme.dart';
+import '../../../../widgets/focus/focusable_wrapper.dart';
+import '../../../../widgets/media_card.dart';
+import '../../../../widgets/offline_aware_image.dart';
+import '../../detail_layout_metrics.dart';
+import '../../item_detail_screen.dart' show filmographyLabels;
+import '../../modern/modern_detail_content.dart'
+    show StudioLogoIndex, studioLogoUrlFor;
+import '../spotlight_images.dart';
+
+/// Column count and cell size for a responsive modal grid.
+typedef SpotlightGridMetrics = ({
+  int columns,
+  double cellWidth,
+  double spacing,
+  double runSpacing,
+});
+
+/// Lays out a modal grid at [maxWidth]: cells aim for [desiredWidth], the
+/// column count is clamped to [minColumns]..[maxColumns], and a cell never
+/// exceeds [maxCellWidth].
+SpotlightGridMetrics spotlightGridMetrics({
+  required double maxWidth,
+  required double desiredWidth,
+  required int minColumns,
+  required int maxColumns,
+  double minSpacing = 12,
+  double minRunSpacing = 16,
+  double maxCellWidth = double.infinity,
+}) {
+  final columns = ((maxWidth + minSpacing) / (desiredWidth + minSpacing))
+      .floor()
+      .clamp(minColumns, maxColumns);
+  return (
+    columns: columns,
+    cellWidth: ((maxWidth - minSpacing * (columns - 1)) / columns)
+        .floorToDouble()
+        .clamp(0.0, maxCellWidth),
+    spacing: minSpacing,
+    runSpacing: minRunSpacing,
+  );
+}
+
+/// Keys that stay put across rebuilds even when a list repeats an id, so a
+/// grid never trips Flutter's duplicate-key assertion.
+List<String> spotlightCellKeys(Iterable<String> ids) {
+  final seen = <String, int>{};
+  return [
+    for (final id in ids)
+      switch (seen.update(id, (count) => count + 1, ifAbsent: () => 0)) {
+        0 => id,
+        final repeat => '$id#$repeat',
+      },
+  ];
+}
+
+/// De-duplicates the people a server lists more than once, keeping the first
+/// appearance and folding any extra roles into it. A cast list can name the
+/// same person as both an actor and a guest star.
+List<Map<String, dynamic>> spotlightDedupePeople(
+  List<Map<String, dynamic>> people,
+) {
+  final byKey = <String, Map<String, dynamic>>{};
+  for (final person in people) {
+    final key = person['Id']?.toString() ?? person['Name']?.toString() ?? '';
+    if (key.isEmpty) continue;
+    final existing = byKey[key];
+    if (existing == null) {
+      byKey[key] = person;
+      continue;
+    }
+    final roles = <String>{
+      ...?(existing['Roles'] as Set<String>?),
+      ...?(person['Roles'] as Set<String>?),
+    };
+    for (final source in [existing, person]) {
+      final role = source['Role']?.toString();
+      if (role != null && role.isNotEmpty) roles.add(role);
+    }
+    byKey[key] = {
+      ...existing,
+      if (roles.isNotEmpty) ...{'Roles': roles, 'Role': roles.join(' · ')},
+    };
+  }
+  return byKey.values.toList();
+}
+
+/// Scrolls [cellContext] to the middle of the enclosing scroll view, so a
+/// d-pad walk down a grid keeps the focused row clear of the modal's edges.
+void spotlightScrollCellIntoView(BuildContext cellContext) {
+  Scrollable.ensureVisible(
+    cellContext,
+    alignment: 0.5,
+    duration: const Duration(milliseconds: 200),
+    curve: Curves.easeOut,
+  );
+}
+
+/// Responsive item grid for the Spotlight section modal: a Wrap of
+/// [MediaCard]s whose columns scale to width. D-pad uses geometric traversal
+/// and cards scroll into view on focus, so rows below the fold stay reachable
+/// inside the modal's scroll view.
+class SpotlightMediaGridSection extends StatelessWidget {
+  final List<AggregatedItem> items;
+  final ImageApi imageApi;
+  final UserPreferences prefs;
+  final double aspectRatio;
+  final bool landscapeCells;
+  final FocusNode? firstFocusNode;
+  final ValueChanged<AggregatedItem> onItemTap;
+  final String? currentItemId;
+
+  /// Labels an episode by its show, for a person's credits.
+  final bool creditLabels;
+
+  const SpotlightMediaGridSection({
+    super.key,
+    required this.items,
+    required this.imageApi,
+    required this.prefs,
+    required this.onItemTap,
+    this.aspectRatio = 2 / 3,
+    this.landscapeCells = false,
+    this.firstFocusNode,
+    this.currentItemId,
+    this.creditLabels = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final edgeGlow = AppColorScheme.edgeGlow;
+    final focusColor = Color(prefs.get(UserPreferences.focusColor).colorValue);
+    final titleColor =
+        AppColorScheme.accentTitles ? AppColorScheme.accent : null;
+    final watchedBehavior = prefs.get(UserPreferences.watchedIndicatorBehavior);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final metrics = spotlightGridMetrics(
+          maxWidth: constraints.maxWidth,
+          desiredWidth: landscapeCells ? 220 : 150,
+          minColumns: 2,
+          maxColumns: landscapeCells ? 5 : 7,
+          maxCellWidth: 300,
+        );
+        final cellKeys = spotlightCellKeys(items.map((i) => i.id));
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: detailRowRingRoom),
+          child: Wrap(
+            spacing: metrics.spacing,
+            runSpacing: metrics.runSpacing,
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Builder(
+                  key: ValueKey(cellKeys[i]),
+                  builder: (cellContext) {
+                    final entry = items[i];
+                    // An episode's wide cell has room for its description,
+                    // unless the viewer hides episode descriptions.
+                    final description =
+                        landscapeCells && entry.type == 'Episode'
+                        ? detailOverview(entry, prefs)
+                        : null;
+                    final labels = creditLabels && entry.type == 'Episode'
+                        ? filmographyLabels(entry)
+                        : null;
+
+                    return MediaCard(
+                      key: ValueKey(cellKeys[i]),
+                      posterBadgeItemId: entry.id,
+                      title: labels?.title ?? entry.name,
+                      subtitle: labels?.subtitle ?? entry.personRole,
+                      subtitleWidget: description == null
+                          ? null
+                          : SizedBox(
+                              width: metrics.cellWidth,
+                              child: Text(
+                                description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: AppColorScheme.onSurface
+                                          .withValues(alpha: 0.7),
+                                      height: 1.35,
+                                    ),
+                              ),
+                            ),
+                      titleColor: titleColor,
+                      imageUrl: spotlightItemImageUrl(imageApi, entry),
+                      width: metrics.cellWidth,
+                      aspectRatio: aspectRatio,
+                      isPlayed: entry.isPlayed,
+                      isFavorite: entry.isFavorite,
+                      itemType: entry.type,
+                      focusNode: i == 0 ? firstFocusNode : null,
+                      focusColor: focusColor,
+                      cardFocusExpansion: detailCardFocusExpansion,
+                      watchedBehavior: watchedBehavior,
+                      imageOverlays: [
+                        if (entry.id == currentItemId)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius:
+                                      ThemeRegistry.active.borders.cardRadius,
+                                  border: Border.all(
+                                    color: edgeGlow
+                                        ? AppColorScheme.accentSecondary
+                                        : AppColorScheme.accent
+                                              .withValues(alpha: 0.7),
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                      onFocus: () => spotlightScrollCellIntoView(cellContext),
+                      onTap: () => onItemTap(entry),
+                    );
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// People grid for the Spotlight section modal: circular avatar cells with
+/// name and role, matching the detail cast row's look.
+class SpotlightPeopleGridSection extends StatelessWidget {
+  final List<Map<String, dynamic>> people;
+  final ImageApi imageApi;
+  final FocusNode? firstFocusNode;
+  final void Function(String personId) onPersonTap;
+
+  const SpotlightPeopleGridSection({
+    super.key,
+    required this.people,
+    required this.imageApi,
+    required this.onPersonTap,
+    this.firstFocusNode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (people.isEmpty) return const SizedBox.shrink();
+    final entries = spotlightDedupePeople(people);
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final metrics = spotlightGridMetrics(
+          maxWidth: constraints.maxWidth,
+          desiredWidth: 110,
+          minColumns: 3,
+          maxColumns: 9,
+          minSpacing: 16,
+          minRunSpacing: 16,
+        );
+        final cellKeys = spotlightCellKeys([
+          for (var i = 0; i < entries.length; i++)
+            entries[i]['Id']?.toString() ??
+                entries[i]['Name']?.toString() ??
+                '$i',
+        ]);
+        return Wrap(
+          spacing: metrics.spacing,
+          runSpacing: metrics.runSpacing,
+          children: [
+            for (var i = 0; i < entries.length; i++)
+              Builder(
+                key: ValueKey(cellKeys[i]),
+                builder: (cellContext) {
+                  final person = entries[i];
+                  final personId = person['Id']?.toString();
+                  final name = person['Name']?.toString() ?? '';
+                  final role = (person['Roles'] as Set<String>?)?.join(' · ') ??
+                      person['Role']?.toString();
+                  final imageUrl = spotlightPersonImageUrl(
+                    imageApi,
+                    id: personId,
+                    tag: person['PrimaryImageTag'] as String?,
+                    maxHeight: 200,
+                  );
+                  return _SpotlightPersonCell(
+                    key: ValueKey(cellKeys[i]),
+                    width: metrics.cellWidth,
+                    name: name,
+                    role: role,
+                    imageUrl: imageUrl,
+                    focusNode: i == 0 ? firstFocusNode : null,
+                    onFocus: () => spotlightScrollCellIntoView(cellContext),
+                    onTap:
+                        personId == null ? null : () => onPersonTap(personId),
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SpotlightPersonCell extends StatefulWidget {
+  final double width;
+  final String name;
+  final String? role;
+  final String? imageUrl;
+  final FocusNode? focusNode;
+  final VoidCallback? onFocus;
+  final VoidCallback? onTap;
+
+  const _SpotlightPersonCell({
+    super.key,
+    required this.width,
+    required this.name,
+    required this.role,
+    required this.imageUrl,
+    this.focusNode,
+    this.onFocus,
+    this.onTap,
+  });
+
+  @override
+  State<_SpotlightPersonCell> createState() => _SpotlightPersonCellState();
+}
+
+class _SpotlightPersonCellState extends State<_SpotlightPersonCell>
+    with FocusStateMixin {
+  @override
+  Widget build(BuildContext context) {
+    final accentTitles = AppColorScheme.accentTitles;
+    final avatarRadius = (widget.width / 2 - 10).clamp(28.0, 45.0);
+
+    return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
+      onEnter: (_) => setHovered(true),
+      onExit: (_) => setHovered(false),
+      child: Focus(
+        focusNode: widget.focusNode,
+        onFocusChange: (focused) {
+          setFocused(focused);
+          if (focused) widget.onFocus?.call();
+        },
+        onKeyEvent: (_, event) {
+          if (widget.onTap != null && isActivateKey(event)) {
+            widget.onTap!();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: SizedBox(
+            width: widget.width,
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: FocusTheme.animationDuration,
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.fromBorderSide(
+                      ThemeRegistry.active.borders.focusBorder.copyWith(
+                        color: showFocusBorder
+                            ? focusColor
+                            : Colors.transparent,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: avatarRadius,
+                    backgroundColor: Colors.white.withValues(alpha: 0.1),
+                    backgroundImage: widget.imageUrl != null
+                        ? offlineAwareImageProvider(widget.imageUrl!)
+                        : null,
+                    child: widget.imageUrl == null
+                        ? const AdaptiveIcon(
+                            Icons.person,
+                            color: Colors.white54,
+                            size: 28,
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  widget.name,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: accentTitles
+                        ? AppColorScheme.accent
+                        : AppColorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (widget.role != null)
+                  Text(
+                    widget.role!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: accentTitles
+                          ? AppColorScheme.accentSecondary
+                          : AppColorScheme.onSurface.withValues(alpha: 0.6),
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Studio logo grid for the Spotlight section modal. Logos always come from
+/// TMDB; a studio without one falls back to its name on a bordered tile.
+class SpotlightStudiosGridSection extends StatelessWidget {
+  final List<Map<String, dynamic>> studios;
+  final StudioLogoIndex logoIndex;
+  final FocusNode? firstFocusNode;
+  final void Function(String studioName) onStudioTap;
+
+  const SpotlightStudiosGridSection({
+    super.key,
+    required this.studios,
+    required this.logoIndex,
+    required this.onStudioTap,
+    this.firstFocusNode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = <({String name, String? logoUrl})>[];
+    for (final s in studios) {
+      final name = s['Name']?.toString() ?? '';
+      if (name.isEmpty) continue;
+      entries.add((name: name, logoUrl: studioLogoUrlFor(name, logoIndex)));
+    }
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    return Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        for (var i = 0; i < entries.length; i++)
+          FocusableWrapper(
+            focusNode: i == 0 ? firstFocusNode : null,
+            onSelect: () => onStudioTap(entries[i].name),
+            borderRadius: 12,
+            suppressFocusGlow: true,
+            disableScale: true,
+            autoScroll: true,
+            scrollAlignment: 0.5,
+            child: Container(
+              width: 160,
+              height: 100,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: AppRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  width: 1,
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: AppRadius.circular(12),
+                child: entries[i].logoUrl != null
+                    ? OfflineAwareImage(
+                        imageUrl: entries[i].logoUrl!,
+                        fit: BoxFit.contain,
+                        imageBuilder: (context, imageProvider) => Container(
+                          color: entries[i].logoUrl!.contains('duotone,ffffff')
+                              ? const Color(0xFF1A1A1A)
+                              : Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Image(
+                            image: imageProvider,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        placeholder: (context, url) =>
+                            _StudioNameFallback(name: entries[i].name),
+                        errorWidget: (context, url, error) =>
+                            _StudioNameFallback(name: entries[i].name),
+                      )
+                    : _StudioNameFallback(name: entries[i].name),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _StudioNameFallback extends StatelessWidget {
+  final String name;
+  const _StudioNameFallback({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Text(
+          name,
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: AppColorScheme.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chapter grid for the Spotlight section modal: 16:9 thumbnails with the
+/// chapter name and timestamp. Selecting a chapter plays from its position.
+class SpotlightChaptersGridSection extends StatelessWidget {
+  final AggregatedItem item;
+  final ImageApi imageApi;
+  final FocusNode? firstFocusNode;
+  final void Function(Duration position) onChapterTap;
+
+  const SpotlightChaptersGridSection({
+    super.key,
+    required this.item,
+    required this.imageApi,
+    required this.onChapterTap,
+    this.firstFocusNode,
+  });
+
+  String _formatTimestamp(Duration d) {
+    final h = d.inHours;
+    final m = (d.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chapters = item.chapters;
+    if (chapters.isEmpty) return const SizedBox.shrink();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final metrics = spotlightGridMetrics(
+          maxWidth: constraints.maxWidth,
+          desiredWidth: 220,
+          minColumns: 2,
+          maxColumns: 5,
+          minRunSpacing: 12,
+        );
+        return Wrap(
+          spacing: metrics.spacing,
+          runSpacing: metrics.runSpacing,
+          children: [
+            for (var i = 0; i < chapters.length; i++)
+              _cell(context, i, metrics.cellWidth, dpr),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _cell(BuildContext context, int index, double cellWidth, double dpr) {
+    final chapter = item.chapters[index];
+    final name = chapter['Name'] as String? ?? '';
+    final ticks = chapter['StartPositionTicks'] as num? ?? 0;
+    final position = Duration(microseconds: ticks.toInt() ~/ 10);
+    final tag = chapter['ImageTag'] as String?;
+    final imageUrl = tag != null
+        ? imageApi.getChapterImageUrl(
+            item.id,
+            index: index,
+            maxWidth: (cellWidth * dpr).round(),
+            tag: tag,
+          )
+        : null;
+    return SizedBox(
+      width: cellWidth,
+      child: FocusableWrapper(
+        focusNode: index == 0 ? firstFocusNode : null,
+        onSelect: () => onChapterTap(position),
+        borderRadius: 10,
+        disableScale: true,
+        autoScroll: true,
+        scrollAlignment: 0.5,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ClipRRect(
+                borderRadius: AppRadius.circular(10),
+                child: imageUrl != null
+                    ? OfflineAwareImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) =>
+                            const _ChapterImageFallback(),
+                      )
+                    : const _ChapterImageFallback(),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              _formatTimestamp(position),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChapterImageFallback extends StatelessWidget {
+  const _ChapterImageFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.white.withValues(alpha: 0.06),
+      child: const Center(
+        child: AdaptiveIcon(Icons.bookmark_outline, color: Colors.white38),
+      ),
+    );
+  }
+}

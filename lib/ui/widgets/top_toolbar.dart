@@ -1,0 +1,3151 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:embx_design/embx_design.dart';
+import 'package:server_core/server_core.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../auth/repositories/user_repository.dart';
+import '../../data/models/aggregated_library.dart';
+import '../../data/repositories/multi_server_repository.dart';
+import '../../data/repositories/user_views_repository.dart';
+import '../../data/services/library_scope_service.dart';
+import '../../data/services/plugin_sync_service.dart';
+import '../../preference/preference_constants.dart';
+import '../../preference/user_preferences.dart';
+import '../../util/clock_format.dart';
+import '../../util/live_tv_library.dart';
+import '../../util/overlay_color_palette.dart';
+import '../../util/platform_detection.dart';
+import '../../util/user_image_url.dart';
+import '../navigation/destinations.dart';
+import '../navigation/library_route.dart';
+import '../navigation/home_refresh_bus.dart';
+import '../navigation/route_lifecycle_observer.dart';
+import 'downloads_nav_slot.dart';
+import 'expandable_icon_button.dart';
+import 'nav_styles/atlas_panel.dart';
+import 'nav_styles/nav_back_guard.dart';
+import 'nav_styles/nav_button_style.dart';
+import 'overlay_sheet.dart';
+import 'navigation_layout.dart';
+import 'settings/settings_panel.dart';
+import '../screens/downloads/downloads_panel.dart';
+import '../screens/settings/settings_side_panel.dart';
+import 'server_messages_dialog.dart';
+import 'server_messages_nav_slot.dart';
+import 'shuffle_overlay.dart';
+import 'user_menu_dialog.dart';
+
+import 'offline_aware_image.dart';
+import 'package:playback_core/playback_core.dart';
+import '../../data/models/aggregated_item.dart';
+import '../../data/services/media_server_client_factory.dart';
+import '../../util/focus/dpad_keys.dart';
+import '../../util/focus/input_mode_tracker.dart';
+import '../navigation/app_router.dart';
+import 'adaptive/sf_symbol.dart';
+import 'local_avatar_image.dart';
+import 'user_avatar_image.dart';
+
+const _kToolbarHeightTV = 95.0;
+const _kToolbarHeightDesktop = 80.0;
+const _kToolbarHeightMobile = 60.0;
+const _kOverscanH = 48.0;
+const _kOverscanV = 27.0;
+const _kAvatarSize = 40.0;
+
+/// The avatar in the Tabline pill: the pill's inner height (42 less its 1.5
+/// borders) with a little air, so the picture sits just inside the outline.
+const _kTablineAvatarSize = 36.0;
+const _kPillRadius = 36.0;
+const _kButtonSpacing = 12.0;
+const _kButtonSpacingMobile = 8.0;
+const _kButtonSpacingTV = 2.0;
+
+class TopToolbar extends StatefulWidget {
+  final String? activeRoute;
+  final bool showBackButton;
+  final FocusNode? contentFocusNode;
+
+  /// True while focus is inside the toolbar or its Atlas panel, so screens can
+  /// avoid stealing its d-pad keys. Mirrors [LeftSidebar.isFocusedNotifier].
+  static final ValueNotifier<bool> isFocusedNotifier = ValueNotifier<bool>(
+    false,
+  );
+
+  const TopToolbar({
+    super.key,
+    this.activeRoute,
+    this.showBackButton = false,
+    this.contentFocusNode,
+  });
+
+  /// Height of the toolbar for the current platform.
+  static double heightFor(BuildContext context) {
+    return PlatformDetection.useLeanbackUi
+        ? _kToolbarHeightTV
+        : PlatformDetection.useMobileUi
+        ? _kToolbarHeightMobile
+        : _kToolbarHeightDesktop;
+  }
+
+  @override
+  State<TopToolbar> createState() => _TopToolbarState();
+}
+
+class _TopToolbarState extends State<TopToolbar> with RouteAware {
+  final _userRepo = GetIt.instance<UserRepository>();
+  final _prefs = GetIt.instance<UserPreferences>();
+  final _viewsRepo = GetIt.instance<UserViewsRepository>();
+
+  final _avatarFocus = FocusNode();
+  final _homeFocus = FocusNode(debugLabel: 'TopToolbarHome');
+  final Map<String, FocusNode> _libraryTabFocusNodes = {};
+
+  /// The tab holding the library on screen, where Up from the page lands.
+  FocusNode? _openLibraryTab;
+  final _settingsFocus = FocusNode(debugLabel: 'TopToolbarSettings');
+  final _serverMessagesFocus = FocusNode(
+    debugLabel: 'TopToolbarServerMessages',
+  );
+  /// The trigger of each inline library group, by group id.
+  final Map<String, FocusNode> _libraryGroupFocusNodes = {};
+  final _toolbarScopeNode = FocusNode(
+    debugLabel: 'TopToolbarScope',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final _atlasPortal = OverlayPortalController();
+  final _atlasLink = LayerLink();
+  final _atlasPanelScope = FocusScopeNode(debugLabel: 'AtlasPanel');
+  final _atlasFirstLink = FocusNode(debugLabel: 'AtlasPanelFirstLink');
+  final Map<String, FocusNode> _atlasTabFocus = {};
+  final Map<String, AtlasPanelSpec> _atlasSpecs = {};
+  String? _atlasOpenKey;
+  AtlasPanelSpec? _atlasSpec;
+  // A panel opened by hovering closes when the pointer leaves it. One opened
+  // with the d-pad follows focus along the tabs instead.
+  bool _atlasByHover = false;
+  Timer? _atlasHoverTimer;
+  Timer? _atlasCloseTimer;
+  late final VoidCallback _focusNavbarCallback;
+  late final VoidCallback _focusAvatarCallback;
+  VoidCallback? _previousFocusNavbarCallback;
+  VoidCallback? _previousFocusAvatarCallback;
+  FocusNode? _previousFocus;
+  // Tracked per instance so only the toolbar that actually held focus
+  // clears the shared isFocusedNotifier on dispose.
+  bool _toolbarHadFocus = false;
+  List<AggregatedLibrary> _libraries = [];
+  Timer? _clockTimer;
+  Timer? _librariesReloadDebounce;
+  late final ValueNotifier<String> _currentTime;
+  StreamSubscription? _userSub;
+  String? _userImageUrl;
+  StreamSubscription? _playSub;
+  StreamSubscription? _queueSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTime = ValueNotifier<String>('');
+    // Guarded so a stale registration from a torn-down toolbar is a safe
+    // no-op instead of focusing a disposed node.
+    _focusNavbarCallback = () {
+      if (!mounted) return;
+      final library = _openLibraryTab;
+      final tab = library?.context != null ? library! : _homeFocus;
+      if (tab.context != null) tab.requestFocus();
+    };
+    _focusAvatarCallback = () {
+      if (!mounted || _avatarFocus.context == null) return;
+      _avatarFocus.requestFocus();
+    };
+    _previousFocusNavbarCallback = NavigationLayout.focusNavbarNotifier.value;
+    _previousFocusAvatarCallback =
+        NavigationLayout.focusNavbarAvatarNotifier.value;
+    NavigationLayout.focusNavbarNotifier.value = _focusNavbarCallback;
+    NavigationLayout.focusNavbarAvatarNotifier.value = _focusAvatarCallback;
+    NavigationLayout.chromeFocusRoots.add(_toolbarScopeNode);
+    _avatarFocus.addListener(_onAvatarFocusChanged);
+    FocusManager.instance.addListener(_trackPreviousFocus);
+    _atlasPanelScope.addListener(_syncFocusedFlag);
+    _updateClock();
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _updateClock(),
+    );
+    _loadUserImage();
+    _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());
+    _prefs.addListener(_onPrefsChanged);
+    _viewsRepo.addListener(_onUserViewsChanged);
+    GetIt.instance<PluginSyncService>().addListener(_onPrefsChanged);
+    _loadLibraries();
+    final manager = GetIt.instance<PlaybackManager>();
+    _playSub = manager.state.playingStream.listen((_) {
+      if (mounted) setState(() {});
+    });
+    _queueSub = manager.queueService.queueChangedStream.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  ModalRoute<dynamic>? _observedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == null || route == _observedRoute) return;
+    if (_observedRoute != null) {
+      routeLifecycleObserver.unsubscribe(this);
+    }
+    _observedRoute = route;
+    routeLifecycleObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() {
+    // Our route is current again. An out of order route teardown can leave
+    // the focus bridge pointing at a torn-down chrome instance, so re-assert
+    // that it targets this live one.
+    NavigationLayout.focusNavbarNotifier.value = _focusNavbarCallback;
+    NavigationLayout.focusNavbarAvatarNotifier.value = _focusAvatarCallback;
+  }
+
+  @override
+  void didPushNext() => _closeAtlas();
+
+  @override
+  void dispose() {
+    if (_observedRoute != null) {
+      routeLifecycleObserver.unsubscribe(this);
+      _observedRoute = null;
+    }
+    if (identical(
+      NavigationLayout.focusNavbarNotifier.value,
+      _focusNavbarCallback,
+    )) {
+      NavigationLayout.focusNavbarNotifier.value = _previousFocusNavbarCallback;
+    }
+    if (identical(
+      NavigationLayout.focusNavbarAvatarNotifier.value,
+      _focusAvatarCallback,
+    )) {
+      NavigationLayout.focusNavbarAvatarNotifier.value =
+          _previousFocusAvatarCallback;
+    }
+    _clockTimer?.cancel();
+    _librariesReloadDebounce?.cancel();
+    // Only clear the shared flag if this instance held focus, so a torn-down
+    // route's toolbar can't wipe the state of the one the user is on. Its
+    // listeners rebuild, which a tree mid teardown refuses, so that waits for
+    // the frame to finish.
+    if (_toolbarHadFocus) {
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks) {
+        SchedulerBinding.instance.addPostFrameCallback(
+          (_) => TopToolbar.isFocusedNotifier.value = false,
+        );
+      } else {
+        TopToolbar.isFocusedNotifier.value = false;
+      }
+    }
+    NavigationLayout.chromeFocusRoots.remove(_toolbarScopeNode);
+    _avatarFocus.removeListener(_onAvatarFocusChanged);
+    FocusManager.instance.removeListener(_trackPreviousFocus);
+    _toolbarScopeNode.dispose();
+    _avatarFocus.dispose();
+    _homeFocus.dispose();
+    for (final node in _libraryTabFocusNodes.values) {
+      node.dispose();
+    }
+    _settingsFocus.dispose();
+    _serverMessagesFocus.dispose();
+    for (final node in _libraryGroupFocusNodes.values) {
+      node.dispose();
+    }
+    _atlasHoverTimer?.cancel();
+    _atlasCloseTimer?.cancel();
+    _atlasPanelScope.dispose();
+    _atlasFirstLink.dispose();
+    for (final node in _atlasTabFocus.values) {
+      node.dispose();
+    }
+    _userSub?.cancel();
+    try {
+      _viewsRepo.removeListener(_onUserViewsChanged);
+    } catch (_) {}
+    try {
+      GetIt.instance<PluginSyncService>().removeListener(_onPrefsChanged);
+    } catch (_) {}
+    _prefs.removeListener(_onPrefsChanged);
+    _currentTime.dispose();
+    _playSub?.cancel();
+    _queueSub?.cancel();
+    super.dispose();
+  }
+
+  Color _overlayColor() {
+    return OverlayColorPalette.resolveColor(
+      _prefs.get(UserPreferences.navbarColor),
+    );
+  }
+
+  double _overlayOpacity() {
+    return _prefs.get(UserPreferences.navbarOpacity) / 100.0;
+  }
+
+  Color _solidSurfaceColor() =>
+      _overlayColor().withValues(alpha: _overlayOpacity());
+
+  Color _toolbarSurfaceColor() => AppColorScheme.navFill(_solidSurfaceColor());
+
+  void _onPrefsChanged() {
+    if (!mounted) return;
+    if (_style != TopNavbarStyle.atlas) _closeAtlas();
+    _updateClock();
+    _scheduleLibrariesReload();
+    setState(() {});
+  }
+
+  void _onUserViewsChanged() {
+    if (!mounted) return;
+    _scheduleLibrariesReload();
+  }
+
+  // Collapses a burst of change notifications, like the settings sync
+  // applying a whole profile, into a single library reload.
+  void _scheduleLibrariesReload() {
+    _librariesReloadDebounce?.cancel();
+    _librariesReloadDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadLibraries();
+    });
+  }
+
+  void _onAvatarFocusChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _updateClock() {
+    final newTime = formatClockTime(
+      DateTime.now(),
+      use24Hour: _prefs.get(UserPreferences.use24HourClock),
+    );
+    if (mounted && _currentTime.value != newTime) {
+      _currentTime.value = newTime;
+    }
+  }
+
+  void _loadUserImage() {
+    final user = _userRepo.currentUser;
+    if (user == null) {
+      setState(() => _userImageUrl = null);
+      return;
+    }
+    try {
+      final client = GetIt.instance<MediaServerClient>();
+      setState(() => _userImageUrl = taggedUserImageUrl(client, user));
+    } catch (_) {
+      setState(() => _userImageUrl = null);
+    }
+  }
+
+  Future<void> _loadLibraries() async {
+    try {
+      final useMultiServer = _prefs.get(
+        UserPreferences.enableMultiServerLibraries,
+      );
+      final libs = useMultiServer
+          ? await GetIt.instance<MultiServerRepository>()
+                .getAggregatedLibraries()
+          : await _viewsRepo.getUserViews();
+
+      final filtered = useMultiServer
+          ? await GetIt.instance<LibraryScopeService>().withoutHiddenLibraries(
+              libs,
+            )
+          : libs;
+
+      if (mounted && !_librariesEqual(_libraries, filtered)) {
+        setState(() => _libraries = filtered);
+      }
+    } catch (_) {}
+  }
+
+  bool _librariesEqual(List<AggregatedLibrary> a, List<AggregatedLibrary> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
+  }
+
+  // Kids Mode sends /live-tv back to home, so the guide button would only be a
+  // dead end.
+  bool get _showLiveTvButton =>
+      !_kidsMode &&
+      _prefs.get(UserPreferences.showLiveTvButton) &&
+      _libraries.any(isLiveTvLibrary);
+
+  List<AggregatedLibrary> get _navLibraries =>
+      librariesForNav(_libraries, _showLiveTvButton, hideLiveTv: _kidsMode);
+
+  bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
+
+  void _syncFocusedFlag() {
+    final hasFocus = _toolbarScopeNode.hasFocus || _atlasPanelScope.hasFocus;
+    _toolbarHadFocus = hasFocus;
+    TopToolbar.isFocusedNotifier.value = hasFocus;
+  }
+
+  void _trackPreviousFocus() {
+    _followAtlasFocus();
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return;
+    if (primary.skipTraversal) return;
+    // The Atlas panel lives in the overlay, outside the toolbar's focus scope.
+    if (_isInsideToolbar(primary) ||
+        _isDescendantOf(primary, _atlasPanelScope)) {
+      return;
+    }
+    _previousFocus = primary;
+  }
+
+  bool _isInsideToolbar(FocusNode node) {
+    FocusNode? current = node;
+    while (current != null) {
+      if (identical(current, _toolbarScopeNode)) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  bool _isDescendantOf(FocusNode? child, FocusNode parent) {
+    FocusNode? current = child;
+    while (current != null) {
+      if (identical(current, parent)) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  bool _isUsableOutsideToolbar(FocusNode? node) {
+    if (node == null) return false;
+    if (node.skipTraversal) return false;
+    if (_isInsideToolbar(node)) return false;
+    return _isLaidOutFocusNode(node);
+  }
+
+  void _restoreFocusBelowToolbar() {
+    if (NavigationLayout.focusDetailsPlayButton(context)) return;
+    final focusContent = NavigationLayout.focusContentFromNavbarNotifier.value;
+    if (focusContent != null && widget.activeRoute == Destinations.home) {
+      focusContent();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final primary = FocusManager.instance.primaryFocus;
+        if (primary == null || _isInsideToolbar(primary)) {
+          _restoreFocusBelowToolbarFallback();
+        }
+      });
+      return;
+    }
+
+    _restoreFocusBelowToolbarFallback();
+  }
+
+  void _restoreFocusBelowToolbarFallback() {
+    final previous = _previousFocus;
+    if (previous != null && _isUsableOutsideToolbar(previous)) {
+      previous.requestFocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final primary = FocusManager.instance.primaryFocus;
+        if (_isUsableOutsideToolbar(primary)) {
+          return;
+        }
+        _previousFocus = null;
+        _moveFocusDown();
+      });
+      return;
+    }
+    _previousFocus = null;
+    _moveFocusDown();
+  }
+
+  /// A node can only take focus once its box exists and has been laid out.
+  /// Asking earlier throws out of the focus machinery.
+  bool _isReadyForFocus(FocusNode node) {
+    final render = node.context?.findRenderObject();
+    return render is RenderBox && render.attached && render.hasSize;
+  }
+
+  void _moveFocusDown({int attempt = 0}) {
+    if (!mounted) return;
+    final scope = FocusScope.of(context);
+    // Directional traversal measures every candidate it walks, so one node
+    // still waiting on layout takes the whole call down. The manual paths below
+    // cover the same ground, so a failure here isn't worth surfacing.
+    try {
+      if (scope.focusInDirection(TraversalDirection.down)) {
+        final primary = FocusManager.instance.primaryFocus;
+        if (_isUsableOutsideToolbar(primary)) return;
+      }
+    } catch (_) {}
+
+    final firstBelow = _findFirstFocusableBelowToolbar(scope);
+    if (firstBelow != null && _isReadyForFocus(firstBelow)) {
+      firstBelow.requestFocus();
+      return;
+    }
+    final fallback = widget.contentFocusNode;
+    if (fallback != null && fallback.context != null) {
+      final firstContent = _firstFocusableDescendant(fallback);
+      if (firstContent != null) {
+        if (_isReadyForFocus(firstContent)) {
+          firstContent.requestFocus();
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final primary = FocusManager.instance.primaryFocus;
+          if (_isUsableOutsideToolbar(primary)) return;
+          if (attempt < 3) {
+            _moveFocusDown(attempt: attempt + 1);
+          }
+        });
+      } else if (attempt < 3) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _moveFocusDown(attempt: attempt + 1);
+        });
+      }
+      return;
+    }
+    if (attempt < 3) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _moveFocusDown(attempt: attempt + 1);
+      });
+    }
+  }
+
+  /// Where focus goes on leaving the far end of the inline libraries.
+  ///
+  /// The row has collapsed by now, so its buttons are gone and the trigger is
+  /// what sits in their place. Stepping from there lands on whatever is next,
+  /// which is downloads or server messages before it reaches settings.
+  void _focusAfterInlineLibraries(String groupId) {
+    final moved = _moveWithinToolbar(
+      TraversalDirection.right,
+      from: _libraryGroupFocus(groupId),
+    );
+    if (!moved) _settingsFocus.requestFocus();
+  }
+
+  FocusNode _libraryGroupFocus(String groupId) =>
+      _libraryGroupFocusNodes.putIfAbsent(
+        groupId,
+        () => FocusNode(debugLabel: 'TopToolbarLibraries:$groupId'),
+      );
+
+  /// A one-library tab's node, noted as Up's target while its library is open.
+  FocusNode _libraryTabFocus(AggregatedLibrary lib) {
+    final node = _libraryTabFocusNodes.putIfAbsent(
+      '${lib.serverId}:${lib.id}',
+      () => FocusNode(debugLabel: 'TopToolbarLibrary:${lib.id}'),
+    );
+    if (_isLibraryActive(lib)) _openLibraryTab = node;
+    return node;
+  }
+
+  /// The same for a button that holds several libraries.
+  FocusNode _groupTabFocus(_LibraryGroup group) {
+    final node = _libraryGroupFocus(group.id);
+    if (group.libraries.any(_isLibraryActive) ||
+        (group.id == forYouGroupId &&
+            (_isActive(Destinations.allFavorites) ||
+                _isActive(Destinations.calendar)))) {
+      _openLibraryTab = node;
+    }
+    return node;
+  }
+
+  /// Movie libraries, then TV libraries, then For You (collections, favorites,
+  /// calendar, playlists), then the rest, each under a button of its own. A
+  /// group of one library is a button for that library.
+  static const forYouGroupId = 'foryou';
+
+  static List<_LibraryGroup> _libraryGroups(
+    AppLocalizations l10n,
+    List<AggregatedLibrary> libraries,
+  ) {
+    String typeOf(AggregatedLibrary lib) => lib.collectionType.toLowerCase();
+    final movies = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'movies') lib,
+    ];
+    final shows = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'tvshows') lib,
+    ];
+    final collections = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'boxsets') lib,
+    ];
+    final playlists = [
+      for (final lib in libraries)
+        if (typeOf(lib) == 'playlists') lib,
+    ];
+    const placed = {'movies', 'tvshows', 'boxsets', 'playlists'};
+    final rest = [
+      for (final lib in libraries)
+        if (!placed.contains(typeOf(lib))) lib,
+    ];
+    return [
+      if (movies.isNotEmpty)
+        (
+          id: 'movies',
+          label: l10n.movies,
+          icon: Icons.movie_outlined,
+          libraries: movies,
+        ),
+      if (shows.isNotEmpty)
+        (
+          id: 'shows',
+          label: l10n.tvShows,
+          icon: Icons.tv_outlined,
+          libraries: shows,
+        ),
+      (
+        id: forYouGroupId,
+        label: l10n.siloSectionForYou,
+        icon: Icons.favorite_border,
+        libraries: [...collections, ...playlists],
+      ),
+      if (rest.isNotEmpty)
+        (
+          id: 'more',
+          label: movies.isEmpty && shows.isEmpty ? l10n.libraries : l10n.more,
+          icon: null,
+          libraries: rest,
+        ),
+    ];
+  }
+
+  static bool _isCollections(AggregatedLibrary lib) =>
+      lib.collectionType.toLowerCase() == 'boxsets';
+
+  _PanelEntry _libraryEntry(AggregatedLibrary lib) => (
+    id: '${lib.serverId}:${lib.id}',
+    label: lib.name,
+    isOpen: _isLibraryActive(lib),
+    onSelect: () => _openLibrary(lib),
+  );
+
+  /// The collections library, Favorites, the Calendar and the playlists
+  /// library, under one button.
+  Widget _forYouButton(
+    _LibraryGroup group,
+    Color? color,
+    bool alwaysExpanded,
+  ) {
+    return _AndroidTvExpandableLibrariesButton(
+      key: ValueKey('toolbar_libraries_${group.id}'),
+      activeRoute: widget.activeRoute,
+      entries: [
+        for (final lib in group.libraries)
+          if (_isCollections(lib)) _libraryEntry(lib),
+        (
+          id: 'favorites',
+          label: 'Favorites',
+          isOpen: _isActive(Destinations.allFavorites),
+          onSelect: () => context.navigateTopLevel(Destinations.allFavorites),
+        ),
+        (
+          id: 'calendar',
+          label: AppLocalizations.of(context).calendar,
+          isOpen: _isActive(Destinations.calendar),
+          onSelect: () => context.navigateTopLevel(Destinations.calendar),
+        ),
+        for (final lib in group.libraries)
+          if (!_isCollections(lib)) _libraryEntry(lib),
+      ],
+      label: group.label,
+      icon: group.icon,
+      iconColor: color,
+      alwaysExpanded: alwaysExpanded,
+      triggerFocusNode: _groupTabFocus(group),
+      onExitForward: () => _focusAfterInlineLibraries(group.id),
+      onReturnToPage: _restoreFocusBelowToolbar,
+    );
+  }
+
+  /// Renders nothing while there is nothing saved.
+  Widget _buildDownloadsButton({
+    required Color? navColor,
+    required bool alwaysExpanded,
+    required String label,
+  }) {
+    return DownloadsNavSlot(
+      builder: (context) => ExpandableIconButton(
+        key: const ValueKey('toolbar-downloads'),
+        forceExpanded: alwaysExpanded,
+        icon: Icons.download_for_offline,
+        label: label,
+        baseColor: navColor,
+        onPressed: () => showDownloadsDialog(context),
+      ),
+    );
+  }
+
+  /// Moves focus one button along the toolbar, in painted order.
+  ///
+  /// [from] names where to step from when focus hasn't landed there yet. A
+  /// request applies a microtask later, so a caller that has just moved focus
+  /// can't rely on the primary node having caught up.
+  bool _moveWithinToolbar(TraversalDirection direction, {FocusNode? from}) {
+    final primary = from ?? FocusManager.instance.primaryFocus;
+    if (primary == null || !_isInsideToolbar(primary)) return false;
+
+    final nodes =
+        _toolbarScopeNode.descendants
+            .where((n) => !n.skipTraversal && _isLaidOutFocusNode(n))
+            .map((n) {
+              final box = n.context!.findRenderObject() as RenderBox?;
+              final pos = box?.localToGlobal(Offset.zero);
+              return (node: n, x: pos?.dx ?? -1.0);
+            })
+            .where((item) => item.x > 0)
+            .toList()
+          ..sort((a, b) => a.x.compareTo(b.x));
+
+    final index = nodes.indexWhere((e) => e.node == primary);
+    if (index < 0) return false;
+    final nextIndex = direction == TraversalDirection.right
+        ? index + 1
+        : index - 1;
+    if (nextIndex < 0 || nextIndex >= nodes.length) return false;
+    nodes[nextIndex].node.requestFocus();
+    return true;
+  }
+
+  FocusNode? _findFirstFocusableBelowToolbar(FocusScopeNode scope) {
+    for (final node in scope.traversalDescendants) {
+      if (node.skipTraversal) continue;
+      if (!_isLaidOutFocusNode(node)) continue;
+      if (_isInsideToolbar(node)) continue;
+      return node;
+    }
+    return null;
+  }
+
+  FocusNode? _firstFocusableDescendant(FocusNode node) {
+    for (final child in node.children) {
+      if (!child.skipTraversal && _isLaidOutFocusNode(child)) {
+        return child;
+      }
+      final found = _firstFocusableDescendant(child);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  bool _isLaidOutFocusNode(FocusNode node) {
+    if (!node.canRequestFocus) {
+      return false;
+    }
+    final context = node.context;
+    if (context == null) {
+      return false;
+    }
+    final renderObject = context.findRenderObject();
+    return renderObject is RenderBox &&
+        renderObject.attached &&
+        renderObject.hasSize;
+  }
+
+  bool _isActive(String route) => widget.activeRoute == route;
+
+  /// Phones keep the avatar on home only, so other routes leave the back
+  /// arrow on its own.
+  bool get _showAvatar =>
+      !PlatformDetection.useMobileUi || _isActive(Destinations.home);
+
+  bool get _showBackArrow => widget.showBackButton && !PlatformDetection.isTV;
+
+  TopNavbarStyle get _style =>
+      NavigationLayout.sanitizeNavbarPosition(
+            _prefs.get(UserPreferences.navbarPosition),
+          ) ==
+          NavbarPosition.top
+      ? _prefs.get(UserPreferences.topNavbarStyle)
+      : TopNavbarStyle.classic;
+
+  void _openAtlas(String key, {bool byHover = false, bool focusPanel = false}) {
+    final spec = _atlasSpecs[key];
+    if (spec == null || !mounted) return;
+    _atlasHoverTimer?.cancel();
+    _atlasCloseTimer?.cancel();
+    setState(() {
+      _atlasOpenKey = key;
+      _atlasSpec = spec;
+      _atlasByHover = byHover;
+    });
+    _atlasPortal.show();
+    if (focusPanel) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _atlasFirstLink.context != null) {
+          _atlasFirstLink.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _closeAtlas({bool refocusTab = false}) {
+    _atlasHoverTimer?.cancel();
+    _atlasCloseTimer?.cancel();
+    final key = _atlasOpenKey;
+    if (key == null) return;
+    if (refocusTab) _atlasTabFocus[key]?.requestFocus();
+    _atlasOpenKey = null;
+    _atlasByHover = false;
+    if (_atlasPortal.isShowing) _atlasPortal.hide();
+    if (mounted) setState(() {});
+  }
+
+  void _scheduleAtlasClose() {
+    _atlasCloseTimer?.cancel();
+    _atlasCloseTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && _atlasByHover) _closeAtlas();
+    });
+  }
+
+  /// A panel opened from the d-pad follows focus along the tabs, and closes
+  /// on a tab without one or once focus leaves the bar.
+  void _followAtlasFocus() {
+    if (_atlasOpenKey == null || _atlasByHover) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || _isDescendantOf(primary, _atlasPanelScope)) return;
+    for (final entry in _atlasTabFocus.entries) {
+      if (identical(entry.value, primary)) {
+        if (entry.key != _atlasOpenKey) _openAtlas(entry.key);
+        return;
+      }
+    }
+    _closeAtlas();
+  }
+
+  void _openFromAtlas(String route, {required bool topLevel}) {
+    _closeAtlas();
+    if (topLevel) {
+      context.navigateTopLevel(route);
+    } else {
+      context.push(route);
+    }
+  }
+
+  /// What an Atlas tab with a panel needs: its own focus node so the panel can
+  /// hand focus back, Down to open the panel, and the chevron that toggles it.
+  ({
+    FocusNode focusNode,
+    KeyEventResult Function(FocusNode, KeyEvent) onKeyEvent,
+    Widget trailing,
+    bool attached,
+  })
+  _atlasTabProps(String key, AtlasPanelSpec spec) {
+    _atlasSpecs[key] = spec;
+    final node = _atlasTabFocus.putIfAbsent(
+      key,
+      () => FocusNode(debugLabel: 'AtlasTab $key'),
+    );
+    final open = _atlasOpenKey == key;
+    return (
+      focusNode: node,
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          _openAtlas(key, focusPanel: true);
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      trailing: GestureDetector(
+        onTap: () => open ? _closeAtlas() : _openAtlas(key),
+        child: Icon(
+          open
+              ? Icons.keyboard_arrow_up_rounded
+              : Icons.keyboard_arrow_down_rounded,
+          size: 18,
+          color: open ? AppColorScheme.accent : null,
+        ),
+      ),
+      attached: open,
+    );
+  }
+
+  /// Hovering a tab for a moment opens its panel.
+  Widget _atlasHover(String key, Widget child) {
+    if (PlatformDetection.isTV || PlatformDetection.useMobileUi) return child;
+    return MouseRegion(
+      onEnter: (_) {
+        _atlasCloseTimer?.cancel();
+        if (_atlasOpenKey == key) return;
+        _atlasHoverTimer?.cancel();
+        _atlasHoverTimer = Timer(const Duration(milliseconds: 300), () {
+          if (mounted) _openAtlas(key, byHover: true);
+        });
+      },
+      onExit: (_) {
+        _atlasHoverTimer?.cancel();
+        if (_atlasByHover) _scheduleAtlasClose();
+      },
+      child: child,
+    );
+  }
+
+  /// Phones have no hover, so a tap there toggles the panel instead of opening
+  /// the section.
+  VoidCallback _atlasPress(String key, VoidCallback open) {
+    if (PlatformDetection.useMobileUi) {
+      return () => _atlasOpenKey == key ? _closeAtlas() : _openAtlas(key);
+    }
+    return () {
+      _closeAtlas();
+      open();
+    };
+  }
+
+  Widget _buildAtlasOverlay(BuildContext context) {
+    final spec = _atlasSpec;
+    if (spec == null || _atlasOpenKey == null) return const SizedBox.shrink();
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CompositedTransformFollower(
+            link: _atlasLink,
+            targetAnchor: Alignment.bottomLeft,
+            showWhenUnlinked: false,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _closeAtlas,
+              child: const ColoredBox(color: Color(0x8C000000)),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: CompositedTransformFollower(
+            link: _atlasLink,
+            targetAnchor: Alignment.bottomLeft,
+            showWhenUnlinked: false,
+            child: MouseRegion(
+              onEnter: (_) => _atlasCloseTimer?.cancel(),
+              onExit: (_) {
+                if (_atlasByHover) _scheduleAtlasClose();
+              },
+              child: AtlasPanel(
+                spec: spec,
+                scopeNode: _atlasPanelScope,
+                firstFocus: _atlasFirstLink,
+                compact: PlatformDetection.useMobileUi,
+                onExit: () => _closeAtlas(refocusTab: true),
+                onOpen: _openFromAtlas,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tabline's start: the crown and search, in one pill.
+  Widget _buildTablineStart() {
+    final l10n = AppLocalizations.of(context);
+    return _TablinePill(
+      highlightOnFocus: true,
+      builder: (context, lit) => NavButtonStyle(
+        style: TopNavbarStyle.classic,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/icons/embx_crown.png',
+              height: 26,
+              filterQuality: FilterQuality.medium,
+            ),
+            const _TablinePillDivider(),
+            _orderButton(
+              order: 0,
+              child: _TablineIconButton(
+                key: const ValueKey('toolbar_search'),
+                icon: Icons.search_rounded,
+                tooltip: l10n.search,
+                onPressed: () {
+                  if (_isActive(Destinations.search)) return;
+                  context.navigateTopLevel(Destinations.search);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Tabline's end: the clock and the avatar, in one pill.
+  Widget _buildTablineEnd({required bool showClock}) {
+    final clock = showClock && !PlatformDetection.useMobileUi;
+    if (!clock && !_showAvatar) return const SizedBox.shrink();
+    return _TablinePill(
+      highlightOnFocus: true,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (clock) _buildEnd(fontSize: 15),
+          if (clock && _showAvatar) const SizedBox(width: 10),
+          if (_showAvatar)
+            _orderButton(
+              order: 100,
+              child: _buildAvatar(size: _kTablineAvatarSize, zoomOnFocus: false),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// [endsRow] keeps Right from leaving the bar on TV. [inlineLibrariesBefore]
+  /// sends Left back toward the inline libraries.
+  Widget _buildSettingsButton({
+    required bool endsRow,
+    bool inlineLibrariesBefore = false,
+    bool forceExpanded = false,
+    Color? baseColor,
+  }) {
+    return _orderButton(
+      order: 99,
+      child: ExpandableIconButton(
+        key: const ValueKey('toolbar_settings'),
+        forceExpanded: forceExpanded,
+        icon: Icons.settings_rounded,
+        label: AppLocalizations.of(context).settings,
+        baseColor: baseColor,
+        focusNode: _settingsFocus,
+        onKeyEvent: (_, event) {
+          final isRtl = Directionality.of(context) == TextDirection.rtl;
+          final outwardKey = isRtl
+              ? LogicalKeyboardKey.arrowLeft
+              : LogicalKeyboardKey.arrowRight;
+          final inwardKey = isRtl
+              ? LogicalKeyboardKey.arrowRight
+              : LogicalKeyboardKey.arrowLeft;
+          if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
+              PlatformDetection.isTV &&
+              endsRow &&
+              event.logicalKey == outwardKey) {
+            return KeyEventResult.handled;
+          }
+          if (event is KeyDownEvent &&
+              event.logicalKey == inwardKey &&
+              inlineLibrariesBefore) {
+            // Step onto whatever is actually alongside first, since
+            // downloads and server messages both sit between the
+            // libraries and here. Jumping to the trigger is the
+            // fallback for when nothing does, which is what keeps
+            // the inline libraries reachable from the end of the row.
+            if (!_moveWithinToolbar(TraversalDirection.left)) {
+              _libraryGroupFocusNodes.values.lastOrNull?.requestFocus();
+            }
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        onPressed: () async {
+          _closeAtlas();
+          await SettingsPanel.open(context, const SettingsSidePanel());
+          if (mounted) _settingsFocus.requestFocus();
+        },
+      ),
+    );
+  }
+
+  bool _isLibraryActive(AggregatedLibrary lib) {
+    final active = widget.activeRoute;
+    if (active == null) return false;
+    final path = Uri.parse(
+      libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId),
+    ).path;
+    return Uri.parse(active).path == path;
+  }
+
+  @override
+  void didUpdateWidget(covariant TopToolbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeRoute != widget.activeRoute) {
+      _previousFocus = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isTV = PlatformDetection.useLeanbackUi;
+    final isMobile = PlatformDetection.useMobileUi;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+    final hPad = isTV
+        ? _kOverscanH
+        : isMobile
+        ? 12.0
+        : 32.0;
+    final vPad = isTV
+        ? _kOverscanV
+        : isMobile
+        ? 8.0
+        : 10.0;
+    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
+    final showClock =
+        clockBehavior == ClockBehavior.always ||
+        clockBehavior == ClockBehavior.inMenus;
+    final hasEndSection = !isMobile && showClock;
+    final startReservedWidth = switch ((_showAvatar, _showBackArrow)) {
+      (true, true) => 96.0,
+      (false, false) => 0.0,
+      _ => 44.0,
+    };
+    final endReservedWidth = hasEndSection ? 96.0 : 0.0;
+    final centerSidePadding =
+        math.max(startReservedWidth, endReservedWidth) + 14.0;
+    final toolbarHeight = isTV
+        ? _kToolbarHeightTV
+        : isMobile
+        ? _kToolbarHeightMobile
+        : _kToolbarHeightDesktop;
+
+    final totalHeight = toolbarHeight;
+    final style = _style;
+
+    final toolbar = SafeArea(
+      // A TV's overscan margin below already keeps the toolbar off the edges,
+      // so the system's side insets would count twice.
+      left: !isTV,
+      right: !isTV,
+      bottom: false,
+      child: SizedBox(
+        height: totalHeight,
+        child: Padding(
+          // Atlas tabs reach the bottom edge, so an open one joins its panel.
+          padding: style == TopNavbarStyle.atlas
+              ? EdgeInsets.fromLTRB(hPad, vPad, hPad, 0)
+              : EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
+          child: Focus(
+            focusNode: _toolbarScopeNode,
+            onFocusChange: (_) => _syncFocusedFlag(),
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent &&
+                  event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                final primary = FocusManager.instance.primaryFocus;
+                if (primary != null) {
+                  if (widget.activeRoute != Destinations.home &&
+                      NavigationLayout.detailsPlayButtonFor(context) == null) {
+                    final success = primary.focusInDirection(
+                      TraversalDirection.down,
+                    );
+                    if (success) {
+                      final newFocus = FocusManager.instance.primaryFocus;
+                      if (newFocus != null && _isInsideToolbar(newFocus)) {
+                        return KeyEventResult.handled;
+                      }
+                    }
+                  }
+                }
+                _restoreFocusBelowToolbar();
+                return KeyEventResult.handled;
+              }
+              if ((PlatformDetection.isTV || PlatformDetection.isDesktop) &&
+                  event is KeyDownEvent &&
+                  (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+                      event.logicalKey == LogicalKeyboardKey.arrowRight)) {
+                final direction =
+                    event.logicalKey == LogicalKeyboardKey.arrowLeft
+                    ? TraversalDirection.left
+                    : TraversalDirection.right;
+                _moveWithinToolbar(direction);
+                // Always consume so the key can't escape sideways into content.
+                return KeyEventResult.handled;
+              }
+              return KeyEventResult.ignored;
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FocusTraversalGroup(
+                  policy: WidgetOrderTraversalPolicy(),
+                  child: style != TopNavbarStyle.classic
+                      ? _buildStyledRow(
+                          style,
+                          toolbarHeight: toolbarHeight,
+                          vPad: vPad,
+                          showClock: showClock,
+                        )
+                      : isLandscape
+                      ? SizedBox(
+                          height: toolbarHeight - (vPad * 2),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Align(
+                                alignment: Alignment.center,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: centerSidePadding,
+                                  ),
+                                  child: _buildCenter(),
+                                ),
+                              ),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: _buildStart(),
+                              ),
+                              if (!isMobile)
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: _buildEnd(),
+                                ),
+                            ],
+                          ),
+                        )
+                      : SizedBox(
+                          height: toolbarHeight - (vPad * 2),
+                          child: Row(
+                            children: [
+                              _buildStart(),
+                              const SizedBox(width: 12),
+                              Expanded(child: _buildCenter()),
+                              if (!isMobile) ...[
+                                const SizedBox(width: 12),
+                                _buildEnd(),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return _wrapStyle(style, toolbar, totalHeight);
+  }
+
+  Widget _wrapStyle(TopNavbarStyle style, Widget toolbar, double totalHeight) {
+    final scoped = NavButtonStyle(style: style, child: toolbar);
+    switch (style) {
+      case TopNavbarStyle.classic:
+        return scoped;
+      case TopNavbarStyle.tabline:
+        final top = MediaQuery.paddingOf(context).top;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: top + totalHeight * 1.9,
+              child: const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(gradient: kTablineScrim),
+                ),
+              ),
+            ),
+            scoped,
+          ],
+        );
+      case TopNavbarStyle.atlas:
+        return NavBackGuard(
+          open: _atlasOpenKey != null,
+          onClose: () => _closeAtlas(refocusTab: true),
+          child: CompositedTransformTarget(
+            link: _atlasLink,
+            child: OverlayPortal(
+              controller: _atlasPortal,
+              overlayChildBuilder: _buildAtlasOverlay,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: atlasBarColor(_overlayColor(), _overlayOpacity()),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
+                  ),
+                ),
+                child: scoped,
+              ),
+            ),
+          ),
+        );
+    }
+  }
+
+  Widget _buildStyledRow(
+    TopNavbarStyle style, {
+    required double toolbarHeight,
+    required double vPad,
+    required bool showClock,
+  }) {
+    final isMobile = PlatformDetection.useMobileUi;
+    final rowHeight = toolbarHeight - vPad * 2;
+    if (style == TopNavbarStyle.tabline) {
+      return SizedBox(
+        height: rowHeight,
+        child: Row(
+          children: [
+            if (_showBackArrow) ...[
+              _buildStart(avatar: false),
+              const SizedBox(width: 12),
+            ],
+            _buildTablineStart(),
+            const SizedBox(width: 24),
+            Expanded(child: _buildCenter()),
+            const SizedBox(width: 24),
+            _buildTablineEnd(showClock: showClock),
+          ],
+        ),
+      );
+    }
+    return SizedBox(
+      height: toolbarHeight - vPad,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: _buildStart()),
+          const SizedBox(width: 12),
+          Expanded(child: _buildCenter()),
+          if (showClock && !isMobile) ...[
+            const SizedBox(width: 16),
+            Center(child: _buildEnd()),
+          ],
+          // Phones reach settings from the avatar.
+          if (!isMobile) ...[
+            const SizedBox(width: 8),
+            Center(
+              child: SizedBox(
+                height: rowHeight,
+                child: NavButtonStyle(
+                  style: TopNavbarStyle.classic,
+                  child: _buildSettingsButton(endsRow: true),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStart({bool avatar = true}) {
+    return FocusTraversalOrder(
+      order: const NumericFocusOrder(0),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_showAvatar && avatar) _buildAvatar(),
+          if (_showBackArrow) ...[
+            if (_showAvatar && avatar) const SizedBox(width: 8),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.popOrHome(),
+                child: onNavGlass(
+                  radius: 20,
+                  fallback: _solidSurfaceColor(),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: _toolbarSurfaceColor(),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.arrow_back,
+                      size: 20,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvatar({double size = _kAvatarSize, bool zoomOnFocus = true}) {
+    final avatarSize = size;
+    final avatarFocusVisible = InputModeTracker.showFocusVisuals(
+      context,
+      _avatarFocus.hasFocus,
+    );
+
+    return Focus(
+      focusNode: _avatarFocus,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.select ||
+            event.logicalKey == LogicalKeyboardKey.enter) {
+          _showUserMenu();
+          return KeyEventResult.handled;
+        }
+        if ((PlatformDetection.isTV || PlatformDetection.isDesktop) &&
+            event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          _restoreFocusBelowToolbar();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        onTap: _showUserMenu,
+        child: AnimatedScale(
+          scale: avatarFocusVisible && zoomOnFocus ? 1.08 : 1.0,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            width: avatarSize,
+            height: avatarSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: (avatarFocusVisible && !PlatformDetection.isTV)
+                  ? Border.all(color: AppColorScheme.accent, width: 2.5)
+                  : null,
+            ),
+            child: ClipOval(
+              child: LocalAvatarImage(
+                size: avatarSize,
+                fallback: UserAvatarImage(
+                  url: _userImageUrl,
+                  size: avatarSize,
+                  fallback: DefaultAvatarImage(size: avatarSize),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showUserMenu() {
+    // On TV the avatar goes straight to Settings, which has Sign Out; the
+    // profile menu (profile_dropdown.dart) is kept but unused.
+    if (PlatformDetection.isTV) {
+      unawaited(SettingsPanel.open(context, const SettingsSidePanel()));
+      return;
+    }
+    showUserMenu(context);
+  }
+
+  Widget _buildCenter() {
+    final edgeGlow = AppColorScheme.edgeGlow;
+    final showShuffle = _prefs.get(UserPreferences.showShuffleButton);
+    final showGenres = _prefs.get(UserPreferences.showGenresButton);
+    final showFavorites = _prefs.get(UserPreferences.showFavoritesButton);
+    // Checked alongside the show* preferences, never written into them, since
+    // those sync and would follow the account to the parent's other devices.
+    final kidsMode = _kidsMode;
+    final showLiveTv = _showLiveTvButton;
+    final navLibraries = _navLibraries;
+    final showLibraries =
+        !kidsMode && _prefs.get(UserPreferences.showLibrariesInToolbar);
+    final showLibrariesIndividually =
+        _prefs.get(UserPreferences.showLibrariesIndividually);
+    final alwaysExpanded = _prefs.get(UserPreferences.navbarAlwaysExpanded);
+    final showCalendar =
+        !kidsMode &&
+        _prefs.get(UserPreferences.showCalendarButton) &&
+        GetIt.instance<PluginSyncService>().calendarAvailable;
+    final l10n = AppLocalizations.of(context);
+    final style = _style;
+    final atlas = style == TopNavbarStyle.atlas;
+    final tabline = style == TopNavbarStyle.tabline;
+    if (atlas) _atlasSpecs.clear();
+    _openLibraryTab = null;
+    // Desktop/macOS keeps the dropdown; inline fan-out is only used where
+    // horizontal scroll is natural (TV d-pad or touch).
+    final useInlineLibraries =
+        !atlas &&
+        !showLibrariesIndividually &&
+        _prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top &&
+        ((alwaysExpanded &&
+                (PlatformDetection.isTV || PlatformDetection.useMobileUi)) ||
+            ((PlatformDetection.isAndroid || PlatformDetection.isAppleTV) &&
+                PlatformDetection.isTV));
+
+    int order = 1;
+    var navSlot = 0;
+    Color? nextNavColor() {
+      final c = AppColorScheme.navColorForSlot(navSlot);
+      if (c != null) navSlot += 1;
+      return c;
+    }
+
+    return Align(
+      alignment:
+          style == TopNavbarStyle.classic || style == TopNavbarStyle.tabline
+          ? Alignment.center
+          : AlignmentDirectional.centerStart,
+      child: _wrapPill(
+        edgeGlow: edgeGlow,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _orderButton(
+                order: (order++).toDouble(),
+                child: ExpandableIconButton(
+                  key: const ValueKey('toolbar_home'),
+                  selected: _isActive(Destinations.home),
+                  forceExpanded: alwaysExpanded,
+                  icon: Icons.home_rounded,
+                  label: l10n.home,
+                  baseColor: nextNavColor(),
+                  focusNode: _homeFocus,
+                  onPressed: () {
+                    if (_isActive(Destinations.home)) {
+                      if (PlatformDetection.isTV) {
+                        homeRefreshBus.returnToTop.send();
+                      } else {
+                        homeRefreshBus.request(newMediaBar: true);
+                      }
+                      return;
+                    }
+                    homeRefreshBus.requestAfterNavigation();
+                    context.go(Destinations.home);
+                  },
+                ),
+              ),
+              // Tabline keeps search with the avatar on the right.
+              if (!tabline) ...[
+              _gap(),
+              _orderButton(
+                order: (order++).toDouble(),
+                child: ExpandableIconButton(
+                  key: const ValueKey('toolbar_search'),
+                  forceExpanded: alwaysExpanded,
+                  icon: Icons.search_rounded,
+                  label: l10n.search,
+                  baseColor: nextNavColor(),
+                  onPressed: () {
+                    if (_isActive(Destinations.search)) return;
+                    context.navigateTopLevel(Destinations.search);
+                  },
+                ),
+              ),
+              ],
+              if (showShuffle) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_shuffle'),
+                    forceExpanded: alwaysExpanded,
+                    icon: Symbols.featured_seasonal_and_gifts_rounded,
+                    label: l10n.shufflePickSurprise,
+                    baseColor: nextNavColor(),
+                    onPressed: () => showShuffleOverlay(context),
+                  ),
+                ),
+              ],
+              if (showGenres) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_genres'),
+                    selected: _isActive(Destinations.allGenres),
+                    forceExpanded: alwaysExpanded,
+                    baseColor: nextNavColor(),
+                    iconBuilder: (size, color) => Image.asset(
+                      'assets/icons/genres.png',
+                      width: size,
+                      height: size,
+                      color: color,
+                      fit: BoxFit.contain,
+                    ),
+                    label: l10n.genres,
+                    onPressed: () {
+                      if (_isActive(Destinations.allGenres)) return;
+                      context.navigateTopLevel(Destinations.allGenres);
+                    },
+                  ),
+                ),
+              ],
+              if (showFavorites) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_favorites'),
+                    selected: _isActive(Destinations.allFavorites),
+                    forceExpanded: alwaysExpanded,
+                    icon: Icons.favorite_rounded,
+                    label: l10n.favorites,
+                    baseColor: nextNavColor(),
+                    onPressed: () {
+                      if (_isActive(Destinations.allFavorites)) return;
+                      context.navigateTopLevel(Destinations.allFavorites);
+                    },
+                  ),
+                ),
+              ],
+              if (showLiveTv) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: _navButton(
+                    key: const ValueKey('toolbar_livetv'),
+                    selected: _isActive(Destinations.liveTvGuide),
+                    atlasKey: 'livetv',
+                    atlasSpec: atlas ? atlasLiveTvSpec(l10n) : null,
+                    forceExpanded: alwaysExpanded,
+                    icon: Icons.live_tv_rounded,
+                    label: l10n.liveTv,
+                    baseColor: nextNavColor(),
+                    onPressed: () {
+                      if (_isActive(Destinations.liveTvGuide)) return;
+                      context.navigateTopLevel(Destinations.liveTvGuide);
+                    },
+                  ),
+                ),
+              ],
+              if (showCalendar) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: ExpandableIconButton(
+                    key: const ValueKey('toolbar_calendar'),
+                    selected: _isActive(Destinations.calendar),
+                    forceExpanded: alwaysExpanded,
+                    baseColor: nextNavColor(),
+                    icon: Icons.calendar_month_rounded,
+                    label: l10n.calendar,
+                    onPressed: () {
+                      if (_isActive(Destinations.calendar)) return;
+                      context.navigateTopLevel(Destinations.calendar);
+                    },
+                  ),
+                ),
+              ],
+              if (showLibraries && showLibrariesIndividually)
+                for (final lib in navLibraries) ...[
+                  _gap(),
+                  _orderButton(
+                    order: (order++).toDouble(),
+                    child: _navButton(
+                      // Two servers can share a library id, so the key is the
+                      // library itself.
+                      key: ObjectKey(lib),
+                      selected: _isLibraryActive(lib),
+                      focusNode: _libraryTabFocus(lib),
+                      atlasKey: 'lib:${lib.serverId}:${lib.id}',
+                      atlasSpec: atlas ? atlasLibrarySpec(l10n, lib) : null,
+                      forceExpanded: alwaysExpanded,
+                      icon: libraryIcon(lib),
+                      label: lib.name,
+                      baseColor: nextNavColor(),
+                      onPressed: () => _openLibrary(lib),
+                    ),
+                  ),
+                ]
+              else if (showLibraries &&
+                  navLibraries.isNotEmpty &&
+                  useInlineLibraries)
+                for (final group in _libraryGroups(l10n, navLibraries)) ...[
+                  _gap(),
+                  _orderButton(
+                    order: (order++).toDouble(),
+                    child: group.id == forYouGroupId
+                        ? _forYouButton(group, nextNavColor(), alwaysExpanded)
+                        : group.libraries.length == 1
+                        ? _navButton(
+                            key: ObjectKey(group.libraries.single),
+                            selected: _isLibraryActive(group.libraries.single),
+                            focusNode: _libraryTabFocus(
+                              group.libraries.single,
+                            ),
+                            atlasKey: 'lib:${group.id}',
+                            forceExpanded: alwaysExpanded,
+                            icon:
+                                group.icon ??
+                                libraryIcon(group.libraries.single),
+                            label: group.icon == null
+                                ? group.libraries.single.name
+                                : group.label,
+                            baseColor: nextNavColor(),
+                            onPressed: () =>
+                                _openLibrary(group.libraries.single),
+                          )
+                        : _AndroidTvExpandableLibrariesButton(
+                            key: ValueKey('toolbar_libraries_${group.id}'),
+                            activeRoute: widget.activeRoute,
+                            entries: [
+                              for (final lib in group.libraries)
+                                _libraryEntry(lib),
+                            ],
+                            label: group.label,
+                            icon: group.icon,
+                            iconColor: nextNavColor(),
+                            alwaysExpanded: alwaysExpanded,
+                            triggerFocusNode: _groupTabFocus(group),
+                            onExitForward: () =>
+                                _focusAfterInlineLibraries(group.id),
+                            onReturnToPage: _restoreFocusBelowToolbar,
+                          ),
+                  ),
+                ]
+              else if (showLibraries && navLibraries.isNotEmpty) ...[
+                _gap(),
+                _orderButton(
+                  order: (order++).toDouble(),
+                  child: atlas
+                      ? _navButton(
+                          key: const ValueKey('toolbar_libraries_atlas'),
+                          forceExpanded: alwaysExpanded,
+                          iconBuilder: (size, color) => Image.asset(
+                            'assets/icons/clapperboard.png',
+                            width: size,
+                            height: size,
+                            color: color,
+                            fit: BoxFit.contain,
+                          ),
+                          label: l10n.libraries,
+                          baseColor: nextNavColor(),
+                          atlasKey: 'libraries',
+                          atlasSpec: atlasLibrariesSpec(l10n, navLibraries),
+                          onPressed: () =>
+                              _openAtlas('libraries', focusPanel: true),
+                        )
+                      : _buildLibrariesButton(
+                          iconColor: nextNavColor(),
+                          alwaysExpanded: alwaysExpanded,
+                        ),
+                ),
+              ],
+              _gap(),
+              if (DownloadsNavSlot.isOffered())
+                _orderButton(
+                  order: 97,
+                  // The slot is taken here rather than inside the builder, so
+                  // the icons after it keep their colour whether or not
+                  // anything is saved to show.
+                  child: _buildDownloadsButton(
+                    navColor: nextNavColor(),
+                    alwaysExpanded: alwaysExpanded,
+                    label: l10n.savedMedia,
+                  ),
+                ),
+              if (_prefs.get(UserPreferences.showServerMessagesButton))
+                _orderButton(
+                  order: 98,
+                  // The slot is taken here rather than inside the builder, so the
+                  // settings icon keeps its colour whether or not there are any
+                  // messages to show.
+                  child: _buildServerMessagesButton(
+                    navColor: nextNavColor(),
+                    alwaysExpanded: alwaysExpanded,
+                    label: l10n.serverMessages,
+                  ),
+                ),
+              // Tabline reaches settings from the avatar menu.
+              if (style == TopNavbarStyle.classic)
+                _buildSettingsButton(
+                  // Settings ends the classic row. Tabline has search and the
+                  // avatar after it.
+                  endsRow: style == TopNavbarStyle.classic,
+                  inlineLibrariesBefore:
+                      useInlineLibraries &&
+                      showLibraries &&
+                      navLibraries.isNotEmpty,
+                  forceExpanded: alwaysExpanded,
+                  baseColor: nextNavColor(),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A center button that, in Atlas, can also drop a panel.
+  Widget _navButton({
+    required Key key,
+    required String label,
+    IconData? icon,
+    Widget Function(double size, Color color)? iconBuilder,
+    bool forceExpanded = false,
+    Color? baseColor,
+    bool selected = false,
+    required String atlasKey,
+    AtlasPanelSpec? atlasSpec,
+    required VoidCallback onPressed,
+    FocusNode? focusNode,
+  }) {
+    final props = atlasSpec == null
+        ? null
+        : _atlasTabProps(atlasKey, atlasSpec);
+    final button = ExpandableIconButton(
+      key: key,
+      forceExpanded: forceExpanded,
+      icon: icon,
+      iconBuilder: iconBuilder,
+      label: label,
+      baseColor: baseColor,
+      selected: selected,
+      focusNode: props?.focusNode ?? focusNode,
+      onKeyEvent: props?.onKeyEvent,
+      trailing: props?.trailing,
+      attachedBelow: props?.attached ?? false,
+      onPressed: props == null ? onPressed : _atlasPress(atlasKey, onPressed),
+    );
+    return props == null ? button : _atlasHover(atlasKey, button);
+  }
+
+  Widget _wrapPill({required bool edgeGlow, required Widget child}) {
+    if (_style != TopNavbarStyle.classic) return child;
+    if (AppColorScheme.isGlass) {
+      return GlassSurface(
+        cornerRadius: _kPillRadius,
+        fallbackColor: Colors.transparent,
+        child: child,
+      );
+    }
+    final navBorder = navBorderUnlessPixel();
+    final pill = ClipRRect(
+      borderRadius: AppRadius.circular(_kPillRadius),
+      child: Container(
+        padding: EdgeInsets.zero,
+        decoration: BoxDecoration(
+          color: _toolbarSurfaceColor(),
+          borderRadius: AppRadius.circular(_kPillRadius),
+          border: edgeGlow
+              ? Border.fromBorderSide(
+                  ThemeRegistry.active.borders.chipBorder.copyWith(
+                    color: AppColorScheme.accent,
+                    width: 1.0,
+                  ),
+                )
+              : navBorder == null
+              ? null
+              : Border.fromBorderSide(navBorder),
+          boxShadow: edgeGlow
+              ? [
+                  BoxShadow(
+                    color: AppColorScheme.accent.withAlpha(0x33),
+                    blurRadius: 6,
+                  ),
+                ]
+              : null,
+        ),
+        child: child,
+      ),
+    );
+    return onNavGlass(
+      radius: _kPillRadius,
+      fallback: _solidSurfaceColor(),
+      child: pill,
+    );
+  }
+
+  void _openLibrary(AggregatedLibrary lib) {
+    if (_isLibraryActive(lib)) return;
+    context.navigateTopLevel(
+      libraryRoute(
+        lib.id,
+        lib.collectionType,
+        lib.name,
+        serverId: lib.serverId,
+      ),
+    );
+  }
+
+  Widget _buildLibrariesButton({
+    Color? iconColor,
+    bool alwaysExpanded = false,
+  }) {
+    return _LibrariesDropdown(
+      key: const ValueKey('toolbar_libraries'),
+      activeRoute: widget.activeRoute,
+      libraries: _navLibraries,
+      surfaceColor: _toolbarSurfaceColor(),
+      iconColor: iconColor,
+      alwaysExpanded: alwaysExpanded,
+      onLibraryTap: _openLibrary,
+    );
+  }
+
+  /// The messages button, or nothing when there is nothing to show. The nav
+  /// colour is passed in so the caller decides which palette slot it takes.
+  /// The gap to the next button travels with it, so it only takes up room when
+  /// the button is there.
+  Widget _buildServerMessagesButton({
+    required Color? navColor,
+    required bool alwaysExpanded,
+    required String label,
+  }) {
+    return ServerMessagesNavSlot(
+      builder: (context, unread) => Row(
+        mainAxisSize: MainAxisSize.min,
+        // Stretch like the bare buttons, or the hover pill stops short of the
+        // bar's height.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExpandableIconButton(
+            key: const ValueKey('toolbar_server_messages'),
+            forceExpanded: alwaysExpanded,
+            icon: Icons.info_outline_rounded,
+            label: label,
+            baseColor: navColor,
+            badgeCount: unread,
+            focusNode: _serverMessagesFocus,
+            onPressed: () async {
+              await showServerMessagesDialog(context);
+              if (mounted) _serverMessagesFocus.requestFocus();
+            },
+          ),
+          _gap(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEnd({double fontSize = 22}) {
+    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
+    final showClock =
+        clockBehavior == ClockBehavior.always ||
+        clockBehavior == ClockBehavior.inMenus;
+    final glow = ThemeRegistry.active.textGlow;
+
+    if (!showClock) return const SizedBox.shrink();
+
+    return ValueListenableBuilder<String>(
+      valueListenable: _currentTime,
+      builder: (context, time, _) {
+        return Text(
+          time,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            color: AppColorScheme.accentTitles
+                ? AppColorScheme.accentSecondary
+                : Colors.white.withValues(alpha: 0.9),
+            fontSize: fontSize,
+            fontWeight: FontWeight.w500,
+            shadows: glow.isEmpty ? null : glow,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _gap() => SizedBox(
+    width: PlatformDetection.useLeanbackUi
+        ? _kButtonSpacingTV
+        : PlatformDetection.useMobileUi
+        ? _kButtonSpacingMobile
+        : _kButtonSpacing,
+  );
+
+  Widget _orderButton({required double order, required Widget child}) {
+    return FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
+  }
+}
+
+class _LibrariesDropdown extends StatefulWidget {
+  final String? activeRoute;
+  final List<AggregatedLibrary> libraries;
+  final Color surfaceColor;
+  final Color? iconColor;
+  final bool alwaysExpanded;
+  final ValueChanged<AggregatedLibrary> onLibraryTap;
+
+  const _LibrariesDropdown({
+    super.key,
+    this.activeRoute,
+    required this.libraries,
+    required this.surfaceColor,
+    this.iconColor,
+    this.alwaysExpanded = false,
+    required this.onLibraryTap,
+  });
+
+  @override
+  State<_LibrariesDropdown> createState() => _LibrariesDropdownState();
+}
+
+class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
+  final String? activeRoute;
+  final List<_PanelEntry> entries;
+  final String label;
+  final IconData? icon;
+  final Color? iconColor;
+  final bool alwaysExpanded;
+  final FocusNode? triggerFocusNode;
+
+  /// Called when focus leaves the far end of the row, once it has collapsed.
+  final VoidCallback? onExitForward;
+
+  /// Called when the list closes to go back to the page under it.
+  final VoidCallback onReturnToPage;
+
+  const _AndroidTvExpandableLibrariesButton({
+    super.key,
+    this.activeRoute,
+    required this.entries,
+    required this.label,
+    this.icon,
+    this.iconColor,
+    this.alwaysExpanded = false,
+    this.triggerFocusNode,
+    this.onExitForward,
+    required this.onReturnToPage,
+  });
+
+  @override
+  State<_AndroidTvExpandableLibrariesButton> createState() =>
+      _AndroidTvExpandableLibrariesButtonState();
+}
+
+class _AndroidTvExpandableLibrariesButtonState
+    extends State<_AndroidTvExpandableLibrariesButton> {
+  bool _expanded = false;
+  final FocusNode _ownedTriggerFocusNode = FocusNode(
+    debugLabel: 'TopToolbarLibrariesTriggerInline',
+  );
+  final List<FocusNode> _libraryFocusNodes = [];
+  final _link = LayerLink();
+  final _panel = OverlayPortalController();
+
+  FocusNode get _triggerFocusNode =>
+      widget.triggerFocusNode ?? _ownedTriggerFocusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncLibraryFocusNodes();
+  }
+
+  @override
+  void didUpdateWidget(
+    covariant _AndroidTvExpandableLibrariesButton oldWidget,
+  ) {
+    super.didUpdateWidget(oldWidget);
+    _syncLibraryFocusNodes();
+  }
+
+  @override
+  void dispose() {
+    InlineBackInterceptor.remove(_returnToPage);
+    _ownedTriggerFocusNode.dispose();
+    for (final node in _libraryFocusNodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncLibraryFocusNodes() {
+    while (_libraryFocusNodes.length < widget.entries.length) {
+      _libraryFocusNodes.add(
+        FocusNode(
+          debugLabel: 'TopToolbarInlineLibrary_${_libraryFocusNodes.length}',
+        ),
+      );
+    }
+    while (_libraryFocusNodes.length > widget.entries.length) {
+      _libraryFocusNodes.removeLast().dispose();
+    }
+  }
+
+  void _setExpanded(bool value) {
+    if (_expanded == value) return;
+    setState(() => _expanded = value);
+    if (value) {
+      _panel.show();
+      InlineBackInterceptor.push(_returnToPage);
+    } else {
+      _panel.hide();
+      InlineBackInterceptor.remove(_returnToPage);
+    }
+  }
+
+  /// Closes the list and hands focus to the page. Left to itself, focus falls
+  /// back to the tab, which opens the list again. False when it isn't open, so
+  /// Back goes on to the page.
+  bool _returnToPage() {
+    if (!mounted || !_expanded) return false;
+    _setExpanded(false);
+    widget.onReturnToPage();
+    return true;
+  }
+
+  void _focusLibraryAt(int index) {
+    if (index < 0 || index >= _libraryFocusNodes.length) return;
+    _libraryFocusNodes[index].requestFocus();
+  }
+
+  /// Into the list on the library that's open, or the first.
+  void _focusOpenLibrary() {
+    final open = widget.entries.indexWhere((entry) => entry.isOpen);
+    _focusLibraryAt(open < 0 ? 0 : open);
+  }
+
+  void _moveFocusToNextAfterLibraries() {
+    if (!mounted) return;
+    if (_expanded) {
+      _setExpanded(false);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final exit = widget.onExitForward;
+      if (exit != null) {
+        exit();
+        return;
+      }
+      FocusScope.of(context).nextFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final libraries = widget.entries;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (hasFocus) {
+        if (!hasFocus && mounted) _setExpanded(false);
+      },
+      child: CompositedTransformTarget(
+        link: _link,
+        child: OverlayPortal(
+          controller: _panel,
+          overlayChildBuilder: (_) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 10),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: _LibraryPanel(
+                children: [
+                  for (final entry in libraries.indexed)
+                    _ToolbarLibraryLabelButton(
+                      key: ValueKey('toolbar_panel_${entry.$2.id}'),
+                      focusNode: _libraryFocusNodes[entry.$1],
+                      label: entry.$2.label,
+                      isOpen: entry.$2.isOpen,
+                      onMoveUp: () {
+                        if (entry.$1 == 0) {
+                          _triggerFocusNode.requestFocus();
+                        } else {
+                          _focusLibraryAt(entry.$1 - 1);
+                        }
+                      },
+                      onMoveDown: () => _focusLibraryAt(entry.$1 + 1),
+                      onMoveLeft: _triggerFocusNode.requestFocus,
+                      onMoveRight: _moveFocusToNextAfterLibraries,
+                      onPressed: () {
+                        if (entry.$2.isOpen) {
+                          _returnToPage();
+                          return;
+                        }
+                        entry.$2.onSelect();
+                        if (!mounted) return;
+                        _setExpanded(false);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+          child: _ToolbarLibrariesTriggerButton(
+            key: const ValueKey('toolbar_libraries_trigger'),
+            focusNode: _triggerFocusNode,
+            label: widget.label,
+            icon: widget.icon,
+            expanded: _expanded,
+            isOpen: libraries.any((entry) => entry.isOpen),
+            iconColor: widget.iconColor,
+            alwaysExpanded: widget.alwaysExpanded,
+            onMoveDown: _focusOpenLibrary,
+            onFocused: () => _setExpanded(true),
+            onPressed: () {
+              if (_expanded && libraries.any((entry) => entry.isOpen)) {
+                _returnToPage();
+                return;
+              }
+              _setExpanded(true);
+              _focusOpenLibrary();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The vertical list a Movies or Series button drops down.
+class _LibraryPanel extends StatelessWidget {
+  final List<Widget> children;
+
+  const _LibraryPanel({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusTraversalGroup(
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 220, maxWidth: 380),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xF2121216),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolbarLibrariesTriggerButton extends StatefulWidget {
+  final String label;
+
+  /// Drawn in place of the clapperboard when set.
+  final IconData? icon;
+  final bool expanded;
+
+  /// Whether the page on screen is one the list opens.
+  final bool isOpen;
+  final bool alwaysExpanded;
+  final FocusNode? focusNode;
+  final Color? iconColor;
+  final VoidCallback? onMoveDown;
+  final VoidCallback? onFocused;
+  final VoidCallback onPressed;
+
+  const _ToolbarLibrariesTriggerButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.expanded,
+    this.isOpen = false,
+    this.alwaysExpanded = false,
+    this.focusNode,
+    this.iconColor,
+    this.onMoveDown,
+    this.onFocused,
+    required this.onPressed,
+  });
+
+  @override
+  State<_ToolbarLibrariesTriggerButton> createState() =>
+      _ToolbarLibrariesTriggerButtonState();
+}
+
+class _ToolbarLibrariesTriggerButtonState
+    extends State<_ToolbarLibrariesTriggerButton> {
+  final _prefs = GetIt.instance<UserPreferences>();
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLeanback = PlatformDetection.useLeanbackUi;
+    final showLabel = _focused || _hovered || widget.alwaysExpanded;
+
+    final Color bgColor;
+    final Color fgColor;
+    if (isLeanback) {
+      final edgeGlow = AppColorScheme.edgeGlow;
+      final highlighted = _focused || widget.expanded;
+      bgColor = highlighted ? Colors.white : Colors.transparent;
+      fgColor = highlighted
+          ? Colors.black
+          : (widget.iconColor ??
+                (edgeGlow
+                    ? AppColorScheme.accent
+                    : Colors.white.withValues(alpha: 0.6)));
+    } else {
+      final focusColor = Color(
+        _prefs.get(UserPreferences.focusColor).colorValue,
+      );
+      final base =
+          widget.iconColor ?? AppColorScheme.onSurface.withValues(alpha: 0.6);
+      final active = _focused || _hovered || widget.expanded;
+      bgColor = active
+          ? focusColor.withValues(alpha: 0.18)
+          : Colors.transparent;
+      fgColor = active ? focusColor : base;
+    }
+
+    final hoverEnabled = !isLeanback;
+    return MouseRegion(
+      onEnter: hoverEnabled
+          ? (_) {
+              if (mounted && !_hovered) setState(() => _hovered = true);
+            }
+          : null,
+      onExit: hoverEnabled
+          ? (_) {
+              if (mounted && _hovered) setState(() => _hovered = false);
+            }
+          : null,
+      child: Focus(
+        focusNode: widget.focusNode,
+        onFocusChange: (focused) {
+          if (_focused != focused && mounted) {
+            setState(() => _focused = focused);
+          }
+          if (focused) widget.onFocused?.call();
+        },
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              (event.logicalKey == LogicalKeyboardKey.select ||
+                  event.logicalKey == LogicalKeyboardKey.enter)) {
+            widget.onPressed();
+            return KeyEventResult.handled;
+          }
+          if (event.isActionable &&
+              event.logicalKey == LogicalKeyboardKey.arrowDown &&
+              widget.expanded &&
+              widget.onMoveDown != null) {
+            widget.onMoveDown!.call();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: TablineTabLabel(
+                    label: widget.label,
+                    focused: InputModeTracker.showFocusVisuals(context, _focused),
+                    selected: widget.isOpen,
+                    hovered: _hovered || widget.expanded,
+                    fontSize: tablineFontSize(
+                      isMobile: PlatformDetection.useMobileUi,
+                      isTV: PlatformDetection.isTV,
+                    ),
+                  ),
+                )
+              : AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: EdgeInsets.symmetric(
+              horizontal: showLabel ? 18 : 10,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: AppRadius.circular(36),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.icon case final icon?)
+                  Icon(icon, size: 24, color: fgColor)
+                else
+                  Image.asset(
+                    'assets/icons/clapperboard.png',
+                    width: 24,
+                    height: 24,
+                    color: fgColor,
+                    fit: BoxFit.contain,
+                  ),
+                if (showLabel) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      color: fgColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolbarLibraryLabelButton extends StatefulWidget {
+  final FocusNode? focusNode;
+  final String label;
+
+  /// Whether this is the page on screen.
+  final bool isOpen;
+  final ValueChanged<bool>? onFocusChanged;
+  final VoidCallback? onMoveLeft;
+  final VoidCallback? onMoveRight;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+  final VoidCallback onPressed;
+
+  const _ToolbarLibraryLabelButton({
+    super.key,
+    this.focusNode,
+    required this.label,
+    this.isOpen = false,
+    this.onFocusChanged,
+    this.onMoveLeft,
+    this.onMoveRight,
+    this.onMoveUp,
+    this.onMoveDown,
+    required this.onPressed,
+  });
+
+  @override
+  State<_ToolbarLibraryLabelButton> createState() =>
+      _ToolbarLibraryLabelButtonState();
+}
+
+class _ToolbarLibraryLabelButtonState
+    extends State<_ToolbarLibraryLabelButton> {
+  final _prefs = GetIt.instance<UserPreferences>();
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLeanback = PlatformDetection.useLeanbackUi;
+    final active = _focused || _hovered;
+    final Color bgColor;
+    final Color fgColor;
+    if (isLeanback) {
+      bgColor = _focused ? Colors.white : Colors.transparent;
+      fgColor = _focused ? Colors.black : Colors.white;
+    } else {
+      final focusColor = Color(
+        _prefs.get(UserPreferences.focusColor).colorValue,
+      );
+      bgColor = active
+          ? focusColor.withValues(alpha: 0.18)
+          : Colors.transparent;
+      fgColor = active
+          ? focusColor
+          : AppColorScheme.onSurface.withValues(alpha: 0.85);
+    }
+
+    final hoverEnabled = !isLeanback;
+    return MouseRegion(
+      onEnter: hoverEnabled
+          ? (_) {
+              if (mounted && !_hovered) setState(() => _hovered = true);
+            }
+          : null,
+      onExit: hoverEnabled
+          ? (_) {
+              if (mounted && _hovered) setState(() => _hovered = false);
+            }
+          : null,
+      child: Focus(
+        focusNode: widget.focusNode,
+        // Reached by the arrow keys the panel handles itself, never by the
+        // bar's own left and right traversal.
+        skipTraversal: true,
+        onFocusChange: (focused) {
+          if (_focused != focused && mounted) {
+            setState(() => _focused = focused);
+          }
+          widget.onFocusChanged?.call(focused);
+        },
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+              widget.onMoveLeft != null) {
+            widget.onMoveLeft!.call();
+            return KeyEventResult.handled;
+          }
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.arrowRight &&
+              widget.onMoveRight != null) {
+            widget.onMoveRight!.call();
+            return KeyEventResult.handled;
+          }
+          // A held key's repeats too, or they move focus on the page below.
+          if (event.isActionable &&
+              event.logicalKey == LogicalKeyboardKey.arrowUp &&
+              widget.onMoveUp != null) {
+            widget.onMoveUp!.call();
+            return KeyEventResult.handled;
+          }
+          if (event.isActionable &&
+              event.logicalKey == LogicalKeyboardKey.arrowDown &&
+              widget.onMoveDown != null) {
+            widget.onMoveDown!.call();
+            return KeyEventResult.handled;
+          }
+          if (event is KeyDownEvent &&
+              (event.logicalKey == LogicalKeyboardKey.select ||
+                  event.logicalKey == LogicalKeyboardKey.enter)) {
+            widget.onPressed();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
+              ? AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.isOpen
+                        ? AppColorScheme.selectedFill
+                        : InputModeTracker.showFocusVisuals(context, _focused)
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: InputModeTracker.showFocusVisuals(context, _focused)
+                          ? AppColorScheme.accent
+                          : Colors.transparent,
+                      width: 2.5,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: widget.isOpen
+                          ? AppColorScheme.selectedContent
+                          : Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              : AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: active
+                ? BoxDecoration(
+                    color: bgColor,
+                    borderRadius: AppRadius.circular(22),
+                  )
+                : null,
+            child: Text(
+              widget.label,
+              style: TextStyle(
+                color: fgColor,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LibrariesDropdownState extends State<_LibrariesDropdown> {
+  final _targetKey = GlobalKey();
+  final _layerLink = LayerLink();
+  final _buttonFocusNode = FocusNode(debugLabel: 'TopToolbarLibraries');
+  final List<FocusNode> _itemFocusNodes = [];
+  OverlayEntry? _overlayEntry;
+  bool _buttonHovered = false;
+  bool _dropdownHovered = false;
+  Timer? _hideTimer;
+  bool _openToLeft = false;
+  double _menuWidth = 220;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncItemFocusNodes();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LibrariesDropdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncItemFocusNodes();
+    if (oldWidget.activeRoute != widget.activeRoute && _overlayEntry != null) {
+      _hideDropdown();
+    }
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    _removeOverlay();
+    _buttonFocusNode.dispose();
+    for (final node in _itemFocusNodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncItemFocusNodes() {
+    while (_itemFocusNodes.length < widget.libraries.length) {
+      _itemFocusNodes.add(
+        FocusNode(
+          debugLabel: 'TopToolbarLibraryItem_${_itemFocusNodes.length}',
+        ),
+      );
+    }
+    while (_itemFocusNodes.length > widget.libraries.length) {
+      _itemFocusNodes.removeLast().dispose();
+    }
+  }
+
+  bool _hasManagedFocus(FocusNode? node) {
+    if (node == null) return false;
+    if (identical(node, _buttonFocusNode)) return true;
+    return _itemFocusNodes.any((candidate) => identical(candidate, node));
+  }
+
+  void _handleManagedFocusChange() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _overlayEntry == null) return;
+      final current = FocusManager.instance.primaryFocus;
+      if (!_hasManagedFocus(current) && !_buttonHovered && !_dropdownHovered) {
+        _hideDropdown();
+      }
+    });
+  }
+
+  void _removeOverlay() {
+    InlineBackInterceptor.remove(_closeFromBack);
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  // The dropdown is an overlay entry rather than a route, so nothing pops it on
+  // back. Registering it lets the key close it instead of leaving the page.
+  bool _closeFromBack() {
+    _hideDropdown(focusButton: true);
+    return true;
+  }
+
+  double _calculateMenuWidth(BuildContext context, double screenWidth) {
+    final baseStyle = (Theme.of(context).textTheme.bodyMedium ??
+            const TextStyle())
+        .copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        );
+    final textPainter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    double maxTextWidth = 0.0;
+    for (final lib in widget.libraries) {
+      textPainter.text = TextSpan(
+        text: lib.name,
+        style: baseStyle,
+      );
+      textPainter.layout();
+      if (textPainter.width > maxTextWidth) {
+        maxTextWidth = textPainter.width;
+      }
+    }
+    textPainter.dispose();
+
+    const horizontalPadding = 44.0;
+    final contentWidth = maxTextWidth + horizontalPadding;
+    final maxAllowed = (screenWidth - 24).clamp(140.0, 320.0);
+    return contentWidth.clamp(140.0, maxAllowed);
+  }
+
+  void _showDropdown({bool focusFirstItem = false}) {
+    _hideTimer?.cancel();
+    if (_overlayEntry != null) return;
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    _menuWidth = _calculateMenuWidth(context, screenWidth);
+
+    final targetBox =
+        _targetKey.currentContext?.findRenderObject() as RenderBox?;
+    if (targetBox != null) {
+      final targetLeft = targetBox.localToGlobal(Offset.zero).dx;
+      final wouldOverflowRight = targetLeft + _menuWidth > screenWidth - 8;
+      _openToLeft = wouldOverflowRight;
+    } else {
+      _openToLeft = false;
+    }
+
+    _overlayEntry = OverlayEntry(builder: _buildOverlay);
+    Overlay.of(context).insert(_overlayEntry!);
+    InlineBackInterceptor.push(_closeFromBack);
+    setState(() {});
+
+    if (focusFirstItem && _itemFocusNodes.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _overlayEntry != null) {
+          _itemFocusNodes.first.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _hideDropdown({bool focusButton = false}) {
+    _removeOverlay();
+    setState(() {});
+
+    if (focusButton) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _buttonFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _scheduleHide() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(const Duration(milliseconds: 200), () {
+      if (!_buttonHovered &&
+          !_dropdownHovered &&
+          !_hasManagedFocus(FocusManager.instance.primaryFocus)) {
+        _hideDropdown();
+      }
+    });
+  }
+
+  Widget _buildOverlay(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final maxMenuHeight = (screenHeight - 120).clamp(220.0, 520.0);
+
+    final content = Align(
+      alignment: _openToLeft ? Alignment.topRight : Alignment.topLeft,
+      child: MouseRegion(
+        onEnter: (_) {
+          _dropdownHovered = true;
+          _hideTimer?.cancel();
+        },
+        onExit: (_) {
+          _dropdownHovered = false;
+          _scheduleHide();
+        },
+        child: Material(
+          color: Colors.transparent,
+          child: ClipRRect(
+            borderRadius: AppRadius.circular(12),
+            child: GlassSettings.blursBackdrop
+                ? BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: GlassSettings.capSigma(20),
+                      sigmaY: GlassSettings.capSigma(20),
+                    ),
+                    child: _dropdownContent(maxMenuHeight),
+                  )
+                : _dropdownContent(maxMenuHeight),
+          ),
+        ),
+      ),
+    );
+
+    final follower = CompositedTransformFollower(
+      link: _layerLink,
+      targetAnchor: _openToLeft ? Alignment.bottomRight : Alignment.bottomLeft,
+      followerAnchor: _openToLeft ? Alignment.topRight : Alignment.topLeft,
+      offset: const Offset(0, 4),
+      child: content,
+    );
+
+    if (!PlatformDetection.isMobile) return follower;
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _hideDropdown(),
+          ),
+        ),
+        follower,
+      ],
+    );
+  }
+
+  Widget _dropdownContent(double maxMenuHeight) {
+    final edgeGlow = AppColorScheme.edgeGlow;
+    final borderColor = edgeGlow
+        ? AppColorScheme.accent
+        : ThemeRegistry.active.borders.chipBorder.color;
+
+    return Container(
+      width: _menuWidth,
+      constraints: BoxConstraints(
+        maxHeight: maxMenuHeight,
+      ),
+      decoration: BoxDecoration(
+        color: widget.surfaceColor,
+        borderRadius: AppRadius.circular(12),
+        border: Border.all(
+          color: borderColor,
+          width: 1.2,
+        ),
+        boxShadow: [
+          if (edgeGlow)
+            BoxShadow(
+              color: AppColorScheme.accent.withValues(alpha: 0.25),
+              blurRadius: 16,
+              spreadRadius: 1,
+            ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: ScrollConfiguration(
+        behavior: const MaterialScrollBehavior().copyWith(scrollbars: false),
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          children: widget.libraries.indexed
+              .map(
+                (entry) => _LibraryDropdownItem(
+                  focusNode: _itemFocusNodes[entry.$1],
+                  isFirst: entry.$1 == 0,
+                  isLast: entry.$1 == widget.libraries.length - 1,
+                  name: entry.$2.name,
+                  onFocusChanged: (_) => _handleManagedFocusChange(),
+                  onMoveUpFromFirst: () => _hideDropdown(focusButton: true),
+                  onMoveDown: entry.$1 < widget.libraries.length - 1
+                      ? () => _itemFocusNodes[entry.$1 + 1].requestFocus()
+                      : null,
+                  onMoveUp: entry.$1 > 0
+                      ? () => _itemFocusNodes[entry.$1 - 1].requestFocus()
+                      : null,
+                  onTap: () {
+                    _hideDropdown();
+                    widget.onLibraryTap(entry.$2);
+                  },
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CompositedTransformTarget(
+      key: _targetKey,
+      link: _layerLink,
+      child: MouseRegion(
+        onEnter: (_) {
+          _buttonHovered = true;
+        },
+        onExit: (_) {
+          _buttonHovered = false;
+          _scheduleHide();
+        },
+        child: ExpandableIconButton(
+          baseColor: widget.iconColor,
+          forceExpanded: widget.alwaysExpanded || _overlayEntry != null,
+          focusNode: _buttonFocusNode,
+          onFocusChanged: (_) => _handleManagedFocusChange(),
+          onKeyEvent: (_, event) {
+            if (event is! KeyDownEvent) return KeyEventResult.ignored;
+            if (event.logicalKey == LogicalKeyboardKey.select ||
+                event.logicalKey == LogicalKeyboardKey.enter) {
+              if (_overlayEntry != null) {
+                _hideDropdown();
+              } else {
+                _showDropdown(focusFirstItem: true);
+              }
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          iconBuilder: (size, color) => Image.asset(
+            'assets/icons/clapperboard.png',
+            width: size,
+            height: size,
+            color: color,
+            fit: BoxFit.contain,
+          ),
+          label: AppLocalizations.of(context).libraries,
+          onPressed: () {
+            if (_overlayEntry != null) {
+              _hideDropdown();
+            } else {
+              _showDropdown();
+            }
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LibraryDropdownItem extends StatefulWidget {
+  final FocusNode focusNode;
+  final bool isFirst;
+  final bool isLast;
+  final String name;
+  final ValueChanged<bool>? onFocusChanged;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+  final VoidCallback? onMoveUpFromFirst;
+  final VoidCallback onTap;
+
+  const _LibraryDropdownItem({
+    required this.focusNode,
+    required this.isFirst,
+    required this.isLast,
+    required this.name,
+    this.onFocusChanged,
+    this.onMoveUp,
+    this.onMoveDown,
+    this.onMoveUpFromFirst,
+    required this.onTap,
+  });
+
+  @override
+  State<_LibraryDropdownItem> createState() => _LibraryDropdownItemState();
+}
+
+class _LibraryDropdownItemState extends State<_LibraryDropdownItem> {
+  final _prefs = GetIt.instance<UserPreferences>();
+  bool _isFocused = false;
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focusColor = Color(_prefs.get(UserPreferences.focusColor).colorValue);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Focus(
+        focusNode: widget.focusNode,
+        onFocusChange: (focused) {
+          setState(() => _isFocused = focused);
+          widget.onFocusChanged?.call(focused);
+        },
+        onKeyEvent: (_, event) {
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+            if (widget.isFirst) {
+              widget.onMoveUpFromFirst?.call();
+            } else {
+              widget.onMoveUp?.call();
+            }
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+              !widget.isLast) {
+            widget.onMoveDown?.call();
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.select ||
+              event.logicalKey == LogicalKeyboardKey.enter) {
+            widget.onTap();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            color: (_isHovered || _isFocused)
+                ? focusColor.withValues(alpha: 0.12)
+                : Colors.transparent,
+            child: Text(
+              widget.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: (Theme.of(context).textTheme.bodyMedium ??
+                      const TextStyle())
+                  .copyWith(
+                    color:
+                        (_isHovered || _isFocused) ? focusColor : Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line in a top bar dropdown.
+typedef _PanelEntry = ({
+  String id,
+  String label,
+  bool isOpen,
+  VoidCallback onSelect,
+});
+
+/// One button's worth of libraries in the top bar.
+typedef _LibraryGroup = ({
+  String id,
+  String label,
+  IconData? icon,
+  List<AggregatedLibrary> libraries,
+});
+
+/// The rounded glass pill Tabline's start and end sit in.
+class _TablinePill extends StatefulWidget {
+  const _TablinePill({required this.builder, this.highlightOnFocus = false});
+
+  final Widget Function(BuildContext context, bool lit) builder;
+
+  /// Outlines the whole pill in the accent while anything inside it has focus.
+  final bool highlightOnFocus;
+
+  @override
+  State<_TablinePill> createState() => _TablinePillState();
+}
+
+class _TablinePillState extends State<_TablinePill> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit =
+        widget.highlightOnFocus &&
+        InputModeTracker.showFocusVisuals(context, _focused);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) {
+        if (widget.highlightOnFocus && mounted) {
+          setState(() => _focused = value);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: kTablinePillHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        // Drawn over the pill, so the thicker focus ring doesn't widen it.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: lit
+                ? AppColorScheme.accent
+                : Colors.white.withValues(alpha: 0.28),
+            width: lit ? 2.5 : 1.5,
+          ),
+        ),
+        child: widget.builder(context, lit),
+      ),
+    );
+  }
+}
+
+class _TablinePillDivider extends StatelessWidget {
+  const _TablinePillDivider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1.5,
+    height: 20,
+    margin: const EdgeInsets.symmetric(horizontal: 8),
+    color: Colors.white.withValues(alpha: 0.45),
+  );
+}
+
+/// A round icon button inside a Tabline pill: a white disc on focus, and
+/// pressing it acts at once.
+class _TablineIconButton extends StatefulWidget {
+  const _TablineIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  State<_TablineIconButton> createState() => _TablineIconButtonState();
+}
+
+class _TablineIconButtonState extends State<_TablineIconButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = InputModeTracker.showFocusVisuals(context, _focused);
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
+      child: Focus(
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent && event.logicalKey.isSelectKey) {
+            widget.onPressed();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.transparent,
+            ),
+            child: Icon(
+              widget.icon,
+              size: 24,
+              weight: 700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
