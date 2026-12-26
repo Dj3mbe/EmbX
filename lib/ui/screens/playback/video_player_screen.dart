@@ -1161,10 +1161,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _queueItem = _queue.currentItem;
       _queueLength = _queue.length;
       if (edited) {
-        // The next season joins the queue while its last episode plays on, so
-        // only what follows has changed.
+        // The next season joins the queue while its last episode plays on, or
+        // an episode with no file leaves it, so only what follows has changed.
         if (!_queueButtonEligible) _closeQueuePanel();
         unawaited(_loadNextAirDate());
+        unawaited(_pushMedia3UiMetadata());
         setState(() {});
         return;
       }

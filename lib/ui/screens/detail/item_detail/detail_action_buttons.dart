@@ -3988,52 +3988,38 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     return const <AggregatedItem>[];
   }
 
-  Future<List<AggregatedItem>> _truncateQueueIfImmediateNextUnplayable(
-    List<AggregatedItem> queue, {
-    required int startIndex,
-  }) async {
-    if (startIndex < 0 || startIndex >= queue.length - 1) {
-      return queue;
-    }
-
-    // Queues arrive without MediaSources and a missing key reads as playable,
-    // so hydrate the next item first or a broken episode passes the check and
-    // fails once the current one ends.
-    final nextIndex = startIndex + 1;
-    final immediateNext = await _ensureHydrated(queue[nextIndex]);
-    queue[nextIndex] = immediateNext;
-    if (isEligibleNextEpisodeCandidate(immediateNext)) {
-      return queue;
-    }
-
-    return queue.sublist(0, nextIndex);
-  }
-
-  /// Hydrates the episode about to play while the one after it is checked,
-  /// since neither waits on the other. The page's own item already carries
+  /// Hydrates the episode about to play. The page's own item already carries
   /// MediaSources, so it's reused instead of fetched again.
-  Future<(AggregatedItem, List<AggregatedItem>)> _hydrateEpisodeQueue(
+  Future<AggregatedItem> _hydrateQueuedEpisode(
     List<AggregatedItem> queue,
     int index, {
     AggregatedItem? pageItem,
   }) async {
     final queued = queue[index];
-    final hydrated =
+    return queue[index] =
         pageItem != null &&
             queued.id == pageItem.id &&
             pageItem.mediaSources.isNotEmpty
-        ? Future.value(pageItem)
-        : _ensureHydrated(queued);
-    final truncated = _truncateQueueIfImmediateNextUnplayable(
-      queue,
-      startIndex: index,
+        ? pageItem
+        : await _ensureHydrated(queued);
+  }
+
+  /// Asks for the episode after [index] once playback has started. Queues
+  /// arrive without MediaSources and a missing key reads as playable, so an
+  /// episode with no file would only fail once the current one ends.
+  Future<void> _checkNextEpisode(
+    PlaybackManager manager,
+    List<AggregatedItem> queue,
+    int index,
+  ) async {
+    if (index >= queue.length - 1) return;
+    final queued = queue[index + 1];
+    if (queued.mediaSources.isNotEmpty) return;
+    final checked = await _ensureHydrated(queued);
+    manager.settleNextItem(
+      queued,
+      isEligibleNextEpisodeCandidate(checked) ? checked : null,
     );
-    final selected = await hydrated;
-    queue[index] = selected;
-    final result = await truncated;
-    // A shortened queue is a copy that may predate the swap above.
-    result[index] = selected;
-    return (selected, result);
   }
 
   /// Starts what only needs the page's own item before the player screen is
@@ -4410,8 +4396,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             );
             var idx = startIndex >= 0 ? startIndex : 0;
             // The page's episode already carries every version.
-            var (selectedEpisode, seriesQueue) = await _hydrateEpisodeQueue(
-              queueEpisodes,
+            var seriesQueue = queueEpisodes;
+            var selectedEpisode = await _hydrateQueuedEpisode(
+              seriesQueue,
               idx,
               pageItem: viewModel.playEpisode,
             );
@@ -4483,6 +4470,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   : null,
               directAllowed: directAllowed,
             );
+            unawaited(_checkNextEpisode(manager, seriesQueue, idx));
 
           case 'Season':
             final episodes = viewModel.episodes
@@ -4497,8 +4485,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   )
                 : episodes.indexWhere((e) => !e.isPlayed);
             final idx = startIndex >= 0 ? startIndex : 0;
-            final (selectedEpisode, seasonQueue) =
-                await _hydrateEpisodeQueue(episodes, idx);
+            final selectedEpisode = await _hydrateQueuedEpisode(episodes, idx);
             ensureLaunchStillWanted(launchSession);
             final startPosition = resume
                 ? (selectedEpisode.playbackPosition ?? Duration.zero)
@@ -4516,7 +4503,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   context,
                   [selectedEpisode],
                   startPosition: startPosition,
-                  playQueue: seasonQueue,
+                  playQueue: episodes,
                   startIndex: idx,
                 );
             final directAllowed = !dvForceTranscode && !forceTranscode;
@@ -4542,7 +4529,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             await _playQueueWithPrerolls(
               manager,
               launchSession: launchSession,
-              queue: seasonQueue,
+              queue: episodes,
               prerolls: prerolls,
               target: selectedEpisode,
               startIndex: idx,
@@ -4551,6 +4538,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               subtitleStreamIndex: epSubtitleStreamIndex,
               directAllowed: directAllowed,
             );
+            unawaited(_checkNextEpisode(manager, episodes, idx));
 
           case 'Episode':
             var episodes = viewModel.episodes;
@@ -4587,12 +4575,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 (e) => e.id == item.id,
               );
               final idx = startIndex >= 0 ? startIndex : 0;
-              final (selectedEpisode, episodeQueue) =
-                  await _hydrateEpisodeQueue(
-                    playableEpisodes,
-                    idx,
-                    pageItem: item,
-                  );
+              final selectedEpisode = await _hydrateQueuedEpisode(
+                playableEpisodes,
+                idx,
+                pageItem: item,
+              );
               ensureLaunchStillWanted(launchSession);
 
               // Fallback to the master item's position context if it's the target episode
@@ -4616,14 +4603,14 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                     [selectedEpisode],
                     mediaSourceId: widget.selectedMediaSourceId,
                     startPosition: startPosition,
-                    playQueue: episodeQueue,
+                    playQueue: playableEpisodes,
                     startIndex: idx,
                   );
               final directAllowed = !dvForceTranscode && !forceTranscode;
               await _playQueueWithPrerolls(
                 manager,
                 launchSession: launchSession,
-                queue: episodeQueue,
+                queue: playableEpisodes,
                 prerolls: prerolls,
                 target: selectedEpisode,
                 startIndex: idx,
@@ -4636,6 +4623,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                     viewModel.selectedSubtitleIndex != null,
                 directAllowed: directAllowed,
               );
+              unawaited(_checkNextEpisode(manager, playableEpisodes, idx));
               break;
             }
             continue defaultCase;
