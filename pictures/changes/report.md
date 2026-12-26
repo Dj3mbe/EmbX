@@ -5,10 +5,10 @@
 | phone-collection | same | 0.00% of the picture |
 | phone-collection-s1 | same | 0.00% of the picture |
 | phone-episode | same | 0.00% of the picture |
-| phone-episode-s1 | CHANGED | 48.22% of the picture |
+| phone-episode-s1 | same | 0.00% of the picture |
 | phone-for-you | CHANGED | 49.52% of the picture |
 | phone-home | CHANGED | 77.83% of the picture |
-| phone-home-bright | same | 0.00% of the picture |
+| phone-home-bright | CHANGED | 77.26% of the picture |
 | phone-home-s1 | CHANGED | 70.53% of the picture |
 | phone-home-sideways | CHANGED | 58.66% of the picture |
 | phone-kept-home | CHANGED | 45.59% of the picture |
@@ -32,18 +32,18 @@
 | phone-search | same | 0.02% of the picture |
 | phone-settings | same | 0.00% of the picture |
 | phone-show | same | 0.00% of the picture |
-| phone-show-s1 | same | 0.00% of the picture |
+| phone-show-s1 | CHANGED | 38.01% of the picture |
 | phone-show-season-2 | same | 0.00% of the picture |
 | phone-show-sideways | same | 0.00% of the picture |
 | phone-signin | same | 0.00% of the picture |
 | phone-subtitles | CHANGED | what is on it |
-| phone-tablet-collection | CHANGED | 0.21% of the picture |
-| phone-tablet-home | CHANGED | 65.39% of the picture |
-| phone-tablet-home-sideways | CHANGED | 56.45% of the picture |
-| phone-tablet-movie | CHANGED | 0.21% of the picture |
-| phone-tablet-movie-sideways | CHANGED | 0.22% of the picture |
-| phone-tablet-person | CHANGED | 0.21% of the picture |
-| phone-tablet-show | CHANGED | 0.21% of the picture |
+| phone-tablet-collection | CHANGED | 0.84% of the picture |
+| phone-tablet-home | CHANGED | 66.02% of the picture |
+| phone-tablet-home-sideways | CHANGED | 57.09% of the picture |
+| phone-tablet-movie | CHANGED | 0.84% of the picture |
+| phone-tablet-movie-sideways | CHANGED | 0.86% of the picture |
+| phone-tablet-person | CHANGED | 0.84% of the picture |
+| phone-tablet-show | CHANGED | 0.84% of the picture |
 | phone-you | CHANGED | 47.02% of the picture |
 | tv-calendar | same | 0.00% of the picture |
 | tv-collection | same | 0.00% of the picture |
@@ -52,11 +52,11 @@
 | tv-library | same | 0.00% of the picture |
 | tv-movie-bright | same | 0.00% of the picture |
 | tv-person | same | 0.00% of the picture |
-| tv-player | same | what is on it |
-| tv-player-buttons | same | what is on it |
+| tv-player | CHANGED | what is on it |
+| tv-player-buttons | new |  |
 | tv-playlist | same | 0.00% of the picture |
 | tv-search | same | 0.00% of the picture |
 | tv-settings | same | 0.00% of the picture |
 | tv-show | same | 0.00% of the picture |
 
-TV screens changed: none
+TV screens changed: tv-player
