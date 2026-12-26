@@ -7,7 +7,7 @@ built for the emulator and thrown away.
 
     gh workflow run analyze.yml --repo Dj3mbe/EmbX --ref lab -f pictures=true -f against=release
 
-- `against`: the version to compare with, a branch or a commit.
+- `against`: the version to compare with, a branch or a full commit id.
 - `keep_on`: optional, an existing side branch to save the pictures on, under
   `pictures/`. Never lab or release. They are always kept as downloads on the run.
 

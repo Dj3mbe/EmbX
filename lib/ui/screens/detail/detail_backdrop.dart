@@ -126,8 +126,9 @@ class _TextShadePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scroll = controller;
-    final offset = scroll != null && scroll.hasClients ? scroll.offset : 0.0;
+    // Turning the phone attaches the new page before the old one lets go.
+    final page = controller?.positions.lastOrNull;
+    final offset = page != null && page.hasPixels ? page.pixels : 0.0;
     final top = textTop - offset;
     canvas.drawRect(
       Offset.zero & size,

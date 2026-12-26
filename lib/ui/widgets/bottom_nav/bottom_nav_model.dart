@@ -3,6 +3,9 @@ import '../../navigation/destinations.dart';
 
 enum BottomNavItemKind { home, tab, you }
 
+/// The libraries For You holds beside Favorites and the calendar.
+const forYouLibraryTypes = {'boxsets', 'playlists'};
+
 /// One cell on the bar. [slot] is the cell's place among the offered items,
 /// which is what the theme's navbar colour cycle is keyed on.
 class BottomNavBarItem {
@@ -45,28 +48,45 @@ class BottomNavBarItem {
 ///
 /// [withoutSearch] is for Split, which gives Search a button of its own.
 /// [isAvailable] hides pins whose data isn't there, like Libraries before any
-/// library has loaded.
+/// library has loaded. The TV's menu fills the bar, so it leaves You out, and
+/// on a server with neither movies nor shows Libraries takes their place.
 List<BottomNavBarItem> resolveBarItems(
   BottomNavTabGates gates,
   String rawPins, {
   bool withoutSearch = false,
   bool Function(BottomNavTab tab)? isAvailable,
 }) {
-  final pins = gates
-      .resolvePins(rawPins)
-      .where((t) => !withoutSearch || t != BottomNavTab.search)
-      .toList();
+  final available = isAvailable ?? (_) => true;
+  final tvMenu = gates.showsTvMenu(rawPins);
+  var tabs = gates.resolvePins(rawPins);
+  if (tvMenu &&
+      !available(BottomNavTab.movies) &&
+      !available(BottomNavTab.shows)) {
+    tabs = [
+      BottomNavTab.libraries,
+      ...tabs.where((t) => t != BottomNavTab.movies && t != BottomNavTab.shows),
+    ];
+  }
+  final pins = [
+    for (final tab in tabs)
+      if (!withoutSearch || tab != BottomNavTab.search) tab,
+  ];
   final items = <BottomNavBarItem>[const BottomNavBarItem.home()];
   for (var i = 0; i < pins.length; i++) {
-    if (isAvailable != null && !isAvailable(pins[i])) continue;
+    if (!available(pins[i])) continue;
     items.add(BottomNavBarItem.tab(pins[i], i + 1));
   }
-  items.add(BottomNavBarItem.you(pins.length + 1));
+  if (!tvMenu) items.add(BottomNavBarItem.you(pins.length + 1));
   return items;
 }
 
 /// Where each tab's own screens live, for lighting it up as the active one.
-bool bottomNavTabMatchesRoute(BottomNavTab tab, String route) {
+/// [libraryType] is the collection type of the library [route] shows, if any.
+bool bottomNavTabMatchesRoute(
+  BottomNavTab tab,
+  String route, {
+  String? libraryType,
+}) {
   bool under(String prefix) => route == prefix || route.startsWith('$prefix/');
   return switch (tab) {
     BottomNavTab.search => route == Destinations.search,
@@ -77,6 +97,11 @@ bool bottomNavTabMatchesRoute(BottomNavTab tab, String route) {
     BottomNavTab.genres => route == Destinations.allGenres,
     BottomNavTab.liveTv => under(Destinations.liveTv),
     BottomNavTab.calendar => under(Destinations.calendar),
+    BottomNavTab.movies => libraryType == 'movies',
+    BottomNavTab.shows => libraryType == 'tvshows',
+    BottomNavTab.forYou => route == Destinations.allFavorites ||
+        under(Destinations.calendar) ||
+        forYouLibraryTypes.contains(libraryType),
   };
 }
 
@@ -86,6 +111,7 @@ int? activeBarIndex(
   List<BottomNavBarItem> items,
   String? activeRoute, {
   required bool hubOpen,
+  String? libraryType,
 }) {
   final route = activeRoute ?? '';
   for (var i = 0; i < items.length; i++) {
@@ -94,7 +120,12 @@ int? activeBarIndex(
       BottomNavItemKind.you => hubOpen,
       BottomNavItemKind.home => !hubOpen && route == Destinations.home,
       BottomNavItemKind.tab =>
-        !hubOpen && bottomNavTabMatchesRoute(item.tab!, route),
+        !hubOpen &&
+            bottomNavTabMatchesRoute(
+              item.tab!,
+              route,
+              libraryType: libraryType,
+            ),
     };
     if (active) return i;
   }
@@ -147,10 +178,23 @@ List<BottomNavHubTile> resolveHubTiles({
     for (final item in barItems)
       if (item.tab != null) item.tab!,
   };
+  // Libraries lists what Movies and TV Shows open, and For You holds these two.
+  final covered = {
+    BottomNavTab.movies,
+    BottomNavTab.shows,
+    BottomNavTab.forYou,
+    if (onBar.contains(BottomNavTab.forYou)) ...{
+      BottomNavTab.favorites,
+      BottomNavTab.calendar,
+    },
+  };
   return [
     if (savedAvailable) const BottomNavHubTile.action(BottomNavHubAction.saved),
     for (final tab in BottomNavTab.values)
-      if (!onBar.contains(tab) && gates.offers(tab) && isAvailable(tab))
+      if (!onBar.contains(tab) &&
+          !covered.contains(tab) &&
+          gates.offers(tab) &&
+          isAvailable(tab))
         BottomNavHubTile.tab(tab),
     if (shuffle) const BottomNavHubTile.action(BottomNavHubAction.shuffle),
     if (remoteControl)

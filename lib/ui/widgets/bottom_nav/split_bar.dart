@@ -149,10 +149,7 @@ class SplitBarView extends StatelessWidget {
                   top: (BottomNavMetrics.splitHeight -
                           BottomNavMetrics.indicatorHeight) /
                       2,
-                  child: BottomNavPillIndicator(
-                    color: theme.indicatorColor(activeSlot),
-                    highlight: theme.onBar,
-                  ),
+                  child: theme.indicator(activeSlot),
                 ),
               ),
               Row(
@@ -188,7 +185,7 @@ class SplitBarView extends StatelessWidget {
     final item = items[i];
     final active = i == activeIndex;
     final color = active
-        ? theme.activeColor(item.slot)
+        ? theme.openTabColor(item.slot)
         : theme.inactiveColor(item.slot, alpha: 0.72);
     return BottomNavTabCell(
       item: item,

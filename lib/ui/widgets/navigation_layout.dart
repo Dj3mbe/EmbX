@@ -7,7 +7,9 @@ import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
 import '../../util/overlay_color_palette.dart';
+import 'bottom_nav/bottom_nav_controller.dart';
 import 'bottom_nav/bottom_navbar.dart';
+import 'bottom_nav/home_top_bar.dart';
 import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
 import 'nav_styles/nav_button_style.dart';
@@ -165,6 +167,10 @@ class _NavigationLayoutState extends State<NavigationLayout>
   final _bottomMinimized = ValueNotifier<bool>(false);
   bool _userScrolling = false;
   double _scrollTravel = 0;
+
+  BottomNavController? _bottomNavOrNull;
+  BottomNavController get _bottomNav =>
+      _bottomNavOrNull ??= BottomNavController();
   ModalRoute<dynamic>? _observedRoute;
   final _playbackManager = GetIt.instance<PlaybackManager>();
   StreamSubscription? _playSub;
@@ -222,6 +228,9 @@ class _NavigationLayoutState extends State<NavigationLayout>
   }
 
   bool _onBottomScroll(ScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical && n.depth <= 1) {
+      _toolbarScrollOffset.value = n.metrics.pixels;
+    }
     if (_bottomStyle != BottomNavbarStyle.split) return false;
     // Rows of cards scroll sideways and a nested list isn't the page.
     if (n.metrics.axis != Axis.vertical || n.depth > 1) return false;
@@ -258,6 +267,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
   void dispose() {
     if (_observedRoute != null) routeLifecycleObserver.unsubscribe(this);
     _bottomMinimized.dispose();
+    _bottomNavOrNull?.dispose();
     _prefs.removeListener(_onPrefsChanged);
     NavigationLayout.positionNotifier.removeListener(_onPositionNotified);
     WidgetsBinding.instance.removeObserver(this);
@@ -366,6 +376,9 @@ class _NavigationLayoutState extends State<NavigationLayout>
             ),
           ),
         ),
+        if (widget.activeRoute == Destinations.home &&
+            widget.showNavigationChrome)
+          _buildHomeTopBar(),
         Positioned(
           left: 0,
           right: 0,
@@ -379,6 +392,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               child: BottomNavbar(
+                controller: _bottomNav,
                 activeRoute: widget.activeRoute,
                 chromeVisible: widget.showNavigationChrome,
                 minimized: _bottomMinimized,
@@ -403,6 +417,29 @@ class _NavigationLayoutState extends State<NavigationLayout>
             ),
           ),
       ],
+    );
+  }
+
+  /// Scrolls away with the page, as the TV's top bar does.
+  Widget _buildHomeTopBar() {
+    final height = HomeTopBar.height + MediaQuery.paddingOf(context).top;
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      child: ListenableBuilder(
+        listenable: _bottomNav,
+        builder: (context, bar) =>
+            _bottomNav.showsTvMenu ? bar! : const SizedBox.shrink(),
+        child: ValueListenableBuilder<double>(
+          valueListenable: _toolbarScrollOffset,
+          builder: (_, offset, bar) => Transform.translate(
+            offset: Offset(0, -offset.clamp(0.0, height)),
+            child: bar,
+          ),
+          child: RepaintBoundary(child: HomeTopBar(controller: _bottomNav)),
+        ),
+      ),
     );
   }
 

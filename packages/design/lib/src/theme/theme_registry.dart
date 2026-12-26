@@ -31,6 +31,18 @@ class ThemeRegistry {
 
   static ThemeSpec get _embx => _builtIns[embxId]!;
 
+  /// EmbX's own theme as it ships.
+  static final ThemeSpec bundledEmbx = ThemeSpec.fromJson(
+    jsonDecode(builtInThemeJson[embxId]!) as Map<String, dynamic>,
+  );
+
+  /// Draws EmbX's own theme as [spec] from now on.
+  static void setEmbxTheme(ThemeSpec spec) {
+    assert(spec.id == embxId);
+    _builtIns[embxId] = spec;
+    _revision.value++;
+  }
+
   static final Map<String, ThemeSpec> _custom = {};
 
   /// Themes the user saved from the Theme Store. Kept separate from [_custom]

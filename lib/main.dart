@@ -28,6 +28,7 @@ import 'data/services/plugin_notification_service.dart';
 import 'data/services/media_server_client_factory.dart';
 import 'data/services/crash_report_service.dart';
 import 'data/services/log_service.dart';
+import 'data/services/phone_defaults.dart';
 import 'data/services/storage_path_service.dart';
 import 'util/macos_touch_input.dart';
 import 'util/scroll_sensitivity_binding.dart';
@@ -964,6 +965,7 @@ void main() async {
 
   final prefs = GetIt.instance<UserPreferences>();
   await EmbxSetup.prepare(prefs);
+  await PhoneDefaults.prepareColors(prefs);
   _bindScrollSensitivity(prefs);
   WidgetsBinding.instance.addObserver(_PreferenceWriteFlushObserver(prefs));
   WidgetsBinding.instance.addObserver(_ImageCacheSweepObserver(prefs));

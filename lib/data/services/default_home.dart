@@ -13,6 +13,7 @@ import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/screens/settings/home_sections_screen.dart';
+import 'phone_defaults.dart';
 
 /// The owner's Home layout and colours, kept in a file on GitHub. A new install
 /// takes them and follows later changes, each until the viewer changes their own.
@@ -48,7 +49,10 @@ class DefaultHome {
 
   static Future<void> _sync(UserPreferences prefs) async {
     final signedIn = GetIt.instance.isRegistered<MediaServerClient>();
-    if (signedIn) await _keepEarlierEdits(prefs);
+    if (signedIn) {
+      await _keepEarlierEdits(prefs);
+      await PhoneDefaults.prepareHome(prefs);
+    }
     final home = signedIn && prefs.get(UserPreferences.defaultHomeFollowed);
     final theme = prefs.get(UserPreferences.defaultThemeFollowed);
     if (!home && !theme) return;

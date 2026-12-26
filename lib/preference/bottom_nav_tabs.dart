@@ -10,9 +10,21 @@ enum BottomNavTab {
   genres,
   liveTv,
   calendar,
+  movies,
+  shows,
+  forYou,
 }
 
 const int kMaxPinnedBottomNavTabs = 3;
+
+/// The TV's menu, which the bar shows until the viewer pins their own tabs.
+/// It fills the bar, so You sits at the top of Home instead.
+const List<BottomNavTab> tvMenuTabs = [
+  BottomNavTab.movies,
+  BottomNavTab.shows,
+  BottomNavTab.forYou,
+  BottomNavTab.search,
+];
 
 // Libraries sits second so a user on default settings keeps it on the bar.
 const List<BottomNavTab> _autoOrder = [
@@ -91,20 +103,30 @@ class BottomNavTabGates {
   // bounces home) and the calendar.
   bool offers(BottomNavTab tab) => switch (tab) {
         BottomNavTab.search => true,
-        BottomNavTab.libraries => !kidsMode && showLibraries,
+        BottomNavTab.libraries ||
+        BottomNavTab.movies ||
+        BottomNavTab.shows ||
+        BottomNavTab.forYou => !kidsMode && showLibraries,
         BottomNavTab.favorites => showFavorites,
         BottomNavTab.genres => showGenres,
         BottomNavTab.liveTv => !kidsMode && showLiveTv,
         BottomNavTab.calendar => !kidsMode && showCalendar && calendarAvailable,
       };
 
-  /// The tabs the bar shows between Home and You. Automatic pins follow the
-  /// nav button switches without anything being stored. Explicit pins are
+  /// Whether the bar shows the TV's menu: nothing pinned, and libraries
+  /// allowed on the bar.
+  bool showsTvMenu(String raw) =>
+      isAutomaticBottomNavTabs(raw) && offers(BottomNavTab.movies);
+
+  /// The tabs the bar shows between Home and You. Automatic pins are the TV's
+  /// menu, or where that can't be shown they follow the nav button switches,
+  /// without anything being stored. Explicit pins are
   /// only filtered, never topped up, so turning a button off doesn't slip an
   /// unchosen tab onto the bar.
   List<BottomNavTab> resolvePins(String raw) {
     final explicit = parsePinnedBottomNavTabs(raw);
     if (explicit.isNotEmpty) return explicit.where(offers).toList();
+    if (showsTvMenu(raw)) return tvMenuTabs;
     return _autoOrder.where(offers).take(kMaxPinnedBottomNavTabs).toList();
   }
 }

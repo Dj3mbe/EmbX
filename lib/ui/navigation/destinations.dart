@@ -17,7 +17,9 @@ extension NavigationX on BuildContext {
     router.go(Destinations.home);
   }
 
-  void navigateTopLevel(String route) {
+  /// [replace] opens [route] in place of the page on top, so moving between
+  /// tabs doesn't pile pages up.
+  void navigateTopLevel(String route, {bool replace = false}) {
     final router = GoRouter.of(this);
     if (!mounted) return;
 
@@ -32,7 +34,11 @@ extension NavigationX on BuildContext {
         router.routerDelegate.currentConfiguration.matches.length > 1) {
       router.go(Destinations.home);
     }
-    router.push(route);
+    if (replace && router.canPop()) {
+      router.pushReplacement(route);
+    } else {
+      router.push(route);
+    }
   }
 }
 

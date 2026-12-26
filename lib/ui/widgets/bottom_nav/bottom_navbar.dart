@@ -78,6 +78,7 @@ class BottomNavPadded extends StatelessWidget {
 }
 
 class BottomNavbar extends StatefulWidget {
+  final BottomNavController controller;
   final String? activeRoute;
 
   /// False while the screen hides its navigation chrome. The tabs go and the
@@ -96,6 +97,7 @@ class BottomNavbar extends StatefulWidget {
 
   const BottomNavbar({
     super.key,
+    required this.controller,
     this.activeRoute,
     this.chromeVisible = true,
     this.header,
@@ -126,7 +128,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
   static String? _lastActiveId;
   bool _settled = false;
 
-  final _controller = BottomNavController();
+  BottomNavController get _controller => widget.controller;
 
   @override
   void initState() {
@@ -141,11 +143,88 @@ class _BottomNavbarState extends State<BottomNavbar> {
   @override
   void dispose() {
     _controller.removeListener(_onChanged);
-    _controller.dispose();
     super.dispose();
   }
 
   BottomNavbarStyle get _style => _controller.style;
+
+  /// Whether the open page is one of the TV menu's own, which the next tab
+  /// takes the place of.
+  bool get _replacesTab {
+    if (!_controller.showsTvMenu) return false;
+    final items = _controller.barItems();
+    final index = activeBarIndex(
+      items,
+      widget.activeRoute,
+      hubOpen: false,
+      libraryType: _controller.libraryTypeAt(widget.activeRoute),
+    );
+    return index != null && items[index].kind == BottomNavItemKind.tab;
+  }
+
+  /// Movies and TV Shows open their library, or ask which when there are
+  /// several, as the TV's menu does.
+  Future<void> _openLibraryTab(BottomNavTab tab, BottomNavTheme theme) async {
+    final route = widget.activeRoute ?? '';
+    final replace = _replacesTab;
+    final libraries = await _controller.librariesFor(tab);
+    if (!mounted || libraries.isEmpty) return;
+    if (libraries.length == 1) {
+      if (!Uri.parse(route).pathSegments.contains(libraries.single.id)) {
+        openBottomNavLibrary(context, libraries.single, replace: replace);
+      }
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    await showBottomNavListSheet(
+      context: context,
+      title: bottomNavTabLabel(l10n, tab),
+      entries: [
+        for (final library in libraries)
+          bottomNavLibraryEntry(context, library, replace: replace),
+      ],
+      theme: theme,
+      style: _style,
+      barHeight: BottomNavbar.heightFor(context, style: _style),
+    );
+  }
+
+  /// Collections, Favorites, the calendar and playlists, in the TV's order.
+  Future<void> _openForYou(BottomNavTheme theme) async {
+    final replace = _replacesTab;
+    final libraries = await _controller.librariesFor(BottomNavTab.forYou);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    BottomNavListEntry page(BottomNavTab tab, IconData icon) => (
+      icon: icon,
+      label: bottomNavTabLabel(l10n, tab),
+      onOpen: () => openBottomNavTab(context, tab, replace: replace),
+    );
+    Iterable<BottomNavListEntry> libraryEntries({required bool collections}) =>
+        libraries
+            .where(
+              (library) =>
+                  (library.collectionType.toLowerCase() == 'boxsets') ==
+                  collections,
+            )
+            .map(
+              (library) =>
+                  bottomNavLibraryEntry(context, library, replace: replace),
+            );
+    await showBottomNavListSheet(
+      context: context,
+      title: bottomNavTabLabel(l10n, BottomNavTab.forYou),
+      entries: [
+        ...libraryEntries(collections: true),
+        page(BottomNavTab.favorites, Icons.favorite_rounded),
+        page(BottomNavTab.calendar, Icons.calendar_month_rounded),
+        ...libraryEntries(collections: false),
+      ],
+      theme: theme,
+      style: _style,
+      barHeight: BottomNavbar.heightFor(context, style: _style),
+    );
+  }
 
   void _onTap(BottomNavBarItem item, BottomNavTheme theme) {
     final route = widget.activeRoute ?? '';
@@ -164,8 +243,12 @@ class _BottomNavbarState extends State<BottomNavbar> {
             style: _style,
             barHeight: barHeight,
           );
+        } else if (tab == BottomNavTab.movies || tab == BottomNavTab.shows) {
+          unawaited(_openLibraryTab(tab, theme));
+        } else if (tab == BottomNavTab.forYou) {
+          unawaited(_openForYou(theme));
         } else if (!bottomNavTabMatchesRoute(tab, route)) {
-          openBottomNavTab(context, tab);
+          openBottomNavTab(context, tab, replace: _replacesTab);
         }
       case BottomNavItemKind.you:
         showBottomNavbarHub(
@@ -202,6 +285,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
       items,
       widget.activeRoute,
       hubOpen: _controller.hubOpen,
+      libraryType: _controller.libraryTypeAt(widget.activeRoute),
     );
     var active = current;
     if (!_settled) {
@@ -237,7 +321,11 @@ class _BottomNavbarState extends State<BottomNavbar> {
           onSearch: () {
             HapticFeedback.selectionClick();
             if (widget.activeRoute != Destinations.search) {
-              openBottomNavTab(context, BottomNavTab.search);
+              openBottomNavTab(
+                context,
+                BottomNavTab.search,
+                replace: _replacesTab,
+              );
             }
           },
         );
