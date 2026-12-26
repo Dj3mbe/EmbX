@@ -125,8 +125,7 @@ void main() {
   });
 
   test("a person opens EmbX's own page on TV", () {
-    PlatformDetection.setTvMode(true);
-    addTearDown(() => PlatformDetection.setTvMode(false));
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
     for (final style in s) {
       expect(
         pickDetailScreen(type: 'Person', style: style),
