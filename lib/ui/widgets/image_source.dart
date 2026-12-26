@@ -338,3 +338,55 @@ class ArtworkBound extends StatelessWidget {
     maxHeight: maxWidth,
   );
 }
+
+/// Marks [url] as wanted for as long as this is on screen. Once no widget
+/// shows it any more, a fetch of it that is still waiting goes behind the ones
+/// that are being looked at.
+class ArtworkInterest extends StatefulWidget {
+  const ArtworkInterest({super.key, required this.url, required this.child});
+
+  final String url;
+  final Widget child;
+
+  @override
+  State<ArtworkInterest> createState() => _ArtworkInterestState();
+}
+
+class _ArtworkInterestState extends State<ArtworkInterest> {
+  static final Map<String, int> _shown = <String, int>{};
+
+  static void _enter(String url) => _shown[url] = (_shown[url] ?? 0) + 1;
+
+  static void _leave(String url) {
+    final others = (_shown[url] ?? 1) - 1;
+    if (others > 0) {
+      _shown[url] = others;
+      return;
+    }
+    _shown.remove(url);
+    artworkRequestLeaver?.call(url);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _enter(widget.url);
+  }
+
+  @override
+  void didUpdateWidget(ArtworkInterest oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url == widget.url) return;
+    _enter(widget.url);
+    _leave(oldWidget.url);
+  }
+
+  @override
+  void dispose() {
+    _leave(widget.url);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

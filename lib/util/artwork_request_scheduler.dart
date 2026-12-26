@@ -12,7 +12,8 @@ import 'image_fetch_priority.dart';
 /// wait behind them. A fetch can't be cancelled, so nothing drains that queue
 /// but time. This admits [slots] requests at once and orders the rest by lane,
 /// then newest batch first, then first come first served inside a batch, so a
-/// freshly built grid still fills from its top left corner.
+/// freshly built grid still fills from its top left corner. A request whose
+/// card has left the screen goes behind all of that, see [leave].
 ///
 /// A request holds no connection and no timer while it waits here. The header
 /// timeout starts at admission, so the rule that nothing sits in a queue
@@ -48,7 +49,8 @@ class ArtworkRequestScheduler {
   /// or two. Left unbounded it also lets a screen that keeps asking for
   /// images hold an older request back for as long as it runs, which is what
   /// left screensaver slides black. Five seconds is past any settle and well
-  /// inside what a viewer waits for a picture.
+  /// inside what a viewer waits for a picture. Requests that [leave] don't
+  /// count, or a long scroll would put everything it passed first.
   final Duration maxWait;
   static const defaultMaxWait = Duration(seconds: 5);
 
@@ -63,6 +65,9 @@ class ArtworkRequestScheduler {
       lane: SplayTreeMap<int, Queue<_Waiter>>(),
   };
   final Map<String, _Waiter> _waiting = <String, _Waiter>{};
+
+  /// Requests nobody on screen is waiting for, in the order they left.
+  final Set<_Waiter> _passed = <_Waiter>{};
 
   int get running => _running;
   int get queueDepth => _waiting.length;
@@ -106,7 +111,10 @@ class ArtworkRequestScheduler {
     final waiter = _waiting[url];
     if (waiter == null) return;
     _touchBatch(clock.now());
-    if (waiter.priority.index <= priority.index && waiter.batch == _batch) {
+    final returning = _passed.contains(waiter);
+    if (!returning &&
+        waiter.priority.index <= priority.index &&
+        waiter.batch == _batch) {
       return;
     }
     _dequeue(waiter);
@@ -117,11 +125,23 @@ class ArtworkRequestScheduler {
         batch: _batch,
         depthAtEnqueue: waiter.depthAtEnqueue,
         // Keeps its original age, so a promoted request that is outrun again
-        // still ages out rather than starting its wait over.
-        enqueuedAt: waiter.enqueuedAt,
+        // still ages out rather than starting its wait over. One that is
+        // back on screen has only just been wanted again.
+        enqueuedAt: returning ? clock.now() : waiter.enqueuedAt,
         completer: waiter.completer,
       ),
     );
+  }
+
+  /// Puts a waiting request for [url] behind everything else: the last widget
+  /// showing it has gone, as when a grid scrolls on. It still loads once the
+  /// line is free, and [promote] brings it back.
+  void leave(String url) {
+    final waiter = _waiting[url];
+    if (waiter == null || _passed.contains(waiter)) return;
+    _dequeue(waiter);
+    _waiting[url] = waiter;
+    _passed.add(waiter);
   }
 
   /// Opens a new batch when the last request was longer than [batchGap] ago.
@@ -139,13 +159,14 @@ class ArtworkRequestScheduler {
   }
 
   void _dequeue(_Waiter waiter) {
+    _waiting.remove(waiter.url);
+    if (_passed.remove(waiter)) return;
     final batches = _lanes[waiter.priority]!;
     final queue = batches[waiter.batch];
     if (queue != null) {
       queue.remove(waiter);
       if (queue.isEmpty) batches.remove(waiter.batch);
     }
-    _waiting.remove(waiter.url);
   }
 
   void _admit() {
@@ -169,7 +190,8 @@ class ArtworkRequestScheduler {
       if (now.difference(oldest.enqueuedAt) >= maxWait) return oldest;
       return batches[batches.lastKey()]!.first;
     }
-    return null;
+    // The last to leave is the nearest to what's on screen.
+    return _passed.isEmpty ? null : _passed.last;
   }
 }
 

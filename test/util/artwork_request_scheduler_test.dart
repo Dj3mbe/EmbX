@@ -185,6 +185,55 @@ void main() {
     });
   });
 
+  test('a slide on screen is not held back by what was scrolled past', () {
+    run((async, s) {
+      want(s, 'in-flight');
+      for (var i = 0; i < 40; i++) {
+        want(s, 'passed-$i');
+        async.elapse(const Duration(milliseconds: 20));
+        s.leave('passed-$i');
+      }
+      async.elapse(const Duration(seconds: 6));
+      want(s, 'slide-backdrop');
+      async.flushMicrotasks();
+      s.release();
+      async.flushMicrotasks();
+      expect(order, ['in-flight', 'slide-backdrop']);
+    });
+  });
+
+  test('passed requests still load once nothing else waits', () {
+    run((async, s) {
+      want(s, 'in-flight');
+      want(s, 'passed');
+      want(s, 'prefetch', priority: ImageFetchPriority.low);
+      s.leave('passed');
+      async.flushMicrotasks();
+      for (var i = 0; i < 2; i++) {
+        s.release();
+        async.flushMicrotasks();
+      }
+      expect(order, ['in-flight', 'prefetch', 'passed']);
+      expect(s.queueDepth, 0);
+    });
+  });
+
+  test('scrolling back asks for a passed request again', () {
+    run((async, s) {
+      want(s, 'in-flight');
+      want(s, 'back');
+      s.leave('back');
+      async.elapse(const Duration(milliseconds: 20));
+      want(s, 'visible');
+      async.elapse(const Duration(milliseconds: 20));
+      s.promote('back', ImageFetchPriority.normal);
+      async.flushMicrotasks();
+      s.release();
+      async.flushMicrotasks();
+      expect(order, ['in-flight', 'back']);
+    });
+  });
+
   test('the wait ceiling does not disturb a settling screen', () {
     run((async, s) {
       want(s, 'in-flight');

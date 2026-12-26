@@ -33,6 +33,10 @@ const imageFetchPriorityHeader = 'x-embx-image-priority';
 /// schedule, and leaves it null elsewhere.
 void Function(String url, ImageFetchPriority priority)? artworkRequestPromoter;
 
+/// Puts a queued fetch of [url] behind everything else, when a scheduler is
+/// installed. Set and left null together with [artworkRequestPromoter].
+void Function(String url)? artworkRequestLeaver;
+
 /// The headers a network fetch of [url] goes out with, having first told the
 /// scheduler the image is wanted now.
 ///

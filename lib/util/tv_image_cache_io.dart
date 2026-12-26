@@ -244,6 +244,7 @@ BoundedImageFileService buildImageFileService({
 }) {
   final scheduler = ArtworkRequestScheduler(slots: imageRequestSlotsFor(tier));
   artworkRequestPromoter = scheduler.promote;
+  artworkRequestLeaver = scheduler.leave;
   return BoundedImageFileService(
     _ServerUserAgentHttpClient(IOClient(buildImageHttpClient())),
     concurrentFetches: _schedulerBypassFetches,

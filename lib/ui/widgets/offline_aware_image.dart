@@ -166,38 +166,41 @@ class OfflineAwareImage extends StatelessWidget {
             : (c, error, stack) => errorWidget!(c, imageUrl, error),
       );
     }
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      httpHeaders: headers,
-      cacheManager: cacheManager,
-      // CachedNetworkImage hands its builder the bare provider, not the
-      // resized one it decoded. Painting that would start a second decode at
-      // the full source size, so the builder gets the bounded provider, which
-      // is the entry already in the cache.
-      imageBuilder: imageBuilder == null
-          ? null
-          : (c, _) => imageBuilder!(c, bounded),
-      placeholder: placeholder,
-      progressIndicatorBuilder: progressIndicatorBuilder,
-      errorWidget: errorWidget,
-      placeholderFadeInDuration: placeholderFadeInDuration,
-      fadeOutDuration: fadeOutDuration,
-      fadeOutCurve: fadeOutCurve,
-      fadeInDuration: fadeInDuration,
-      fadeInCurve: fadeInCurve,
-      width: width,
-      height: height,
-      fit: fit,
-      alignment: alignment,
-      repeat: repeat,
-      matchTextDirection: matchTextDirection,
-      useOldImageOnUrlChange: useOldImageOnUrlChange,
-      color: color,
-      filterQuality: filterQuality,
-      colorBlendMode: colorBlendMode,
-      memCacheWidth: decodeWidth,
-      memCacheHeight: decodeHeight,
-      cacheKey: cacheKey,
+    return ArtworkInterest(
+      url: imageUrl,
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        httpHeaders: headers,
+        cacheManager: cacheManager,
+        // CachedNetworkImage hands its builder the bare provider, not the
+        // resized one it decoded. Painting that would start a second decode at
+        // the full source size, so the builder gets the bounded provider, which
+        // is the entry already in the cache.
+        imageBuilder: imageBuilder == null
+            ? null
+            : (c, _) => imageBuilder!(c, bounded),
+        placeholder: placeholder,
+        progressIndicatorBuilder: progressIndicatorBuilder,
+        errorWidget: errorWidget,
+        placeholderFadeInDuration: placeholderFadeInDuration,
+        fadeOutDuration: fadeOutDuration,
+        fadeOutCurve: fadeOutCurve,
+        fadeInDuration: fadeInDuration,
+        fadeInCurve: fadeInCurve,
+        width: width,
+        height: height,
+        fit: fit,
+        alignment: alignment,
+        repeat: repeat,
+        matchTextDirection: matchTextDirection,
+        useOldImageOnUrlChange: useOldImageOnUrlChange,
+        color: color,
+        filterQuality: filterQuality,
+        colorBlendMode: colorBlendMode,
+        memCacheWidth: decodeWidth,
+        memCacheHeight: decodeHeight,
+        cacheKey: cacheKey,
+      ),
     );
   }
 }
