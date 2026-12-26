@@ -8,7 +8,7 @@
       they are asked for: keep that binding until late January, when the last 30 day ones have run out. Seasons saved once for both picture sizes, calendar dates 24 h (was 12).
       If D1 fails or is over its limit the helper still answers. Paid plan NOT wanted (owner).
       CHECKED: same answers as the old code in 7 kinds of request, off Cloudflare. Live /health: d1-1, d1 true, d1HasAnswers true, D1 19 ms, KV 81 and 94 ms (from the owner's place).
-      https://embx-helper.dddrumzzz.workers.dev/health shows this any time. NOT DONE: copies of D1 near viewers far away; the Worker's code is only in Cloudflare, not in a repo.
+      https://embx-helper.dddrumzzz.workers.dev/health shows this any time. NOT DONE: copies of D1 near viewers far away; the Worker's code is embx-helper.js in Dj3mbe/EmbX-reports (keep it the same as Cloudflare).
       CHECK Dec 27: no new Cloudflare KV warning.
 - [x] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30). LAB 1.0.180 IS OUT ("EmbX Lab Dec 26 09:42", run 51962619173, ecbb98c). ALL FIVE Shield tests below PASSED Dec 26 11:34; phones wait for the next release.
       CHECKED: 0 code errors, only the 178 old test failures, 13 TV pictures identical (run 51959651278).
@@ -21,7 +21,7 @@
       TEST (Shield): 1 Movies > Browse: hold Down for a long scroll, stop: the posters on screen come first. 2 Sort by Title, letter Z: its posters come straight away. 3 scroll back
       up: posters are there. 4 let the screensaver run for a few slides: no black ones. 5 open a movie, a show, an episode, an actor and a collection: they look and work as before.
 - [x] RELEASE BUILD 178 "EmbX Dec 26 v1" IS LIVE (Latest, checked Dec 26 07:27). Built from lab 540d5ca = Lab 1.0.177 (cafa0b6) + STATUS only.
-      What's new notes for it saved in embx-config.json under that name (9 notes, approved Dec 26). Reports #3 and #7 closed on the owner's go; #4, #5, #6 open.
+      What's new notes for it saved in embx-config.json under that name (9 notes, approved Dec 26). Reports #3, #4 and #7 closed on the owner's go; #5, #6 open.
       lab-latest still "EmbX Lab Dec 25 22:23" (pre-release). Testers still open: Formuler resume (#5), weak Fire Stick season pictures, Dolby Vision, Atmos, styled subtitles.
       Subtitle fetch on shows is slower than Emby's own app (tester report, Dec 26): see Next.
 - [x] RELEASE BUILD 173 "EmbX Dec 25 v4" IS LIVE (owner promoted it Dec 25 19:34; checked). Has the welcome-channel Discord link
