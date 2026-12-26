@@ -170,31 +170,34 @@ class BoundedNetworkImage extends StatelessWidget {
               },
       );
     }
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      httpHeaders: headers,
-      cacheManager: cacheManager,
-      fit: fit,
-      alignment: alignment,
-      fadeInDuration: fadeInDuration,
-      memCacheWidth: decodeWidth,
-      memCacheHeight: decodeHeight,
-      imageBuilder: onLoadFinished == null
-          ? null
-          : (context, _) {
-              _notifyLoadFinished();
-              // CachedNetworkImage hands this builder the unwrapped provider,
-              // so memCacheWidth above never reaches it and the bound has to
-              // be applied again or the decode runs at the full source size.
-              return Image(image: bounded, fit: fit, alignment: alignment);
-            },
-      errorWidget: errorBuilder == null && onLoadFinished == null
-          ? null
-          : (context, url, error) {
-              _notifyLoadFinished();
-              return errorBuilder?.call(context, url, error) ??
-                  const SizedBox.shrink();
-            },
+    return ArtworkInterest(
+      url: imageUrl,
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        httpHeaders: headers,
+        cacheManager: cacheManager,
+        fit: fit,
+        alignment: alignment,
+        fadeInDuration: fadeInDuration,
+        memCacheWidth: decodeWidth,
+        memCacheHeight: decodeHeight,
+        imageBuilder: onLoadFinished == null
+            ? null
+            : (context, _) {
+                _notifyLoadFinished();
+                // CachedNetworkImage hands this builder the unwrapped provider,
+                // so memCacheWidth above never reaches it and the bound has to
+                // be applied again or the decode runs at the full source size.
+                return Image(image: bounded, fit: fit, alignment: alignment);
+              },
+        errorWidget: errorBuilder == null && onLoadFinished == null
+            ? null
+            : (context, url, error) {
+                _notifyLoadFinished();
+                return errorBuilder?.call(context, url, error) ??
+                    const SizedBox.shrink();
+              },
+      ),
     );
   }
 
