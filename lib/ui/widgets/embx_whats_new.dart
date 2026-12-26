@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -15,7 +16,7 @@ abstract final class EmbxWhatsNew {
   static const _configUrl =
       'https://raw.githubusercontent.com/Dj3mbe/EmbX/embx-config/embx-config.json';
   static const _timeout = Duration(seconds: 5);
-  static const _maxLines = 6;
+  static const _pageLines = 6;
   static const _maxLineLength = 120;
 
   /// The name this build was published under ("EmbX Dec 22 v1"), which keys
@@ -23,6 +24,13 @@ abstract final class EmbxWhatsNew {
   static const release = String.fromEnvironment('EMBX_LABEL');
 
   static bool _checked = false;
+
+  /// One page when the notes fit on it, else two even ones, as in BK.
+  @visibleForTesting
+  static List<List<String>> pagesOf(List<String> lines) =>
+      lines.length <= _pageLines
+      ? [lines]
+      : lines.slices((lines.length + 1) ~/ 2).toList();
 
   /// Shows this release's notes if they're due. Checked once per launch, and
   /// only reads the config file after an update.
@@ -42,7 +50,10 @@ abstract final class EmbxWhatsNew {
     if (lines == null || !await _homeHasFocus() || !context.mounted) return;
     await showFocusRestoringDialog<void>(
       context: context,
-      builder: (_) => _WhatsNewDialog(release: release, lines: lines),
+      builder: (_) => WhatsNewDialog(
+        release: release,
+        pages: pagesOf(lines),
+      ),
     );
     await prefs.set(UserPreferences.whatsNewSeen, release);
   }
@@ -84,7 +95,7 @@ abstract final class EmbxWhatsNew {
                 ? line.substring(0, _maxLineLength)
                 : line,
           )
-          .take(_maxLines)
+          .take(2 * _pageLines)
           .toList();
       return lines.isEmpty ? null : lines;
     } catch (_) {
@@ -93,58 +104,81 @@ abstract final class EmbxWhatsNew {
   }
 }
 
-class _WhatsNewDialog extends StatelessWidget {
-  const _WhatsNewDialog({required this.release, required this.lines});
+@visibleForTesting
+class WhatsNewDialog extends StatefulWidget {
+  const WhatsNewDialog({super.key, required this.release, required this.pages});
 
   final String release;
-  final List<String> lines;
+  final List<List<String>> pages;
+
+  @override
+  State<WhatsNewDialog> createState() => _WhatsNewDialogState();
+}
+
+class _WhatsNewDialogState extends State<WhatsNewDialog> {
+  int _page = 0;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text("What's new"),
-      content: SizedBox(
-        width: 552,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(release),
-            const SizedBox(height: 19),
-            for (final (i, line) in lines.indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 9.6, right: 14.4),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColorScheme.accent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const SizedBox.square(dimension: 7.2),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      line,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
+    final pages = widget.pages;
+    final lastPage = _page == pages.length - 1;
+    // Back on the second page returns to the first.
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _page--);
+      },
+      child: AlertDialog(
+        title: const Text("What's new"),
+        content: SizedBox(
+          width: 552,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                pages.length == 1
+                    ? widget.release
+                    : '${widget.release} · ${_page + 1} of ${pages.length}',
               ),
+              const SizedBox(height: 19),
+              for (final (i, line) in pages[_page].indexed) ...[
+                if (i > 0) const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 9.6, right: 14.4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColorScheme.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: 7.2),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        line,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
+        actions: [
+          FilledButton(
+            autofocus: true,
+            onPressed: () => lastPage
+                ? Navigator.of(context).pop()
+                : setState(() => _page++),
+            child: Text(lastPage ? 'Got it' : 'Next'),
+          ),
+        ],
       ),
-      actions: [
-        FilledButton(
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Got it'),
-        ),
-      ],
     );
   }
 }

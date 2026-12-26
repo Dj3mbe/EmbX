@@ -4263,13 +4263,20 @@ class PlaybackManager implements AudioOwnable {
       }
     }
 
-    _service?.onPlaybackStart(
+    final startReport = _service?.onPlaybackStart(
       item,
       resolution,
       positionTicks: startTicks,
       audioStreamIndex: _audioStreamIndex,
       subtitleStreamIndex: _subtitleStreamIndex,
     );
+    if (startReport != null) {
+      unawaited(
+        startReport.catchError((Object error) {
+          _diagnosticLogger?.call('Playback start not reported: $error');
+        }),
+      );
+    }
 
     // Live TV played directly from the upstream URL no longer needs the server's
     // live-stream session; close it so only the client's connection remains

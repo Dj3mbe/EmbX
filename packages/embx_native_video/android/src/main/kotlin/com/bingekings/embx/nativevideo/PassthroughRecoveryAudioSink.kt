@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.AudioOffloadSupport
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
@@ -26,6 +27,9 @@ import java.nio.ByteBuffer
  * the next device event, so the delegate's own answer for the input format is
  * a reliable "the route is back" signal.
  *
+ * While [bitstreamRefused] is true every bitstream format is turned down, so
+ * the next track selection sends the audio to a decoder.
+ *
  * [onRecoveryNeeded] fires on the playback thread and must hand off to the
  * player's own thread itself.
  */
@@ -35,6 +39,7 @@ class PassthroughRecoveryAudioSink(
     private val recovery: PassthroughSilenceRecovery,
     private val flap: RouteFlapHold,
     private val onRecoveryNeeded: (reason: String) -> Unit,
+    private val bitstreamRefused: () -> Boolean = { false },
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : ForwardingAudioSink(delegate) {
 
@@ -46,6 +51,22 @@ class PassthroughRecoveryAudioSink(
     override fun setListener(listener: AudioSink.Listener) {
         super.setListener(FilteringListener(listener))
     }
+
+    override fun supportsFormat(format: Format): Boolean =
+        !refuses(format) && super.supportsFormat(format)
+
+    override fun getFormatSupport(format: Format): Int =
+        if (refuses(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
+
+    override fun getFormatOffloadSupport(format: Format): AudioOffloadSupport =
+        if (refuses(format)) {
+            AudioOffloadSupport.DEFAULT_UNSUPPORTED
+        } else {
+            super.getFormatOffloadSupport(format)
+        }
+
+    private fun refuses(format: Format): Boolean =
+        bitstreamRefused() && AudioPassthroughPolicy.codecKeyForMime(format.sampleMimeType) != null
 
     override fun configure(
         inputFormat: Format,

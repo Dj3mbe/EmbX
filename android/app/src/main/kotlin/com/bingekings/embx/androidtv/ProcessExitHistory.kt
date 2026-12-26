@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import android.os.Process
 import androidx.annotation.RequiresApi
 import com.bingekings.embx.nativevideo.PlatformViewCensus
 
@@ -18,6 +19,8 @@ class ProcessExitHistory private constructor(private val context: Context) {
     companion object {
         private const val PREFS = "moonfin_process_exits"
         private const val KEY_LAST_REPORTED = "last_reported_ms"
+        private const val KEY_OWN_EXIT_PID = "own_exit_pid"
+        private const val KEY_OWN_EXIT_MS = "own_exit_ms"
         private const val FIRST_RUN_LOOKBACK_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_REPORTED = 5
 
@@ -53,17 +56,28 @@ class ProcessExitHistory private constructor(private val context: Context) {
         runCatching { activityManager?.setProcessStateSummary(processStateSummary(appState, views)) }
     }
 
+    /** Notes that the app is about to end its own process, so that isn't reported as a crash. */
+    fun markOwnExit() {
+        prefs.edit()
+            .putInt(KEY_OWN_EXIT_PID, Process.myPid())
+            .putLong(KEY_OWN_EXIT_MS, System.currentTimeMillis())
+            .commit()
+    }
+
     /** The exits worth reporting since the last call, oldest first. */
     fun takeUnreportedExits(): List<Map<String, Any?>> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
         val manager = activityManager ?: return emptyList()
         val since = prefs.getLong(KEY_LAST_REPORTED, System.currentTimeMillis() - FIRST_RUN_LOOKBACK_MS)
+        val ownPid = prefs.getInt(KEY_OWN_EXIT_PID, 0)
+        val ownExitMs = prefs.getLong(KEY_OWN_EXIT_MS, 0)
         val exits = runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 0) }
             .getOrDefault(emptyList())
             .filter {
                 it.processName == context.packageName &&
                     it.timestamp > since &&
-                    isWorthReporting(it.reason, it.importance)
+                    isWorthReporting(it.reason, it.importance) &&
+                    !isOwnExit(it.reason, it.pid, it.timestamp, ownPid, ownExitMs)
             }
             .sortedBy { it.timestamp }
             .takeLast(MAX_REPORTED)
@@ -85,7 +99,7 @@ class ProcessExitHistory private constructor(private val context: Context) {
             "rssKb" to info.rss,
             "description" to info.description,
             "state" to info.processStateSummary?.toString(Charsets.UTF_8),
-            "mainThread" to if (info.reason == REASON_ANR) anrMainThread(info) else null,
+            "mainThread" to if (info.reason == REASON_ANR) anrThreads(info) else null,
             "abortMessage" to tombstone?.abortMessage,
             "crashThread" to tombstone?.threadName,
             "frames" to tombstone?.frames,
@@ -94,8 +108,8 @@ class ProcessExitHistory private constructor(private val context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun anrMainThread(info: ApplicationExitInfo): String? = runCatching {
-        info.traceInputStream?.bufferedReader()?.use { mainThreadStack(it.lineSequence()) }
+    private fun anrThreads(info: ApplicationExitInfo): String? = runCatching {
+        info.traceInputStream?.bufferedReader()?.use { anrStacks(it.lineSequence()) }
     }.getOrNull()
 
     /** Android 12 and later keep the tombstone with a native crash's record. */

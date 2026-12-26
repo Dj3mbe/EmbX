@@ -14,6 +14,9 @@ internal const val REASON_EXCESSIVE_RESOURCE_USAGE = 9
 private const val IMPORTANCE_FOREGROUND = 100
 private const val IMPORTANCE_VISIBLE = 200
 
+/** A pid is reused in time, so the kill has to follow its note closely. */
+private const val OWN_EXIT_WINDOW_MS = 10_000L
+
 /** The most Android keeps of a process state summary. */
 internal const val MAX_PROCESS_STATE_BYTES = 128
 
@@ -32,6 +35,12 @@ internal fun isWorthReporting(reason: Int, importance: Int): Boolean = when (rea
     REASON_LOW_MEMORY, REASON_SIGNALED -> importance <= IMPORTANCE_VISIBLE
     else -> false
 }
+
+/** Whether an exit is the app ending its own process, as [ProcessExitHistory.markOwnExit] noted. */
+internal fun isOwnExit(reason: Int, pid: Int, timestampMs: Long, ownPid: Int, ownExitMs: Long): Boolean =
+    reason == REASON_SIGNALED &&
+        pid == ownPid &&
+        timestampMs - ownExitMs in 0..OWN_EXIT_WINDOW_MS
 
 internal fun exitReasonName(reason: Int): String = when (reason) {
     REASON_SIGNALED -> "signal"
@@ -59,12 +68,33 @@ internal fun processStateSummary(appState: String, views: String): ByteArray {
     return if (bytes.size <= MAX_PROCESS_STATE_BYTES) bytes else bytes.copyOf(MAX_PROCESS_STATE_BYTES)
 }
 
-/** The main thread's stack from an ANR trace, up to [maxLines] lines. */
-internal fun mainThreadStack(trace: Sequence<String>, maxLines: Int = 40): String? {
-    val lines = trace
-        .dropWhile { !it.startsWith("\"main\"") }
-        .takeWhile { it.isNotBlank() }
-        .take(maxLines)
-        .toList()
-    return if (lines.isEmpty()) null else lines.joinToString("\n")
+private const val MAX_STACK_LINES = 120
+private val stackThreads = listOf("\"main\"", "\"1.raster\"")
+private val installPath = Regex("""/data/app/\S+/""")
+
+/**
+ * What the system said the app failed to answer, then the stacks of the main
+ * and drawing threads, from an ANR trace. Install paths are cut to the file's
+ * name, and the pc values are what the decode job in build.yml turns into names.
+ */
+internal fun anrStacks(trace: Sequence<String>, maxLines: Int = MAX_STACK_LINES): String? {
+    var subject: String? = null
+    val stacks = mutableMapOf<String, MutableList<String>>()
+    var current: MutableList<String>? = null
+    for (line in trace) {
+        val thread = stackThreads.firstOrNull { line.startsWith(it) }
+        when {
+            thread != null && thread !in stacks ->
+                current = mutableListOf(line).also { stacks[thread] = it }
+            line.isBlank() -> {
+                current = null
+                if (stacks.size == stackThreads.size) break
+            }
+            subject == null && line.startsWith("Subject:") -> subject = line
+            else -> current?.takeIf { it.size < maxLines }?.add(line.replace(installPath, ""))
+        }
+    }
+    if (stacks.isEmpty()) return null
+    return (listOfNotNull(subject) + stackThreads.mapNotNull { stacks[it]?.joinToString("\n") })
+        .joinToString("\n")
 }

@@ -1066,6 +1066,7 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
             // Recents-close can destroy activity while native callbacks from the old
             // engine lifetime are still in flight. Terminating this process prevents
             // a new engine from attaching to stale native callback state.
+            ProcessExitHistory.get(this).markOwnExit()
             Process.killProcess(Process.myPid())
         }
     }

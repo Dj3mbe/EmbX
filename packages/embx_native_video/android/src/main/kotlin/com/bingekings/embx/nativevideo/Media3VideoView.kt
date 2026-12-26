@@ -181,6 +181,7 @@ private class EmbxRenderersFactory(
     private val passthroughPolicy: AudioPassthroughPolicy,
     private val stereoDownmixRequested: () -> Boolean,
     private val onPassthroughRecoveryNeeded: (String) -> Unit,
+    private val bitstreamRefused: () -> Boolean,
     private val onAudioOutputKind: (Boolean) -> Unit,
     private val iecOutputProvider: Iec61937AudioOutputProvider?,
     private val onPacedReleaseForAdapter: (() -> ((Long, Long) -> Unit))? = null,
@@ -325,6 +326,7 @@ private class EmbxRenderersFactory(
             recovery = PassthroughSilenceRecovery(),
             flap = RouteFlapHold(),
             onRecoveryNeeded = onPassthroughRecoveryNeeded,
+            bitstreamRefused = bitstreamRefused,
         )
         // Auto skips the policy veto so the platform's own format probe
         // stays authoritative. The recovery wrapper forwards every probe
@@ -757,6 +759,7 @@ class Media3VideoView(
         private const val EXTERNAL_SUBTITLE_ID_BASE = 10000
         private const val RETIME_DEBOUNCE_MS = 300L
         private const val PASSTHROUGH_RETRY_GAP_MS = 250L
+        private const val PASSTHROUGH_FALLBACK_CHECK_MS = 500L
         private const val STREAMING_MAX_BUFFER_MS = 120_000
         // Memory stops at the byte target long before this.
         private const val WHOLE_VIDEO_BUFFER_MS = 6 * 60 * 60 * 1000
@@ -1093,6 +1096,10 @@ class Media3VideoView(
     private var startupVideoDelayMs = 0L
     private var audioTrackOpenedForSource = false
     private var passthroughRetriedForSource = false
+    // Read by the sink on the playback thread.
+    @Volatile private var bitstreamRefusedForSource = false
+    private val passthroughFallbackWatch = PassthroughFallbackWatch()
+    private var passthroughFallbackCheck: Runnable? = null
     private var startupVideoFrameReady = false
     private var startupReleaseReady = false
     // The evidence budget runs from the first video sample, since a transcode
@@ -2114,6 +2121,7 @@ class Media3VideoView(
         cancelPendingRetime()
         cancelPendingAudioRekick()
         cancelResumeWedgeCheck()
+        cancelPassthroughFallbackCheck()
         stopTicker()
         closeExternalAudioEffectSessionIfOpen()
         currentAudioSessionId = C.AUDIO_SESSION_ID_UNSET
@@ -3041,22 +3049,70 @@ class Media3VideoView(
                     "event" to "passthroughSilenceRecovery",
                     "positionMs" to resumeMs,
                     "reason" to reason,
+                    "mimeType" to player.audioFormat?.sampleMimeType,
                 ),
             )
             player.seekTo(resumeMs)
+            watchRebuiltPassthrough(resumeMs)
         }
+    }
+
+    /**
+     * Decodes the audio for the rest of this play when the rebuilt bitstream
+     * track doesn't start either. Runs only after [recoverPassthroughSilence].
+     */
+    private fun watchRebuiltPassthrough(positionMs: Long) {
+        if (passthroughFallbackCheck != null || bitstreamRefusedForSource) return
+        val mimeType = player.audioFormat?.sampleMimeType
+        if (AudioPassthroughPolicy.codecKeyForMime(mimeType) !in AudioPassthroughPolicy.KNOWN_CODECS) return
+        val watchedPlayer = player
+        passthroughFallbackWatch.start(positionMs)
+        val check = object : Runnable {
+            override fun run() {
+                passthroughFallbackCheck = null
+                if (isDisposed || isPlayerReleased || player !== watchedPlayer) return
+                val stuckAtMs = player.currentPosition
+                val verdict = passthroughFallbackWatch.check(
+                    stuckAtMs, player.isPlaying, SystemClock.elapsedRealtime(),
+                )
+                when (verdict) {
+                    PassthroughFallbackWatch.Verdict.MOVING -> return
+                    PassthroughFallbackWatch.Verdict.WAIT -> {
+                        passthroughFallbackCheck = this
+                        mainHandler.postDelayed(this, PASSTHROUGH_FALLBACK_CHECK_MS)
+                    }
+                    PassthroughFallbackWatch.Verdict.FALL_BACK -> {
+                        bitstreamRefusedForSource = true
+                        Media3Bridge.emitEvent(
+                            mapOf(
+                                "event" to "passthroughFallback",
+                                "positionMs" to stuckAtMs,
+                                "mimeType" to mimeType,
+                            ),
+                        )
+                        reopenAudioTrack()
+                    }
+                }
+            }
+        }
+        passthroughFallbackCheck = check
+        mainHandler.postDelayed(check, PASSTHROUGH_FALLBACK_CHECK_MS)
+    }
+
+    private fun cancelPassthroughFallbackCheck() {
+        passthroughFallbackCheck?.let { mainHandler.removeCallbacks(it) }
+        passthroughFallbackCheck = null
     }
 
     /**
      * Re-opens the audio once when a surround track went to a decoder although
      * the output accepts its bitstream right now. A sink opened while the HDMI
      * or ARC chain was still settling reads the reduced capabilities, and
-     * Media3 keeps decoding the same selection after they recover. Turning the
-     * audio track off and back on makes the renderer ask the sink again. The
-     * gap lets the first selection land before the second.
+     * Media3 keeps decoding the same selection after they recover.
      */
     private fun retryPassthroughIfNowSupported(trigger: String) {
-        if (passthroughRetriedForSource || role != "main" || isDisposed || isPlayerReleased) return
+        if (passthroughRetriedForSource || bitstreamRefusedForSource) return
+        if (role != "main" || isDisposed || isPlayerReleased) return
         if (stereoDownmixEnabled || Media3Bridge.nightModeEnabled()) return
         val format = player.audioFormat ?: return
         if (AudioPassthroughPolicy.codecKeyForMime(format.sampleMimeType) == null) return
@@ -3076,6 +3132,15 @@ class Media3VideoView(
                 "trigger" to trigger,
             ),
         )
+        reopenAudioTrack()
+    }
+
+    /**
+     * Turns the audio track off and back on, which makes the renderer ask the
+     * sink again what it takes. The gap lets the first selection land before
+     * the second.
+     */
+    private fun reopenAudioTrack() {
         val retryPlayer = player
         val params = retryPlayer.trackSelectionParameters
         retryPlayer.trackSelectionParameters =
@@ -3119,6 +3184,7 @@ class Media3VideoView(
             passthroughPolicy = passthroughPolicy,
             stereoDownmixRequested = ::effectiveStereoDownmix,
             onPassthroughRecoveryNeeded = ::recoverPassthroughSilence,
+            bitstreamRefused = { bitstreamRefusedForSource },
             onAudioOutputKind = ::onAudioOutputKind,
             iecOutputProvider = iecOutputProvider,
             onPacedReleaseForAdapter = if (role == "main") {
@@ -3407,6 +3473,7 @@ class Media3VideoView(
         cancelPendingRetime()
         cancelPendingAudioRekick()
         cancelResumeWedgeCheck()
+        cancelPassthroughFallbackCheck()
         closeExternalAudioEffectSessionIfOpen()
         currentAudioSessionId = C.AUDIO_SESSION_ID_UNSET
         restorePreferredDisplayMode()
@@ -3863,6 +3930,7 @@ class Media3VideoView(
         startupCodecGate.block(frameTiming.generationToken)
         audioTrackOpenedForSource = false
         passthroughRetriedForSource = false
+        bitstreamRefusedForSource = false
         startupVideoFrameReady = false
         lastReportedPlaybackFrameRate = null
         lastFrameOffsetPositionMs = null
@@ -3873,6 +3941,7 @@ class Media3VideoView(
         displayModeSwitchRetriesForCurrentSource = 0
         decoderReclaimRetriesForCurrentSource = 0
         cancelResumeWedgeCheck()
+        cancelPassthroughFallbackCheck()
         pausedWhileReady = false
 
         detectedFrameRate = null
