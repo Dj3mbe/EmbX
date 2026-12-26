@@ -161,7 +161,11 @@ class _Facts extends StatelessWidget {
             ],
             Flexible(
               child: Text(
-                heroFacts(item, AppLocalizations.of(context)).join(' · '),
+                heroFacts(
+                  item,
+                  AppLocalizations.of(context),
+                  narrow: true,
+                ).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

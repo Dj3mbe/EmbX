@@ -69,11 +69,12 @@ String heroOverview(AggregatedItem item, UserPreferences prefs) =>
 
 /// "S01E08", "Under and Alone", "42m left", or for a film "2024", "2h 47m",
 /// "IMDb 8.4", "Science Fiction". A library tile shows its counts, [summary],
-/// instead.
+/// instead. [narrow] leaves the genre out where the time left needs its room.
 List<String> heroFacts(
   AggregatedItem item,
   AppLocalizations l10n, {
   String? summary,
+  bool narrow = false,
 }) {
   final left = _timeLeft(item);
   return [
@@ -88,7 +89,7 @@ List<String> heroFacts(
           when runtime.inMinutes > 0 && item.type != 'Series')
         formatRuntimeShort(runtime),
       ?_score(item),
-      ?item.genres.firstOrNull,
+      if (!narrow || left == null) ?item.genres.firstOrNull,
     ],
     if (left != null) l10n.bookTimeLeft(formatRuntimeShort(left)),
   ];

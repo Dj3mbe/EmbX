@@ -189,6 +189,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('gives a half seen film\'s time left the genre\'s room', (
+      tester,
+    ) async {
+      Map<String, dynamic> film(int minutesSeen) => {
+        'ProductionYear': 2025,
+        'RunTimeTicks': 128 * 60 * 10000000,
+        'Genres': ['Adventure'],
+        'UserData': {'PlaybackPositionTicks': minutesSeen * 60 * 10000000},
+      };
+      await show(tester, _item('m', 'Movie', film(39)));
+      expect(find.textContaining('1h 29m'), findsOneWidget);
+      expect(find.textContaining('Adventure'), findsNothing);
+      await show(tester, _item('n', 'Movie', film(0)));
+      expect(find.textContaining('Adventure'), findsOneWidget);
+    });
+
     testWidgets('fits a long title, a phone on its side and large text', (
       tester,
     ) async {
