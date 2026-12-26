@@ -10,7 +10,9 @@
       Sessions can't push tags or delete branches. Phone and Fire Stick tests of Lab 175 are for testers, still open.
 - [ ] ANSWERS (owner, Dec 25 21:05): Media3 waits for 1.12 final. What's new on two pages: go, next update, not built. Report #2
       closed. Look at the open error reports at some point (all from Dec 25): #3 server 500 and #4 ANR (server select), #5 MKV
-      "player stopped" x2 and #6 ANR (Formuler Z12 Ultra), #7 exit signal 9 (Shield). Titles read only.
+      "player stopped" x2 and #6 ANR (Formuler Z12 Ultra, another user's), #7 exit signal 9 (Shield). Read: #5 and #6 only, in part;
+      #5 = sound silent then picture stuck about 18 min into an MKV with data loaded, cause unknown.
+      No tester has reported on Fire Stick, Dolby Vision, Atmos or styled subtitles (Dec 25 21:05).
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
       STATE (Dec 25 11:35): STEPS 1 AND 2 DONE. Lab 1.0.167 (a834b5a) is the build to release; all his tests pass, the controls jump too (11:34). NOW AT STEP 3, on Haiku.
       Dec 25 11:45, BIN BUTTON (owner: "sure"): Home Sections > Home > Edit gives added rows (the default's collections too) a bin that asks first. Code 65cf53f, 0 analyze errors,
