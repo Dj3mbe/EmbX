@@ -41,9 +41,11 @@
       #3 (owner's Shield, Lab): Emby answered 500 to "playback started". DONE: noted in the log, no longer a crash.
       #7 (owner's Shield, Lab): he probably closed the app himself. MainActivity kills its own process on close, which Android records as signal 9. DONE: those are left out.
       LAB 1.0.176 PASSED (run 51885544770), lab-latest is "EmbX Lab Dec 25 21:44", symbols kept (173,000 functions each). TV Dec 25 22:01: episode (DD+ 5.1) passthrough OK; film (DTS-HD MA 7.1)
-      decoded, expected on the LG C1 (no DTS), and no "Surround sound stuck" report came. Dolby film (DD 5.1) passthrough OK 22:09. Opened again 22:06: no new report; close #7 if it stays quiet. Still to test: skip and Resume in both.
+      decoded, expected on the LG C1 (no DTS), and no "Surround sound stuck" report came. Dolby film (DD 5.1) passthrough OK 22:09. Opened again 22:06: no new report; close #7 if it stays quiet. Skip and Resume in both OK 22:21: 1.0.176 IS TESTED.
       WHAT'S NEW DID NOT SHOW, and can't have on any build: GitHub sends embx-config.json as text/plain, which dio 5.11.1 hands over as text, so _notesFor finds no notes.
-      FIXED on lab (his go 22:11), not built: read as text and decoded in notesIn. The notes need publishing again under the next Lab build's name.
+      FIXED on lab (his go 22:11), not built: read as text and decoded in notesIn. Checked (run 51888679705): 0 errors, 3 tests pass.
+      LAB 1.0.177 STARTED Dec 25 on his go (22:21): run 51889689997, code cafa0b6, with the What's new fix and SIX SPEED FIXES. The eight notes are saved as "EmbX Lab Dec 25 22:23".
+      TEST: What's new (1 of 2, Next, Back, Got it), then Duet's six tests in SIX SPEED FIXES.
       WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
       CHECKED (run 51885151203): 0 code errors, 60 tests pass, the same 5 old ones fail. LAB BUILD 1.0.176 STARTED: run 51885544770, code 83ad372. Next: check it and that its
       symbols artifact has functions in it, then his tests. Eight What's new test notes published Dec 25 21:46 as "EmbX Lab Dec 25 21:44" (name from the build's stamp time: check it against lab-latest).
