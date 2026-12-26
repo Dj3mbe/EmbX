@@ -1,6 +1,15 @@
 # EmbX status
 
 ## Now
+- [ ] ROUND: SLOW POSTERS + PHONE STEP 4 (Duet/Opus, owner's go Dec 26 08:30), on lab, next Lab build.
+      LAB 1.0.179 (step 3): his five Shield tests PASSED Dec 26 08:28. Back from Movies, TV Shows and For You lands on the first Continue Watching card; he counts that as a pass.
+      SLOW POSTERS (owner, Shield, Lab 179): after a long scroll in Movies > Browse, or Sort by Title and the letter Z, posters stayed blank and then filled in. CAUSE, proven by
+        artwork_backlog_test.dart: after 5 s in line (maxWait) the oldest waiting picture goes first, so all 420 posters scrolled past loaded before the ones on screen.
+        FIX: when the last card showing a picture leaves the screen, its request goes behind everything (ArtworkInterest in image_source.dart, ArtworkRequestScheduler.leave). It still
+        loads once the line is free, and comes back to the front when scrolled to. The 5 s rule stays for pictures still wanted, so screensaver slides keep loading (tested).
+      PHONE STEP 4: see PHONE APP CLOSE TO THE TV APP under Next.
+      TEST (Shield): 1 Movies > Browse: hold Down for a long scroll, stop: the posters on screen come first. 2 Sort by Title, letter Z: its posters come straight away. 3 scroll back
+      up: posters are there. 4 let the screensaver run for a few slides: no black ones. 5 open a movie, a show, an episode, an actor and a collection: they look and work as before.
 - [x] RELEASE BUILD 178 "EmbX Dec 26 v1" IS LIVE (Latest, checked Dec 26 07:27). Built from lab 540d5ca = Lab 1.0.177 (cafa0b6) + STATUS only.
       What's new notes for it saved in embx-config.json under that name (9 notes, approved Dec 26). Reports #3 and #7 closed on the owner's go; #4, #5, #6 open.
       lab-latest still "EmbX Lab Dec 25 22:23" (pre-release). Testers still open: Formuler resume (#5), weak Fire Stick season pictures, Dolby Vision, Atmos, styled subtitles.
@@ -1843,7 +1852,13 @@ Give those pickers their own fixed list first.
       separate phone build. Plan and mock-ups first.
       LAB TESTS ARE FOR THE TV ONLY (owner, Dec 26 07:35): no phone tester has Lab, they only get releases. Never put a phone test in a Lab list.
       STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36, 7f66d5a),
-      LAB 1.0.179 STARTED 07:37 for the Shield check (run 51948775959). Step 4 on waits for its own go. Steps are numbered from 1, as he sees them.
+      LAB 1.0.179: his five Shield tests PASSED Dec 26 08:28. STEP 4 ON LAB (his go Dec 26 08:30). Step 5 on waits for its own go. Steps are numbered from 1, as he sees them.
+      STEP 4, phones and tablets only: movie, show, season, episode, actor and collection pages follow the TV's, from the approved mock-ups (lib/ui/screens/detail/phone/). They use the
+        TV page's data, buttons, sections and settings, so a change there reaches both. Everyone on a phone gets them; the style setting is hidden there (the TV keeps it).
+        Play full width, then Start Over, Version/Audio/Subtitles, Watched, Favorite, More. No bottom bar on these pages, which also fixes Play being covered sideways.
+        Episodes are a list that opens at the one up next; earlier ones fold behind a button. Tap the picture to play, the rest of the row for the episode's page, hold for its menu.
+        The episode page had no mock-up: it follows the show page. Chapters, reviews and studios are no longer on phone title pages, as on the TV. Collections of over 30 stay a grid.
+        Playlists, music and photos are as they were.
       STEP 3, phones and tablets only: 1 the TV's colours, mixed down to solid ones so nothing is blurred (phone_tv_colors.dart). 2 bottom bar Home, Movies, TV Shows, For You,
         Search; several movie or TV libraries ask which, For You holds Collections, Favorites, Calendar, Playlists. You is the avatar at the top of Home, and has every library and
         Settings. The bar now stays on library pages. No movies or no TV library: that tab is left out; neither: Libraries. 3 the default Home and its later changes (default_home.dart).
@@ -1872,8 +1887,7 @@ Give those pickers their own fixed list first.
       remote focus or sound). Each step gets its pictures before he approves it. One step per round. Phone testers get their list with the release that has it.
       1. [x] Picture check. 2. [x] Tester fixes (above).
       3. [x] Colours, bottom bar names and default Home rows follow the TV; anything a viewer changed is kept (above).
-      4. Movie, show, episode, actor, collection pages. BIG, Opus, lots of usage. Risk: buttons or versions missing on phones. Seen sideways: the
-         bottom bar covers Play; fix it there.
+      4. [x] Movie, show, episode, actor, collection pages (above).
       5. Home top and rows. BIG, Opus, lots of usage. Highest TV risk: home_screen.dart is shared.
       6. Player buttons, language and subtitle lists. Medium to big, Opus. Risk: gestures, picture in picture.
       7. Library and search. Medium, Sonnet. Risk: big libraries, letters down the side.
@@ -1890,6 +1904,9 @@ Give those pickers their own fixed list first.
       PHONE TESTERS, AFTER THE NEXT RELEASE (step 3): 1 change nothing first: gold and dark colours, the five tabs, Continue Watching then Recently Added TV Shows on Home. 2 tap each
       tab; Movies asks which library, Back goes Home. 3 the avatar at the top of Home: account, Libraries (all of them) and Settings open. 4 a phone with its own tabs, colours or Home
       looks as it did. 5 Home and Movies scroll as smoothly as before. 6 turn the phone on a movie page: no flash.
+      PHONE TESTERS, AFTER THE NEXT RELEASE (step 4): 1 open a movie: Play, Start Over, Watched, Favorite and More all work. 2 the sliders button: pick another version, audio and subtitles,
+      then Play: it uses them. 3 a show: change season, tap an episode's picture (plays), tap its name (opens its page), hold it (menu). 4 open an actor and a collection, and a film from
+      each. 5 turn the phone on a movie and a show: Play stays in view. 6 Back always goes one page back.
 - [x] (on lab, not built) WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
       Next update, small, Sonnet. The blue-eyed cat went into release build 171.
 - [x] COLLECTIONS HOME ROW (owner, Dec 25 13:22): up to about 250 collections, sorted like the Collections area (A to Z; canSort is false for boxsets).
