@@ -8,6 +8,24 @@
       tags and claude/ branches are gone; embx-config and docs/NOTICE.md kept. Old history: private Dj3mbe/EmbX-history
       (all branches; tag names in TAGS.txt on branch tag-list). Older copies of the repo must never be pushed: clone fresh.
       Sessions can't push tags or delete branches. Phone and Fire Stick tests of Lab 175 are for testers, still open.
+- [ ] SIX SPEED FIXES (Duet, owner's go Dec 25 21:08), on lab, NOT BUILT: Lab 1.0.176 doesn't have them. Items 1, 2, 3, 4, 5 and 9 of SPEED REPORT 2, one commit each.
+      1 PAGE STAYS UP after a play and after picking another version (load(keepPage: true)); films, shows, seasons and episodes only, any other reload starts over as before.
+        An episode played from its card puts focus on Play when the player closes, as today, so the card can't pick the episode just watched again. Play pressed
+        in the first moment waits (1.5 s at most) for where the title now stands.
+      2 EPISODE START: the next episode is checked once this one plays (settleNextItem). With no file, the queue still ends before it and the next season follows.
+      3 STILLS: TMDB's 300 size on the reduced tier only (CleanBackdropService.stillSize). Left out: smaller Continue Watching art, since the Shield keeps its quality.
+      4 CLEAN BACKGROUNDS kept 30 days on the device, 300 titles. Not kept: a title with no picture, and TMDB's stand-in while the helper is down.
+      5 BROWSE GRID: one saved first screen per library and order (FirstScreenStore, 24 files at most; random order isn't saved). The server's answer updates the grid
+        in place: same title, same scroll. The old collections_first_screen.json is no longer read, so Collections is empty-then-filled once after the update.
+      9 HOME'S SAVED ROWS last 14 days; library Recommended pages too.
+      CHECKED on GitHub: 0 code errors. Same tests on these fixes and on lab without them (runs 51885784219, 51886840176): 17 new ones pass, the same 178 old ones fail on both.
+      TEST (Shield) with the next Lab build: 1 play a film from its page, leave after a minute: the page is there at once, no grey, and Resume shows the new time.
+      2 on a show, go down to the episode up next, play it, skip to the end, leave: focus is on Play, and Play is on the next episode. 3 play an episode with another
+      after it and let it run out: the next one starts. 4 a film with two versions: pick the other one: no grey, Play plays it. 5 close EmbX, open it, rest on a film
+      seen before, open it: clean background and logo at once. 6 close EmbX, open Movies > Browse: posters at once; move a few right straight away: focus stays on that film.
+      TESTERS ONLY: how much sooner a season's pictures fill in on a weak Fire Stick, and whether they look too soft. Home after 4 to 14 days away.
+      FOUND, NOT CHANGED: an episode picked in the rail (not the one up next) keeps its old position on Play after it was watched for a while (_browsedEpisode isn't
+      patched in _onUserDataChanged). Playing from a card also asks for the season's episodes again before it starts, though the page has them (case 'Episode' in _playInternal).
 - [ ] ANSWERS (owner, Dec 25 21:05): Media3 waits for 1.12 final. What's new on two pages: go, next update, not built. Report #2
       closed. Error reports #3 to #7: see ERROR REPORTS ROUND.
       No tester has reported on Fire Stick, Dolby Vision, Atmos or styled subtitles (Dec 25 21:05).
@@ -204,7 +222,7 @@
       Four new ideas sent Dec 25 (.task-notes/mockups/episodes-left-ideas.png): 1 words under the title (recommended), 2 gold corner,
       3 progress bar, 4 words on the selected card only. HE PICKED 2, in the theme's colour (06:52), DONE on lab (MediaEpisodesLeftCorner);
       if it looks bad on the TV, try 3. TEST: a show you've started: number in the top right corner, clear of 4K signs; Next Up too.
-- [ ] SPEED REPORT 2 (Duet, Dec 25 17:00; report only, no code changed, WAITING ON HIS GO). Menus, show pages, Home, play start, read in today's code
+- [ ] SPEED REPORT 2 (Duet, Dec 25 17:00). 1, 2, 3, 4, 5 AND 9 WRITTEN, on lab, not built: see SIX SPEED FIXES at the top. 6, 7, 8, 10 and 11 wait on his go. Menus, show pages, Home, play start, read in today's code
       (42c9990 and later). Replaces what was left of the first SPEED REPORT below: its 1, 2, 5 and 6 are BUILT (NIGHT ROUND); its 3 and 4 are items 7 and 6 here.
       MEASURED (Shield): One Battle After Another 3.70 s (server 0.66, TV ready 1.4, picture data skipped 2.2, opened 3.0), was 7.68; Nocturne from the
       start 2.55; second Resume 3.03; pages 0.79-1.61; saved Home 1.14, first rows 5.22 (before four at once, not timed since); library rows 0.77-0.85, saved 0.11.
