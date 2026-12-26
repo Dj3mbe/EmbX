@@ -19,7 +19,7 @@ class HomeRowCacheStore {
 
   final String fileName;
 
-  static const _maxAge = Duration(days: 3);
+  static const _maxAge = Duration(days: 14);
 
   /// Rows whose items are only true for the minutes they describe. Replaying
   /// them from disk paints programs that already ended.
