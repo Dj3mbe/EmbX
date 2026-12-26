@@ -26,11 +26,13 @@ import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/rating_display.dart';
 import '../detail_backdrop.dart';
+import '../detail_buttons.dart';
 import '../detail_extras.dart';
 import '../detail_layout_metrics.dart';
 import '../detail_logo.dart';
 import '../detail_page.dart';
 import '../item_detail_screen.dart';
+import '../phone/phone_detail_parts.dart';
 import '../spotlight/widgets/spotlight_modal_grids.dart';
 import '../spotlight/widgets/spotlight_section_modal.dart';
 import 'minimalist_landscape_layout.dart';
@@ -43,6 +45,8 @@ import '../../../../util/detail_track_highlight.dart';
 import '../../../../util/lab_timer.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/original_title.dart';
+import '../../../../util/item_watch_state.dart';
+import '../../../../util/platform_detection.dart';
 import '../../../../util/playback_time_label.dart';
 import '../../../../util/advisory_age.dart';
 import '../../../../util/overview_text.dart';
@@ -97,6 +101,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   // EmbX's page: its first screen, and the scroll that keeps it at the top.
   final _firstScreenKey = GlobalKey();
   late final _embxScroll = _FirstScreenScroll(_firstScreenKey);
+  final _phoneActions = GlobalKey<DetailActionButtonsState>();
+
+  /// EmbX's page on a phone or a tablet, laid out for touch.
+  bool get _phone => widget.embx && PlatformDetection.useMobileUi;
 
   // EmbX's backdrop, taken from TMDB where the server's has an overlay on it.
   String? _cleanFor;
@@ -203,6 +211,32 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     };
     final tmdbId = CleanBackdropService.tmdbIdOf(item.rawData);
     final apiKey = widget.prefs.effectiveTmdbApiKey;
+    void show(TmdbArt? art) {
+      if (!mounted || _cleanFor != key) return;
+      setState(() {
+        _cleanUrl = art?.backdrop;
+        _tmdbLogo = art?.logo;
+        _tmdbScore = art?.score;
+        _cleanResolved = true;
+      });
+    }
+
+    // An episode's page on a phone opens under its show's picture.
+    if (_phone && type == null && apiKey.isNotEmpty && _hasEpisodes(item)) {
+      _cleanResolved = false;
+      unawaited(
+        CleanBackdropService.instance
+            .forItem(item, apiKey)
+            .then(
+              (art) => show(
+                art == null
+                    ? null
+                    : (backdrop: art.backdrop, logo: art.logo, score: null),
+              ),
+            ),
+      );
+      return;
+    }
     if (type == null || tmdbId == null || tmdbId.isEmpty || apiKey.isEmpty) {
       return;
     }
@@ -220,15 +254,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     _cleanResolved = false;
     CleanBackdropService.instance
         .lookup(type: type, tmdbId: tmdbId, apiKey: apiKey)
-        .then((art) {
-          if (!mounted || _cleanFor != key) return;
-          setState(() {
-            _cleanUrl = art?.backdrop;
-            _tmdbLogo = art?.logo;
-            _tmdbScore = art?.score;
-            _cleanResolved = true;
-          });
-        });
+        .then(show);
   }
 
   @override
@@ -248,6 +274,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   Widget build(BuildContext context) {
     final item = _vm.item;
     if (item == null) return const SizedBox.shrink();
+    if (_phone) return _buildPhone(item);
     if (widget.embx) return _buildEmbx(item);
 
     final landscape = detailUsesLandscapeLayout(context);
@@ -386,6 +413,176 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 
+  /// EmbX's page for a phone: the title and facts over the artwork, Play and
+  /// its buttons, the description, a show's episodes, then the TV's sections.
+  Widget _buildPhone(AggregatedItem item) {
+    _loadCleanBackdrop(item);
+    _loadRatings(item);
+    final l10n = AppLocalizations.of(context);
+    final isMovie = !_hasEpisodes(item);
+    final lead = _phoneLead(item);
+    final own = spoilerSafeOverview(item, widget.prefs);
+    final leadOverview = lead == null
+        ? null
+        : spoilerSafeOverview(lead, widget.prefs);
+    final overview = leadOverview ?? own;
+    final directors = _credit(item, 'Director', 2);
+    final synopsis = overview == null
+        ? null
+        : PhoneSynopsis(
+            lead: leadOverview == null ? null : lead!.name,
+            text: overview,
+            maxLines: isMovie ? 4 : 3,
+          );
+    final actions = _buildActions(false);
+    return ValueListenableBuilder<String?>(
+      valueListenable: widget.backdropUrl,
+      builder: (context, shared, header) => PhoneDetailPage(
+        prefs: widget.prefs,
+        artUrl:
+            _cleanUrl ??
+            (_cleanResolved ? _serverBackdrop(item) ?? shared : null),
+        titleAt: isMovie ? 0.33 : 0.27,
+        trailing: PhoneRoundButton(
+          icon: Icons.more_horiz,
+          label: l10n.spotlightMoreActions,
+          onTap: () => _phoneActions.currentState?.openOverflowMenu(),
+        ),
+        slivers: [
+          if (!isMovie)
+            MinimalistEpisodesSection(
+              viewModel: _vm,
+              prefs: widget.prefs,
+              landscape: false,
+              embx: true,
+              phone: true,
+            ),
+          EmbxPhoneSections(
+            viewModel: _vm,
+            prefs: widget.prefs,
+            about: leadOverview == null ? null : own,
+          ),
+        ],
+        header: header!,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PhoneTitle(
+            title: _showTitle(item),
+            logo: switch (_logoUrl(item)) {
+              final url? => LogoView(
+                imageUrl: url,
+                maxWidth: PhoneTitle.logoWidth,
+                maxHeight: PhoneTitle.logoHeightOf(context),
+              ),
+              null => null,
+            },
+          ),
+          if (item.type == 'Episode' || item.type == 'Season') ...[
+            Text(
+              item.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: PhoneDetail.text,
+                fontSize: 20,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
+          PhoneFacts(facts: _phoneFacts(item)),
+          if (item.type != 'Series')
+            if (_phoneScores(item) case final scores when scores.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: PhoneFacts(facts: scores),
+              ),
+          if (!isMovie && synopsis != null) ...[
+            const SizedBox(height: 10),
+            synopsis,
+          ],
+          const SizedBox(height: 16),
+          actions,
+          if (isMovie && synopsis != null) ...[
+            const SizedBox(height: 16),
+            synopsis,
+          ],
+          if (isMovie && directors.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Text(
+              l10n.detailDirectedBy(directors),
+              style: TextStyle(color: PhoneDetail.soft, fontSize: 13.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The episode a show's page opens on: the one Play is on, once the viewer
+  /// has started the show or picked another season.
+  AggregatedItem? _phoneLead(AggregatedItem item) {
+    if (item.type != 'Series') return null;
+    final started = !watchStateOf(item).isFullyUnwatched;
+    return started || _vm.browsingOtherSeason ? _vm.playEpisode : null;
+  }
+
+  List<Object> _phoneFacts(AggregatedItem item) {
+    final l10n = AppLocalizations.of(context);
+    final rating = item.officialRating;
+    final age = rating != null && widget.prefs.get(UserPreferences.showAdvisoryAge)
+        ? advisoryAge(rating)
+        : null;
+    final runtime = item.type == 'Series'
+        ? null
+        : detailRuntimeForItem(
+            item,
+            selectedMediaSourceForItem(item, widget.selectedMediaSourceId),
+            episodes: _vm.episodes,
+          );
+    final date = item.premiereDate;
+    final isEpisode = item.type == 'Episode';
+    return [
+      if (isEpisode)
+        'S${item.parentIndexNumber ?? 0} · E${item.indexNumber ?? 0}',
+      if (isEpisode && date != null)
+        DateFormat.yMMMd().format(date.toUtc())
+      else if (item.productionYear != null)
+        item.productionYear!,
+      if (rating != null && rating.isNotEmpty) PhoneAgeRating(rating),
+      ?age,
+      if (runtime != null) formatRuntimeShort(runtime),
+      if (item.type == 'Series' && _vm.seasons.isNotEmpty)
+        l10n.seasonCount(_vm.seasons.length),
+      if (item.genres.isNotEmpty) item.genres.take(2).join(', '),
+      if (item.type == 'Series') ..._embxScores(item, PhoneFacts.style),
+    ];
+  }
+
+  /// The scores, then what plays: "1080p · English · 5.1".
+  List<Object> _phoneScores(AggregatedItem item) {
+    final tracks = _phoneTracks(item);
+    return [
+      ..._embxScores(item, PhoneFacts.style),
+      if (tracks != null && tracks.brief.isNotEmpty)
+        Text(
+          tracks.brief,
+          style: PhoneFacts.style.copyWith(color: PhoneDetail.soft),
+        ),
+    ];
+  }
+
+  _TrackTexts? _phoneTracks(AggregatedItem item) {
+    final source = selectedMediaSourceForItem(
+      item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
+      widget.selectedMediaSourceId,
+    );
+    return source == null ? null : _trackTexts(item, source);
+  }
+
   /// The upcoming or missing episodes the rail rests on, which the header
   /// shows in place of an episode, as BK's does.
   List<EpisodeGap> _focusedGaps(AggregatedItem item) =>
@@ -469,31 +666,15 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final synopsisText = episodeOverview ?? overview;
     // A movie names its director, as BK's page does; a show its stars.
     final isMovie = item.type == 'Movie';
-    final credit = [
-      for (final person in item.people)
-        if (person['Type'] == (isMovie ? 'Director' : 'Actor') &&
-            person['Name'] != null)
-          person['Name'] as String,
-    ].take(isMovie ? 2 : 4).join(', ');
+    final credit = _credit(
+      item,
+      isMovie ? 'Director' : 'Actor',
+      isMovie ? 2 : 4,
+    );
     final soft = AppColorScheme.onSurface.withValues(alpha: 0.78);
     const shadow = [Shadow(blurRadius: 6, color: Color(0x66000000))];
-    final title = item.type == 'Episode' || item.type == 'Season'
-        ? (item.seriesName ?? item.name)
-        : detailHeading(widget.prefs, item);
-    final sections = DetailSectionVisibility.of(widget.prefs);
-    final serverLogo = detailLogoRef(item, sections);
-    // TMDB's logo from the lookup the backdrop already made: the server's can
-    // carry a rating overlay, and many titles have none on the server.
-    final tmdbLogo = sections.shows(DetailSection.logo) ? _tmdbLogo : null;
-    final logoUrl =
-        tmdbLogo ??
-        (serverLogo == null
-            ? null
-            : _vm.imageApi.getLogoImageUrl(
-                serverLogo.id,
-                maxWidth: 700,
-                tag: serverLogo.tag,
-              ));
+    final title = _showTitle(item);
+    final logoUrl = _logoUrl(item);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -529,6 +710,31 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         ),
       ],
     );
+  }
+
+  String _credit(AggregatedItem item, String job, int most) => [
+    for (final person in item.people)
+      if (person['Type'] == job && person['Name'] != null)
+        person['Name'] as String,
+  ].take(most).join(', ');
+
+  /// The title, or the show's for one of its seasons or episodes.
+  String _showTitle(AggregatedItem item) =>
+      item.type == 'Episode' || item.type == 'Season'
+      ? (item.seriesName ?? item.name)
+      : detailHeading(widget.prefs, item);
+
+  /// TMDB's logo from the lookup the backdrop already made: the server's can
+  /// carry a rating overlay, and many titles have none on the server.
+  String? _logoUrl(AggregatedItem item) {
+    final sections = DetailSectionVisibility.of(widget.prefs);
+    if (sections.shows(DetailSection.logo) && _tmdbLogo != null) {
+      return _tmdbLogo;
+    }
+    final logo = detailLogoRef(item, sections);
+    return logo == null
+        ? null
+        : _vm.imageApi.getLogoImageUrl(logo.id, maxWidth: 700, tag: logo.tag);
   }
 
   /// The header above the track line: title art, info and score lines, the
@@ -768,7 +974,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
     // A show's line is the focused episode's: whatever MDBList has for the
     // episode, with TMDB's episode score where MDBList gives none.
-    if (item.type == 'Series' && !_vm.showsSeriesInfo) {
+    // A phone's facts stay the show's.
+    if (item.type == 'Series' && !_vm.showsSeriesInfo && !_phone) {
       final episode = _vm.playEpisode;
       if (episode == null) return const [];
       final rated = _episodeMdbRatings(episode) ?? const <TitleRating>[];
@@ -924,6 +1131,44 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         ],
       );
     }
+    final (:version, :audio, :subtitles, brief: _) = _trackTexts(item, source);
+
+    Widget part(String label, String value) => Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$label  ',
+            style: TextStyle(
+              color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+          TextSpan(
+            text: value,
+            style: TextStyle(color: AppColorScheme.onSurface),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+    );
+
+    return Wrap(
+      spacing: 40,
+      runSpacing: 4,
+      children: [
+        part(l10n.version.toUpperCase(), version),
+        part(l10n.audio.toUpperCase(), audio),
+        part(l10n.subtitles.toUpperCase(), subtitles),
+      ],
+    );
+  }
+
+  /// What [source] plays, in words, and the short of it for a phone.
+  _TrackTexts _trackTexts(AggregatedItem item, Map<String, dynamic> source) {
+    final l10n = AppLocalizations.of(context);
     final streams = mediaSourceStreams(source);
     List<Map<String, dynamic>> ofType(String type) =>
         streams.where((s) => s['Type'] == type).toList();
@@ -984,57 +1229,42 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       final n => '$n ch',
     };
 
-    final version = [
-      choice(widget.selectedMediaSourceId != null),
-      ?resolution,
-      ?range,
-    ].join(' · ');
-    final audioText = audio == null
-        ? l10n.none
-        : [
-            choice(pickedAudio != null),
-            language(audio),
-            if (audio['Codec'] != null)
-              '${audio['Codec']}'.toUpperCase(),
-            ?layout,
-          ].join(' · ');
-    final subtitleText = [
-      choice(_vm.selectedSubtitleIndex != null),
-      sub == null ? l10n.none : language(sub),
-    ].join(' · ');
-
-    Widget part(String label, String value) => Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$label  ',
-            style: TextStyle(
-              color: AppColorScheme.onSurface.withValues(alpha: 0.55),
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-            ),
-          ),
-          TextSpan(
-            text: value,
-            style: TextStyle(color: AppColorScheme.onSurface),
-          ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-    );
-
-    return Wrap(
-      spacing: 40,
-      runSpacing: 4,
-      children: [
-        part(l10n.version.toUpperCase(), version),
-        part(l10n.audio.toUpperCase(), audioText),
-        part(l10n.subtitles.toUpperCase(), subtitleText),
-      ],
+    return (
+      version: [
+        choice(widget.selectedMediaSourceId != null),
+        ?resolution,
+        ?range,
+      ].join(' · '),
+      audio: audio == null
+          ? l10n.none
+          : [
+              choice(pickedAudio != null),
+              language(audio),
+              if (audio['Codec'] != null)
+                '${audio['Codec']}'.toUpperCase(),
+              ?layout,
+            ].join(' · '),
+      subtitles: [
+        choice(_vm.selectedSubtitleIndex != null),
+        sub == null ? l10n.none : language(sub),
+      ].join(' · '),
+      brief: [
+        ?resolution,
+        ?range,
+        if (audio != null) language(audio),
+        ?layout,
+      ].join(' · '),
     );
   }
+
+  String? _serverBackdrop(AggregatedItem item) =>
+      item.backdropImageTags.isEmpty
+      ? null
+      : _vm.imageApi.getBackdropImageUrl(
+          item.id,
+          maxWidth: 1920,
+          tag: item.backdropImageTags.first,
+        );
 
   /// A flat knock-down over the artwork rather than a gradient.
   ///
@@ -1050,13 +1280,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     }
     // Until TMDB has answered, EmbX shows no backdrop rather than the
     // server's, so the overlay never flashes up first.
-    final serverBackdrop = item != null && item.backdropImageTags.isNotEmpty
-        ? _vm.imageApi.getBackdropImageUrl(
-            item.id,
-            maxWidth: 1920,
-            tag: item.backdropImageTags.first,
-          )
-        : null;
+    final serverBackdrop = item == null ? null : _serverBackdrop(item);
     final ownBackdrop = !widget.embx
         ? serverBackdrop
         : (_cleanUrl ?? (_cleanResolved ? serverBackdrop : null));
@@ -1309,8 +1533,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               sections.shows(DetailSection.collections) &&
               _vm.parentCollections.isNotEmpty;
 
+    final tracks = _phone && item != null ? _phoneTracks(item) : null;
+
     return DetailActionButtons(
-      key: const ValueKey('minimalist-actions'),
+      key: _phone ? _phoneActions : const ValueKey('minimalist-actions'),
       viewModel: _vm,
       itemId: _vm.item?.id,
       selectedMediaSourceId: widget.selectedMediaSourceId,
@@ -1321,6 +1547,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       autoPlay: widget.autoPlay,
       modernStyle: true,
       embxRow: widget.embx,
+      phoneRow: _phone,
+      trackValues: tracks == null
+          ? const {}
+          : {
+              DetailButton.version: tracks.version,
+              DetailButton.audio: tracks.audio,
+              DetailButton.subtitles: tracks.subtitles,
+            },
       fullWidthPrimary: !landscape,
       overflowAsMenu: overflowAsMenu,
       maxVisibleButtonsOverride: maxVisible,
@@ -1504,6 +1738,13 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
   }
 }
+
+typedef _TrackTexts = ({
+  String version,
+  String audio,
+  String subtitles,
+  String brief,
+});
 
 /// The EmbX page's scroll. Anything on the first screen asking to be brought
 /// into view gets the page at the top instead, so moving between the buttons,

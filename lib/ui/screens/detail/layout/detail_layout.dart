@@ -1,6 +1,7 @@
 import '../../../../preference/detail_section_layout.dart';
 import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
+import '../../../../util/platform_detection.dart';
 import '../../../layout_tree/layout_scrim.dart';
 import '../../../layout_tree/screen_layout.dart';
 
@@ -75,10 +76,13 @@ LayoutContainer? activePersonLayout(UserPreferences prefs) =>
     : personScreen.activeFor(prefs);
 
 /// The style whose sections and settings the details page follows. A tree
-/// draws Stage's parts, so its settings are Stage's.
+/// draws Stage's parts, so its settings are Stage's. A phone picks no style,
+/// and what's left for one to draw there, like a playlist, is Modern's.
 DetailScreenStyle detailSettingsStyle(UserPreferences prefs) =>
     activeDetailsLayout(prefs) != null
     ? DetailScreenStyle.stage
+    : PlatformDetection.useMobileUi
+    ? DetailScreenStyle.modern
     : prefs.get(UserPreferences.detailScreenStyle);
 
 /// Whether one of the theme's trees draws [section] where the style its

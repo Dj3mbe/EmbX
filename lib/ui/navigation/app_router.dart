@@ -120,6 +120,7 @@ Page<void> _detailPage(
 ) {
   final prefs = GetIt.instance<UserPreferences>();
   final quickLook =
+      !PlatformDetection.useMobileUi &&
       prefs.effectiveDetailScreenStyle == DetailScreenStyle.quickLook &&
       activeDetailsLayout(prefs) == null &&
       state.uri.queryParameters['full'] != 'true';
