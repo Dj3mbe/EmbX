@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
@@ -83,4 +85,67 @@ class DetailBackdropImage extends StatelessWidget {
     }
     return fit ? DetailBackdropFit(prefs: prefs, child: image) : image;
   }
+}
+
+/// The shade between a phone page's artwork and its text. It is light over the
+/// top of the picture and settles just under [textTop], where the text starts,
+/// then travels with the page as it scrolls, so text stays readable on a
+/// bright picture wherever it sits.
+class DetailTextShade extends StatelessWidget {
+  const DetailTextShade({super.key, required this.textTop, this.controller});
+
+  final double textTop;
+  final ScrollController? controller;
+
+  static const topShade = 0.2;
+  static const textShade = 0.86;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _TextShadePainter(
+        textTop,
+        AppColorScheme.background,
+        controller,
+      ),
+    ),
+  );
+}
+
+class _TextShadePainter extends CustomPainter {
+  _TextShadePainter(this.textTop, this.color, this.controller)
+    : super(repaint: controller);
+
+  final double textTop;
+  final Color color;
+  final ScrollController? controller;
+
+  static const _fadeAbove = 0.18;
+  static const _fadeBelow = 48.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scroll = controller;
+    final offset = scroll != null && scroll.hasClients ? scroll.offset : 0.0;
+    final top = textTop - offset;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, top - size.height * _fadeAbove),
+          Offset(0, top + _fadeBelow),
+          [
+            color.withValues(alpha: DetailTextShade.topShade),
+            color.withValues(alpha: DetailTextShade.textShade),
+          ],
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TextShadePainter oldDelegate) =>
+      oldDelegate.textTop != textTop ||
+      oldDelegate.color != color ||
+      oldDelegate.controller != controller;
 }

@@ -4191,7 +4191,7 @@ class Media3VideoView(
 
     // Both options switch and differ only in whether the resolution may change.
     // Neither consults the system television UI mode, which Fire TV doesn't
-    // report reliably, and the setting only appears on TV layouts anyway.
+    // report reliably. The app sends "disabled" on anything but a TV layout.
     private fun isFrameRateSwitchingEnabled(): Boolean {
         return when (frameRateSwitchingBehavior) {
             "scaleondevice", "scaleontv" -> true

@@ -8,13 +8,33 @@ on:
       tests:
         description: Test files or folders to run, all when empty
         default: ''
+      pictures:
+        description: Take pictures of the screens instead, see tool/pictures/README.md
+        type: boolean
+        default: false
+      against:
+        description: Pictures, the version to compare with
+        default: release
+      keep_on:
+        description: Pictures, an existing side branch to save them on
+        default: ''
 
 concurrency:
-  group: analyze-${{ github.ref }}
+  group: analyze-${{ github.ref }}${{ inputs.pictures && '-pictures' || '' }}
   cancel-in-progress: true
 
 jobs:
+  pictures:
+    if: ${{ inputs.pictures }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/pictures.yml
+    with:
+      against: ${{ inputs.against }}
+      keep_on: ${{ inputs.keep_on }}
+
   analyze:
+    if: ${{ !inputs.pictures }}
     runs-on: ubuntu-26.04
     timeout-minutes: 70
     steps:

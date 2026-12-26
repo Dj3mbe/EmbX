@@ -66,6 +66,15 @@ class Media3PlayerBackend extends PlayerBackend
   /// reports show whether the bundled decoder registered at all.
   static Map<String, dynamic>? ffmpegDecoderDiagnostics;
 
+  /// Whether the screen follows the film's frame rate. Only a TV does: on a
+  /// phone it would slow the menus and lists over the film to 24 a second.
+  @visibleForTesting
+  static RefreshRateSwitchingBehavior frameRateSwitching(
+    UserPreferences prefs,
+  ) => PlatformDetection.isTV
+      ? prefs.get(UserPreferences.refreshRateSwitchingBehavior)
+      : RefreshRateSwitchingBehavior.disabled;
+
   /// The audio slice of the setDecoderPreferences payload. The native side
   /// constrains its audio sink and downmix from exactly these values, so this
   /// stays a pure function of the prefs for the wire-contract tests.
@@ -1691,9 +1700,7 @@ class Media3PlayerBackend extends PlayerBackend
       'allowExternalAudioEffects': _prefs.get(
         UserPreferences.media3AllowExternalAudioEffects,
       ),
-      'frameRateSwitchingBehavior': _prefs
-          .get(UserPreferences.refreshRateSwitchingBehavior)
-          .name,
+      'frameRateSwitchingBehavior': frameRateSwitching(_prefs).name,
       ...audioDecoderPreferencesPayload(_prefs),
     });
     _lastFrameRateLine = null;

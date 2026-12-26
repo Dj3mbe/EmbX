@@ -1,0 +1,148 @@
+name: Pictures
+
+# Real pictures of the phone and TV screens, before and after a change. See
+# tool/pictures/README.md. Started by hand through analyze.yml; publishes nothing.
+on:
+  workflow_call:
+    inputs:
+      against:
+        type: string
+        required: true
+      keep_on:
+        type: string
+        default: ''
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        side: [before, after]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: rig
+      - uses: actions/checkout@v5
+        with:
+          path: app
+          ref: ${{ matrix.side == 'before' && inputs.against || github.sha }}
+      - id: key
+        run: |
+          cd app
+          tree=$(git rev-parse HEAD:lib HEAD:packages HEAD:android HEAD:assets HEAD:pubspec.lock | cat - ../rig/tool/pictures/prepare.py ../rig/tool/pictures/app/shots_driver.dart | sha256sum | cut -c1-40)
+          echo "key=pictures-apk-$tree" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: apk
+        with:
+          path: app.apk
+          key: ${{ steps.key.outputs.key }}
+      - uses: actions/setup-java@v5
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The app builds' download cache, read only.
+      - uses: actions/cache/restore@v5
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-Linux-flutter-3.47.9-none
+          restore-keys: gradle-Linux-flutter-3.47.9-
+      - uses: subosito/flutter-action@v2
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Build
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          python3 rig/tool/pictures/prepare.py app
+          mkdir -p ~/.gradle
+          printf 'org.gradle.jvmargs=-Xmx5G -XX:MaxMetaspaceSize=1G\nkotlin.daemon.jvmargs=-Xmx2G\n' >> ~/.gradle/gradle.properties
+          cd app
+          flutter pub get
+          flutter build apk --release --flavor mobile --target-platform android-x64 --build-name 9.9.9 --build-number 990000000
+          cp build/app/outputs/flutter-apk/app-mobile-release.apk ../app.apk
+      - uses: actions/cache/save@v5
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: app.apk
+          key: ${{ steps.key.outputs.key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.side }}
+          path: app.apk
+          retention-days: 1
+
+  shoot:
+    needs: build
+    strategy:
+      matrix:
+        side: [before, after]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-${{ matrix.side }}
+      - name: Artwork, film and phone, side by side
+        run: |
+          mkdir -p out
+          (python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy pillow && /tmp/v/bin/python tool/pictures/make_art.py /tmp/art) > out/art.log 2>&1 & A=$!
+          (sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg && ffmpeg -v error -y -stream_loop 65 -i tool/pictures/clip.mkv -c copy /tmp/film.mkv) > out/film.log 2>&1 & B=$!
+          bash tool/pictures/phone.sh out
+          wait $A && wait $B
+      - name: Pictures
+        run: |
+          export PATH=$PATH:$ANDROID_HOME/platform-tools
+          python3 -u tool/pictures/server.py /tmp/art /tmp/film.mkv > out/server.log 2>&1 &
+          adb install -g app.apk
+          adb logcat -c; (adb logcat -v time flutter:V EmbxRenderer:V AndroidRuntime:E '*:S' > out/logcat.log 2>&1 &)
+          timeout 1500 python3 -u tool/pictures/shoot.py out 2>&1 | tee out/shoot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.side }}
+          path: out
+          retention-days: 14
+
+  compare:
+    needs: shoot
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pictures-*
+          path: set
+      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy pillow
+      - name: Compare
+        run: /tmp/v/bin/python tool/pictures/compare.py set/pictures-before set/pictures-after set/changes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: changes
+          path: set/changes
+          retention-days: 14
+      - name: Keep the pictures on a side branch
+        if: always() && inputs.keep_on != '' && inputs.keep_on != 'lab' && inputs.keep_on != 'release'
+        env:
+          BRANCH: ${{ inputs.keep_on }}
+        run: |
+          /tmp/v/bin/python -c "import glob,os; from PIL import Image; [(Image.open(f).convert('RGB').save(f[:-3]+'jpg', quality=92), os.remove(f)) for f in glob.glob('set/*/*.png')]"
+          git fetch -q --depth 1 origin "$BRANCH"
+          git worktree add -q --detach side FETCH_HEAD
+          rm -rf side/pictures; mkdir side/pictures
+          for s in before after; do mv "set/pictures-$s" "side/pictures/$s"; done
+          mv set/changes side/pictures/
+          cd side
+          git config user.name 'Picture check'; git config user.email 'actions@github.com'
+          git add -f pictures; git commit -qm 'Pictures from this run [skip ci]'
+          git push -q origin "HEAD:refs/heads/$BRANCH"
