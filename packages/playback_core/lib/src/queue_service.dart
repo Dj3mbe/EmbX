@@ -145,6 +145,31 @@ class QueueService {
     _queueChangedController.add(null);
   }
 
+  /// Puts [item] in the place of [queued], an entry still to come. What plays
+  /// stays the same and so does the queue's length, so nobody is told.
+  void replaceUpcoming(Object queued, Object item) {
+    final index = _indexOfUpcoming(queued);
+    if (index < 0) return;
+    _items[index] = item;
+    final original = _originalOrder.indexWhere((e) => identical(e, queued));
+    if (original >= 0) _originalOrder[original] = item;
+  }
+
+  /// Ends the queue before [queued], an entry still to come. False when it
+  /// isn't one any more.
+  bool endBefore(Object queued) {
+    final index = _indexOfUpcoming(queued);
+    if (index < 0) return false;
+    final dropped = Set<Object?>.identity()..addAll(_items.skip(index));
+    _items.removeRange(index, _items.length);
+    _originalOrder.removeWhere(dropped.contains);
+    _queueChangedController.add(null);
+    return true;
+  }
+
+  int _indexOfUpcoming(Object queued) =>
+      _items.indexWhere((e) => identical(e, queued), _currentIndex + 1);
+
   void toggleRepeat() {
     switch (_repeatMode) {
       case RepeatMode.none:

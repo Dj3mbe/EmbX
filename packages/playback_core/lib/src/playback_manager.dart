@@ -3066,6 +3066,17 @@ class PlaybackManager implements AudioOwnable {
     return true;
   }
 
+  /// Settles [queued], the item after the one playing, once it's been looked
+  /// up: [checked] takes its place, or, when null because it has no file, the
+  /// queue ends before it and the next season is looked for.
+  void settleNextItem(Object queued, Object? checked) {
+    if (checked != null) {
+      queueService.replaceUpcoming(queued, checked);
+    } else if (queueService.endBefore(queued)) {
+      _preFetchNextSeasonIfNeeded();
+    }
+  }
+
   void _preFetchNextSeasonIfNeeded() async {
     final provider = _nextSeasonItemsProvider;
     if (provider == null) return;
