@@ -1,6 +1,9 @@
 import 'package:clock/clock.dart';
+import 'package:embx/ui/widgets/image_source.dart';
 import 'package:embx/util/artwork_request_scheduler.dart';
+import 'package:embx/util/image_fetch_priority.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A long scroll leaves hundreds of posters queued that nobody looks at any
@@ -18,6 +21,14 @@ void main() {
               want('passed-$row-$i');
             }
             async.elapse(const Duration(milliseconds: 100));
+            for (var i = 0; row >= 4 && i < 7; i++) {
+              s.leave('passed-${row - 4}-$i');
+            }
+          }
+          for (var row = 56; row < 60; row++) {
+            for (var i = 0; i < 7; i++) {
+              s.leave('passed-$row-$i');
+            }
           }
           final before = order.length;
           for (var i = 0; i < 3; i++) {
@@ -29,11 +40,32 @@ void main() {
             async.elapse(const Duration(milliseconds: 60));
           }
           final waited = order.length - before - 3;
-          // ignore: avoid_print
-          print('BACKLOG slots=$slots passed posters loaded first: $waited');
-          expect(waited, lessThanOrEqualTo(slots));
+          expect(waited, 0);
         });
       });
     });
   }
+
+  testWidgets('a request is left once the last widget showing it goes', (
+    tester,
+  ) async {
+    final left = <String>[];
+    artworkRequestLeaver = left.add;
+    addTearDown(() => artworkRequestLeaver = null);
+    Widget cards(List<String> urls) => Column(
+      children: [
+        for (final (i, url) in urls.indexed)
+          ArtworkInterest(
+            key: ValueKey(i),
+            url: url,
+            child: const SizedBox.shrink(),
+          ),
+      ],
+    );
+    await tester.pumpWidget(cards(['a', 'a', 'b']));
+    await tester.pumpWidget(cards(['a', 'c', 'b']));
+    expect(left, isEmpty);
+    await tester.pumpWidget(cards(['d', 'c']));
+    expect(left, unorderedEquals(['a', 'b']));
+  });
 }
