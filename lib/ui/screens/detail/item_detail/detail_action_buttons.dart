@@ -88,6 +88,14 @@ class DetailActionButtons extends StatefulWidget {
   /// sit in the row, from the first frame, and everything else is under More.
   final bool embxRow;
 
+  /// EmbX's row laid out for touch, with [embxRow]: Play across the page over
+  /// Start Over, one button for the version, audio and subtitles, Watched,
+  /// Favorite and More.
+  final bool phoneRow;
+
+  /// What the version, audio and subtitles are set to, for [phoneRow]'s menu.
+  final Map<DetailButton, String> trackValues;
+
   /// A focused circle keeps its resting size and shows its label under it
   /// instead of growing to fit it, for a row too narrow for a circle to grow.
   final bool labelsUnderCircles;
@@ -137,6 +145,8 @@ class DetailActionButtons extends StatefulWidget {
     this.collectionsLabel,
     this.omitTrackButtons = false,
     this.embxRow = false,
+    this.phoneRow = false,
+    this.trackValues = const {},
     this.labelsUnderCircles = false,
     this.centerRow = false,
     this.frosted = false,
@@ -1005,7 +1015,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   /// elsewhere too (Marquee's long press on a season poster). Does nothing
   /// when every action fits on the row.
   void openOverflowMenu() {
-    if (!mounted || !widget.overflowAsMenu) return;
+    if (!mounted || !(widget.overflowAsMenu || widget.phoneRow)) return;
     unawaited(_showOverflowMenu(context, _overflowButtons));
   }
 
@@ -1023,6 +1033,24 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ?_actionForOverflow(context, btn),
     ];
     if (actions.isEmpty) return;
+    if (widget.phoneRow) {
+      return showPhoneMenu(
+        context,
+        title: l10n.spotlightMoreActions,
+        entries: [
+          for (final action in actions)
+            PhoneMenuEntry(
+              label: action.label,
+              icon: action.icon,
+              iconBuilder: action.iconBuilder,
+              iconColor: action.isActive
+                  ? action.activeColor ?? AppColorScheme.accent
+                  : null,
+              onTap: action.onPressed,
+            ),
+        ],
+      );
+    }
     final selected = await showFocusRestoringDialog<VoidCallback>(
       context: context,
       builder: (dialogContext) => TvMenuDialog(
@@ -2289,6 +2317,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       }).toList();
     }
 
+    if (widget.phoneRow) {
+      return _phoneRow(context, {
+        for (var i = 0; i < allButtons.length; i++) allIds[i]: allButtons[i],
+      });
+    }
+
     if (widget.nouveauStyle) {
       final orderedSecondary = <(Object, _DetailActionButton)>[
         for (final detailButton in _orderedButtons(prefs)) ...[
@@ -2971,6 +3005,124 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         });
       },
       child: rowContent,
+    );
+  }
+
+  Widget _phoneRow(BuildContext context, Map<Object, Widget> buttons) {
+    final l10n = AppLocalizations.of(context);
+    const trackButtons = [
+      DetailButton.version,
+      DetailButton.audio,
+      DetailButton.subtitles,
+    ];
+    const shown = {
+      'primary',
+      DetailButton.restart,
+      ...trackButtons,
+      DetailButton.watched,
+      DetailButton.favorite,
+      // The page has the show's own description under Details.
+      'seriesInfo',
+    };
+    _DetailActionButton? action(Object id) {
+      final button = buttons[id];
+      return button == null ? null : _actionForOverflow(context, button);
+    }
+
+    final play = action('primary');
+    final restart = action(DetailButton.restart);
+    final watched = action(DetailButton.watched);
+    final favorite = action(DetailButton.favorite);
+    final tracks = [
+      for (final id in trackButtons)
+        if (action(id) case final button?) (id, button),
+    ];
+    _overflowButtons = [
+      for (final MapEntry(:key, :value) in buttons.entries)
+        if (!shown.contains(key)) value,
+    ];
+
+    final circles = [
+      if (restart != null)
+        PhoneActionButton(
+          icon: Icons.replay_rounded,
+          label: restart.label,
+          onTap: restart.onPressed,
+          onLongPress: restart.onLongPress,
+        ),
+      if (tracks.isNotEmpty)
+        PhoneActionButton(
+          icon: Icons.tune_rounded,
+          label: tracks.map((track) => track.$2.label).join(', '),
+          onTap: () => showPhoneMenu(
+            context,
+            title: l10n.playback,
+            entries: [
+              for (final (id, button) in tracks)
+                PhoneMenuEntry(
+                  label: button.label,
+                  icon: id.icon,
+                  value: widget.trackValues[id],
+                  onTap: button.onPressed,
+                ),
+            ],
+          ),
+        ),
+      if (watched != null)
+        PhoneActionButton(
+          icon: Icons.check_rounded,
+          label: watched.label,
+          active: watched.isActive,
+          onTap: watched.onPressed,
+        ),
+      if (favorite != null)
+        PhoneActionButton(
+          icon: favorite.isActive
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          label: favorite.label,
+          color: favorite.isActive ? favorite.activeColor : null,
+          onTap: favorite.onPressed,
+        ),
+      if (_overflowButtons.isNotEmpty)
+        PhoneActionButton(
+          icon: Icons.more_horiz,
+          label: l10n.spotlightMoreActions,
+          onTap: openOverflowMenu,
+        ),
+    ];
+    final playButton = play == null
+        ? null
+        : PhonePlayButton(
+            label: play.label,
+            icon: play.icon ?? Icons.play_arrow_rounded,
+            focusNode: play.focusNode,
+            onTap: play.onPressed,
+            onLongPress: play.onLongPress,
+          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 460) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              ?playButton,
+              Row(
+                spacing: 10,
+                children: [for (final circle in circles) Expanded(child: circle)],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 10,
+          children: [
+            if (playButton != null) Expanded(child: playButton),
+            for (final circle in circles) SizedBox(width: 54, child: circle),
+          ],
+        );
+      },
     );
   }
 

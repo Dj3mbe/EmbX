@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../../../../util/filmography_sort.dart';
 import '../../../../util/focus/dpad_keys.dart';
 import '../../../../util/focus/grid_focus_node_mixin.dart';
 import '../../../../util/overview_text.dart';
+import '../../../../util/platform_detection.dart';
 import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/embx_spinner.dart';
@@ -28,6 +30,7 @@ import '../../browse/library_bk_panels.dart';
 import '../detail_layout_metrics.dart';
 import '../item_detail_screen.dart' show filmographyLabels;
 import '../person_dates.dart';
+import '../phone/phone_detail_parts.dart';
 import 'widgets/embx_synopsis.dart';
 
 enum _Works { all, movies, shows, guest }
@@ -35,7 +38,8 @@ enum _Works { all, movies, shows, guest }
 /// A person on TV, as BK's page (TvPersonDetailScreen.kt): portrait, name,
 /// dates and biography over their titles in a grid, with All, Movies, Shows
 /// and Guest Appearances to pick from. Focus opens on the picked button, Up
-/// from it reaches a long biography, and the page scrolls as one.
+/// from it reaches a long biography, and the page scrolls as one. A phone gets
+/// the same page stacked for touch.
 class EmbxPersonContent extends StatefulWidget {
   const EmbxPersonContent({
     super.key,
@@ -210,6 +214,9 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
     if (person == null) return const SizedBox.shrink();
     final titles = _titlesOf(_works);
     final aspectRatio = MediaCard.aspectRatioForType('Movie');
+    if (PlatformDetection.useMobileUi) {
+      return _phonePage(person, titles, aspectRatio);
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth =
@@ -264,6 +271,215 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
     );
   }
 
+  static const _phoneGap = 10.0;
+
+  Widget _phonePage(
+    AggregatedItem person,
+    List<AggregatedItem> titles,
+    double aspectRatio,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final padding = MediaQuery.paddingOf(context);
+    final side = PhoneDetail.sideOf(context);
+    final room = MediaQuery.sizeOf(context).width - side * 2;
+    final columns = math.max(3, (room + _phoneGap) ~/ (130 + _phoneGap));
+    final cardWidth = (room - _phoneGap * (columns - 1)) / columns;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: AppColorScheme.background),
+        CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(side, padding.top + 68, side, 0),
+              sliver: SliverToBoxAdapter(child: _phoneHeader(person)),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(side, 26, side, 12),
+              sliver: SliverToBoxAdapter(
+                child: Text.rich(
+                  TextSpan(
+                    text: l10n.spotlightFilmography,
+                    children: [
+                      if (titles.isNotEmpty && _isCounted)
+                        TextSpan(
+                          text: '  ${l10n.shufflePickTitleCount(titles.length)}',
+                          style: TextStyle(
+                            color: PhoneDetail.faint,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
+                  ),
+                  style: TextStyle(
+                    color: PhoneDetail.text,
+                    fontSize: PhoneDetail.headingSize,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: PhonePillRow(
+                children: [
+                  for (final works in _offeredWorks)
+                    PhonePill(
+                      label: _worksLabel(works, l10n),
+                      selected: works == _works,
+                      onTap: () => _select(works),
+                    ),
+                ],
+              ),
+            ),
+            if (titles.isEmpty)
+              SliverToBoxAdapter(child: _emptyGrid())
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  18,
+                  side,
+                  padding.bottom + 32,
+                ),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: _phoneGap,
+                    mainAxisSpacing: 14,
+                    mainAxisExtent: MediaCard.layoutHeight(
+                      context,
+                      width: cardWidth,
+                      aspectRatio: aspectRatio,
+                      hasSubtitle: true,
+                    ),
+                  ),
+                  itemCount: titles.length,
+                  itemBuilder: (_, index) => _card(
+                    titles[index],
+                    index: index,
+                    count: titles.length,
+                    width: cardWidth,
+                    aspectRatio: aspectRatio,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        PhoneTopBar(
+          trailing: _vm.supportsPersonFavorites
+              ? PhonePill(
+                  icon: person.isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  iconColor: person.isFavorite ? const Color(0xFFFF4757) : null,
+                  label: l10n.favorite,
+                  onTap: () => unawaited(_vm.toggleFavorite()),
+                )
+              : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _phoneHeader(AggregatedItem person) {
+    final l10n = AppLocalizations.of(context);
+    final badges = _badgesOf(person);
+    final bio = _bioOf(person);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 18,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _portrait(person, width: 118, radius: 14),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    person.name,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: PhoneDetail.text,
+                      fontSize: 27,
+                      height: 1.12,
+                      letterSpacing: -0.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [for (final badge in badges) _phoneBadge(badge)],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (bio == null)
+          Text(
+            l10n.personNoBiography,
+            style: TextStyle(color: PhoneDetail.faint, fontSize: 14.5),
+          )
+        else
+          PhoneSynopsis(text: bio, maxLines: 3),
+      ],
+    );
+  }
+
+  Widget _phoneBadge(String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+    decoration: BoxDecoration(
+      color: PhoneDetail.text.withValues(alpha: 0.08),
+      border: Border.all(color: PhoneDetail.hairline),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: PhoneDetail.text,
+        fontSize: 13.5,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+
+  List<String> _badgesOf(AggregatedItem person) => personBadges(
+    person,
+    AppLocalizations.of(context),
+    locale: Localizations.localeOf(context).toString(),
+  );
+
+  String? _bioOf(AggregatedItem person) => personBiography(
+    detailBiography(person, DetailSectionVisibility.of(widget.prefs)),
+  );
+
+  /// A list cut short would give the wrong number.
+  bool get _isCounted => _works == _Works.guest
+      ? _vm.filmographyEpisodesComplete
+      : _vm.filmographyComplete;
+
+  /// The buttons that have something to show, and the one that's picked.
+  Iterable<_Works> get _offeredWorks => _Works.values.where(
+    (works) =>
+        works == _Works.all || works == _works || _titlesOf(works).isNotEmpty,
+  );
+
+  static String _worksLabel(_Works works, AppLocalizations l10n) =>
+      switch (works) {
+        _Works.all => l10n.all,
+        _Works.movies => l10n.movies,
+        _Works.shows => l10n.personShows,
+        _Works.guest => l10n.guestAppearances,
+      };
+
   Widget _emptyGrid() => SizedBox(
     height: tvPx(300),
     child: Center(
@@ -281,14 +497,8 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
   Widget _header(AggregatedItem person) {
     final l10n = AppLocalizations.of(context);
     final onSurface = AppColorScheme.onSurface;
-    final badges = personBadges(
-      person,
-      l10n,
-      locale: Localizations.localeOf(context).toString(),
-    );
-    final bio = personBiography(
-      detailBiography(person, DetailSectionVisibility.of(widget.prefs)),
-    );
+    final badges = _badgesOf(person);
+    final bio = _bioOf(person);
     final bioStyle = TextStyle(
       color: onSurface.withValues(alpha: 0.6),
       fontSize: tvPx(30),
@@ -297,7 +507,7 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _portrait(person),
+        _portrait(person, width: tvPx(300), radius: tvPx(12)),
         SizedBox(width: tvPx(48)),
         Expanded(
           child: Padding(
@@ -363,26 +573,29 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
     );
   }
 
-  Widget _portrait(AggregatedItem person) {
-    final width = tvPx(300);
+  Widget _portrait(
+    AggregatedItem person, {
+    required double width,
+    required double radius,
+  }) {
     final tag = person.primaryImageTag;
     final initials = Center(
       child: Text(
         personInitials(person.name),
         style: TextStyle(
           color: AppColorScheme.onSurface.withValues(alpha: 0.6),
-          fontSize: tvPx(84),
+          fontSize: width * 0.28,
           fontWeight: FontWeight.w600,
         ),
       ),
     );
     return Container(
       width: width,
-      height: tvPx(450),
+      height: width * 1.5,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColorScheme.onSurface.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(tvPx(12)),
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: tag == null
           ? initials
@@ -423,10 +636,6 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
   Widget _filmographyHeader(AggregatedItem person, int count) {
     final l10n = AppLocalizations.of(context);
     final onSurface = AppColorScheme.onSurface;
-    // A list cut short would give the wrong number.
-    final counted = _works == _Works.guest
-        ? _vm.filmographyEpisodesComplete
-        : _vm.filmographyComplete;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -443,7 +652,7 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
                 fontWeight: FontWeight.w600,
               ),
             ),
-            if (count > 0 && counted) ...[
+            if (count > 0 && _isCounted) ...[
               SizedBox(width: tvPx(22)),
               Text(
                 l10n.shufflePickTitleCount(count),
@@ -466,24 +675,16 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
                   child: Row(
                     spacing: tvPx(16),
                     children: [
-                      for (final works in _Works.values)
-                        if (works == _Works.all ||
-                            works == _works ||
-                            _titlesOf(works).isNotEmpty)
-                          LibraryBkPill(
-                            focusNode: _nodeOf(works),
-                            label: switch (works) {
-                              _Works.all => l10n.all,
-                              _Works.movies => l10n.movies,
-                              _Works.shows => l10n.personShows,
-                              _Works.guest => l10n.guestAppearances,
-                            },
-                            selected: works == _works,
-                            onTap: () => _select(works),
-                            onFocused: () => _scrollTo(0),
-                            onUp: _focusBio,
-                            onDown: () => _enterGrid(count),
-                          ),
+                      for (final works in _offeredWorks)
+                        LibraryBkPill(
+                          focusNode: _nodeOf(works),
+                          label: _worksLabel(works, l10n),
+                          selected: works == _works,
+                          onTap: () => _select(works),
+                          onFocused: () => _scrollTo(0),
+                          onUp: _focusBio,
+                          onDown: () => _enterGrid(count),
+                        ),
                     ],
                   ),
                 ),

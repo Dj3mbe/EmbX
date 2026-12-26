@@ -22,10 +22,10 @@ enum DetailScreen {
   frost,
   marquee,
 
-  /// EmbX's own page, the one every Android TV title opens on.
+  /// EmbX's own page, the one every title opens on, on a TV and on a phone.
   embx,
 
-  /// EmbX's person page on Android TV.
+  /// EmbX's person page, on a TV and on a phone.
   embxPerson,
 
   /// Quick Look's drawer for an item it can't draw. The full page replaces
@@ -71,6 +71,7 @@ bool detailPageDraws(String? type) =>
 /// this.
 ///
 /// - Kids Mode keeps its own pages and never takes a theme's trees.
+/// - A TV and a phone have one page, EmbX's, whatever [style] says.
 /// - Quick Look's drawer ([quickLook]) draws only what Stage does.
 /// - A person takes the theme's person tree when there's one
 ///   ([personTree]), and anything [detailPageTypes] holds takes its details
@@ -89,7 +90,8 @@ DetailScreen pickDetailScreen({
     if (type == 'Series' || type == 'Movie') return DetailScreen.kids;
     return _styleScreen(DetailScreenStyle.minimalist, type);
   }
-  if (!quickLook && !detailsTree && PlatformDetection.isTV && detailPageDraws(type)) {
+  final ownPages = PlatformDetection.isTV || PlatformDetection.useMobileUi;
+  if (!quickLook && !detailsTree && ownPages && detailPageDraws(type)) {
     return DetailScreen.embx;
   }
   if (quickLook) {
@@ -97,7 +99,7 @@ DetailScreen pickDetailScreen({
   }
   if (type == 'Person') {
     if (personTree) return DetailScreen.personTree;
-    if (PlatformDetection.isTV) return DetailScreen.embxPerson;
+    if (ownPages) return DetailScreen.embxPerson;
   }
   if (detailsTree && detailPageDraws(type)) return DetailScreen.detailsTree;
   return _styleScreen(style, type);

@@ -206,10 +206,14 @@ void main() {
     late GoRouter router;
     final opened = <String>[];
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(
+      WidgetTester tester, {
+      Size size = const Size(1920, 1080),
+      double ratio = kTvTargetScale,
+    }) async {
       opened.clear();
-      tester.view.physicalSize = const Size(1920, 1080);
-      tester.view.devicePixelRatio = kTvTargetScale;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
       addTearDown(tester.view.reset);
       router = GoRouter(
         initialLocation: Destinations.collection('set'),
@@ -295,6 +299,32 @@ void main() {
       expect(focus(), 'collection_play');
       await press(tester, LogicalKeyboardKey.select);
       expect(opened.last, '/item/film2?serverId=srv&autoPlay=true');
+      await close(tester);
+    });
+
+    testWidgets('a phone lists the films under Play', (tester) async {
+      PlatformDetection.setTvMode(false);
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+      answer([
+        {
+          ..._film(1),
+          'RunTimeTicks': 126 * 600000000,
+          'Overview': 'Nine lights guard the pass.',
+        },
+        {..._film(2), 'RunTimeTicks': 60 * 600000000},
+      ]);
+      await open(tester, size: const Size(384, 832), ratio: 1);
+      expect(find.text('Lantern Keep'), findsOneWidget);
+      expect(find.text('3h 6m'), findsOneWidget);
+      expect(find.text('Play Film 1'), findsOneWidget);
+      expect(find.text('2001 · 2h 6m'), findsOneWidget);
+      expect(find.text('Nine lights guard the pass.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Film 2'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(opened, ['/item/film2?serverId=srv']);
       await close(tester);
     });
 

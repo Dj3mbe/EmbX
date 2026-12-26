@@ -6,43 +6,54 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A long scroll leaves hundreds of posters queued that nobody looks at any
-/// more. How many of them load before the three on screen?
+/// Scrolls past 420 posters in six seconds, none of which gets to load, then
+/// stops on three. Counts the ones scrolled past that load before those three.
+int _loadedFirst({required int slots, required bool leaving}) {
+  var waited = 0;
+  fakeAsync((async) {
+    withClock(Clock(() => async.getClock(DateTime(2026)).now()), () {
+      final s = ArtworkRequestScheduler(slots: slots);
+      final order = <String>[];
+      void want(String url) => s.acquire(url).then((_) => order.add(url));
+      void leaveRow(int row) {
+        for (var i = 0; leaving && i < 7; i++) {
+          s.leave('passed-$row-$i');
+        }
+      }
+
+      for (var row = 0; row < 60; row++) {
+        for (var i = 0; i < 7; i++) {
+          want('passed-$row-$i');
+        }
+        async.elapse(const Duration(milliseconds: 100));
+        if (row >= 4) leaveRow(row - 4);
+      }
+      for (var row = 56; row < 60; row++) {
+        leaveRow(row);
+      }
+      final before = order.length;
+      for (var i = 0; i < 3; i++) {
+        want('z-$i');
+      }
+      async.flushMicrotasks();
+      while (!order.contains('z-2')) {
+        s.release();
+        async.elapse(const Duration(milliseconds: 60));
+      }
+      waited = order.length - before - 3;
+    });
+  });
+  return waited;
+}
+
 void main() {
   for (final slots in [4, 2]) {
-    test('posters loaded before the three on screen, $slots at once', () {
-      fakeAsync((async) {
-        withClock(Clock(() => async.getClock(DateTime(2026)).now()), () {
-          final s = ArtworkRequestScheduler(slots: slots);
-          final order = <String>[];
-          void want(String url) => s.acquire(url).then((_) => order.add(url));
-          for (var row = 0; row < 60; row++) {
-            for (var i = 0; i < 7; i++) {
-              want('passed-$row-$i');
-            }
-            async.elapse(const Duration(milliseconds: 100));
-            for (var i = 0; row >= 4 && i < 7; i++) {
-              s.leave('passed-${row - 4}-$i');
-            }
-          }
-          for (var row = 56; row < 60; row++) {
-            for (var i = 0; i < 7; i++) {
-              s.leave('passed-$row-$i');
-            }
-          }
-          final before = order.length;
-          for (var i = 0; i < 3; i++) {
-            want('z-$i');
-          }
-          async.flushMicrotasks();
-          while (!order.contains('z-2')) {
-            s.release();
-            async.elapse(const Duration(milliseconds: 60));
-          }
-          final waited = order.length - before - 3;
-          expect(waited, 0);
-        });
-      });
+    test('what was scrolled past waits for what is on screen, $slots at once', () {
+      expect(_loadedFirst(slots: slots, leaving: true), 0);
+    });
+
+    test('without that, it all loads first, $slots at once', () {
+      expect(_loadedFirst(slots: slots, leaving: false), 420 - slots);
     });
   }
 

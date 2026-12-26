@@ -16,6 +16,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/playback_time_label.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
@@ -30,16 +31,19 @@ import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../widgets/offline_aware_image.dart';
 import '../detail/detail_backdrop.dart';
 import '../detail/detail_layout_metrics.dart';
 import '../detail/minimalist/widgets/embx_synopsis.dart';
+import '../detail/phone/phone_detail_parts.dart';
 import 'library_browse_screen.dart';
 
 /// A collection on TV, as BK's box set page (TvBoxSetScreen.kt): artwork,
 /// title, facts and description, Play on the next film to watch, then the
 /// films, oldest first. Focus opens on Play, Down reaches the films and Up
-/// comes back. A list of more than [CollectionViewModel.maxFilms] opens as the
-/// library grid, and so does any collection in Kids Mode or off a TV.
+/// comes back. A phone gets the same page for touch, the films in a list. A list
+/// of more than [CollectionViewModel.maxFilms] opens as the library grid, and
+/// so does any collection in Kids Mode or on a desktop.
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({
     super.key,
@@ -83,7 +87,7 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
-    if (!PlatformDetection.isTV ||
+    if (!(PlatformDetection.isTV || PlatformDetection.useMobileUi) ||
         _prefs.get(UserPreferences.kidsModeEnabled)) {
       return;
     }
@@ -94,6 +98,7 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
           .clientForServerOrActive(widget.serverId),
       serverId: widget.serverId,
       card: widget.card,
+      withOverviews: PlatformDetection.useMobileUi,
     )..addListener(_onChanged);
     unawaited(_vm!.load());
   }
@@ -243,6 +248,11 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
         backgroundColor: Colors.black,
         body: NavigationLayout(
           showNavigationChrome: false,
+          // The phone's page brings its own once it's drawn.
+          showBackButton:
+              PlatformDetection.useMobileUi &&
+              (vm.state == CollectionPageState.error ||
+                  vm.state == CollectionPageState.ready && !hasFilms),
           child: switch (vm.state) {
             CollectionPageState.error => _message(
               describeError(vm.error!, l10n),
@@ -278,7 +288,91 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
     ),
   );
 
-  Widget _page(CollectionViewModel vm) => SingleChildScrollView(
+  Widget _page(CollectionViewModel vm) =>
+      PlatformDetection.useMobileUi ? _phonePage(vm) : _tvPage(vm);
+
+  Widget _phonePage(CollectionViewModel vm) {
+    final l10n = AppLocalizations.of(context);
+    final set = vm.collection;
+    final next = vm.next;
+    final overview = set?.overview?.trim() ?? '';
+    final runtime = vm.runtime;
+    final side = PhoneDetail.sideOf(context);
+    return PhoneDetailPage(
+      prefs: _prefs,
+      artUrl: _artUrl,
+      titleAt: 0.24,
+      titleHeight: 46,
+      trailing: set == null
+          ? null
+          : PhoneRoundButton(
+              icon: Icons.more_horiz,
+              label: l10n.spotlightMoreActions,
+              onTap: () => showContextMenu(context, set),
+            ),
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            set?.name ?? '',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: PhoneTitle.titleStyle,
+          ),
+          const SizedBox(height: 10),
+          PhoneFacts(
+            facts: [
+              ..._facts(vm),
+              if (runtime != null) formatRuntimeShort(runtime),
+            ],
+          ),
+          if (overview.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            PhoneSynopsis(text: overview, maxLines: 3),
+          ],
+          if (next != null) ...[
+            const SizedBox(height: 16),
+            PhonePlayButton(
+              label: _playLabel(vm, next),
+              focusNode: _playFocus,
+              onTap: () => _play(next),
+            ),
+          ],
+          const SizedBox(height: 26),
+        ],
+      ),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: side - 6),
+          sliver: SliverList.builder(
+            itemCount: vm.films.length,
+            itemBuilder: (context, index) {
+              final film = vm.films[index];
+              return _PhoneFilmRow(
+                key: ValueKey(film.id),
+                film: film,
+                imageUrl: film.primaryImageTag == null
+                    ? null
+                    : vm.imageApi.getPrimaryImageUrl(
+                        film.id,
+                        maxWidth: artworkRequestWidth(
+                          _PhoneFilmRow.posterWidth,
+                          MediaQuery.devicePixelRatioOf(context),
+                          ArtworkShape.poster,
+                        ),
+                        tag: film.primaryImageTag,
+                      ),
+                onTap: () => _openFilm(film),
+                onLongPress: () => showContextMenu(context, film),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tvPage(CollectionViewModel vm) => SingleChildScrollView(
     controller: _scroll,
     child: Stack(
       children: [
@@ -348,12 +442,34 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
   static bool _onlyFilms(CollectionViewModel vm) =>
       vm.films.every((film) => film.type == 'Movie');
 
-  Widget _hero(CollectionViewModel vm) {
+  /// How many films, their years, and how many of them are watched.
+  List<String> _facts(CollectionViewModel vm) {
     final l10n = AppLocalizations.of(context);
-    final films = vm.films;
-    final next = vm.next;
+    final count = vm.films.length;
     final years = vm.years;
     final watched = vm.watchedCount;
+    return [
+      if (count > 0)
+        _onlyFilms(vm)
+            ? l10n.marqueeFilmCount(count)
+            : l10n.shufflePickTitleCount(count),
+      if (years != null)
+        years.first == years.last
+            ? '${years.first}'
+            : '${years.first} – ${years.last}',
+      if (watched > 0) l10n.collectionWatched(watched, count),
+    ];
+  }
+
+  String _playLabel(CollectionViewModel vm, AggregatedItem next) {
+    final l10n = AppLocalizations.of(context);
+    return vm.isStarted
+        ? '${l10n.continueAction} · ${next.name}'
+        : l10n.playTitle(next.name);
+  }
+
+  Widget _hero(CollectionViewModel vm) {
+    final next = vm.next;
     final overview = vm.collection?.overview?.trim() ?? '';
     final name = vm.collection?.name ?? '';
     final onSurface = AppColorScheme.onSurface;
@@ -376,18 +492,9 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
           ),
         ),
         SizedBox(height: tvPx(24)),
-        if (films.isNotEmpty)
+        if (vm.films.isNotEmpty)
           Text(
-            [
-              _onlyFilms(vm)
-                  ? l10n.marqueeFilmCount(films.length)
-                  : l10n.shufflePickTitleCount(films.length),
-              if (years != null)
-                years.first == years.last
-                    ? '${years.first}'
-                    : '${years.first} – ${years.last}',
-              if (watched > 0) l10n.collectionWatched(watched, films.length),
-            ].join('  ·  '),
+            _facts(vm).join('  ·  '),
             style: TextStyle(
               color: onSurface,
               fontSize: tvPx(30),
@@ -426,9 +533,7 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
         if (next != null)
           _PlayButton(
             focusNode: _playFocus,
-            label: vm.isStarted
-                ? '${l10n.continueAction} · ${next.name}'
-                : l10n.playTitle(next.name),
+            label: _playLabel(vm, next),
             onPressed: () => _play(next),
             onFocused: () => _scrollTo(0),
             onUp: _synopsisFocusable ? _synopsisFocus.requestFocus : null,
@@ -516,6 +621,118 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
         watchedBehavior: watchedBehavior,
         itemType: film.type,
         onTap: () => _openFilm(film),
+      ),
+    );
+  }
+}
+
+/// One film of a set on a phone: its poster, then its facts and description.
+class _PhoneFilmRow extends StatelessWidget {
+  const _PhoneFilmRow({
+    super.key,
+    required this.film,
+    required this.imageUrl,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final AggregatedItem film;
+  final String? imageUrl;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  static const posterWidth = 78.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final blank = ColoredBox(color: AppColorScheme.surfaceVariant);
+    final runtime = film.runtime;
+    final rating = film.officialRating;
+    final overview = film.overview?.trim() ?? '';
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: posterWidth,
+                  height: posterWidth * 1.5,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (imageUrl case final url?)
+                        OfflineAwareImage(
+                          imageUrl: url,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => blank,
+                          errorWidget: (_, _, _) => blank,
+                        )
+                      else
+                        blank,
+                      if (film.isPlayed)
+                        const Positioned(
+                          top: 6,
+                          right: 6,
+                          child: PhoneWatchedMark(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    Text(
+                      film.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: PhoneDetail.text,
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (film.productionYear case final year?) '$year',
+                        if (runtime != null && runtime > Duration.zero)
+                          formatRuntimeShort(runtime),
+                        if (rating != null && rating.isNotEmpty) rating,
+                      ].join(' · '),
+                      style: TextStyle(color: PhoneDetail.faint, fontSize: 13),
+                    ),
+                    if (overview.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        overview,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: PhoneDetail.soft,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

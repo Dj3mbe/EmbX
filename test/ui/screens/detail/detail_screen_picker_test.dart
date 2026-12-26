@@ -134,6 +134,41 @@ void main() {
     }
   });
 
+  test('a phone has one page for every title, whatever style was picked', () {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+    addTearDown(
+      () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+    );
+    for (final style in s) {
+      for (final (type, screen) in [
+        ('Movie', DetailScreen.embx),
+        ('Series', DetailScreen.embx),
+        ('Season', DetailScreen.embx),
+        ('Episode', DetailScreen.embx),
+        (null, DetailScreen.embx),
+        ('Person', DetailScreen.embxPerson),
+      ]) {
+        expect(
+          pickDetailScreen(type: type, style: style),
+          screen,
+          reason: '$type in ${style.name}',
+        );
+      }
+      expect(
+        pickDetailScreen(type: 'Movie', style: style, kidsMode: true),
+        DetailScreen.kids,
+      );
+      expect(
+        pickDetailScreen(type: 'Movie', style: style, detailsTree: true),
+        DetailScreen.detailsTree,
+      );
+    }
+    expect(
+      pickDetailScreen(type: 'Playlist', style: DetailScreenStyle.modern),
+      DetailScreen.modern,
+    );
+  });
+
   test('Kids Mode keeps its own pages and never takes a tree', () {
     for (final style in s) {
       for (final (type, screen) in [
