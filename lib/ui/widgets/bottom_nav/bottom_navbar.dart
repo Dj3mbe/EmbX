@@ -216,8 +216,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
       title: bottomNavTabLabel(l10n, BottomNavTab.forYou),
       entries: [
         ...libraryEntries(collections: true),
-        if (_controller.showsFavorites)
-          page(BottomNavTab.favorites, Icons.favorite_rounded),
+        page(BottomNavTab.favorites, Icons.favorite_rounded),
         page(BottomNavTab.calendar, Icons.calendar_month_rounded),
         ...libraryEntries(collections: false),
       ],

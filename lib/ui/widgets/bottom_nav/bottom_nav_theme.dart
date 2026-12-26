@@ -63,7 +63,7 @@ class BottomNavTheme {
 
     Color surface;
     if (tvSurface) {
-      surface = AppColorScheme.surface.withValues(alpha: 0.94);
+      surface = AppColorScheme.surface;
     } else if (spec.transparentNavbarSurface) {
       // A see-through bar over artwork can't be read, so it keeps the theme's
       // own background and lets the edge carry the look.

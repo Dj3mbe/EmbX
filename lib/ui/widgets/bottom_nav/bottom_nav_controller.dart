@@ -139,8 +139,6 @@ class BottomNavController extends ChangeNotifier {
     ];
   }
 
-  bool get showsFavorites => _prefs.get(UserPreferences.showFavoritesButton);
-
   /// The collection type of the library [route] shows, or null.
   String? libraryTypeAt(String? route) {
     final path = Uri.tryParse(route ?? '')?.pathSegments ?? const [];
