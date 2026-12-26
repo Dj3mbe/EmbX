@@ -284,100 +284,92 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
     final room = MediaQuery.sizeOf(context).width - side * 2;
     final columns = math.max(3, (room + _phoneGap) ~/ (130 + _phoneGap));
     final cardWidth = (room - _phoneGap * (columns - 1)) / columns;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: AppColorScheme.background),
-        CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, padding.top + 68, side, 0),
-              sliver: SliverToBoxAdapter(child: _phoneHeader(person)),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 26, side, 12),
-              sliver: SliverToBoxAdapter(
-                child: Text.rich(
-                  TextSpan(
-                    text: l10n.spotlightFilmography,
-                    children: [
-                      if (titles.isNotEmpty && _isCounted)
-                        TextSpan(
-                          text: '  ${l10n.shufflePickTitleCount(titles.length)}',
-                          style: TextStyle(
-                            color: PhoneDetail.faint,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                    ],
-                  ),
-                  style: TextStyle(
-                    color: PhoneDetail.text,
-                    fontSize: PhoneDetail.headingSize,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: PhonePillRow(
+    return PhonePageFrame(
+      trailing: _vm.supportsPersonFavorites
+          ? PhonePill(
+              icon: person.isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              iconColor: person.isFavorite ? const Color(0xFFFF4757) : null,
+              label: l10n.favorite,
+              onTap: () => unawaited(_vm.toggleFavorite()),
+            )
+          : null,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, padding.top + 68, side, 0),
+          sliver: SliverToBoxAdapter(child: _phoneHeader(person)),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, 26, side, 12),
+          sliver: SliverToBoxAdapter(
+            child: Text.rich(
+              TextSpan(
+                text: l10n.spotlightFilmography,
                 children: [
-                  for (final works in _offeredWorks)
-                    PhonePill(
-                      label: _worksLabel(works, l10n),
-                      selected: works == _works,
-                      onTap: () => _select(works),
+                  if (titles.isNotEmpty && _isCounted)
+                    TextSpan(
+                      text: '  ${l10n.shufflePickTitleCount(titles.length)}',
+                      style: TextStyle(
+                        color: PhoneDetail.faint,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                 ],
               ),
+              style: TextStyle(
+                color: PhoneDetail.text,
+                fontSize: PhoneDetail.headingSize,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            if (titles.isEmpty)
-              SliverToBoxAdapter(child: _emptyGrid())
-            else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  side,
-                  18,
-                  side,
-                  padding.bottom + 32,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: PhonePillRow(
+            children: [
+              for (final works in _offeredWorks)
+                PhonePill(
+                  label: _worksLabel(works, l10n),
+                  selected: works == _works,
+                  onTap: () => _select(works),
                 ),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: _phoneGap,
-                    mainAxisSpacing: 14,
-                    mainAxisExtent: MediaCard.layoutHeight(
-                      context,
-                      width: cardWidth,
-                      aspectRatio: aspectRatio,
-                      hasSubtitle: true,
-                    ),
-                  ),
-                  itemCount: titles.length,
-                  itemBuilder: (_, index) => _card(
-                    titles[index],
-                    index: index,
-                    count: titles.length,
-                    width: cardWidth,
-                    aspectRatio: aspectRatio,
-                  ),
+            ],
+          ),
+        ),
+        if (titles.isEmpty)
+          SliverToBoxAdapter(child: _emptyGrid())
+        else
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              side,
+              18,
+              side,
+              padding.bottom + 32,
+            ),
+            sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: _phoneGap,
+                mainAxisSpacing: 14,
+                mainAxisExtent: MediaCard.layoutHeight(
+                  context,
+                  width: cardWidth,
+                  aspectRatio: aspectRatio,
+                  hasSubtitle: true,
                 ),
               ),
-          ],
-        ),
-        PhoneTopBar(
-          trailing: _vm.supportsPersonFavorites
-              ? PhonePill(
-                  icon: person.isFavorite
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  iconColor: person.isFavorite ? const Color(0xFFFF4757) : null,
-                  label: l10n.favorite,
-                  onTap: () => unawaited(_vm.toggleFavorite()),
-                )
-              : null,
-        ),
+              itemCount: titles.length,
+              itemBuilder: (_, index) => _card(
+                titles[index],
+                index: index,
+                count: titles.length,
+                width: cardWidth,
+                aspectRatio: aspectRatio,
+              ),
+            ),
+          ),
       ],
     );
   }

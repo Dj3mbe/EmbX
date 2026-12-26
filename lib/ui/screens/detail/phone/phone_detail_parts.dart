@@ -30,6 +30,10 @@ abstract final class PhoneDetail {
   static bool isWide(BuildContext context) =>
       MediaQuery.orientationOf(context) == Orientation.landscape;
 
+  /// A phone on its side, with no height to spare.
+  static bool isShort(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 500;
+
   /// The page's margin, clear of a notch when the phone is on its side.
   static double sideOf(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
@@ -87,56 +91,119 @@ class PhoneDetailPage extends StatelessWidget {
       textTop: top + titleHeight,
       fade: size.height * 0.12,
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: AppColorScheme.background),
-        CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Stack(
-                children: [
-                  if (wide)
-                    Positioned.fill(child: art)
-                  else
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: top + titleHeight + size.height * 0.12,
-                      child: art,
+    return PhonePageFrame(
+      trailing: trailing,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Stack(
+            children: [
+              if (wide)
+                Positioned.fill(child: art)
+              else
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: top + titleHeight + size.height * 0.12,
+                  child: art,
+                ),
+              Container(
+                constraints: wide
+                    ? BoxConstraints(
+                        minHeight:
+                            size.height *
+                            (PhoneDetail.isShort(context) ? 0.9 : 0.72),
+                      )
+                    : null,
+                padding: EdgeInsets.fromLTRB(side, top, side, 0),
+                alignment: AlignmentDirectional.topStart,
+                child: DetailHold(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: wide
+                          ? math.min(
+                              PhoneDetail._textWidth,
+                              size.width * 0.6 - side,
+                            )
+                          : PhoneDetail._textWidth,
                     ),
-                  Container(
-                    constraints: wide
-                        ? BoxConstraints(minHeight: size.height * 0.9)
-                        : null,
-                    padding: EdgeInsets.fromLTRB(side, top, side, 0),
-                    alignment: AlignmentDirectional.topStart,
-                    child: DetailHold(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: wide
-                              ? math.min(
-                                  PhoneDetail._textWidth,
-                                  size.width * 0.6 - side,
-                                )
-                              : PhoneDetail._textWidth,
-                        ),
-                        child: header,
-                      ),
-                    ),
+                    child: header,
                   ),
-                ],
+                ),
               ),
-            ),
-            ...slivers,
-            SliverToBoxAdapter(child: SizedBox(height: padding.bottom + 32)),
-          ],
+            ],
+          ),
         ),
-        PhoneTopBar(trailing: trailing),
+        ...slivers,
+        SliverToBoxAdapter(child: SizedBox(height: padding.bottom + 32)),
       ],
     );
   }
+}
+
+/// A page that scrolls under Back and [trailing]. A shade settles behind them
+/// and the clock as the page moves, so nothing runs through either.
+class PhonePageFrame extends StatefulWidget {
+  const PhonePageFrame({super.key, required this.slivers, this.trailing});
+
+  final List<Widget> slivers;
+  final Widget? trailing;
+
+  @override
+  State<PhonePageFrame> createState() => _PhonePageFrameState();
+}
+
+class _PhonePageFrameState extends State<PhonePageFrame> {
+  /// How far the page scrolls before the shade is settled.
+  static const _settled = 64.0;
+
+  final _shade = ValueNotifier(0.0);
+
+  @override
+  void dispose() {
+    _shade.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollUpdateNotification notification) {
+    if (notification.depth == 0) {
+      _shade.value = (notification.metrics.pixels / _settled).clamp(0.0, 1.0);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ColoredBox(color: AppColorScheme.background),
+      NotificationListener<ScrollUpdateNotification>(
+        onNotification: _onScroll,
+        child: CustomScrollView(slivers: widget.slivers),
+      ),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: MediaQuery.paddingOf(context).top + 84,
+        child: IgnorePointer(
+          child: ValueListenableBuilder(
+            valueListenable: _shade,
+            builder: (_, amount, _) {
+              if (amount == 0) return const SizedBox.shrink();
+              Color shade(double alpha) =>
+                  AppColorScheme.background.withValues(alpha: alpha * amount);
+              return _Shade(
+                colors: [shade(0.98), shade(0.9), shade(0)],
+                stops: const [0, 0.62, 1],
+              );
+            },
+          ),
+        ),
+      ),
+      PhoneTopBar(trailing: widget.trailing),
+    ],
+  );
 }
 
 class _Art extends StatelessWidget {
@@ -299,7 +366,8 @@ class PhoneRoundButton extends StatelessWidget {
 }
 
 /// The title art, or the title itself, resting on the facts under it. Its
-/// height never changes, so the text always starts where the shade is.
+/// height is the same for every title, so the text always starts where the
+/// shade is.
 class PhoneTitle extends StatelessWidget {
   const PhoneTitle({super.key, required this.title, this.logo});
 
@@ -308,13 +376,16 @@ class PhoneTitle extends StatelessWidget {
 
   static const height = 104.0;
   static const logoWidth = 260.0;
-  static const logoHeight = 92.0;
+  static const _gap = 12.0;
+
+  static double logoHeightOf(BuildContext context) =>
+      PhoneDetail.isShort(context) ? 54 : height - _gap;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: height,
+    height: logoHeightOf(context) + _gap,
     child: Padding(
-      padding: const EdgeInsets.only(bottom: height - logoHeight),
+      padding: const EdgeInsets.only(bottom: _gap),
       child: Align(
         alignment: AlignmentDirectional.bottomStart,
         child:

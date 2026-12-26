@@ -474,7 +474,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               final url? => LogoView(
                 imageUrl: url,
                 maxWidth: PhoneTitle.logoWidth,
-                maxHeight: PhoneTitle.logoHeight,
+                maxHeight: PhoneTitle.logoHeightOf(context),
               ),
               null => null,
             },
