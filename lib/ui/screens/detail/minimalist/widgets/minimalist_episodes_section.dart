@@ -623,7 +623,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     if (widget.embx && _isSeries && play != null) {
       _browseTimer?.cancel();
       _vm.browseEpisode(episode);
-      play();
+      unawaited(_playFromCard(play));
       return;
     }
     final location = Destinations.item(
@@ -635,6 +635,15 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
       ),
     );
     _isEpisode ? context.pushReplacement(location) : context.push(location);
+  }
+
+  /// Focus comes back from the player to the Play button. Left on the card,
+  /// it would pick the episode just watched again over the one up next.
+  Future<void> _playFromCard(Future<void> Function() play) async {
+    await play();
+    if (!mounted || !(ModalRoute.isCurrentOf(context) ?? true)) return;
+    _browseTimer?.cancel();
+    widget.entryFocusNode?.requestFocus();
   }
 
   /// Whether the cards want their descriptions, before any ceiling has a say.

@@ -600,10 +600,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
 
   /// Plays the episode picked in the rail, with the version, audio and
   /// subtitles the page has chosen, carrying on where it was left.
-  void _playPicked() {
+  Future<void> _playPicked() async {
     final episode = viewModel.playEpisode;
     if (!mounted || episode == null) return;
-    _play(
+    await _play(
       context,
       episode,
       resume: (episode.playbackPositionTicks ?? 0) > 0 && !episode.isPlayed,
@@ -3498,6 +3498,15 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       if (openInExternalPlayer) {
         manager.forceExternalPlayerOnce();
       }
+      if (viewModel.refreshing case final refreshing?) {
+        await refreshing.timeout(
+          ItemDetailViewModel.showWaitCap,
+          onTimeout: () {},
+        );
+        if (!context.mounted) return;
+        final shown = viewModel.item;
+        if (shown != null && shown.id == item.id) item = shown;
+      }
       await _playInternal(
         context,
         item,
@@ -4135,7 +4144,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
 
     if (reloadOnReturn) {
-      viewModel.load();
+      unawaited(viewModel.load(keepPage: true));
     }
     return true;
   }

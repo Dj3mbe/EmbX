@@ -427,8 +427,9 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// The episode up next, whatever the rail or the tabs have picked.
   AggregatedItem? get upNextEpisode => _baseEpisode;
 
-  /// Set by the page's Play button: plays [playEpisode] the way Play would.
-  VoidCallback? playPicked;
+  /// Set by the page's Play button: plays [playEpisode] the way Play would,
+  /// and ends once the player has closed.
+  Future<void> Function()? playPicked;
 
   /// The episode picked in the rail, by focus or to play it: Play, the header
   /// and the file lines follow it, as they do a season tab.
@@ -783,8 +784,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// held, so twenty kept pages stay small on a 1 GB stick.
   static const _keptEpisodeLimit = 300;
 
-  /// Whether this page was drawn from [_keptPages], so a failed refresh
-  /// leaves it up rather than swapping it for an error.
+  /// Whether this page was drawn from [_keptPages].
   bool _drawnFromKept = false;
   bool _firstLoadDone = false;
 
@@ -1048,18 +1048,42 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (!_isDisposed && _item?.type == 'Series') await _loadNextUp();
   }
 
-  Future<void> load({String? mediaSourceId}) =>
-      traceAsync('mf.detail.load', () => _load(mediaSourceId: mediaSourceId));
+  /// With [keepPage], a page already on screen stays up while it's asked for
+  /// again, for a return from the player or another version of the same file.
+  Future<void> load({String? mediaSourceId, bool keepPage = false}) =>
+      traceAsync(
+        'mf.detail.load',
+        () => _load(mediaSourceId: mediaSourceId, keepPage: keepPage),
+      );
 
-  Future<void> _load({String? mediaSourceId}) async {
-    _similarInitialLoadComplete = false;
-    _state = ItemDetailState.loading;
+  /// Runs while a page that stayed up learns where its title stands after a
+  /// play, so a quick Play doesn't start from what it showed before.
+  Future<void>? get refreshing => _refresh?.future;
+  Completer<void>? _refresh;
+
+  void _endRefresh() {
+    _refresh?.complete();
+    _refresh = null;
+  }
+
+  Future<void> _load({String? mediaSourceId, bool keepPage = false}) async {
+    final stays =
+        keepPage &&
+        _state == ItemDetailState.ready &&
+        !_isCardCopy &&
+        _keptTypes.contains(_item?.type);
+    _endRefresh();
+    if (stays && mediaSourceId == null) _refresh = Completer<void>();
+    if (!stays) {
+      _similarInitialLoadComplete = false;
+      _state = ItemDetailState.loading;
+      _parentActors = const [];
+      _parentCollections = const [];
+    }
     _castLoadGeneration++;
-    _parentActors = const [];
     _collectionItems = const [];
     _parentCollectionsRequested = false;
     _parentCollectionsLoad++;
-    _parentCollections = const [];
     _flattenedIds = null;
     _customOrderIds = null;
     _playlistIndexEntries = null;
@@ -1101,7 +1125,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       _isCardCopy = true;
       _state = ItemDetailState.ready;
     }
-    notifyListeners();
+    if (!stays) notifyListeners();
 
     try {
       // Starts the series lookup an unrated episode needs alongside the item
@@ -1127,6 +1151,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       if (gate != null && await gate.isBlocked(candidate)) {
         _item = null;
         _state = ItemDetailState.blocked;
+        _endRefresh();
         notifyListeners();
         return;
       }
@@ -1135,6 +1160,8 @@ class ItemDetailViewModel extends ChangeNotifier {
       _restoreTrackChoices();
       _isCardCopy = false;
       _state = ItemDetailState.ready;
+      // A show also waits for its next episode.
+      if (candidate.type != 'Series') _endRefresh();
       notifyListeners();
 
       traceAsync('mf.detail.loadSecondary', _loadSecondary);
@@ -1142,8 +1169,9 @@ class ItemDetailViewModel extends ChangeNotifier {
         unawaited(_refreshKeptSeriesEpisodes());
       }
     } catch (e) {
-      // A page drawn from what it held stays up when the refresh fails.
-      if (_drawnFromKept && _item != null) return;
+      _endRefresh();
+      // A page already showing its title stays up when the refresh fails.
+      if (_state == ItemDetailState.ready && !_isCardCopy) return;
       _error = e;
       // The card was only standing in for the item, so a failed load drops it.
       if (_isCardCopy) _item = null;
@@ -1563,6 +1591,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       }
     } catch (_) {
       // A failed refresh keeps the Next Up already shown.
+      _endRefresh();
       return;
     }
 
@@ -1591,6 +1620,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (_isDisposed || request != _nextUpRequest) return;
     _nextUp = full;
     _firstUnplayed = first;
+    _endRefresh();
     notifyListeners();
     unawaited(_behindThePage(_loadCrossLibraryCopies));
   }
