@@ -1,0 +1,45 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:embx/util/network_errors.dart';
+
+DioException _dio(DioExceptionType type, {int? status}) {
+  final request = RequestOptions(path: '/Items');
+  return DioException(
+    requestOptions: request,
+    type: type,
+    response: status == null
+        ? null
+        : Response(requestOptions: request, statusCode: status),
+  );
+}
+
+// The library and favorites screens key their localized connection message on
+// this, so a wrong answer shows raw exception text to the user again.
+void main() {
+  test('unreachable server shapes count as network errors', () {
+    expect(
+      isNetworkException(_dio(DioExceptionType.connectionTimeout)),
+      isTrue,
+    );
+    expect(isNetworkException(_dio(DioExceptionType.connectionError)), isTrue);
+    expect(isNetworkException(_dio(DioExceptionType.sendTimeout)), isTrue);
+    expect(isNetworkException(_dio(DioExceptionType.receiveTimeout)), isTrue);
+  });
+
+  test('server answers and plain bugs do not', () {
+    expect(isNetworkException(_dio(DioExceptionType.badResponse)), isFalse);
+    expect(isNetworkException(_dio(DioExceptionType.cancel)), isFalse);
+    expect(isNetworkException(StateError('bug')), isFalse);
+    expect(isNetworkException(null), isFalse);
+  });
+
+  test('a 5xx other than 503 is worth one lighter try at once', () {
+    bool worth(int status) =>
+        worthLighterRetry(_dio(DioExceptionType.badResponse, status: status));
+    expect(worth(500), isTrue);
+    expect(worth(504), isTrue);
+    expect(worth(503), isFalse);
+    expect(worth(404), isFalse);
+    expect(worthLighterRetry(_dio(DioExceptionType.connectionError)), isFalse);
+  });
+}

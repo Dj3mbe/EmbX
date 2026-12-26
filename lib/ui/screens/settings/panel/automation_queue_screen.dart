@@ -1,0 +1,248 @@
+part of '../settings_side_panel.dart';
+
+class _AutomationQueueScreen extends StatefulWidget {
+  const _AutomationQueueScreen({this.embedded = false});
+
+  /// Drawn as part of Playback → Advanced, without the rows Playback shows.
+  final bool embedded;
+
+  @override
+  State<_AutomationQueueScreen> createState() => _AutomationQueueScreenState();
+}
+
+class _AutomationQueueScreenState extends State<_AutomationQueueScreen> {
+  late final UserPreferences _prefs;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = GetIt.instance<UserPreferences>();
+    _prefs.addListener(_onPreferencesChanged);
+  }
+
+  @override
+  void dispose() {
+    _prefs.removeListener(_onPreferencesChanged);
+    super.dispose();
+  }
+
+  void _onPreferencesChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  /// The three choices for one segment type, each carrying the whole
+  /// preference value.
+  ///
+  /// The selected action maps back to [current] verbatim rather than to a
+  /// freshly serialised string, so the picker still marks it as selected
+  /// when the stored value lists its types in some other order.
+  Map<String, String> _segmentActionOptions(
+    AppLocalizations l10n,
+    String current,
+    Map<MediaSegmentType, MediaSegmentAction> actions,
+    MediaSegmentType type,
+  ) {
+    final selected = actions[type] ?? MediaSegmentAction.nothing;
+    String valueFor(MediaSegmentAction action) => action == selected
+        ? current
+        : withMediaSegmentAction(current, type, action);
+    return {
+      valueFor(MediaSegmentAction.askToSkip): l10n.settingsPromptUser,
+      valueFor(MediaSegmentAction.skip): l10n.settingsSkip,
+      valueFor(MediaSegmentAction.nothing): l10n.settingsDoNothing,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cinemaEnabled = _prefs.get(UserPreferences.cinemaModeEnabled) ||
+        _prefs.get(UserPreferences.cinemaModeEpisodesEnabled);
+    final nextUpBehavior = _prefs.get(UserPreferences.nextUpBehavior);
+    final mediaSegmentActions = _prefs.get(UserPreferences.mediaSegmentActions);
+    final segmentActions = parseMediaSegmentActions(mediaSegmentActions);
+    final promptsForAnySegment = segmentActions.values.any(
+      (action) => action == MediaSegmentAction.askToSkip,
+    );
+    final showNextUpOptions = nextUpBehavior != NextUpBehavior.disabled;
+    // Gated on the outro, since this replaces the Skip Outro button.
+    final showReplaceSkipOutroWithNextUp =
+        showNextUpOptions &&
+        segmentActions[MediaSegmentType.outro] == MediaSegmentAction.askToSkip;
+
+    final playbackRows = !widget.embedded;
+    return _settingsBody(
+      context,
+      embedded: widget.embedded,
+      title: l10n.skippingAndAutoplay,
+      children: [
+          _SectionHeader(l10n.playbackEnhancements),
+          adaptiveListSection(
+            children: [
+              if (_cinemaModeRows) ...[
+                SwitchPreferenceTile(
+                  preference: UserPreferences.cinemaModeEnabled,
+                  title: l10n.settingsCinemaMode,
+                  subtitle: l10n.settingsCinemaModeSubtitle,
+                  icon: Icons.movie_filter,
+                ),
+                SwitchPreferenceTile(
+                  preference: UserPreferences.cinemaModeEpisodesEnabled,
+                  title: l10n.settingsCinemaModeEpisodes,
+                  subtitle: l10n.settingsCinemaModeEpisodesSubtitle,
+                  icon: Icons.live_tv,
+                ),
+                if (cinemaEnabled)
+                  SwitchPreferenceTile(
+                    preference: UserPreferences.cinemaModeSkipEnabled,
+                    title: l10n.cinemaSkipPrerolls,
+                    subtitle: l10n.cinemaSkipPrerollsDescription,
+                    icon: Icons.skip_next,
+                  ),
+              ],
+              // Every type writes to the one preference. The key stays the
+              // same across picks so the tile, and the focus on it, survive.
+              // The tile picks up a sibling's change on rebuild.
+              for (final type in configurableMediaSegmentTypes)
+                if (playbackRows || !_offTvAdvanced.contains(type))
+                StringPickerPreferenceTile(
+                  key: ValueKey('segmentAction_${type.name}'),
+                  preference: UserPreferences.mediaSegmentActions,
+                  title: l10n.settingsMediaSegmentTypeAction(type.displayName),
+                  icon: Icons.content_cut,
+                  options: _segmentActionOptions(
+                    l10n,
+                    mediaSegmentActions,
+                    segmentActions,
+                    type,
+                  ),
+                ),
+              if (playbackRows && (promptsForAnySegment || showNextUpOptions))
+                EnumPreferenceTile<MediaSegmentCountdown>(
+                  preference: UserPreferences.mediaSegmentCountdown,
+                  title: l10n.settingsMediaSegmentCountdown,
+                  icon: Icons.timer_outlined,
+                  labelOf: (v) => switch (v) {
+                    MediaSegmentCountdown.progressBar =>
+                      l10n.settingsProgressBar,
+                    MediaSegmentCountdown.timer => l10n.settingsTimer,
+                    MediaSegmentCountdown.both => l10n.settingsBoth,
+                    MediaSegmentCountdown.none => l10n.settingsNone,
+                  },
+                ),
+              if (promptsForAnySegment)
+                EmbxRowHelp(
+                  _AdvancedHelp.autoHideSkip,
+                  child: EnumPreferenceTile<MediaSegmentAutoHide>(
+                    preference: UserPreferences.mediaSegmentAutoHide,
+                    title: l10n.settingsSkipButtonAutoHide,
+                    description: l10n.settingsSkipButtonAutoHideDescription,
+                    icon: Icons.visibility_off_outlined,
+                    labelOf: (v) => switch (v) {
+                      MediaSegmentAutoHide.off => l10n.off,
+                      _ => l10n.secondsValue(v.seconds),
+                    },
+                  ),
+                ),
+            ],
+          ),
+          _SectionHeader(l10n.automaticQueuing),
+          adaptiveListSection(
+            children: [
+              if (playbackRows) ...[
+              DpadListTile(
+                leading: const Icon(Icons.queue),
+                title: Text(l10n.mediaQueuing),
+                subtitle: Text(l10n.alwaysOn),
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.autoplayNextEpisode,
+                title: l10n.autoplayNextEpisode,
+                subtitle: l10n.autoplayNextEpisodeSubtitle,
+                icon: Icons.play_circle,
+              ),
+              ],
+              EmbxRowHelp(
+                _AdvancedHelp.nextUpDisplay,
+                child: EnumPreferenceTile<NextUpBehavior>(
+                  preference: UserPreferences.nextUpBehavior,
+                  title: l10n.nextUpDisplay,
+                  description: l10n.settingsNextUpDisplayDescription,
+                  icon: Icons.skip_next,
+                  labelOf: (v) => switch (v) {
+                    NextUpBehavior.extended => l10n.extended,
+                    NextUpBehavior.minimal => l10n.minimal,
+                    NextUpBehavior.disabled => l10n.disabled,
+                  },
+                ),
+              ),
+              if (showNextUpOptions)
+                EmbxRowHelp(
+                  _AdvancedHelp.nextUpTimeout,
+                  child: SliderPreferenceTile(
+                    preference: UserPreferences.nextUpTimeout,
+                    title: l10n.nextUpTimeout,
+                    icon: Icons.timer,
+                    min: 0,
+                    max: 30000,
+                    divisions: 30,
+                    labelOf: (v) => l10n.secondsValue((v / 1000).round()),
+                  ),
+                ),
+              if (showReplaceSkipOutroWithNextUp)
+                EmbxRowHelp(
+                  _AdvancedHelp.replaceSkipOutro,
+                  child: SwitchPreferenceTile(
+                    preference: UserPreferences.replaceSkipOutroWithNextUp,
+                    title: l10n.replaceSkipOutroWithNextUpDisplay,
+                    subtitle: l10n.replaceSkipOutroWithNextUpDisplaySubtitle,
+                    icon: Icons.skip_next,
+                  ),
+                ),
+              if (showNextUpOptions)
+                EmbxRowHelp(
+                  _AdvancedHelp.nextAirDate,
+                  child: SwitchPreferenceTile(
+                    preference: UserPreferences.showNextAirDate,
+                    title: l10n.showNextAirDate,
+                    subtitle: l10n.showNextAirDateSubtitle,
+                    icon: Icons.event_available_outlined,
+                  ),
+                ),
+              if (playbackRows)
+              EnumPreferenceTile<StillWatchingBehavior>(
+                preference: UserPreferences.stillWatchingBehavior,
+                title: l10n.stillWatchingPrompt,
+                description:
+                    'Prompt to Continue Watching after X consecutive episodes.',
+                icon: Icons.visibility,
+                labelOf: (v) => switch (v) {
+                  StillWatchingBehavior.short_ => '2 episodes',
+                  StillWatchingBehavior.medium => '3 episodes',
+                  StillWatchingBehavior.long_ => '5 episodes',
+                  StillWatchingBehavior.veryLong => '8 episodes',
+                  StillWatchingBehavior.disabled => 'Off',
+                },
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// Segments Advanced has no row for: Playback's Skip Intros, recaps and
+  /// credits set three. Commercials and previews stay at their default.
+  static const _offTvAdvanced = {
+    MediaSegmentType.intro,
+    MediaSegmentType.recap,
+    MediaSegmentType.outro,
+    MediaSegmentType.commercial,
+    MediaSegmentType.preview,
+  };
+}
+
+/// The Skipping & Autoplay page on its own, which the panel otherwise only
+/// opens from inside its private navigator.
+@visibleForTesting
+Widget automationQueueScreenForTesting() => const _AutomationQueueScreen();

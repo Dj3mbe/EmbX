@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:embx_design/embx_design.dart';
+
+/// BK's skip pill on TV: a dark capsule whose fill creeps from the left as
+/// its timer runs and lands full when it ends. It skips a segment, or after
+/// an intro skipped by itself, carries "Intro skipped" over Watch Intro.
+///
+/// Dimmed until focused. Select runs [onSelect]; Back and the D-pad stay
+/// with the player, as they do for the old capsule.
+class TvSkipPill extends StatefulWidget {
+  const TvSkipPill({
+    super.key,
+    required this.label,
+    required this.onSelect,
+    required this.bottomInset,
+    this.caption,
+    this.focusNode,
+    this.fillDuration,
+    this.rightInset = 38.4,
+  });
+
+  final String label;
+
+  /// A line over the capsule, such as "Intro skipped".
+  final String? caption;
+  final VoidCallback onSelect;
+  final FocusNode? focusNode;
+
+  /// How long the fill takes from when the pill appears; none draws no fill,
+  /// for a pill back with the controls after its timer ran out.
+  final Duration? fillDuration;
+
+  /// Above the controls while they're up, else [restingInset]. The pill glides
+  /// between the two.
+  final double bottomInset;
+  final double rightInset;
+
+  /// BK's height over the bottom edge with the controls down.
+  static const restingInset = 67.2;
+
+  @override
+  State<TvSkipPill> createState() => _TvSkipPillState();
+}
+
+class _TvSkipPillState extends State<TvSkipPill>
+    with SingleTickerProviderStateMixin {
+  // Runs with the TV's animations turned off too: it is a timer.
+  late final AnimationController _fill = AnimationController(
+    vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+  bool _focused = false;
+
+  // BK's dp sizes on EmbX's canvas (× 1.2).
+  static const _radius = 33.6;
+  static const _border = 2.4;
+  static const _move = Duration(milliseconds: 220);
+  static const _fadeIn = Duration(milliseconds: 200);
+
+  @override
+  void initState() {
+    super.initState();
+    final duration = widget.fillDuration;
+    if (duration != null && duration > Duration.zero) {
+      _fill.duration = duration;
+      _fill.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.select ||
+            event.logicalKey == LogicalKeyboardKey.enter)) {
+      widget.onSelect();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = AppColorScheme.onSurface;
+    final shape = BorderRadius.circular(_radius);
+    final caption = widget.caption;
+    return AnimatedPositioned(
+      duration: _move,
+      curve: Curves.easeInOut,
+      right: widget.rightInset,
+      bottom: widget.bottomInset,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: _fadeIn,
+        builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (caption != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 14.4, bottom: 7.2),
+                  child: Text(
+                    caption,
+                    style: TextStyle(
+                      color: onSurface.withValues(alpha: 0.7),
+                      fontSize: 16.8,
+                      fontWeight: FontWeight.w500,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+              Focus(
+                focusNode: widget.focusNode,
+                onFocusChange: (focused) => setState(() => _focused = focused),
+                onKeyEvent: _onKey,
+                child: GestureDetector(
+                  onTap: widget.onSelect,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: shape,
+                    ),
+                    // Drawn over the fill, so it adds nothing to the pill's size.
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: shape,
+                      border: Border.all(
+                        color: _focused
+                            ? AppColorScheme.accent
+                            : onSurface.withValues(alpha: 0.25),
+                        width: _border,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: shape,
+                      child: Stack(
+                        children: [
+                          if (widget.fillDuration != null)
+                            Positioned.fill(
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: _fill,
+                                  builder: (_, _) => FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: _fill.value,
+                                    child: ColoredBox(
+                                      color: onSurface.withValues(
+                                        alpha: _focused ? 0.40 : 0.14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 38.4,
+                              vertical: 21.6,
+                            ),
+                            child: Text(
+                              widget.label,
+                              style: TextStyle(
+                                color: _focused
+                                    ? onSurface
+                                    : onSurface.withValues(alpha: 0.55),
+                                fontSize: 21.6,
+                                height: 33.6 / 21.6,
+                                fontWeight: FontWeight.w500,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

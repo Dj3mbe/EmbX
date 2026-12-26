@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "exportedByEditorVersion": "2026.05.28",
+  "id": "greenlu",
+  "displayName": "Greenlu",
+  "colors": {
+    "background": "#FF163241",
+    "onBackground": "#FFFFFFFF",
+    "surface": "#FF163241",
+    "onSurface": "#FFFFFFFF",
+    "surfaceVariant": "#FF163241",
+    "scrim": "#CC163241",
+    "accent": "#FF1CE783",
+    "onAccent": "#FFFFFFFF",
+    "buttonNormal": "#FF183949",
+    "buttonFocused": "#FFFFFFFF",
+    "buttonDisabled": "#FF163241",
+    "buttonActive": "#FF163241",
+    "onButtonNormal": "#FFFFFFFF",
+    "onButtonFocused": "#FF163241",
+    "onButtonDisabled": "#FF666666",
+    "inputBackground": "#FF163241",
+    "inputFocused": "#FF163241",
+    "inputBorder": "#FF1CE783",
+    "inputBorderFocused": "#FF1CE783",
+    "rangeTrack": "#FF404040",
+    "rangeProgress": "#FF1CE783",
+    "rangeThumb": "#FF1CE783",
+    "seekbarBuffered": "#80FFFFFF",
+    "badgeBackground": "#FF00A4DC",
+    "onBadge": "#FFFFFFFF",
+    "badgeUnplayed": "#FF00A4DC",
+    "badgeWatched": "#FF4CAF50",
+    "recordingActive": "#FFEF4444",
+    "recordingScheduled": "#FFFF9800"
+  },
+  "borders": {
+    "cardBorder": {
+      "color": "#00000000",
+      "width": 1
+    },
+    "chipBorder": {
+      "color": "#558EC8F0",
+      "width": 1
+    },
+    "focusBorder": {
+      "color": "#FF1CE783",
+      "width": 2
+    },
+    "cardRadius": 8,
+    "chipRadius": 999,
+    "chipBackground": "#1F8EC8F0",
+    "focusGlow": []
+  },
+  "semantic": {
+    "statusAvailable": "#FF22C55E",
+    "statusRequested": "#FF9333EA",
+    "statusPending": "#FFEAB308",
+    "statusDownloading": "#FF6366F1",
+    "mediaTypeBadgeMovie": "#FF3B82F6",
+    "mediaTypeBadgeShow": "#FF8B5CF6"
+  }
+}

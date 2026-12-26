@@ -1,0 +1,1550 @@
+import 'dart:async';
+
+import 'package:custom_tv_text_field/custom_tv_text_field.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/widgets.dart'
+    show
+        Actions,
+        ActivateIntent,
+        AppLifecycleState,
+        FocusManager,
+        PageRoute,
+        WidgetsBinding;
+
+import '../../l10n/current_app_localizations.dart';
+import '../../ui/navigation/app_router.dart';
+import '../../ui/navigation/destinations.dart';
+import '../../ui/screensaver/screensaver_controller.dart';
+import '../../ui/widgets/overlay_sheet.dart';
+import '../../ui/widgets/floating_notification.dart';
+
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import 'package:volume_controller/volume_controller.dart';
+import 'package:logger/logger.dart';
+import 'package:playback_core/playback_core.dart';
+import 'package:server_core/server_core.dart';
+
+import '../../data/models/aggregated_item.dart';
+import '../../data/services/connectivity_service.dart';
+import '../../data/services/cast/cast_service.dart';
+import '../../data/services/crash_report_service.dart';
+import '../../data/services/download_notification_service.dart';
+import '../../data/services/ios_widget_service.dart';
+import '../../data/services/topshelf_service.dart';
+import '../../data/services/tv_channels_service.dart';
+import '../../data/services/watch_next_service.dart';
+import '../../data/services/media_server_client_factory.dart';
+import '../../data/services/item_membership_service.dart';
+import '../../data/utils/merged_copies.dart';
+import '../../data/services/plugin_sync_service.dart';
+import '../../data/services/remote_search_session.dart';
+import '../../data/services/server_messages_service.dart';
+import '../../data/services/socket_handler.dart';
+import '../../playback/remote_media_notification_service.dart';
+import '../../data/services/user_data_sync.dart';
+import '../../di/modules/app_module.dart';
+import '../../di/modules/playback_module.dart';
+import '../../di/modules/server_module.dart';
+import '../../playback/media_kit_player_backend.dart';
+import '../../playback/native_apple_player_backend.dart';
+import '../../playback/headless_session_bootstrap.dart';
+import '../../preference/preference_constants.dart';
+import '../../preference/user_preferences.dart';
+import '../../util/fullscreen_helper.dart';
+import '../../util/lab_timer.dart';
+import '../../util/platform_detection.dart';
+import '../../util/focus/gamepad/gamepad_key_synthesizer.dart';
+import '../store/authentication_preferences.dart';
+import '../store/authentication_store.dart';
+import '../store/credential_store.dart';
+import '../models/server.dart';
+import '../models/user.dart';
+import 'server_repository.dart';
+import 'user_repository.dart';
+import '../../preview/preview_mode.dart';
+
+enum SessionState { ready, restoring, switching }
+
+class SessionRepository {
+  static const List<String> _baseSupportedRemoteCommands = [
+    'DisplayMessage',
+    'SetVolume',
+    'Mute',
+    'Unmute',
+    'ToggleMute',
+    'SetAudioStreamIndex',
+    'SetSubtitleStreamIndex',
+    'SetRepeatMode',
+    'SetShuffleQueue',
+    'GoHome',
+    'GoToSearch',
+    'SendString',
+    'VolumeUp',
+    'VolumeDown',
+  ];
+
+  static const List<String> _navigationRemoteCommands = [
+    'MoveUp',
+    'MoveDown',
+    'MoveLeft',
+    'MoveRight',
+    'Select',
+    'Back',
+  ];
+
+  List<String> get _supportedRemoteCommands => [
+    ..._baseSupportedRemoteCommands,
+    ..._navigationRemoteCommands,
+    // Nothing but a desktop has a window to resize, so anywhere else would be
+    // offering a button that does nothing.
+    if (PlatformDetection.isDesktop) 'ToggleFullscreen',
+  ];
+
+  static const double _volumeStep = 10;
+  static const Duration _initialLoginSyncWait = Duration(seconds: 3);
+
+  /// How long the token check waits for the server to answer a ping before
+  /// startup goes on to the offline experience. A link that reports up but
+  /// routes nowhere would otherwise hold startup for the client's full connect
+  /// timeout.
+  static const Duration _tokenCheckPingWait = Duration(seconds: 2);
+
+  final AuthenticationStore _authStore;
+  final AuthenticationPreferences _authPrefs;
+  final CredentialStore _credentialStore;
+  final MediaServerClientFactory _clientFactory;
+  final SocketHandler _socketHandler;
+  final ServerRepository _serverRepository;
+  final UserRepository _userRepository;
+  final PluginSyncService _pluginSyncService;
+  final _logger = Logger();
+
+  String? _activeServerId;
+  String? _activeUserId;
+  SessionState _state = SessionState.ready;
+  int _accountSelectionGeneration = 0;
+  int _accountChangesInProgress = 0;
+  StreamSubscription<ServerWebSocketMessage>? _remoteCommandSubscription;
+
+  RemoteSearchSession? _remoteSearch;
+  StreamSubscription<ServerWebSocketMessage>? _pluginEventSubscription;
+  StreamSubscription<void>? _socketConnectionSubscription;
+  double _lastUnmutedVolume = 100;
+  Future<void> _remoteVolumeFlight = Future.value();
+  int _remoteVolumeGeneration = 0;
+  bool _hasCheckedWriteAccess = false;
+
+  static const Duration _socketIdleGrace = Duration(seconds: 60);
+  Timer? _socketIdleTimer;
+  bool _socketSuspended = false;
+
+  final _stateController = StreamController<SessionState>.broadcast();
+
+  SessionRepository(
+    this._authStore,
+    this._authPrefs,
+    this._credentialStore,
+    this._clientFactory,
+    this._socketHandler,
+    this._serverRepository,
+    this._userRepository,
+    this._pluginSyncService, {
+    GoRouter? router,
+  }) : _router = router ?? appRouter;
+
+  final GoRouter _router;
+
+  String get _remoteRoutePath =>
+      _router.routerDelegate.currentConfiguration.isEmpty
+      ? _router.routeInformationProvider.value.uri.path
+      : _router.state.uri.path;
+
+  String? get activeServerId => _activeServerId;
+  String? get activeUserId => _activeUserId;
+
+  /// Changes when the current account starts changing. No selection is stable
+  /// while a switch or sign-out is in progress.
+  int? get accountSelectionGeneration =>
+      _accountChangesInProgress == 0 ? _accountSelectionGeneration : null;
+
+  // save or clear the auto login target based on the chosen behavior.
+  Future<void> applyAutoLoginForBehavior(UserSelectBehavior behavior) async {
+    if (behavior == UserSelectBehavior.currentUser) {
+      final serverId = _activeServerId;
+      final userId = _activeUserId;
+      if (serverId != null && userId != null) {
+        await _authPrefs.setAutoLogin(serverId, userId);
+      }
+    } else {
+      await _authPrefs.clearAutoLogin();
+    }
+  }
+
+  // true when the person using the app right now is the saved auto login user.
+  bool get activeUserIsAutoLoginTarget =>
+      _activeUserId != null &&
+      _activeServerId != null &&
+      _authPrefs.savedAutoLoginUserId == _activeUserId &&
+      _authPrefs.savedAutoLoginServerId == _activeServerId;
+
+  // the name of the saved auto-login user or null if none.
+  String? autoLoginTargetDisplayName() {
+    final serverId = _authPrefs.savedAutoLoginServerId;
+    final userId = _authPrefs.savedAutoLoginUserId;
+    if (serverId.isEmpty || userId.isEmpty) return null;
+    return _authStore.getUser(serverId, userId)?.name;
+  }
+
+  SessionState get state => _state;
+  Stream<SessionState> get stateStream => _stateController.stream;
+
+  bool get hasCheckedWriteAccess => _hasCheckedWriteAccess;
+  set hasCheckedWriteAccess(bool value) => _hasCheckedWriteAccess = value;
+
+  Future<bool> restoreSession() async {
+    _setState(SessionState.restoring);
+
+    final behavior = _authPrefs.launchLoginBehavior;
+    String serverId;
+    String userId;
+
+    switch (behavior) {
+      case UserSelectBehavior.disabled:
+        _setState(SessionState.ready);
+        return false;
+      case UserSelectBehavior.lastUser:
+        serverId = _authPrefs.savedLastServerId;
+        userId = _authPrefs.savedLastUserId;
+      case UserSelectBehavior.currentUser:
+        serverId = _authPrefs.savedAutoLoginServerId;
+        userId = _authPrefs.savedAutoLoginUserId;
+    }
+
+    if (serverId.isEmpty || userId.isEmpty) {
+      _setState(SessionState.ready);
+      return false;
+    }
+
+    try {
+      return await switchCurrentSession(
+        serverId: serverId,
+        userId: userId,
+        validateToken: true,
+      );
+    } catch (error) {
+      // Secure storage refuses on a machine whose keychain the app cannot
+      // reach, and an escape from here leaves the session mid switch forever,
+      // which strands the startup screen waiting to become ready.
+      _logger.w('Restoring the last session failed: $error');
+      _setState(SessionState.ready);
+      return false;
+    }
+  }
+
+  Future<bool> switchCurrentSession({
+    required String serverId,
+    required String userId,
+    bool validateToken = false,
+  }) => _whileChangingAccount(
+    () async {
+      final switched = await _switchCurrentSession(
+        serverId: serverId,
+        userId: userId,
+        validateToken: validateToken,
+      );
+      // Widgets kept for this account would outlive a failed sign-in.
+      if (!switched && PlatformDetection.isIOS) await IosWidgetService.clear();
+      return switched;
+    },
+    keepWidgetsOf: (serverId: serverId, userId: userId),
+  );
+
+  Future<bool> _switchCurrentSession({
+    required String serverId,
+    required String userId,
+    required bool validateToken,
+  }) async {
+    if (serverId != _activeServerId || userId != _activeUserId) {
+      await _stopPlaybackForSessionChange();
+    }
+    _setState(SessionState.switching);
+    _remoteVolumeGeneration++;
+    _remoteNavigationGeneration++;
+    _remoteSearch?.close();
+    _pluginSyncService.resetState();
+    ItemMembershipService.instance.clearCache();
+    forgetOpenedCopies();
+    if (GetIt.instance.isRegistered<ServerMessagesService>()) {
+      GetIt.instance<ServerMessagesService>().clear();
+    }
+
+    final server = _serverRepository.getServer(serverId);
+    if (server == null) {
+      _logger.w('Server $serverId not found in stored servers');
+      _setState(SessionState.ready);
+      return false;
+    }
+
+    final users = _authStore.getUsers(serverId);
+    final userIndex = users.indexWhere((u) => u.id == userId);
+    if (userIndex < 0) {
+      _logger.w('User $userId not found for server $serverId');
+      _setState(SessionState.ready);
+      return false;
+    }
+    final user = users[userIndex];
+
+    final token = await _credentialStore.getToken(serverId);
+    final accessToken = user.accessToken.isNotEmpty ? user.accessToken : token;
+
+    if (accessToken == null || accessToken.isEmpty) {
+      _logger.w(
+        'No access token available for user $userId on server $serverId',
+      );
+      _setState(SessionState.ready);
+      return false;
+    }
+
+    final client = _clientFactory.getClient(
+      serverId: serverId,
+      serverType: server.serverType,
+      baseUrl: server.address,
+    );
+    client.accessToken = accessToken;
+    client.userId = userId;
+
+    // A stored token can be long dead, and everything past this point fires
+    // authenticated requests in parallel. One rejected probe here keeps a dead
+    // token to a single 401 instead of a burst that trips fail2ban jails.
+    ServerUser? validatedUser;
+    // The token check itself can be several requests on a slow server, so it
+    // keeps the client's timeouts and only a server that doesn't answer a
+    // ping in time skips it.
+    final serverSilent = validateToken && !await _pingsInTime(client);
+    if (serverSilent) {
+      // The same verdict the startup probe would reach, taken now so the
+      // requests the session fires next go to the downloads catalog instead
+      // of each waiting out the connect timeout. The retry keeps asking.
+      _reportServerUnanswered();
+    } else if (validateToken) {
+      try {
+        validatedUser = await client.usersApi.getCurrentUser();
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 401) {
+          _logger.w('Stored access token was rejected. Logging out.');
+          // Point the teardown at this session so it removes the right
+          // stored credentials.
+          _activeServerId = serverId;
+          _activeUserId = userId;
+          await destroyCurrentSession(tokenKnownInvalid: true);
+          appRouter.go(
+            '${Destinations.login}?serverId=$serverId&username=${Uri.encodeComponent(user.name)}',
+          );
+          return false;
+        }
+        // Anything else is the server being unreachable, and startup still
+        // has to reach the offline experience.
+      } catch (_) {}
+    }
+
+    setActiveServerClient(client);
+    if (GetIt.instance.isRegistered<RemoteMediaNotificationService>()) {
+      GetIt.instance<RemoteMediaNotificationService>().clearSessions();
+    }
+    resetUserScopedSingletons();
+    setActiveStreamResolver(client);
+    _cancelSocketIdleTimer();
+    // A headless boot has no UI to serve, and car browse, playback, and
+    // progress reporting all go over REST, so skip the socket there and let
+    // onAppResumed connect it if the user opens the app later.
+    _socketSuspended = _isHeadlessAndroidBoot();
+    if (!_socketSuspended) {
+      _socketHandler.connectTo(client);
+    }
+    _bindRemoteCommandHandling();
+    _bindCapabilityReporting(client);
+    _bindPluginEventHandling(client);
+    userDataSync.bindTo(_socketHandler.events, userId: userId);
+    _refreshSystemSurfaces(signedIn: true);
+
+    _activeServerId = serverId;
+    _activeUserId = userId;
+
+    _userRepository.setCurrentUser(user);
+    await _authPrefs.setLastServerId(serverId);
+    await _authPrefs.setLastUserId(userId);
+
+    // A server that said last time it has no plugin has nothing to sync yet,
+    // and on a far away server the wait would run its full length.
+    final shouldPrioritizeInitialSync =
+        !serverSilent &&
+        !_pluginSyncService.isSyncInitializedForServer(
+          client,
+          serverId: serverId,
+        ) &&
+        !_pluginSyncService.isPluginKnownMissingForServer(
+          client,
+          serverId: serverId,
+        );
+    final Future<void> postLoginSyncFuture = _postLoginSync(
+      client,
+      user,
+      serverId,
+      preFetchedServerUser: validatedUser,
+    ).catchError((_) {});
+
+    if (shouldPrioritizeInitialSync) {
+      // Give first-login server sync a short head start so Home can build
+      // from synced preferences, without blocking startup indefinitely.
+      await Future.any<void>([
+        postLoginSyncFuture,
+        Future<void>.delayed(_initialLoginSyncWait),
+      ]);
+    } else {
+      unawaited(postLoginSyncFuture);
+    }
+
+    LabTimer.lap('home', 'Start: signed in');
+    _setState(SessionState.ready);
+
+    return true;
+  }
+
+  Future<void> _postLoginSync(
+    MediaServerClient client,
+    PrivateUser user,
+    String serverId, {
+    ServerUser? preFetchedServerUser,
+  }) async {
+    await _reportRemoteCapabilities(client);
+
+    // The network is up, so error reports from earlier runs can go.
+    try {
+      unawaited(GetIt.instance<CrashReportService>().flushPending());
+    } catch (_) {}
+
+    if (!await _refreshServerUser(
+      client,
+      user,
+      serverId,
+      preFetched: preFetchedServerUser,
+    )) {
+      return;
+    }
+
+    await _pluginSyncService.syncOnLogin(client, serverId: serverId);
+
+    await _pluginSyncService.syncNotificationPrefs(client);
+  }
+
+  /// Reads the signed-in user from the server and keeps the stored user's
+  /// permissions and the language preferences in step with it. Answers false
+  /// when the server turned the login down and the session was ended.
+  Future<bool> _refreshServerUser(
+    MediaServerClient client,
+    PrivateUser user,
+    String serverId, {
+    ServerUser? preFetched,
+  }) async {
+    try {
+      final serverUser = preFetched ?? await client.usersApi.getCurrentUser();
+      final isAdmin = serverUser.policy?.isAdministrator ?? false;
+      final canDownload = serverUser.policy?.enableContentDownloading ?? false;
+      final canManageSubtitles =
+          serverUser.policy?.canFetchRemoteSubtitles ?? false;
+      final canManageCollections =
+          serverUser.policy?.enableCollectionManagement ?? false;
+      final canManageLiveTv =
+          serverUser.policy?.enableLiveTvManagement ?? false;
+
+      // The avatar URLs carry this tag, so syncing it shows a picture changed
+      // on another device. The client is shared by the server's users, so a
+      // reply for someone else keeps the stored tag.
+      final imageTag = serverUser.id != user.id
+          ? user.imageTag
+          : serverUser.primaryImageTag;
+      final imageTagChanged = (imageTag ?? '') != (user.imageTag ?? '');
+      // Emby Connect sign-ins once saved the Connect email as the name.
+      final serverName = serverUser.id == user.id ? serverUser.name?.trim() : null;
+      final name = serverName == null || serverName.isEmpty
+          ? user.name
+          : serverName;
+
+      if (name != user.name ||
+          isAdmin != user.isAdministrator ||
+          canDownload != user.canDownload ||
+          canManageSubtitles != user.canManageSubtitles ||
+          canManageCollections != user.canManageCollections ||
+          canManageLiveTv != user.canManageLiveTv ||
+          imageTagChanged) {
+        // The stored copy can be newer than [user].
+        final stored = _authStore.getUser(serverId, user.id) ?? user;
+        final updatedUser = stored.copyWith(
+          name: name,
+          isAdministrator: isAdmin,
+          canDownload: canDownload,
+          canManageSubtitles: canManageSubtitles,
+          canManageCollections: canManageCollections,
+          canManageLiveTv: canManageLiveTv,
+          imageTag: imageTag,
+          clearImageTag: imageTag == null || imageTag.isEmpty,
+        );
+        await _authStore.putUser(updatedUser);
+        // Another user may have signed in during the save.
+        if (_activeServerId == serverId && _activeUserId == user.id) {
+          _userRepository.setCurrentUser(updatedUser);
+        }
+      }
+
+      // init language prefs if not already set
+      if (serverUser.configuration != null &&
+          GetIt.instance.isRegistered<UserPreferences>()) {
+        GetIt.instance<UserPreferences>().initLanguagePrefs(
+          serverUser.configuration!,
+          expectedProfileScope: '${serverId}_${user.id}',
+        );
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        _logger.w('Access token expired or unauthorized. Logging out.');
+        await destroyCurrentSession(tokenKnownInvalid: true);
+        appRouter.go(
+          '${Destinations.login}?serverId=$serverId&username=${Uri.encodeComponent(user.name)}',
+        );
+        return false;
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  /// Called when the app moves to the background. After a grace period this
+  /// drops the server websocket, taking the keepalive and reconnect timers
+  /// with it, unless something still needs the socket.
+  void onAppBackgrounded() {
+    _socketIdleTimer?.cancel();
+    _socketIdleTimer = Timer(_socketIdleGrace, _evaluateSocketIdle);
+  }
+
+  /// Called when the app returns to the foreground. Reconnects the websocket
+  /// if it was dropped while backgrounded.
+  void onAppResumed() {
+    _cancelSocketIdleTimer();
+    if (!_socketSuspended) {
+      // A socket that dropped while the app sat idle is waiting out its
+      // backoff, and the user is here now, so do not make them wait for it.
+      _socketHandler.retryNow();
+    } else {
+      _socketSuspended = false;
+      final serverId = _activeServerId;
+      if (serverId != null) {
+        final client = _clientFactory.getClientIfExists(serverId);
+        if (client != null) {
+          _socketHandler.connectTo(client);
+        }
+      }
+    }
+    if (GetIt.instance.isRegistered<RemoteMediaNotificationService>()) {
+      unawaited(GetIt.instance<RemoteMediaNotificationService>().refresh());
+    }
+  }
+
+  /// Called when the device regains a network, so a socket part way through
+  /// its backoff reconnects now rather than at the end of the wait.
+  void onNetworkRegained() {
+    if (_socketSuspended) return;
+    _socketHandler.retryNow();
+  }
+
+  void _evaluateSocketIdle() {
+    if (_shouldKeepSocketAlive()) {
+      // Check again later so the socket still drops once playback or casting
+      // ends while the app stays backgrounded.
+      _socketIdleTimer = Timer(_socketIdleGrace, _evaluateSocketIdle);
+      return;
+    }
+    _socketIdleTimer = null;
+    _socketHandler.disconnect();
+    _socketSuspended = true;
+  }
+
+  void _cancelSocketIdleTimer() {
+    _socketIdleTimer?.cancel();
+    _socketIdleTimer = null;
+  }
+
+  /// True when this engine was booted without a UI, which on Android happens
+  /// when Android Auto or media resumption binds the media browser service.
+  /// Such an engine never receives an activity lifecycle event, so its state
+  /// stays null or detached. Treat inactive as having a UI to avoid false
+  /// positives.
+  bool _isHeadlessAndroidBoot() {
+    if (!PlatformDetection.isAndroid) return false;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.detached;
+  }
+
+  /// Background playback still needs the socket for remote control, and a live
+  /// cast session needs it too.
+  bool _shouldKeepSocketAlive() {
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<PlaybackManager>()) {
+      final manager = getIt<PlaybackManager>();
+      // A paused stream still shows on the server, and the server only
+      // offers remote control (Stop included) while the socket is open. A
+      // phone keeps a paused video loaded in the background indefinitely, so
+      // it still drops the socket to save battery.
+      // An external player isn't playing through the manager, and Jellyfin
+      // closes the live channel it's playing if the socket goes.
+      if (manager.state.isPlaying ||
+          manager.playbackDeferredToExternalPlayer ||
+          (!PlatformDetection.isMobile && manager.currentResolution != null)) {
+        return true;
+      }
+    }
+    if (getIt.isRegistered<CastService>() &&
+        getIt<CastService>().activeKindNotifier.value != null) {
+      return true;
+    }
+    if (getIt.isRegistered<RemoteMediaNotificationService>() &&
+        getIt<RemoteMediaNotificationService>().keepsSocketAlive) {
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> _pingsInTime(MediaServerClient client) async {
+    try {
+      return await client.systemApi.ping().timeout(
+        _tokenCheckPingWait,
+        onTimeout: () => false,
+      );
+    } catch (_) {
+      // Ping shouldn't throw, but a client that does still means no answer.
+      return false;
+    }
+  }
+
+  void _reportServerUnanswered() {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<ConnectivityService>()) return;
+    getIt<ConnectivityService>().reportServerUnanswered();
+  }
+
+  /// [tokenKnownInvalid] is set when the server has already rejected the
+  /// token. The push unregister and the logout both authenticate with it, so
+  /// sending them would only add 401s to the burst that got us here.
+  // Playback left running in the background belongs to the user being left, and
+  // the sign-in screen has no mini player to stop it. Running before the token
+  // changes reports the stop for that user.
+  Future<void> _stopPlaybackForSessionChange() async {
+    if (!GetIt.instance.isRegistered<PlaybackManager>()) return;
+    try {
+      await GetIt.instance<PlaybackManager>().stop(userInitiated: false);
+    } catch (_) {}
+  }
+
+  /// Removes [serverId] with its saved users, and ends their logins on the
+  /// server in the background. The signed-in server is signed out of first,
+  /// as with Sign Out.
+  Future<void> removeServer(String serverId) async {
+    try {
+      if (_activeServerId == serverId) {
+        await destroyCurrentSession();
+      }
+    } finally {
+      final removed = _serverRepository.getServer(serverId);
+      // Read before the store entry goes. The sign-out above has already
+      // ended the signed-in login.
+      final logins = removed == null ? const <String>[] : _savedLogins(removed);
+      await _serverRepository.deleteServer(serverId);
+      if (removed != null && logins.isNotEmpty) {
+        unawaited(
+          _serverRepository.whileTrusted(
+            removed,
+            () => _endLogins(removed, logins),
+          ),
+        );
+      }
+    }
+  }
+
+  /// The access tokens saved for [server]'s users. A token another saved
+  /// server still holds (the same server under a second address) is left
+  /// alone, so that entry stays signed in.
+  List<String> _savedLogins(Server server) {
+    final tokens = {
+      for (final user in _authStore.getUsers(server.id))
+        if (user.accessToken.isNotEmpty) user.accessToken,
+    };
+    if (tokens.isEmpty) return const [];
+    final elsewhere = _tokensElsewhere(server.id);
+    return [
+      for (final token in tokens)
+        if (!elsewhere.contains(token)) token,
+    ];
+  }
+
+  /// The access tokens the users of the saved servers other than [serverId]
+  /// hold.
+  Set<String> _tokensElsewhere(String serverId) => {
+    for (final other in _authStore.getServers())
+      if (other.id != serverId)
+        for (final user in _authStore.getUsers(other.id)) user.accessToken,
+  }..remove('');
+
+  /// Whether another saved server holds [userId]'s login on [serverId], so
+  /// ending it there would sign that entry out too.
+  bool _loginHeldElsewhere(String serverId, String userId) {
+    final user = _authStore
+        .getUsers(serverId)
+        .where((u) => u.id == userId)
+        .firstOrNull;
+    if (user == null) return false;
+    final token = user.accessToken;
+    return token.isNotEmpty && _tokensElsewhere(serverId).contains(token);
+  }
+
+  /// Signs [logins] out on [server], each on a client of its own so nothing
+  /// is saved back for the removed server. Best effort: a server that is off
+  /// or slow only costs the wait, and the login stays valid there.
+  Future<void> _endLogins(Server server, List<String> logins) async {
+    Future<void> end(String token) async {
+      MediaServerClient? client;
+      try {
+        client = _clientFactory.createStandaloneClient(
+          serverId: server.id,
+          serverType: server.serverType,
+          baseUrl: server.address,
+        );
+        client.accessToken = token;
+        await client.authApi.logout().timeout(logoutTimeout);
+      } catch (e) {
+        _logger.w('Ending a saved login of removed server ${server.id}: $e');
+      } finally {
+        client?.dispose();
+      }
+    }
+
+    await Future.wait(logins.map(end));
+  }
+
+  /// How long a sign-out waits on the server's logout.
+  static const logoutTimeout = Duration(seconds: 5);
+
+  Future<void> destroyCurrentSession({bool tokenKnownInvalid = false}) =>
+      _whileChangingAccount(
+        () => _destroyCurrentSession(tokenKnownInvalid: tokenKnownInvalid),
+      );
+
+  Future<void> _destroyCurrentSession({required bool tokenKnownInvalid}) async {
+    await _stopPlaybackForSessionChange();
+    _remoteVolumeGeneration++;
+    _remoteNavigationGeneration++;
+    _remoteSearch?.close();
+    final serverId = _activeServerId;
+    final userId = _activeUserId;
+
+    _cancelSocketIdleTimer();
+    _socketSuspended = false;
+
+    _pluginSyncService.resetState();
+    ItemMembershipService.instance.clearCache();
+    forgetOpenedCopies();
+    if (GetIt.instance.isRegistered<ServerMessagesService>()) {
+      GetIt.instance<ServerMessagesService>().clear();
+    }
+
+    final signedOut = serverId == null
+        ? null
+        : _clientFactory.getClientIfExists(serverId);
+    // A login another saved server holds stays valid, so that entry stays
+    // signed in. Checked only when a logout would be sent.
+    bool heldElsewhere() =>
+        serverId != null &&
+        userId != null &&
+        _loginHeldElsewhere(serverId, userId);
+    if (!tokenKnownInvalid && !heldElsewhere()) {
+      try {
+        // An unreachable server doesn't hold up the sign-out. Past the wait,
+        // the login may stay valid there.
+        await signedOut?.authApi.logout().timeout(logoutTimeout);
+      } catch (_) {}
+    }
+
+    _remoteCommandSubscription?.cancel();
+    _remoteCommandSubscription = null;
+    _pluginEventSubscription?.cancel();
+    _pluginEventSubscription = null;
+    _socketConnectionSubscription?.cancel();
+    _socketConnectionSubscription = null;
+    userDataSync.reset();
+    if (GetIt.instance.isRegistered<RemoteMediaNotificationService>()) {
+      GetIt.instance<RemoteMediaNotificationService>().clearSessions();
+    }
+    _socketHandler.disconnect();
+
+    if (serverId != null) {
+      await _credentialStore.deleteToken(serverId);
+      if (userId != null) {
+        await _authStore.removeUser(serverId, userId);
+      }
+      _clientFactory.removeClient(serverId);
+      resetActiveStreamResolver();
+      clearAutoDownloadForSignOut();
+    }
+
+    await _authPrefs.setLastServerId('');
+    await _authPrefs.setLastUserId('');
+    if (_authPrefs.loginBehavior != UserSelectBehavior.currentUser) {
+      await _authPrefs.clearAutoLogin();
+    }
+
+    _activeServerId = null;
+    _activeUserId = null;
+    _hasCheckedWriteAccess = false;
+    _userRepository.setCurrentUser(null);
+    _refreshSystemSurfaces(signedIn: false);
+    _setState(SessionState.ready);
+  }
+
+  // Keep the system surfaces (Watch Next, TV channels) in step with sign-in
+  // changes.
+  void _refreshSystemSurfaces({required bool signedIn}) {
+    try {
+      GetIt.instance<HeadlessSessionBootstrap>().invalidate();
+      if (signedIn) {
+        WatchNextService().schedulePeriodicRefresh();
+        // Building the channels asks the server for every row, so with the
+        // app open it waits until the app is in the background rather than
+        // slow Home's first load. A headless boot has nothing to wait for.
+        if (_isHeadlessAndroidBoot()) {
+          unawaited(TvChannelsService().publish());
+        } else {
+          TvChannelsService().update();
+        }
+      } else {
+        WatchNextService().clear();
+        WatchNextService().cancelPeriodicRefresh();
+        TvChannelsService().clear();
+        TopShelfService().clear();
+      }
+    } catch (_) {}
+  }
+
+  Future<T> _whileChangingAccount<T>(
+    Future<T> Function() change, {
+    ({String serverId, String userId})? keepWidgetsOf,
+  }) async {
+    _accountSelectionGeneration++;
+    _accountChangesInProgress++;
+    try {
+      if (PlatformDetection.isIOS) {
+        await IosWidgetService.clear(keep: keepWidgetsOf);
+      }
+      return await change();
+    } finally {
+      _accountChangesInProgress--;
+    }
+  }
+
+  void _setState(SessionState state) {
+    _state = state;
+    _stateController.add(state);
+  }
+
+  void _bindRemoteCommandHandling() {
+    _remoteCommandSubscription?.cancel();
+    _remoteCommandSubscription = _socketHandler.events.listen(
+      (event) => unawaited(
+        _handleRemoteCommand(event).catchError((Object error) {
+          _logger.w('Remote command failed: ${error.runtimeType}');
+        }),
+      ),
+    );
+  }
+
+  /// A server that restarts forgets every session it held, and the one it
+  /// builds for the next request carries no capabilities, which is what makes
+  /// it refuse remote control. Saying them again on each connect is what puts
+  /// the session back in a controllable state.
+  void _bindCapabilityReporting(MediaServerClient client) {
+    _socketConnectionSubscription?.cancel();
+    _socketConnectionSubscription = _socketHandler.connections.listen(
+      (_) => unawaited(_reportRemoteCapabilities(client)),
+    );
+    if (GetIt.instance.isRegistered<RemoteMediaNotificationService>()) {
+      unawaited(GetIt.instance<RemoteMediaNotificationService>().refresh());
+    }
+  }
+
+  // Plugin events pushed over the session websocket (Emby transport) get
+  // forwarded to the same dispatch the SSE stream uses.
+  void _bindPluginEventHandling(MediaServerClient client) {
+    _pluginEventSubscription?.cancel();
+    _pluginEventSubscription = _socketHandler.events.listen((event) {
+      if (event is! ServerEventMessage || event.type != 'MoonfinEvent') {
+        return;
+      }
+      try {
+        unawaited(
+          _pluginSyncService
+              .handleServerEvent(client, event.data)
+              .catchError((_) {}),
+        );
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _reportRemoteCapabilities(MediaServerClient client) async {
+    if (PreviewMode.active) return;
+    try {
+      await client.sessionApi.reportCapabilities({
+        'PlayableMediaTypes': const ['Video'],
+        'SupportsMediaControl': true,
+        'SupportedCommands': _supportedRemoteCommands,
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _handleRemoteCommand(ServerWebSocketMessage event) async {
+    switch (event) {
+      case PlayMessage():
+        await _handlePlayMessage(event);
+      case PlaystateMessage():
+        await _handlePlaystateMessage(event);
+      case GeneralCommandMessage():
+        if (const {
+          'setvolume',
+          'volumeup',
+          'volumedown',
+          'mute',
+          'unmute',
+          'togglemute',
+        }.contains(event.name.toLowerCase())) {
+          final generation = _remoteVolumeGeneration;
+          final result = _remoteVolumeFlight.then((_) async {
+            if (generation == _remoteVolumeGeneration) {
+              await _handleGeneralCommandMessage(event);
+            }
+          });
+          // A failed setter shouldn't block the next adjustment.
+          _remoteVolumeFlight = result.catchError((_) {});
+          await result;
+        } else {
+          await _handleGeneralCommandMessage(event);
+        }
+      default:
+        break;
+    }
+  }
+
+  /// The theme preview's sample session, which has no server to sign in to.
+  /// The caller registers the sample client and user.
+  void startPreviewSession(String serverId, String userId) {
+    _activeServerId = serverId;
+    _activeUserId = userId;
+    _setState(SessionState.ready);
+  }
+
+  /// Marks [userId] on [serverId] as the active session without starting
+  /// it, for tests of what happens to an active session, such as sign-out.
+  @visibleForTesting
+  void setActiveSessionForTest(String serverId, String userId) {
+    _activeServerId = serverId;
+    _activeUserId = userId;
+  }
+
+  /// Lets a test drive a command straight in, so every name a control surface
+  /// sends can be checked against what the receiver does with it.
+  @visibleForTesting
+  Future<void> handleRemoteCommandForTest(ServerWebSocketMessage event) =>
+      _handleRemoteCommand(event);
+
+  int? _parseIntArg(Map<String, String> args, String key) {
+    final value = args[key];
+    if (value == null) {
+      return null;
+    }
+    return int.tryParse(value);
+  }
+
+  Future<void> _setLocalVolume(PlaybackManager manager, double volume) async {
+    final clamped = volume.clamp(0, maxPlayerVolume).toDouble();
+    final backend = manager.backend;
+    if (backend == null) return;
+    if (PlatformDetection.isMobile) {
+      // Mobile playback keeps player gain at full and adjusts system volume.
+      await VolumeController.instance.setVolume(clamped / 100);
+      final actual = await VolumeController.instance.getVolume();
+      manager.reportVolumeState(
+        volume: actual * 100,
+        isMuted: actual <= 0,
+        reportImmediately: true,
+      );
+    } else {
+      await backend.setVolume(clamped);
+      manager.reportVolumeState(
+        volume: clamped,
+        isMuted: clamped <= 0,
+        reportImmediately: true,
+      );
+    }
+    if (manager.volume > 0) _lastUnmutedVolume = manager.volume;
+  }
+
+  Future<void> _setRemoteMuted(PlaybackManager manager, bool muted) async {
+    final current = await _currentVolume(manager);
+    if (muted && current > 0) {
+      _lastUnmutedVolume = current;
+      await _setLocalVolume(manager, 0);
+    } else if (!muted && current <= 0) {
+      await _setLocalVolume(manager, _lastUnmutedVolume);
+    }
+  }
+
+  Future<double> _currentVolume(PlaybackManager manager) async =>
+      PlatformDetection.isMobile && manager.backend != null
+      ? await VolumeController.instance.getVolume() * 100
+      : manager.volume;
+
+  void _wakeRemoteScreen() {
+    if (!GetIt.instance.isRegistered<ScreensaverController>()) return;
+    final screensaver = GetIt.instance<ScreensaverController>();
+    screensaver.dismissIfVisible();
+    screensaver.notifyInteraction();
+  }
+
+  final _remoteKeys = GamepadKeySynthesizer.remote();
+  int _remoteNavigationGeneration = 0;
+
+  Future<void> _navigateRemote(String command, GamepadNavKey key) async {
+    final backend = GetIt.instance<PlaybackManager>().backend;
+    if (backend is NativeApplePlayerBackend && backend.isPlayerOnScreen) {
+      // Native playback owns its input, including any menu above the player.
+      await backend.sendRemoteNavigation(command);
+      return;
+    }
+    final handled = _remoteKeys.tap(key);
+    if (!handled && key == GamepadNavKey.select) {
+      // Cupertino's default shortcuts don't map the TV Select key.
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (context != null) Actions.maybeInvoke(context, const ActivateIntent());
+    }
+    if (!handled && key == GamepadNavKey.back) {
+      await _router.routerDelegate.navigatorKey.currentState?.maybePop();
+    }
+  }
+
+  double? _normalizeVolume(String raw) {
+    final parsed = double.tryParse(raw);
+    if (parsed == null || !parsed.isFinite) return null;
+    // Session commands send a percentage, so 1 means 1%. Only a value between
+    // 0 and 1 is read as a fraction.
+    if (parsed > 0 && parsed < 1) {
+      return (parsed * 100).clamp(0, 100).toDouble();
+    }
+    return parsed.clamp(0, 100).toDouble();
+  }
+
+  Future<void> _setRepeatMode(PlaybackManager manager, String mode) async {
+    final target = switch (mode) {
+      'repeatall' => RepeatMode.repeatAll,
+      'repeatone' => RepeatMode.repeatOne,
+      _ => RepeatMode.none,
+    };
+
+    var attempts = 0;
+    while (manager.state.repeatMode != target && attempts < 3) {
+      manager.toggleRepeat();
+      attempts++;
+    }
+  }
+
+  Future<void> _setShuffleMode(PlaybackManager manager, String mode) async {
+    final wantsShuffle = mode.toLowerCase() == 'shuffle';
+    if (manager.state.isShuffled != wantsShuffle) {
+      manager.toggleShuffle();
+    }
+  }
+
+  Duration? _durationFromTicks(int? ticks) {
+    if (ticks == null || ticks <= 0) {
+      return null;
+    }
+    return Duration(microseconds: ticks ~/ 10);
+  }
+
+  Future<void> _handlePlayMessage(PlayMessage message) async {
+    final serverId = _activeServerId;
+    if (serverId == null || message.itemIds.isEmpty) {
+      return;
+    }
+
+    final client = _clientFactory.getClientIfExists(serverId);
+    if (client == null) {
+      return;
+    }
+
+    final command = message.playCommand.toLowerCase();
+    final queuesOnly =
+        command == 'playnext' || command == 'playlast' || command == 'enqueue';
+    // A command that starts playback takes its turn on arrival, before its
+    // items load, so a Stop sent after it outdates it even while they load.
+    final generation = queuesOnly
+        ? _remoteNavigationGeneration
+        : ++_remoteNavigationGeneration;
+
+    final loaded = await Future.wait(
+      message.itemIds.map((itemId) async {
+        try {
+          final itemData = await client.itemsApi.getItem(itemId);
+          return AggregatedItem(
+            id: itemId,
+            serverId: serverId,
+            rawData: itemData,
+          );
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+    final items = loaded.whereType<AggregatedItem>().toList(growable: false);
+
+    if (items.isEmpty) {
+      return;
+    }
+
+    final startIndex = message.startIndex.clamp(0, items.length - 1).toInt();
+    final manager = GetIt.instance<PlaybackManager>();
+
+    switch (command) {
+      case 'playnow':
+        await _playRemoteItems(manager, items, startIndex, message, generation);
+        break;
+      case 'playnext':
+        for (final item in items.reversed) {
+          manager.queueService.insertNext(item);
+        }
+        break;
+      case 'playlast':
+      case 'enqueue':
+        manager.queueService.addItems(items);
+        break;
+      default:
+        await _playRemoteItems(manager, items, startIndex, message, generation);
+        break;
+    }
+  }
+
+  /// Plays [items] for a remote command that took [generation] on arrival,
+  /// unless a newer remote command took over while its items loaded.
+  Future<void> _playRemoteItems(
+    PlaybackManager manager,
+    List<AggregatedItem> items,
+    int startIndex,
+    PlayMessage message,
+    int generation,
+  ) async {
+    if (generation != _remoteNavigationGeneration) return;
+    _remoteSearch?.close();
+    final item = items[startIndex];
+    final isLiveTv = _isLiveTvItem(item);
+    final allowDirect = isLiveTv
+        ? GetIt.instance<UserPreferences>().get(
+            UserPreferences.liveTvDirectPlayEnabled,
+          )
+        : true;
+
+    if (!await _ensurePlayerRouteForItem(item, generation)) return;
+    await manager.playItems(
+      items,
+      startIndex: startIndex,
+      startPosition:
+          _durationFromTicks(message.startPositionTicks) ?? Duration.zero,
+      audioStreamIndex: message.audioStreamIndex,
+      subtitleStreamIndex: message.subtitleStreamIndex,
+      mediaSourceId: message.mediaSourceId,
+      enableDirectPlay: allowDirect,
+      enableDirectStream: allowDirect,
+      enableTranscoding: !isLiveTv || !allowDirect,
+    );
+  }
+
+  bool _isLiveTvItem(AggregatedItem item) {
+    final type = item.type;
+    return type == 'TvChannel' ||
+        type == 'LiveTvChannel' ||
+        type == 'Program' ||
+        item.rawData['ChannelId'] != null ||
+        item.rawData['TimerId'] != null;
+  }
+
+  /// Opens the player [item] plays in, unless one is already open. Returns
+  /// false when a newer remote command took over while Live TV was closing.
+  Future<bool> _ensurePlayerRouteForItem(
+    AggregatedItem item,
+    int generation,
+  ) async {
+    // A pushed player leaves the configuration's uri on the page under it, so
+    // only the top route shows a player already open. Reading the uri pushed a
+    // second player, which a later Stop left behind empty.
+    final currentPath = _remoteRoutePath;
+    if (currentPath == Destinations.videoPlayer) return true;
+    if (currentPath == Destinations.liveTvPlayer) {
+      // Pushed over Live TV, the new player left it underneath for Stop to
+      // uncover. Live TV stops the manager when its page goes, so it has to be
+      // gone before the new item starts or it would stop that one too.
+      final liveTv = _closeDialogsAbovePage();
+      _leaveTopPage();
+      if (liveTv != null) {
+        await liveTv.completed;
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      if (generation != _remoteNavigationGeneration) return false;
+    }
+
+    _router.push(Destinations.videoPlayer);
+    return true;
+  }
+
+  /// Closes any dialog above the top page and returns that page, so a later
+  /// step can tell it is still the same page and not just one at its path.
+  PageRoute<dynamic>? _closeDialogsAbovePage() {
+    PageRoute<dynamic>? page;
+    _router.routerDelegate.navigatorKey.currentState?.popUntil((route) {
+      if (route is! PageRoute) return false;
+      page = route;
+      return true;
+    });
+    return page;
+  }
+
+  /// Leaves the top page the way the viewer's own Back would, or goes home
+  /// when nothing is under it.
+  void _leaveTopPage() {
+    if (_router.canPop()) {
+      _router.pop();
+    } else {
+      _router.go(Destinations.home);
+    }
+  }
+
+  Future<void> _handlePlaystateMessage(PlaystateMessage message) async {
+    final manager = GetIt.instance<PlaybackManager>();
+    switch (message.command.toLowerCase()) {
+      case 'pause':
+        await manager.pause();
+      case 'unpause':
+      case 'play':
+        await manager.resume();
+      case 'stop':
+        await _stopRemotePlayback(manager);
+      case 'seek':
+        final seek = _durationFromTicks(message.seekPositionTicks);
+        if (seek != null) {
+          await manager.seekTo(seek);
+        }
+      case 'nexttrack':
+        await manager.next();
+      case 'previoustrack':
+        await manager.previous();
+      case 'playpause':
+        // The backend knows before the state does, so a track still being
+        // brought up reads as paused rather than as already playing.
+        if (manager.backend?.isPlaying ?? manager.state.isPlaying) {
+          await manager.pause();
+        } else {
+          await manager.resume();
+        }
+      case 'rewind':
+        await _remoteSkip(manager, forward: false);
+      case 'fastforward':
+        await _remoteSkip(manager, forward: true);
+      default:
+        break;
+    }
+  }
+
+  /// Screens that show what the playback manager plays, and so are left empty
+  /// once it stops.
+  static const _remoteStopPlayerRoutes = {
+    Destinations.videoPlayer,
+    Destinations.liveTvPlayer,
+  };
+
+  /// Stops playback and leaves its player the way the viewer's own Back would,
+  /// so a remote Stop doesn't strand an empty player on screen. Any other page
+  /// stays where it is.
+  Future<void> _stopRemotePlayback(PlaybackManager manager) async {
+    // Stop outdates any PlayNow still on its way, even one that left Live TV
+    // for the page under it and has not opened its player yet.
+    final generation = ++_remoteNavigationGeneration;
+    if (!_remoteStopPlayerRoutes.contains(_remoteRoutePath)) {
+      await manager.stop(userInitiated: false);
+      return;
+    }
+    final player = _closeDialogsAbovePage();
+    final backend = manager.backend;
+    if (OverlaySheetController.hasOpenSheet) {
+      await OverlaySheetController.closeAllSheets();
+    }
+    // A PlayNow while the sheets closed started something this Stop predates.
+    if (generation != _remoteNavigationGeneration) return;
+    await manager.stop(userInitiated: false);
+    if (generation != _remoteNavigationGeneration) return;
+    if (backend is NativeApplePlayerBackend) await backend.dismissPlayer();
+    if (generation != _remoteNavigationGeneration) return;
+    // The player may have closed itself while playback stopped, or the viewer
+    // may have left it, even for another player at the same path.
+    if (!_remoteStopPlayerRoutes.contains(_remoteRoutePath)) return;
+    if (player != null && !player.isCurrent) return;
+    _leaveTopPage();
+  }
+
+  /// Moves playback by the same amount this device's own skip buttons use, so
+  /// a jump from a remote lands where a local one would.
+  Future<void> _remoteSkip(
+    PlaybackManager manager, {
+    required bool forward,
+  }) async {
+    final prefs = GetIt.instance<UserPreferences>();
+    final length = Duration(
+      milliseconds: prefs.get(
+        forward
+            ? UserPreferences.skipForwardLength
+            : UserPreferences.skipBackLength,
+      ),
+    );
+    final position = manager.state.position;
+    final target = forward ? position + length : position - length;
+    if (target < Duration.zero) {
+      await manager.seekTo(Duration.zero);
+      return;
+    }
+    // A duration of zero means nothing has reported one yet, and clamping to
+    // it would send every skip back to the start.
+    final duration = manager.state.duration;
+    if (duration > Duration.zero && target > duration) {
+      await manager.seekTo(duration);
+      return;
+    }
+    await manager.seekTo(target);
+  }
+
+  Future<void> _handleGeneralCommandMessage(
+    GeneralCommandMessage message,
+  ) async {
+    final manager = GetIt.instance<PlaybackManager>();
+    switch (message.name.toLowerCase()) {
+      case 'displaymessage':
+        final text = message.arguments['Text'];
+        if (text != null && text.trim().isNotEmpty) {
+          await _showRemoteMessage(text, message.arguments['Header']);
+        }
+      case 'setvolume':
+        final raw = message.arguments['Volume'];
+        if (raw != null) {
+          final volume = _normalizeVolume(raw);
+          if (volume != null) await _setLocalVolume(manager, volume);
+        }
+      case 'mute':
+        await _setRemoteMuted(manager, true);
+      case 'unmute':
+        await _setRemoteMuted(manager, false);
+      case 'togglemute':
+        await _setRemoteMuted(manager, await _currentVolume(manager) > 0);
+      case 'volumeup':
+        final raised = await _currentVolume(manager) + _volumeStep;
+        await _setLocalVolume(manager, raised);
+      case 'volumedown':
+        final lowered = await _currentVolume(manager) - _volumeStep;
+        await _setLocalVolume(manager, lowered);
+      case 'togglefullscreen':
+        await FullscreenHelper.toggle();
+      case 'moveup':
+        await _navigateRemote('moveup', GamepadNavKey.up);
+      case 'movedown':
+        await _navigateRemote('movedown', GamepadNavKey.down);
+      case 'moveleft':
+        await _navigateRemote('moveleft', GamepadNavKey.left);
+      case 'moveright':
+        await _navigateRemote('moveright', GamepadNavKey.right);
+      case 'select':
+        await _navigateRemote('select', GamepadNavKey.select);
+      case 'back':
+        _remoteNavigationGeneration++;
+        // An attached Search ends with its route. Back may only hide a keyboard.
+        if (_remoteSearch?.opening == true) _remoteSearch?.close();
+        await _navigateRemote('back', GamepadNavKey.back);
+      case 'setaudiostreamindex':
+        final index = _parseIntArg(message.arguments, 'Index');
+        if (index != null) {
+          await manager.changeAudioTrack(index);
+        }
+      case 'setsubtitlestreamindex':
+        final index = _parseIntArg(message.arguments, 'Index');
+        if (index == null) {
+          return;
+        }
+        if (index < 0) {
+          await manager.disableSubtitles();
+          return;
+        }
+        await manager.changeSubtitleTrack(index);
+      case 'setrepeatmode':
+        final mode = message.arguments['RepeatMode'];
+        if (mode != null) {
+          await _setRepeatMode(manager, mode.toLowerCase());
+        }
+      case 'setshufflequeue':
+        final mode = message.arguments['ShuffleMode'];
+        if (mode != null) {
+          await _setShuffleMode(manager, mode);
+        }
+      case 'gohome':
+        _wakeRemoteScreen();
+        final generation = ++_remoteNavigationGeneration;
+        _remoteSearch?.close();
+        CustomTVTextField.closeTopKeyboard();
+        _router.routerDelegate.navigatorKey.currentState?.popUntil(
+          (route) => route is PageRoute,
+        );
+        final backend = manager.backend;
+        if (OverlaySheetController.hasOpenSheet) {
+          await OverlaySheetController.closeAllSheets();
+        }
+        if (generation != _remoteNavigationGeneration) return;
+        await manager.stop(userInitiated: false);
+        if (generation != _remoteNavigationGeneration) return;
+        if (backend is NativeApplePlayerBackend) await backend.dismissPlayer();
+        if (generation != _remoteNavigationGeneration) return;
+        _router.go(Destinations.home);
+      case 'gotosearch':
+        await _openRemoteSearch(
+          manager,
+          RemoteSearchSession(message.arguments['MoonfinInputId']),
+        );
+      case 'sendstring':
+        final search = _remoteSearch;
+        if (search != null &&
+            !search.opening &&
+            _remoteRoutePath != Destinations.search) {
+          search.close();
+        }
+        if (search != null && search.active) {
+          _wakeRemoteScreen();
+          search.receive(message.arguments);
+        } else if (message.arguments['MoonfinInputId'] == null) {
+          // Another controller's text has no Search to land in yet, so it
+          // opens one. Edits from a phone whose input session ended stay
+          // dropped.
+          final opened = RemoteSearchSession(null)
+            ..receive(message.arguments);
+          await _openRemoteSearch(manager, opened);
+        }
+      default:
+        break;
+    }
+  }
+
+  /// Opens Search for [search] once dialogs, the TV keyboard and playback are
+  /// out of the way. A stopped player or an earlier Search is replaced rather
+  /// than kept, so Back skips it. From anywhere else Search is pushed, so Back
+  /// returns to where the viewer was.
+  Future<void> _openRemoteSearch(
+    PlaybackManager manager,
+    RemoteSearchSession search,
+  ) async {
+    _remoteNavigationGeneration++;
+    _remoteSearch?.close();
+    _remoteSearch = search;
+    _wakeRemoteScreen();
+    try {
+      CustomTVTextField.closeTopKeyboard();
+      _router.routerDelegate.navigatorKey.currentState?.popUntil(
+        (route) => route is PageRoute,
+      );
+      if (OverlaySheetController.hasOpenSheet) {
+        await OverlaySheetController.closeAllSheets();
+      }
+      if (!search.active) return;
+      await manager.stop(userInitiated: false);
+      if (!search.active) return;
+      // Native tvOS playback is presented above Flutter's routes.
+      final backend = manager.backend;
+      if (backend is NativeApplePlayerBackend) await backend.dismissPlayer();
+      if (!search.active) return;
+      final path = _remoteRoutePath;
+      if (path == Destinations.search || Destinations.isPlayerRoute(path)) {
+        unawaited(_router.pushReplacement(Destinations.search, extra: search));
+      } else {
+        unawaited(_router.push(Destinations.search, extra: search));
+      }
+    } catch (_) {
+      search.close();
+      rethrow;
+    }
+  }
+
+  /// Shows a message another client sent to this one. It takes the system
+  /// notification where the device has them and an in-app banner where it
+  /// doesn't, so a message the sender saw go through always lands somewhere.
+  Future<void> _showRemoteMessage(String text, String? header) async {
+    // The Apple native player sits above every Flutter page, so while it is
+    // on screen a message drawn by Flutter would be hidden behind the video:
+    // the player's own alert shows it. In the background a notification is
+    // tried first, and the alert waits for the viewer where there is none
+    // (tvOS has no notifications).
+    final backend = GetIt.instance.isRegistered<PlaybackManager>()
+        ? GetIt.instance<PlaybackManager>().backend
+        : null;
+    final nativePlayer = backend is NativeApplePlayerBackend &&
+            backend.isPlayerOnScreen
+        ? backend
+        : null;
+    final background = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.paused ||
+      AppLifecycleState.hidden ||
+      AppLifecycleState.detached => true,
+      _ => false,
+    };
+    final l10n = currentAppLocalizations();
+    final title = (header != null && header.trim().isNotEmpty)
+        ? header.trim()
+        : l10n.serverMessagesNotificationTitle;
+    Future<void> showOnPlayer(NativeApplePlayerBackend player) =>
+        player.showMessage(
+          text.trim(),
+          title: title,
+          closeLabel: l10n.close,
+        );
+
+    if (nativePlayer != null && !background) {
+      await showOnPlayer(nativePlayer);
+      return;
+    }
+    final delivered = await GetIt.instance<DownloadNotificationService>()
+            .showRemoteMessage(text: text, header: header);
+    if (delivered) return;
+    if (nativePlayer != null) {
+      await showOnPlayer(nativePlayer);
+      return;
+    }
+
+    final context = appRouter.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    FloatingNotification.show(context, title, text.trim(), null);
+  }
+
+  void dispose() {
+    _remoteVolumeGeneration++;
+    _remoteNavigationGeneration++;
+    _remoteKeys.releaseAll();
+    _remoteSearch?.close();
+    _remoteCommandSubscription?.cancel();
+    _pluginEventSubscription?.cancel();
+    _stateController.close();
+  }
+}

@@ -1,0 +1,766 @@
+{
+ "merge": true,
+ "rows": [
+  {
+   "type": "resume",
+   "enabled": true,
+   "order": 0
+  },
+  {
+   "type": "nextup",
+   "enabled": true,
+   "order": 1
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 2,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7146840",
+   "pluginDisplayText": "Christmas"
+  },
+  {
+   "type": "tmdb_trending_tv_weekly",
+   "enabled": true,
+   "order": 3
+  },
+  {
+   "type": "tmdb_trending_movie_weekly",
+   "enabled": true,
+   "order": 4
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 5,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7363717",
+   "pluginDisplayText": "Trending Shows"
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 6,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7363462",
+   "pluginDisplayText": "Trending Movies"
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 7,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7146502",
+   "pluginDisplayText": "Letterboxd Top 500"
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 8,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7146826",
+   "pluginDisplayText": "Trakt Trending"
+  },
+  {
+   "type": "none",
+   "enabled": true,
+   "order": 9,
+   "kind": "pluginDynamic",
+   "pluginSource": "collections",
+   "serverId": "*",
+   "pluginSection": "collection",
+   "pluginAdditionalData": "7374196",
+   "pluginDisplayText": "IMDB Top 250 Movies"
+  },
+  {
+   "type": "favoriteseries",
+   "enabled": true,
+   "order": 10
+  },
+  {
+   "type": "favoritemovies",
+   "enabled": true,
+   "order": 11
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 12,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "4",
+   "pluginDisplayText": "Movies"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 13,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "3342",
+   "pluginDisplayText": "Movies (4K/DV/HDR)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 14,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "4571",
+   "pluginDisplayText": "Movies (Anime)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 15,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "4918",
+   "pluginDisplayText": "Movies (Bollywood)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 16,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "4746545",
+   "pluginDisplayText": "Movies (Cams)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 17,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7025",
+   "pluginDisplayText": "Movies (Kids)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 18,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "6278",
+   "pluginDisplayText": "Movies (Non-English)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 19,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7262568",
+   "pluginDisplayText": "Movies (Remux)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 20,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7139251",
+   "pluginDisplayText": "Movies (SE)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 21,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7614",
+   "pluginDisplayText": "Sports (PPV)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 22,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7491731",
+   "pluginDisplayText": "Sports (Replay)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 23,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7756",
+   "pluginDisplayText": "TV Shows"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 24,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "26193",
+   "pluginDisplayText": "TV Shows (4K/DV/HDR)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 25,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "36629",
+   "pluginDisplayText": "TV Shows (Anime)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 26,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "77371",
+   "pluginDisplayText": "TV Shows (Kids)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 27,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "72766",
+   "pluginDisplayText": "TV Shows (Non-English)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 28,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "latest",
+   "pluginAdditionalData": "7262583",
+   "pluginDisplayText": "TV Shows (Remux)"
+  },
+  {
+   "type": "genres",
+   "enabled": false,
+   "order": 29
+  },
+  {
+   "type": "playlists",
+   "enabled": false,
+   "order": 30
+  },
+  {
+   "type": "studios",
+   "enabled": false,
+   "order": 31
+  },
+  {
+   "type": "sinceyouwatched1",
+   "enabled": true,
+   "order": 32
+  },
+  {
+   "type": "sinceyouwatched2",
+   "enabled": true,
+   "order": 33
+  },
+  {
+   "type": "tmdb_popular_movies",
+   "enabled": true,
+   "order": 34
+  },
+  {
+   "type": "tmdb_top_rated_movies",
+   "enabled": true,
+   "order": 35
+  },
+  {
+   "type": "tmdb_popular_tv",
+   "enabled": true,
+   "order": 36
+  },
+  {
+   "type": "tmdb_top_rated_tv",
+   "enabled": true,
+   "order": 37
+  },
+  {
+   "type": "tmdb_airing_today_tv",
+   "enabled": true,
+   "order": 38
+  },
+  {
+   "type": "latestmedia",
+   "enabled": false,
+   "order": 39
+  },
+  {
+   "type": "smalllibrarytiles",
+   "enabled": false,
+   "order": 40
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 41,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "4",
+   "pluginDisplayText": "Movies"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 42,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "3342",
+   "pluginDisplayText": "Movies (4K/DV/HDR)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 43,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "4571",
+   "pluginDisplayText": "Movies (Anime)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 44,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "4918",
+   "pluginDisplayText": "Movies (Bollywood)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 45,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "4746545",
+   "pluginDisplayText": "Movies (Cams)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 46,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7025",
+   "pluginDisplayText": "Movies (Kids)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 47,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "6278",
+   "pluginDisplayText": "Movies (Non-English)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 48,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7262568",
+   "pluginDisplayText": "Movies (Remux)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 49,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7139251",
+   "pluginDisplayText": "Movies (SE)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 50,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7614",
+   "pluginDisplayText": "Sports (PPV)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 51,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7491731",
+   "pluginDisplayText": "Sports (Replay)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 52,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7756",
+   "pluginDisplayText": "TV Shows"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 53,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "26193",
+   "pluginDisplayText": "TV Shows (4K/DV/HDR)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 54,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "36629",
+   "pluginDisplayText": "TV Shows (Anime)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 55,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "77371",
+   "pluginDisplayText": "TV Shows (Kids)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 56,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "72766",
+   "pluginDisplayText": "TV Shows (Non-English)"
+  },
+  {
+   "type": "none",
+   "enabled": false,
+   "order": 57,
+   "kind": "pluginDynamic",
+   "pluginSource": "library",
+   "serverId": "*",
+   "pluginSection": "released",
+   "pluginAdditionalData": "7262583",
+   "pluginDisplayText": "TV Shows (Remux)"
+  },
+  {
+   "type": "recentlyreleased",
+   "enabled": false,
+   "order": 58
+  },
+  {
+   "type": "livetv",
+   "enabled": false,
+   "order": 59
+  },
+  {
+   "type": "librarybuttons",
+   "enabled": false,
+   "order": 60
+  },
+  {
+   "type": "activerecordings",
+   "enabled": false,
+   "order": 61
+  },
+  {
+   "type": "collections",
+   "enabled": false,
+   "order": 62
+  },
+  {
+   "type": "favoriteepisodes",
+   "enabled": false,
+   "order": 63
+  },
+  {
+   "type": "favoritepeople",
+   "enabled": false,
+   "order": 64
+  },
+  {
+   "type": "favoritemusicvideos",
+   "enabled": false,
+   "order": 65
+  },
+  {
+   "type": "sinceyouwatched3",
+   "enabled": false,
+   "order": 66
+  },
+  {
+   "type": "sinceyouwatched4",
+   "enabled": false,
+   "order": 67
+  },
+  {
+   "type": "sinceyouwatched5",
+   "enabled": false,
+   "order": 68
+  },
+  {
+   "type": "rewatch",
+   "enabled": false,
+   "order": 69
+  },
+  {
+   "type": "seasonal",
+   "enabled": false,
+   "order": 70
+  },
+  {
+   "type": "onnow",
+   "enabled": false,
+   "order": 71
+  },
+  {
+   "type": "mdblist_watching_now",
+   "enabled": false,
+   "order": 72
+  },
+  {
+   "type": "imdb_top_250_movies",
+   "enabled": false,
+   "order": 73
+  },
+  {
+   "type": "imdb_top_250_tv_shows",
+   "enabled": false,
+   "order": 74
+  },
+  {
+   "type": "imdb_most_popular_movies",
+   "enabled": false,
+   "order": 75
+  },
+  {
+   "type": "imdb_most_popular_tv_shows",
+   "enabled": false,
+   "order": 76
+  },
+  {
+   "type": "imdb_lowest_rated_movies",
+   "enabled": false,
+   "order": 77
+  },
+  {
+   "type": "tmdb_upcoming_movies",
+   "enabled": false,
+   "order": 78
+  },
+  {
+   "type": "tmdb_now_playing_movies",
+   "enabled": false,
+   "order": 79
+  },
+  {
+   "type": "tmdb_on_the_air_tv",
+   "enabled": false,
+   "order": 80
+  },
+  {
+   "type": "tmdb_trending_movie_daily",
+   "enabled": false,
+   "order": 81
+  },
+  {
+   "type": "tmdb_trending_tv_daily",
+   "enabled": false,
+   "order": 82
+  },
+  {
+   "type": "tmdb_trending_all_weekly",
+   "enabled": false,
+   "order": 83
+  },
+  {
+   "type": "mdblist_most_watched_week_movies",
+   "enabled": false,
+   "order": 84
+  },
+  {
+   "type": "mdblist_most_watched_week_shows",
+   "enabled": false,
+   "order": 85
+  },
+  {
+   "type": "mdblist_most_watched_year_movies",
+   "enabled": false,
+   "order": 86
+  },
+  {
+   "type": "mdblist_most_watched_year_shows",
+   "enabled": false,
+   "order": 87
+  },
+  {
+   "type": "mdblist_anticipated_movies",
+   "enabled": false,
+   "order": 88
+  },
+  {
+   "type": "mdblist_anticipated_shows",
+   "enabled": false,
+   "order": 89
+  },
+  {
+   "type": "mdblist_streaming_charts_movies",
+   "enabled": false,
+   "order": 90
+  },
+  {
+   "type": "mdblist_streaming_charts_shows",
+   "enabled": false,
+   "order": 91
+  },
+  {
+   "type": "tmdb_trending_all_daily",
+   "enabled": false,
+   "order": 92
+  },
+  {
+   "type": "tmdb_korean_dramas",
+   "enabled": false,
+   "order": 93
+  },
+  {
+   "type": "tmdb_anime",
+   "enabled": false,
+   "order": 94
+  },
+  {
+   "type": "tmdb_new_digital_movies",
+   "enabled": false,
+   "order": 95
+  },
+  {
+   "type": "tmdb_hidden_gems",
+   "enabled": false,
+   "order": 96
+  },
+  {
+   "type": "tmdb_netflix",
+   "enabled": false,
+   "order": 97
+  },
+  {
+   "type": "tmdb_prime_video",
+   "enabled": false,
+   "order": 98
+  },
+  {
+   "type": "tmdb_disney_plus",
+   "enabled": false,
+   "order": 99
+  },
+  {
+   "type": "tmdb_hbo_max",
+   "enabled": false,
+   "order": 100
+  },
+  {
+   "type": "tmdb_apple_tv",
+   "enabled": false,
+   "order": 101
+  },
+  {
+   "type": "tmdb_paramount_plus",
+   "enabled": false,
+   "order": 102
+  }
+ ],
+ "styles": {
+  "all": {
+   "type": "classic",
+   "details": true
+  }
+ }
+}

@@ -1,0 +1,150 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+import 'package:embx_design/embx_design.dart';
+
+import '../../preference/user_preferences.dart';
+import '../../util/install_info.dart';
+import 'overlay_sheet.dart';
+
+/// BK's What's new: notes for a release are kept in embx-config.json on the
+/// repo's embx-config branch, so they can be written after the build. They
+/// show once, on the first launch after an update to a release that has
+/// notes. A fresh install counts its release as seen.
+abstract final class EmbxWhatsNew {
+  static const _configUrl =
+      'https://raw.githubusercontent.com/Dj3mbe/EmbX/embx-config/embx-config.json';
+  static const _timeout = Duration(seconds: 5);
+  static const _maxLines = 6;
+  static const _maxLineLength = 120;
+
+  /// The name this build was published under ("EmbX Dec 22 v1"), which keys
+  /// its notes in the config file.
+  static const release = String.fromEnvironment('EMBX_LABEL');
+
+  static bool _checked = false;
+
+  /// Shows this release's notes if they're due. Checked once per launch, and
+  /// only reads the config file after an update.
+  static Future<void> maybeShow(BuildContext context) async {
+    if (_checked || release.isEmpty) return;
+    _checked = true;
+    final prefs = GetIt.instance<UserPreferences>();
+    final seen = prefs.get(UserPreferences.whatsNewSeen);
+    if (seen == release) return;
+    // Builds from before What's new recorded nothing, so an update over one
+    // still gets the notes.
+    if (seen.isEmpty && !await isUpdatedInstall()) {
+      await prefs.set(UserPreferences.whatsNewSeen, release);
+      return;
+    }
+    final lines = await _notesFor(release);
+    if (lines == null || !await _homeHasFocus() || !context.mounted) return;
+    await showFocusRestoringDialog<void>(
+      context: context,
+      builder: (_) => _WhatsNewDialog(release: release, lines: lines),
+    );
+    await prefs.set(UserPreferences.whatsNewSeen, release);
+  }
+
+  /// Waits for Home to put focus on something, so closing the notes hands it
+  /// back there. Gives up after a few seconds and leaves the notes for the
+  /// next launch.
+  static Future<bool> _homeHasFocus() async {
+    for (var i = 0; i < 20; i++) {
+      final focus = FocusManager.instance.primaryFocus;
+      if (focus != null && focus is! FocusScopeNode && focus.context != null) {
+        return true;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return false;
+  }
+
+  /// Null when the file can't be read or has no notes for [name], so a later
+  /// launch tries again.
+  static Future<List<String>?> _notesFor(String name) async {
+    try {
+      final response = await Dio(
+        BaseOptions(
+          connectTimeout: _timeout,
+          receiveTimeout: _timeout,
+          responseType: ResponseType.json,
+        ),
+      ).get<Object?>(_configUrl);
+      final data = response.data;
+      final notes = data is Map ? data['whats_new'] : null;
+      final entry = notes is Map ? notes[name] : null;
+      if (entry is! List) return null;
+      final lines = entry
+          .map((line) => line.toString().trim())
+          .where((line) => line.isNotEmpty)
+          .map(
+            (line) => line.length > _maxLineLength
+                ? line.substring(0, _maxLineLength)
+                : line,
+          )
+          .take(_maxLines)
+          .toList();
+      return lines.isEmpty ? null : lines;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+class _WhatsNewDialog extends StatelessWidget {
+  const _WhatsNewDialog({required this.release, required this.lines});
+
+  final String release;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("What's new"),
+      content: SizedBox(
+        width: 552,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(release),
+            const SizedBox(height: 19),
+            for (final (i, line) in lines.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 9.6, right: 14.4),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColorScheme.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox.square(dimension: 7.2),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      line,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Got it'),
+        ),
+      ],
+    );
+  }
+}

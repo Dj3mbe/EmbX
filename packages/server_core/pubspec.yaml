@@ -1,0 +1,13 @@
+name: server_core
+description: Server API abstraction layer supporting multiple media server backends.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  dio: ^5.9.2
+
+dev_dependencies:
+  test: ^1.25.0

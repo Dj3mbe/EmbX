@@ -1,0 +1,103 @@
+name: Analyze
+
+on:
+  push:
+    branches: [lab]
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Test files or folders to run, all when empty
+        default: ''
+
+concurrency:
+  group: analyze-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Analyze app code
+        run: |
+          set +e
+          dart analyze --no-fatal-warnings lib > analyzer.txt 2>&1
+          rc=$?
+          errors=$(grep -E " error - " analyzer.txt || true)
+          count=$(printf '%s' "$errors" | grep -c . || true)
+          {
+            echo "### Analyzer errors: $count"
+            if [ -n "$errors" ]; then
+              echo '```'
+              printf '%s\n' "$errors" | head -n 300
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$errors"
+          if [ "$count" -gt 0 ] || [ $rc -gt 2 ]; then
+            echo "::error::dart analyze reported $count error(s), exit code $rc"
+            tail -n 40 analyzer.txt
+            exit 1
+          fi
+
+      # Only when started by hand: the tests are checked and run, and reported
+      # without failing the check.
+      - name: Run the tests
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          set +e
+          dirs=". packages/*/"
+          [ -n "$TESTS" ] && dirs="."
+          for dir in $dirs; do
+            [ -d "$dir/test" ] || continue
+            (
+              cd "$dir" || exit
+              dart analyze --no-fatal-warnings ${TESTS:-test} 2>&1 | grep -E " error - " | sed "s#^ *error - #TESTERR $dir #"
+              timeout 3000 flutter test --concurrency=4 --reporter json ${TESTS:-test} > /tmp/tests.json 2>/tmp/tests.err
+              python3 - "$dir" <<'PY'
+          import json, sys
+          names, errors, passed, failed = {}, {}, 0, 0
+          suites = {}
+          for line in open('/tmp/tests.json', errors='replace'):
+              try:
+                  e = json.loads(line)
+              except ValueError:
+                  continue
+              if not isinstance(e, dict):
+                  continue
+              kind = e.get('type')
+              if kind == 'suite':
+                  suites[e['suite']['id']] = e['suite'].get('path', '')
+              elif kind == 'testStart':
+                  t = e['test']
+                  names[t['id']] = (suites.get(t['suiteID'], ''), t['name'])
+              elif kind == 'error':
+                  errors.setdefault(e['testID'], []).append(e.get('error', ''))
+              # A widget test prints what went wrong and fails without saying it.
+              elif kind == 'print' and 'EXCEPTION CAUGHT' in e.get('message', ''):
+                  errors.setdefault(e['testID'], []).append(e['message'])
+              elif kind == 'testDone' and not e.get('hidden'):
+                  if e['result'] == 'success':
+                      passed += 1
+                  else:
+                      failed += 1
+                      path, name = names.get(e['testID'], ('', ''))
+                      text = ' | '.join(errors.get(e['testID'], [])).replace('\n', ' ~ ')
+                      print('TESTFAIL', path.split('/embx/')[-1].split('/EmbX/')[-1], '::', name, '::', text[:1500])
+          print('TESTSUM', sys.argv[1], 'passed', passed, 'failed', failed)
+          PY
+            )
+          done
+          exit 0

@@ -1,0 +1,98 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+
+import '../../../data/services/youtube_stream_resolver.dart';
+import '../../../preference/preference_constants.dart';
+import '../../../preference/user_preferences.dart';
+import '../../widgets/playback/loading_animation_widget.dart';
+import '../../widgets/web_youtube_trailer.dart';
+
+/// Plays an online trailer inside the app with YouTube's embedded player, so
+/// there is no account prompt and no hand-off to the YouTube app. Closes when
+/// the trailer ends or Back is pressed. A trailer that can't be embedded says
+/// so and closes.
+Future<void> playTrailerInApp(BuildContext context, String url) async {
+  final videoId = YouTubeStreamResolver.extractVideoId(url);
+  if (videoId == null) return;
+  await Navigator.of(context, rootNavigator: true).push<void>(
+    PageRouteBuilder<void>(
+      opaque: true,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (_, _, _) => _TrailerScreen(videoId: videoId),
+      transitionsBuilder: (_, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
+  );
+}
+
+class _TrailerScreen extends StatefulWidget {
+  const _TrailerScreen({required this.videoId});
+
+  final String videoId;
+
+  @override
+  State<_TrailerScreen> createState() => _TrailerScreenState();
+}
+
+class _TrailerScreenState extends State<_TrailerScreen> {
+  static const _startAllowance = Duration(seconds: 20);
+  static const _unavailableDisplay = Duration(milliseconds: 2500);
+
+  bool _playing = false;
+  bool _unavailable = false;
+
+  void _close() {
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  void _showUnavailable() {
+    if (_unavailable || !mounted) return;
+    setState(() => _unavailable = true);
+    Timer(_unavailableDisplay, _close);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!_unavailable)
+            WebYouTubeTrailer(
+              videoId: widget.videoId,
+              muted: false,
+              loop: false,
+              ignorePointer: true,
+              autoplayTimeout: _startAllowance,
+              onPlaybackStarted: () {
+                if (mounted) setState(() => _playing = true);
+              },
+              onCompleted: _close,
+              onAutoplayFailed: _showUnavailable,
+              onEmbeddedUnavailable: _showUnavailable,
+            ),
+          if (!_playing)
+            ColoredBox(
+              color: Colors.black,
+              child: Center(
+                child: _unavailable
+                    ? const Text(
+                        'Trailer not available',
+                        style: TextStyle(color: Colors.white, fontSize: 22),
+                      )
+                    : LoadingAnimationWidget(
+                        image: LoadingAnimationImage.spinner,
+                        size: GetIt.instance<UserPreferences>()
+                            .get(UserPreferences.loadingAnimationSize)
+                            .pixelSize,
+                      ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

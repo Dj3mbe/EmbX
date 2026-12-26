@@ -1,0 +1,7 @@
+name: playback_core
+description: Playback engine abstraction and plugin system.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
