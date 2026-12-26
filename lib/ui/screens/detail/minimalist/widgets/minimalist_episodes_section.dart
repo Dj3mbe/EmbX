@@ -22,6 +22,8 @@ import '../../../../widgets/scroll_edge_arrows.dart';
 import '../../../../widgets/sliding_pill_tabs.dart';
 import '../../detail_episode_images.dart';
 import '../../detail_layout_metrics.dart';
+import '../../phone/phone_detail_parts.dart';
+import '../../phone/phone_episode_row.dart';
 import '../../play_item_on_screen.dart';
 import 'minimalist_episode_card.dart';
 import 'episode_gap_card.dart';
@@ -77,6 +79,10 @@ class MinimalistEpisodesSection extends StatefulWidget {
   /// episode, the date and the runtime under the still.
   final bool embx;
 
+  /// Draws a sliver for a phone's page in place of the rail: the season
+  /// pills over the season's episodes in a list.
+  final bool phone;
+
   const MinimalistEpisodesSection({
     super.key,
     required this.viewModel,
@@ -90,6 +96,7 @@ class MinimalistEpisodesSection extends StatefulWidget {
     this.onVerticalNavigation,
     this.onLeftEdge,
     this.embx = false,
+    this.phone = false,
   });
 
   @override
@@ -625,6 +632,11 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
       unawaited(_playFromCard(play));
       return;
     }
+    _openEpisodePage(context, episode);
+  }
+
+  void _openEpisodePage(BuildContext context, AggregatedItem episode) {
+    if (episode.id == _vm.item?.id) return;
     final location = Destinations.item(
       episode.id,
       serverId: episode.serverId,
@@ -733,6 +745,132 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     return width(description: false);
   }
 
+  /// The seasons whose earlier episodes the viewer has asked for.
+  final _wholeSeasons = <int?>{};
+
+  Widget _buildPhone(
+    BuildContext context, {
+    required List<int> seasons,
+    required int? selected,
+    required List<EpisodeRailEntry> rail,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final current = _isEpisode ? _vm.item?.id : _vm.upNextEpisode?.id;
+    final at = rail.indexWhere(
+      (entry) => entry is EpisodeEntry && entry.episode.id == current,
+    );
+    // Kept once the page has opened on it, so a next up that moves on doesn't
+    // switch the season under the viewer.
+    if (at >= 0) _openedIn ??= selected;
+    // The list opens a row before the episode up next, as the TV's rail does,
+    // with the ones before it a tap away.
+    final hidden = at > 2 && !_wholeSeasons.contains(selected) ? at - 1 : 0;
+    final side = PhoneDetail.sideOf(context);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 22, bottom: 12),
+            child: seasons.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.symmetric(horizontal: side),
+                    child: Text(
+                      l10n.episodes,
+                      style: TextStyle(
+                        color: PhoneDetail.text,
+                        fontSize: PhoneDetail.headingSize,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                : PhonePillRow(
+                    children: [
+                      for (final season in seasons)
+                        PhonePill(
+                          label: _seasonLabel(l10n, season),
+                          selected: season == selected,
+                          onTap: () => _selectSeason(season),
+                          onLongPress: () => _showSeasonMenu(context, season),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
+        if (hidden > 0)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(side, 0, side, 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PhonePill(
+                  icon: Icons.expand_less_rounded,
+                  label:
+                      '${l10n.episodes} ${_numberOf(rail.first)}'
+                      '–${_numberOf(rail[hidden - 1])}',
+                  onTap: () => setState(() => _wholeSeasons.add(selected)),
+                ),
+              ),
+            ),
+          ),
+        SliverPadding(
+          // The row's own margin lines its still up with the page.
+          padding: EdgeInsets.symmetric(horizontal: side - 6),
+          sliver: SliverList.builder(
+            itemCount: rail.length - hidden,
+            itemBuilder: (context, index) =>
+                _phoneRow(context, rail[index + hidden], current),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static int _numberOf(EpisodeRailEntry entry) => switch (entry) {
+    EpisodeEntry(:final episode) => episode.indexNumber ?? 0,
+    GapEntry(:final gap) => gap.number,
+    StackEntry(:final run) || FoldEntry(:final run) => run.last.number,
+  };
+
+  Widget _phoneRow(
+    BuildContext context,
+    EpisodeRailEntry entry,
+    String? current,
+  ) {
+    final key = ValueKey(entry.key);
+    if (entry is! EpisodeEntry) {
+      final gap = switch (entry) {
+        GapEntry(:final gap) => gap,
+        StackEntry(:final run) || FoldEntry(:final run) => run.first,
+        EpisodeEntry() => null,
+      };
+      return PhoneGapRow(
+        key: key,
+        entry: entry,
+        imageUrl: gap == null ? null : _gapImage(gap),
+        onTap: entry is GapEntry ? null : () => _select(context, entry),
+      );
+    }
+    final episode = entry.episode;
+    return PhoneEpisodeRow(
+      key: key,
+      episode: episode,
+      isCurrent: episode.id == current,
+      blurImage: hidesUnwatchedEpisodeImage(episode, widget.prefs),
+      imageUrl:
+          _tmdbStill(episode) ??
+          minimalistEpisodeImageUrl(
+            episode,
+            _vm,
+            prefs: widget.prefs,
+            cardWidth: PhoneEpisodeRow.stillWidth,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+      onTap: () => _openEpisodePage(context, episode),
+      onPlay: () => _openEpisode(context, episode),
+      onLongPress: () => _showEpisodeMenu(context, episode),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -743,8 +881,11 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
       if (!_loadStarted ||
           _vm.seriesEpisodesLoaded ||
           _vm.seriesEpisodesFailed) {
-        return const SizedBox.shrink();
+        return widget.phone
+            ? const SliverToBoxAdapter()
+            : const SizedBox.shrink();
       }
+      if (widget.phone) return const SliverToBoxAdapter();
       // Holds the rail's room while a show's episodes are on their way, so
       // the title and buttons above it don't jump up when they land.
       // Until the seasons are in, the show's season count says whether
@@ -802,6 +943,15 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     // One season is no choice at all, so the strip only earns its space when
     // there's somewhere else to go, and the rail takes over as the way in.
     final showTabs = seasons.length > 1;
+
+    if (widget.phone) {
+      return _buildPhone(
+        context,
+        seasons: showTabs ? seasons : const [],
+        selected: selected,
+        rail: _rail = _railFor(episodes, selected),
+      );
+    }
 
     // Sized from the width the rail actually has, after whatever insets the
     // layout put either side of it, rather than the width of the screen.

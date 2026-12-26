@@ -309,10 +309,12 @@ class Destinations {
     }
     // Folders open their contents rather than a detail screen.
     if (isFolderType(type)) return folder(itemId, serverId: serverId);
-    // A collection has its own page on TV, and opens as the same sortable
-    // grid a library does elsewhere.
+    // A collection has its own page on a TV and a phone, and opens as the
+    // same sortable grid a library does elsewhere.
     if (type == 'BoxSet') {
-      if (PlatformDetection.isTV) return collection(itemId, serverId: serverId);
+      if (PlatformDetection.isTV || PlatformDetection.useMobileUi) {
+        return collection(itemId, serverId: serverId);
+      }
       return library(
         itemId,
         includeItemTypes: const ['Movie', 'Series'],

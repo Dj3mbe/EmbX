@@ -9,6 +9,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../../../data/models/aggregated_item.dart';
 import '../../../../data/viewmodels/item_detail_view_model.dart';
+import '../../../../preference/detail_section_layout.dart';
 import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ import '../../../widgets/offline_aware_image.dart';
 import '../detail_layout_metrics.dart';
 import '../embx_trailer_player.dart';
 import '../item_detail_screen.dart';
+import '../phone/phone_detail_parts.dart';
 
 /// What EmbX's show and movie pages hold below the first screen, in BK's
 /// order: cast, trailers and extras, a movie's franchise, the other
@@ -36,102 +38,10 @@ class EmbxDetailSections extends StatelessWidget {
 
   static const _inset = 64.0;
 
-  /// BK's Cast & Crew rail: up to three directors, then up to three writers,
-  /// then the cast. Someone credited for both jobs shows once with both, and
-  /// each group after the first opens with its name.
-  static ({List<Map<String, dynamic>> people, List<String?> labels})
-  _castAndCrew(ItemDetailViewModel viewModel, AppLocalizations l10n) {
-    final crew = <String, Map<String, dynamic>>{};
-    final groupOf = <String, String>{};
-    void add(List<Map<String, dynamic>> people, String job, String group) {
-      for (final person in people.take(3)) {
-        final name = '${person['Name'] ?? ''}'.trim();
-        if (name.isEmpty) continue;
-        final key = '${person['Id'] ?? name.toLowerCase()}';
-        final known = crew[key];
-        if (known == null) {
-          crew[key] = {...person, 'Role': job};
-          groupOf[key] = group;
-        } else {
-          known['Role'] = '${known['Role']}, $job';
-        }
-      }
-    }
-
-    add(
-      viewModel.directors,
-      l10n.adminMetadataPersonKindDirector,
-      l10n.directors,
-    );
-    add(viewModel.writers, l10n.adminMetadataPersonKindWriter, l10n.writers);
-    final actors = viewModel.actors;
-    final people = [...crew.values, ...actors];
-    final cast = l10n.detailSectionCast.toUpperCase();
-    final groups = [...groupOf.values, for (final _ in actors) cast];
-    return (
-      people: people,
-      labels: [
-        for (var i = 0; i < groups.length; i++)
-          i > 0 && groups[i] != groups[i - 1] ? groups[i] : null,
-      ],
-    );
-  }
-
-  /// The collection BK gives a movie its own row for: its franchise, a TMDB
-  /// collection with at least one other film, the one TMDB names for the film
-  /// when the server has that. Lists the server builds itself, which carry no
-  /// TMDB id (charts, holidays), stay under Also in.
-  static ParentCollection? _franchise(
-    AggregatedItem item,
-    List<ParentCollection> collections,
-  ) {
-    if (item.type != 'Movie') return null;
-    final own = _providerId(item.rawData, 'TmdbCollection');
-    ParentCollection? best;
-    for (final collection in collections) {
-      if (collection.items.length < 2) continue;
-      final tmdb = _providerId(collection.boxSetItem.rawData, 'Tmdb');
-      if (tmdb == null) continue;
-      if (tmdb == own) return collection;
-      if (best == null || collection.items.length < best.items.length) {
-        best = collection;
-      }
-    }
-    return best;
-  }
-
-  static String? _providerId(Map<String, dynamic> data, String provider) {
-    if (data['ProviderIds'] case final Map ids) {
-      for (final MapEntry(:key, :value) in ids.entries) {
-        if ('$key'.toLowerCase() == provider.toLowerCase()) {
-          final id = '${value ?? ''}'.trim();
-          return id.isEmpty ? null : id;
-        }
-      }
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final item = viewModel.item;
-    if (item == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    final (:people, :labels) = _castAndCrew(viewModel, l10n);
-    final franchise = _franchise(item, viewModel.parentCollections);
-    final collections = [
-      for (final c in viewModel.parentCollections)
-        if (c.id != franchise?.id) c,
-    ];
-    final remote = item.remoteTrailers
-        .where((t) => _youtubeId('${t['Url'] ?? ''}') != null)
-        .toList();
-    final features = viewModel.features;
-    final similar = viewModel.similar
-        .where((s) => !_isSameTitle(item, s))
-        .toList(growable: false);
-    final isSeries = item.type == 'Series';
-
+    final sections = _detailSections(context, viewModel, prefs);
+    if (sections == null) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -147,71 +57,246 @@ class EmbxDetailSections extends StatelessWidget {
       child: FocusTraversalGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (people.isNotEmpty)
-              _Section(
-                title: l10n.castAndCrew,
-                child: DetailCastRow(
-                  people: people,
-                  groupLabels: labels,
-                  imageApi: viewModel.imageApi,
-                  serverId: item.serverId,
-                ),
-              ),
-            if (features.isNotEmpty || remote.isNotEmpty)
-              _Section(
-                title: l10n.detailTrailersAndMore,
-                child: _TrailersRow(
-                  features: features,
-                  remote: remote,
-                  viewModel: viewModel,
-                  prefs: prefs,
-                ),
-              ),
-            if (franchise != null)
-              _BoxSetSection(
-                collection: franchise,
-                current: item,
-                viewModel: viewModel,
-                prefs: prefs,
-              ),
-            if (collections.isNotEmpty)
-              _Section(
-                title: l10n.detailAlsoIn,
-                child: DetailSimilarRow(
-                  items: [for (final c in collections) c.boxSetItem],
-                  imageApi: viewModel.imageApi,
-                  prefs: prefs,
-                ),
-              ),
-            if (similar.isNotEmpty)
-              _Section(
-                title: isSeries
-                    ? l10n.detailRecommendedSeries
-                    : l10n.detailRelatedMovies,
-                child: DetailSimilarRow(
-                  items: similar,
-                  imageApi: viewModel.imageApi,
-                  prefs: prefs,
-                ),
-              ),
-            _DetailsSection(
-              item: item,
-              viewModel: viewModel,
-              prefs: prefs,
-            ),
-          ],
+          children: sections,
         ),
       ),
     );
   }
 }
 
+/// The same sections as a sliver on a phone's page, each built as it scrolls
+/// into view, without the ones the viewer hid.
+class EmbxPhoneSections extends StatelessWidget {
+  const EmbxPhoneSections({
+    super.key,
+    required this.viewModel,
+    required this.prefs,
+    this.about,
+  });
+
+  final ItemDetailViewModel viewModel;
+  final UserPreferences prefs;
+
+  /// The show's own description, for a page that opens on an episode's.
+  final String? about;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: EdgeInsets.symmetric(horizontal: PhoneDetail.sideOf(context)),
+    sliver: SliverList.list(
+      children:
+          _detailSections(
+            context,
+            viewModel,
+            prefs,
+            phone: true,
+            about: about,
+          ) ??
+          const [],
+    ),
+  );
+}
+
+/// BK's Cast & Crew rail: up to three directors, then up to three writers,
+/// then the cast. Someone credited for both jobs shows once with both, and
+/// each group after the first opens with its name.
+({List<Map<String, dynamic>> people, List<String?> labels})
+_castAndCrew(ItemDetailViewModel viewModel, AppLocalizations l10n) {
+  final crew = <String, Map<String, dynamic>>{};
+  final groupOf = <String, String>{};
+  void add(List<Map<String, dynamic>> people, String job, String group) {
+    for (final person in people.take(3)) {
+      final name = '${person['Name'] ?? ''}'.trim();
+      if (name.isEmpty) continue;
+      final key = '${person['Id'] ?? name.toLowerCase()}';
+      final known = crew[key];
+      if (known == null) {
+        crew[key] = {...person, 'Role': job};
+        groupOf[key] = group;
+      } else {
+        known['Role'] = '${known['Role']}, $job';
+      }
+    }
+  }
+
+  add(
+    viewModel.directors,
+    l10n.adminMetadataPersonKindDirector,
+    l10n.directors,
+  );
+  add(viewModel.writers, l10n.adminMetadataPersonKindWriter, l10n.writers);
+  final actors = viewModel.actors;
+  final people = [...crew.values, ...actors];
+  final cast = l10n.detailSectionCast.toUpperCase();
+  final groups = [...groupOf.values, for (final _ in actors) cast];
+  return (
+    people: people,
+    labels: [
+      for (var i = 0; i < groups.length; i++)
+        i > 0 && groups[i] != groups[i - 1] ? groups[i] : null,
+    ],
+  );
+}
+
+/// The collection BK gives a movie its own row for: its franchise, a TMDB
+/// collection with at least one other film, the one TMDB names for the film
+/// when the server has that. Lists the server builds itself, which carry no
+/// TMDB id (charts, holidays), stay under Also in.
+ParentCollection? _franchise(
+  AggregatedItem item,
+  List<ParentCollection> collections,
+) {
+  if (item.type != 'Movie') return null;
+  final own = _providerId(item.rawData, 'TmdbCollection');
+  ParentCollection? best;
+  for (final collection in collections) {
+    if (collection.items.length < 2) continue;
+    final tmdb = _providerId(collection.boxSetItem.rawData, 'Tmdb');
+    if (tmdb == null) continue;
+    if (tmdb == own) return collection;
+    if (best == null || collection.items.length < best.items.length) {
+      best = collection;
+    }
+  }
+  return best;
+}
+
+String? _providerId(Map<String, dynamic> data, String provider) {
+  if (data['ProviderIds'] case final Map ids) {
+    for (final MapEntry(:key, :value) in ids.entries) {
+      if ('$key'.toLowerCase() == provider.toLowerCase()) {
+        final id = '${value ?? ''}'.trim();
+        return id.isEmpty ? null : id;
+      }
+    }
+  }
+  return null;
+}
+
+/// Every section [viewModel]'s title has something for, or null before it's in.
+List<Widget>? _detailSections(
+  BuildContext context,
+  ItemDetailViewModel viewModel,
+  UserPreferences prefs, {
+  bool phone = false,
+  String? about,
+}) {
+  final item = viewModel.item;
+  if (item == null) return null;
+  final l10n = AppLocalizations.of(context);
+  final shown = phone
+      ? DetailSectionVisibility.of(prefs)
+      : DetailSectionVisibility.all;
+  final (:people, :labels) = _castAndCrew(viewModel, l10n);
+  final franchise = _franchise(item, viewModel.parentCollections);
+  final collections = [
+    for (final c in viewModel.parentCollections)
+      if (c.id != franchise?.id) c,
+  ];
+  final remote = item.remoteTrailers
+      .where((t) => _youtubeId('${t['Url'] ?? ''}') != null)
+      .toList();
+  final features = viewModel.features;
+  final similar = viewModel.similar
+      .where((s) => !_isSameTitle(item, s))
+      .toList(growable: false);
+  final isSeries = item.type == 'Series';
+
+  return [
+    if (people.isNotEmpty && shown.shows(DetailSection.cast))
+      _Section(
+        title: l10n.castAndCrew,
+        phone: phone,
+        child: DetailCastRow(
+          people: people,
+          groupLabels: phone ? null : labels,
+          imageApi: viewModel.imageApi,
+          serverId: item.serverId,
+        ),
+      ),
+    if ((features.isNotEmpty || remote.isNotEmpty) &&
+        shown.shows(DetailSection.extras))
+      _Section(
+        title: l10n.detailTrailersAndMore,
+        phone: phone,
+        child: _TrailersRow(
+          features: features,
+          remote: remote,
+          viewModel: viewModel,
+          prefs: prefs,
+        ),
+      ),
+    if (franchise != null && shown.shows(DetailSection.collections))
+      phone
+          ? _Section(
+              title: franchise.name,
+              phone: true,
+              onOpen: () => context.push(
+                Destinations.itemOrPhoto(
+                  franchise.boxSetItem.id,
+                  serverId: franchise.boxSetItem.serverId,
+                  type: franchise.boxSetItem.type,
+                ),
+              ),
+              child: DetailSimilarRow(
+                items: franchise.items,
+                imageApi: viewModel.imageApi,
+                prefs: prefs,
+              ),
+            )
+          : _BoxSetSection(
+              collection: franchise,
+              current: item,
+              viewModel: viewModel,
+              prefs: prefs,
+            ),
+    if (collections.isNotEmpty && shown.shows(DetailSection.collections))
+      _Section(
+        title: l10n.detailAlsoIn,
+        phone: phone,
+        child: DetailSimilarRow(
+          items: [for (final c in collections) c.boxSetItem],
+          imageApi: viewModel.imageApi,
+          prefs: prefs,
+        ),
+      ),
+    if (similar.isNotEmpty && shown.shows(DetailSection.moreLikeThis))
+      _Section(
+        title: isSeries
+            ? l10n.detailRecommendedSeries
+            : l10n.detailRelatedMovies,
+        phone: phone,
+        child: DetailSimilarRow(
+          items: similar,
+          imageApi: viewModel.imageApi,
+          prefs: prefs,
+        ),
+      ),
+    _DetailsSection(
+      item: item,
+      viewModel: viewModel,
+      prefs: prefs,
+      phone: phone,
+      about: about,
+    ),
+  ];
+}
+
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.entry});
+  const _Section({
+    required this.title,
+    required this.child,
+    this.entry,
+    this.phone = false,
+    this.onOpen,
+  });
 
   final String title;
   final Widget child;
+  final bool phone;
+
+  /// What a tap on the title opens, on a phone.
+  final VoidCallback? onOpen;
 
   /// Where focus lands the first time it comes into the row; its first card
   /// when null.
@@ -224,20 +309,63 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          if (phone)
+            _PhoneSectionTitle(title, onOpen: onOpen)
+          else
+            _SectionTitle(title),
           const SizedBox(height: 6),
           _RowEntry(entry: entry, child: child),
         ],
       ),
     );
   }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    title,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+class _PhoneSectionTitle extends StatelessWidget {
+  const _PhoneSectionTitle(this.title, {this.onOpen});
+
+  final String title;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onOpen,
+    child: Row(
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: PhoneDetail.text,
+              fontSize: PhoneDetail.headingSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (onOpen != null)
+          Icon(Icons.chevron_right_rounded, size: 24, color: PhoneDetail.soft),
+      ],
+    ),
+  );
 }
 
 /// BK's box set row: the franchise's name over as many of its films, in
@@ -728,11 +856,15 @@ class _DetailsSection extends StatefulWidget {
     required this.item,
     required this.viewModel,
     required this.prefs,
+    this.phone = false,
+    this.about,
   });
 
   final AggregatedItem item;
   final ItemDetailViewModel viewModel;
   final UserPreferences prefs;
+  final bool phone;
+  final String? about;
 
   @override
   State<_DetailsSection> createState() => _DetailsSectionState();
@@ -745,21 +877,23 @@ class _DetailsSectionState extends State<_DetailsSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final rows = _detailFacts(widget.item, widget.viewModel, l10n);
-    if (rows.isEmpty) return const SizedBox.shrink();
+    final about = widget.about;
+    if (rows.isEmpty && about == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.details,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          if (widget.phone)
+            _PhoneSectionTitle(l10n.details)
+          else
+            _SectionTitle(l10n.details),
           const SizedBox(height: 6),
+          if (about != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: PhoneSynopsis(text: about, maxLines: 6),
+            ),
           Focus(
             onFocusChange: (focused) => setState(() => _focused = focused),
             child: ConstrainedBox(
@@ -767,6 +901,7 @@ class _DetailsSectionState extends State<_DetailsSection> {
               constraints: const BoxConstraints(maxWidth: 840),
               child: _DetailsTable(
                 rows: rows,
+                labelWidth: widget.phone ? 116 : 190,
                 focused: _focused,
                 focusColor: Color(
                   widget.prefs.get(UserPreferences.focusColor).colorValue,
@@ -846,11 +981,13 @@ List<(String, String)> _detailFacts(
 class _DetailsTable extends StatelessWidget {
   const _DetailsTable({
     required this.rows,
+    required this.labelWidth,
     required this.focused,
     required this.focusColor,
   });
 
   final List<(String, String)> rows;
+  final double labelWidth;
   final bool focused;
   final Color focusColor;
 
@@ -889,7 +1026,7 @@ class _DetailsTable extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 190,
+                    width: labelWidth,
                     child: Text(
                       rows[i].$1,
                       style: const TextStyle(

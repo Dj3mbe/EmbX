@@ -8,6 +8,10 @@ class DetailHoldScope extends InheritedWidget {
 
   const DetailHoldScope({super.key, required this.held, required super.child});
 
+  static bool isHeld(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DetailHoldScope>()?.held ??
+      false;
+
   @override
   bool updateShouldNotify(DetailHoldScope oldWidget) => held != oldWidget.held;
 }

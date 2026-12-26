@@ -10,13 +10,14 @@ import '../utils/merged_copies.dart';
 /// library grid instead.
 enum CollectionPageState { loading, ready, large, error }
 
-/// A collection's page on TV: the set itself and its films, oldest first.
+/// A collection's page: the set itself and its films, oldest first.
 class CollectionViewModel extends ChangeNotifier {
   CollectionViewModel({
     required this.collectionId,
     required MediaServerClient client,
     String? serverId,
     AggregatedItem? card,
+    this.withOverviews = false,
   }) : _client = client,
        _serverId = serverId ?? client.baseUrl,
        _collection = card {
@@ -29,6 +30,9 @@ class CollectionViewModel extends ChangeNotifier {
   /// Room for two copies of every film, a 4K and an HD one, and one more to
   /// tell a longer list by without having the server count it.
   static const _fetchLimit = maxFilms * 2 + 1;
+
+  /// Whether each film comes with its description, for a page that shows it.
+  final bool withOverviews;
 
   static const _filmFields =
       'PrimaryImageAspectRatio,SortName,ProviderIds,OfficialRating,'
@@ -79,6 +83,17 @@ class CollectionViewModel extends ChangeNotifier {
   ({int first, int last})? get years {
     final years = [for (final film in _films) ?film.productionYear]..sort();
     return years.isEmpty ? null : (first: years.first, last: years.last);
+  }
+
+  /// How long the films run together, or null while one has no length.
+  Duration? get runtime {
+    var total = Duration.zero;
+    for (final film in _films) {
+      final length = film.type == 'Movie' ? film.runtime : null;
+      if (length == null) return null;
+      total += length;
+    }
+    return total == Duration.zero ? null : total;
   }
 
   bool _disposed = false;
@@ -151,7 +166,7 @@ class CollectionViewModel extends ChangeNotifier {
       includeItemTypes: const ['Movie', 'Series'],
       recursive: true,
       limit: _fetchLimit,
-      fields: _filmFields,
+      fields: withOverviews ? '$_filmFields,Overview' : _filmFields,
       enableImageTypes: 'Primary,Backdrop',
       imageTypeLimit: 1,
       enableTotalRecordCount: false,

@@ -11,6 +11,11 @@ typedef _Row = ({
 });
 
 void main() {
+  setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop));
+  tearDown(
+    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+  );
+
   const s = DetailScreenStyle.values;
   final rows = <_Row>[
     // With no tree, each style draws its own page or hands it on.
@@ -120,8 +125,7 @@ void main() {
   });
 
   test("a person opens EmbX's own page on TV", () {
-    PlatformDetection.setTvMode(true);
-    addTearDown(() => PlatformDetection.setTvMode(false));
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
     for (final style in s) {
       expect(
         pickDetailScreen(type: 'Person', style: style),
@@ -132,6 +136,38 @@ void main() {
         DetailScreen.spotlight,
       );
     }
+  });
+
+  test('a phone has one page for every title, whatever style was picked', () {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+    for (final style in s) {
+      for (final (type, screen) in [
+        ('Movie', DetailScreen.embx),
+        ('Series', DetailScreen.embx),
+        ('Season', DetailScreen.embx),
+        ('Episode', DetailScreen.embx),
+        (null, DetailScreen.embx),
+        ('Person', DetailScreen.embxPerson),
+      ]) {
+        expect(
+          pickDetailScreen(type: type, style: style),
+          screen,
+          reason: '$type in ${style.name}',
+        );
+      }
+      expect(
+        pickDetailScreen(type: 'Movie', style: style, kidsMode: true),
+        DetailScreen.kids,
+      );
+      expect(
+        pickDetailScreen(type: 'Movie', style: style, detailsTree: true),
+        DetailScreen.detailsTree,
+      );
+    }
+    expect(
+      pickDetailScreen(type: 'Playlist', style: DetailScreenStyle.modern),
+      DetailScreen.modern,
+    );
   });
 
   test('Kids Mode keeps its own pages and never takes a tree', () {

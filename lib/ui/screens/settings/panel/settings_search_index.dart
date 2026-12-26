@@ -648,17 +648,22 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ],
 
     details.screen(keywords: ['movie page', 'show page', 'item page']),
-    details.leaf('pref_detail_screen_style', l10n.detailScreenStyle, keywords: [
-      'classic',
-      'modern',
-      'spotlight',
-      'nouveau',
-      'minimalist',
-      'stage',
-      'premiere',
-      'quick look',
-      'frost',
-    ]),
+    if (!PlatformDetection.useMobileUi)
+      details.leaf(
+        'pref_detail_screen_style',
+        l10n.detailScreenStyle,
+        keywords: [
+          'classic',
+          'modern',
+          'spotlight',
+          'nouveau',
+          'minimalist',
+          'stage',
+          'premiere',
+          'quick look',
+          'frost',
+        ],
+      ),
     details.leaf(
       'pref_personal_rating_style',
       l10n.personalRatingStyle,

@@ -43,34 +43,36 @@ class _DetailsScreenSettingsScreenState
               _SectionHeader(l10n.display),
               adaptiveListSection(
                 children: [
-                  EnumPreferenceTile<DetailScreenStyle>(
-                    key: const ValueKey('pref_detail_screen_style'),
-                    autofocus: true,
-                    preference: UserPreferences.detailScreenStyle,
-                    title: l10n.detailScreenStyle,
-                    description: l10n.detailScreenStyleSubtitle,
-                    icon: Icons.movie_outlined,
-                    labelOf: (v) => switch (v) {
-                      DetailScreenStyle.classic =>
-                        l10n.detailScreenStyleEmbx,
-                      DetailScreenStyle.modern =>
-                        l10n.detailScreenStyleModern,
-                      DetailScreenStyle.spotlight =>
-                        l10n.detailScreenStyleSpotlight,
-                      DetailScreenStyle.nouveau =>
-                        l10n.detailScreenStyleNouveau,
-                      DetailScreenStyle.minimalist =>
-                        l10n.detailScreenStyleMinimalist,
-                      DetailScreenStyle.stage => l10n.detailScreenStyleStage,
-                      DetailScreenStyle.premiere =>
-                        l10n.detailScreenStylePremiere,
-                      DetailScreenStyle.quickLook =>
-                        l10n.detailScreenStyleQuickLook,
-                      DetailScreenStyle.frost => l10n.detailScreenStyleFrost,
-                      DetailScreenStyle.marquee =>
-                        l10n.detailScreenStyleMarquee,
-                    },
-                  ),
+                  // A phone has one page for a title, EmbX's.
+                  if (!PlatformDetection.useMobileUi)
+                    EnumPreferenceTile<DetailScreenStyle>(
+                      key: const ValueKey('pref_detail_screen_style'),
+                      autofocus: true,
+                      preference: UserPreferences.detailScreenStyle,
+                      title: l10n.detailScreenStyle,
+                      description: l10n.detailScreenStyleSubtitle,
+                      icon: Icons.movie_outlined,
+                      labelOf: (v) => switch (v) {
+                        DetailScreenStyle.classic =>
+                          l10n.detailScreenStyleEmbx,
+                        DetailScreenStyle.modern =>
+                          l10n.detailScreenStyleModern,
+                        DetailScreenStyle.spotlight =>
+                          l10n.detailScreenStyleSpotlight,
+                        DetailScreenStyle.nouveau =>
+                          l10n.detailScreenStyleNouveau,
+                        DetailScreenStyle.minimalist =>
+                          l10n.detailScreenStyleMinimalist,
+                        DetailScreenStyle.stage => l10n.detailScreenStyleStage,
+                        DetailScreenStyle.premiere =>
+                          l10n.detailScreenStylePremiere,
+                        DetailScreenStyle.quickLook =>
+                          l10n.detailScreenStyleQuickLook,
+                        DetailScreenStyle.frost => l10n.detailScreenStyleFrost,
+                        DetailScreenStyle.marquee =>
+                          l10n.detailScreenStyleMarquee,
+                      },
+                    ),
                   if (detailsScreen.active != null ||
                       personScreen.active != null)
                     SwitchPreferenceTile(

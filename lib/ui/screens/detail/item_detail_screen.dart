@@ -153,6 +153,7 @@ import '../../../util/signed_in_server_features.dart';
 import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';
 import 'detail_layout_metrics.dart';
+import 'phone/phone_detail_parts.dart';
 import 'play_item_on_screen.dart';
 
 part 'item_detail/classic_detail_content.dart';
@@ -609,10 +610,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     }
   }
 
-  /// A collection has its own page on TV. A link or a slide opens titles by
+  /// A collection has its own page on a TV and a phone. A link or a slide opens titles by
   /// id alone, so one is only found out here.
   bool get _opensAsCollection =>
-      PlatformDetection.isTV &&
+      (PlatformDetection.isTV || PlatformDetection.useMobileUi) &&
       _viewModel.item?.type == 'BoxSet' &&
       !_prefs.get(UserPreferences.kidsModeEnabled);
 
@@ -817,9 +818,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // Follows the scroll flag rather than the chrome. Playlists switch the
     // chrome off at every scroll position on TV and desktop, so gating on it
     // leaves those pages with no way back at all.
+    // EmbX's page on a phone brings its own, once it can be pressed.
     final showBackButton =
         !kidsPage &&
-        !embxPage &&
+        !(embxPage &&
+            (PlatformDetection.isTV ||
+                _viewModel.state == ItemDetailState.ready && !_held)) &&
         (_viewModel.state != ItemDetailState.ready || _showNavbar);
 
     if (widget.quickLook) {
@@ -935,6 +939,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     };
   }
 
+  /// Whether the page is still filling in, see [DetailHoldScope].
+  bool get _held => _viewModel.isCardCopy || !_viewModel.actionsSettled;
+
   // The card's copy is only drawn. Nothing on it can be pressed or focused,
   // and the full item builds the content afresh, so each style sets itself up
   // and takes the first focus from the whole item.
@@ -947,7 +954,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
         child: KeyedSubtree(
           key: ValueKey(cardCopy),
           child: DetailHoldScope(
-            held: cardCopy || !_viewModel.actionsSettled,
+            held: _held,
             child: content,
           ),
         ),
