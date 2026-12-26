@@ -24,7 +24,7 @@
       #7 (owner's Shield, Lab): he probably closed the app himself. MainActivity kills its own process on close, which Android records as signal 9. DONE: those are left out.
       WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
       CHECKED (run 51885151203): 0 code errors, 60 tests pass, the same 5 old ones fail. LAB BUILD 1.0.176 STARTED: run 51885544770, code 83ad372. Next: check it and that its
-      symbols artifact has functions in it, then his tests. Test notes for What's new need his OK first (embx-config, under the build's exact name).
+      symbols artifact has functions in it, then his tests. Eight What's new test notes published Dec 25 21:46 as "EmbX Lab Dec 25 21:44" (name from the build's stamp time: check it against lab-latest).
       TEST with the next Lab build (Shield): 1 a film and an episode with surround sound still say passthrough; Resume and skip in each. 2 close EmbX from the recent apps, open it:
       no new report. 3 What's new with 7 or more notes: Next, Back, Got it. TESTERS: Formuler, Resume the films that froze.
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
