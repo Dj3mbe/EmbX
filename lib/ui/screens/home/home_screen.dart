@@ -5359,7 +5359,9 @@ class HomeRowListState extends State<HomeRowList>
         (navbarIsLeft && !PlatformDetection.useMobileUi
             ? 56.0
             : tvTopNavbarInset) +
-        (!PlatformDetection.useMobileUi ? 16.0 : 0.0);
+        (PlatformDetection.useMobileUi
+            ? MediaQuery.paddingOf(context).left
+            : 16.0);
     final infoTopPadding = _infoTopPadding();
     // Reserve the info band height up-front so revealing/hiding the InfoArea
     // overlay (a Stack child) does not shift row positions in the ListView.
@@ -6033,7 +6035,9 @@ class HomeRowListState extends State<HomeRowList>
                   ? tvTopNavbarRowInset
                   : 0.0)
             : (!PlatformDetection.useMobileUi ? 56.0 : 0.0)) +
-        (!PlatformDetection.useMobileUi ? 16.0 : 0.0);
+        (PlatformDetection.useMobileUi
+            ? MediaQuery.paddingOf(context).left
+            : 16.0);
     final v2ExtendedWidth = isRowsV2
         ? (MediaQuery.of(context).size.width -
                   rowLeftInsetV2 -

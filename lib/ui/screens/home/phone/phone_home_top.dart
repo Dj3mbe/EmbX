@@ -54,25 +54,32 @@ class PhoneHomeTop extends StatelessWidget {
   final UserPreferences prefs;
   final ValueChanged<PhoneHomeLead> onTap;
 
-  static const _textHeight = 138.0;
-
   /// The room over the text, clear of the crown and the avatar.
-  static const _above = HomeTopBar.height + 16;
+  static const _above = HomeTopBar.height;
   static const _below = 14.0;
 
   /// How far the artwork runs on behind the first row's title.
   static const _artBelow = 44.0;
 
+  /// A title on two lines, the facts, and a description that keeps to one
+  /// line where a phone on its side has no height to spare.
   static double _textHeightOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(_textHeight);
+      _scaled(context, PhoneDetail.isShort(context) ? 114 : 138);
+
+  /// The facts and the description, under the title.
+  static double _smallTextHeightOf(BuildContext context) =>
+      _scaled(context, PhoneDetail.isShort(context) ? 50 : 70);
+
+  static double _scaled(BuildContext context, double height) =>
+      MediaQuery.textScalerOf(context).scale(height);
 
   /// The same for every title, so the rows never move.
   static double heightOf(BuildContext context) {
     final text = _above + _textHeightOf(context) + _below;
     return MediaQuery.paddingOf(context).top +
-        (PhoneDetail.isWide(context)
+        (PhoneDetail.isShort(context)
             ? text
-            : math.max(text, MediaQuery.sizeOf(context).height * 0.27));
+            : math.max(text + 16, MediaQuery.sizeOf(context).height * 0.27));
   }
 
   @override
@@ -95,8 +102,8 @@ class PhoneHomeTop extends StatelessWidget {
             height: height + _artBelow,
             child: PhoneArtShade(
               wide: wide,
-              textTop: height - _below - textHeight + 56,
-              fade: _artBelow + 60,
+              textTop: height - _below - _smallTextHeightOf(context),
+              fade: 60,
               child: _HomeArt(item: lead.item, prefs: prefs, wide: wide),
             ),
           ),
@@ -171,7 +178,7 @@ class _Facts extends StatelessWidget {
           const SizedBox(height: 7),
           Text(
             overview,
-            maxLines: 2,
+            maxLines: PhoneDetail.isShort(context) ? 1 : 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: PhoneDetail.text.withValues(alpha: 0.9),
