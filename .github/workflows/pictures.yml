@@ -102,7 +102,7 @@ jobs:
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           python3 -u tool/pictures/server.py /tmp/art /tmp/film.mkv > out/server.log 2>&1 &
           adb install -g app.apk
-          adb logcat -c; (adb logcat -v time flutter:V EmbxRenderer:V AndroidRuntime:E '*:S' > out/logcat.log 2>&1 &)
+          adb logcat -c; (adb logcat -v time flutter:V EmbxRenderer:V AndroidRuntime:E DEBUG:F libc:F ActivityManager:I '*:S' > out/logcat.log 2>&1 &)
           timeout 1500 python3 -u tool/pictures/shoot.py out 2>&1 | tee out/shoot.log
       - uses: actions/upload-artifact@v4
         if: always()

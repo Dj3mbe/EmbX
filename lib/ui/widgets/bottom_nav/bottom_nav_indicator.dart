@@ -68,32 +68,45 @@ class BottomNavSlidingMarker extends StatelessWidget {
 
 /// The pill the floating styles slide behind the active tab.
 class BottomNavPillIndicator extends StatelessWidget {
-  final Color color;
-  final Color highlight;
+  final Color fill;
+  final Color border;
 
-  const BottomNavPillIndicator({
+  /// Lights the top edge, or null for a plain fill.
+  final Color? highlight;
+
+  BottomNavPillIndicator({
     super.key,
-    required this.color,
-    required this.highlight,
-  });
+    required Color color,
+    required Color this.highlight,
+  }) : fill = color.withValues(alpha: 0.16),
+       border = color.withValues(alpha: 0.24);
+
+  const BottomNavPillIndicator.plain({
+    super.key,
+    required this.fill,
+    required this.border,
+  }) : highlight = null;
 
   @override
   Widget build(BuildContext context) {
-    final fill = color.withValues(alpha: 0.16);
+    final highlight = this.highlight;
     // A gradient replaces the fill colour when both are given, so the top
     // highlight is blended into the fill here.
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: AppRadius.circular(BottomNavMetrics.indicatorRadius),
-        border: Border.all(color: color.withValues(alpha: 0.24)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.center,
-          colors: [
-            Color.alphaBlend(highlight.withValues(alpha: 0.10), fill),
-            fill,
-          ],
-        ),
+        border: Border.all(color: border),
+        color: highlight == null ? fill : null,
+        gradient: highlight == null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.center,
+                colors: [
+                  Color.alphaBlend(highlight.withValues(alpha: 0.10), fill),
+                  fill,
+                ],
+              ),
       ),
     );
   }

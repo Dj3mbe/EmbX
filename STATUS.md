@@ -11,7 +11,7 @@
 - [x] GIT HISTORY CLEAN START (done Dec 25 21:03). release is one commit, build 174 'EmbX Dec 25 v5' is Latest, older releases,
       tags and claude/ branches are gone; embx-config and docs/NOTICE.md kept. Old history: private Dj3mbe/EmbX-history
       (all branches; tag names in TAGS.txt on branch tag-list). Older copies of the repo must never be pushed: clone fresh.
-      Sessions can't push tags or delete branches. Phone and Fire Stick tests of Lab 175 are for testers, still open.
+      Sessions can't push tags or delete branches. Phone and Fire Stick tests are for testers, on a release: they have no Lab (owner, Dec 26 07:35).
 - [x] SIX SPEED FIXES (Duet, owner's go Dec 25 21:08), in Lab 1.0.177, his six tests PASSED Dec 25 22:46. Only the testers' part is open. Items 1, 2, 3, 4, 5 and 9 of SPEED REPORT 2, one commit each.
       1 PAGE STAYS UP after a play and after picking another version (load(keepPage: true)); films, shows, seasons and episodes only, any other reload starts over as before.
         An episode played from its card puts focus on Play when the player closes, as today, so the card can't pick the episode just watched again. Play pressed
@@ -1839,7 +1839,17 @@ Give those pickers their own fixed list first.
       feedback: low contrast on the phone show/movie page, slow language/subtitle list scrolling. Media Bar is now
       off by default on phones (4e8b7c616). Owner has no phone: he needs pictures, testers check on phones. One app, no
       separate phone build. Plan and mock-ups first.
-      STEPS 1 AND 2 ON LAB (Dec 25, his go 19:09), NOT IN A LAB BUILD. Step 3 on waits for its own go. Steps are numbered from 1, as he sees them.
+      LAB TESTS ARE FOR THE TV ONLY (owner, Dec 26 07:35): no phone tester has Lab, they only get releases. Never put a phone test in a Lab list.
+      STEPS 1 AND 2: his Shield tests pass, and they are live for everyone in release build 178, so phone testers can try them now. STEP 3 ON LAB (his go Dec 26 07:36), one Lab
+      build started for the Shield check. Step 4 on waits for its own go. Steps are numbered from 1, as he sees them.
+      STEP 3, phones and tablets only: 1 the TV's colours, mixed down to solid ones so nothing is blurred (phone_tv_colors.dart). 2 bottom bar Home, Movies, TV Shows, For You,
+        Search; several movie or TV libraries ask which, For You holds Collections, Favorites, Calendar, Playlists. You is the avatar at the top of Home, and has every library and
+        Settings. The bar now stays on library pages. No movies or no TV library: that tab is left out; neither: Libraries. 3 the default Home and its later changes (default_home.dart).
+      WHO GETS IT (phone_defaults.dart, looked at once): colours where no colour setting was ever saved; Home where no row, style or merge was changed; the bar where no tabs were
+        pinned, Libraries is on and Kids Mode is off. Everyone else keeps theirs, pictures identical (phone-kept-*).
+      embx-config: not touched. Phones with this code read default-home.json like TVs do, once a day at most; older phone builds never read it. "Update the default" and "update theme"
+        now reach phones too.
+      ALSO FIXED: turning the phone on a movie or show page drew one bad frame (step 2's shade; it is in release build 178, and step 3 fixes it).
       PICTURES: `gh workflow run analyze.yml --repo Dj3mbe/EmbX --ref lab -f pictures=true -f against=release` runs the real app on a virtual phone and TV with a made-up
       library, lists every screen that changed and fails if a TV screen did (tool/pictures/README.md). Nothing of it ships. Mock-ups and before/after: Duet project
       files, embx-mockups/phone-* (phone-fix-* = steps 1 and 2). Branch claude/project-thread-2i80tr holds old runs: never merge it; it can go in the
@@ -1857,9 +1867,9 @@ Give those pickers their own fixed list first.
       FOR GOOD: one shared set of colours, shading (with a floor), pills, buttons and rows for both; phone pages built from the TV page's parts; phone
       defaults follow the TV's; the picture check stays.
       TV CHECK, every step: TV pictures before and after compared, CI checks, then a short Shield list in that Lab build (pictures can't show speed,
-      remote focus or sound). Each step gets its pictures before he approves it. One step per round, each with a tester list for phones.
+      remote focus or sound). Each step gets its pictures before he approves it. One step per round. Phone testers get their list with the release that has it.
       1. [x] Picture check. 2. [x] Tester fixes (above).
-      3. Colours, bottom bar names and default Home rows follow the TV; anything a viewer changed is kept. Small to medium, Sonnet. Risk: someone's own layout.
+      3. [x] Colours, bottom bar names and default Home rows follow the TV; anything a viewer changed is kept (above).
       4. Movie, show, episode, actor, collection pages. BIG, Opus, lots of usage. Risk: buttons or versions missing on phones. Seen sideways: the
          bottom bar covers Play; fix it there.
       5. Home top and rows. BIG, Opus, lots of usage. Highest TV risk: home_screen.dart is shared.
@@ -1870,10 +1880,14 @@ Give those pickers their own fixed list first.
       STILL OPEN, with my pick: (a) bottom bar Home, Movies, TV Shows, For You, Search: yes. (b) phone users who never changed their look get the TV's
       colours and Home: yes. (c) hide the ten old title page styles on phones: yes. (d) Home's top shows what you were watching: yes.
       (e) tablets get the phone design, wider: yes, own pictures first.
-      TESTS FOR THE NEXT LAB BUILD. Phone testers: 1 open a bright film and a dark one: every line reads; scroll down, still reads. 2 hold the phone sideways on
-      the same page. 3 play a 24 fps film on the phone that was slow, open Audio, then Subtitles, and scroll: smooth? Compare with the last build. 4 films start
-      no slower than before. Shield: 1 a movie, show, episode and playlist page look as before. 2 a film still switches the TV to 24 Hz and the sound is right.
-      3 Settings > Playback still has Match Content Frame Rate, on the value it had.
+      SHIELD TESTS, STEP 3 (this Lab build): 1 Home opens with the same top bar, rows and colours, and scrolls as fast. 2 Settings > Appearance > Theme Colors: another accent shows at once,
+      then put yours back. 3 Movies, TV Shows and For You open from the top bar, and Back goes Home from each. 4 Movies > Browse: down to the last row, it shows whole. 5 close EmbX and
+      open it: your Home and colours are still there.
+      PHONE TESTERS, NOW, ON RELEASE BUILD 178 (step 2): 1 a bright film and a dark one: every line reads, also after scrolling down. 2 on the phone that was slow: play a film, open
+      Audio, then Subtitles, and scroll: smooth?
+      PHONE TESTERS, AFTER THE NEXT RELEASE (step 3): 1 change nothing first: gold and dark colours, the five tabs, Continue Watching then Recently Added TV Shows on Home. 2 tap each
+      tab; Movies asks which library, Back goes Home. 3 the avatar at the top of Home: account, Libraries (all of them) and Settings open. 4 a phone with its own tabs, colours or Home
+      looks as it did. 5 Home and Movies scroll as smoothly as before. 6 turn the phone on a movie page: no flash.
 - [x] (on lab, not built) WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
       Next update, small, Sonnet. The blue-eyed cat went into release build 171.
 - [x] COLLECTIONS HOME ROW (owner, Dec 25 13:22): up to about 250 collections, sorted like the Collections area (A to Z; canSort is false for boxsets).

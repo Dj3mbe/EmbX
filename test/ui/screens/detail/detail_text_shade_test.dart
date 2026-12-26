@@ -65,4 +65,28 @@ void main() {
     final [top] = await brightness(tester, [20], scrolled: 400);
     expect(top, lessThan(50));
   });
+
+  testWidgets('two pages on one controller, as when a phone turns', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Widget page() => SingleChildScrollView(
+      controller: controller,
+      child: const SizedBox(height: 2000),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            page(),
+            page(),
+            DetailTextShade(textTop: _textTop, controller: controller),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

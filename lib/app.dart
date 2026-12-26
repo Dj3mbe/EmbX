@@ -46,6 +46,7 @@ import 'ui/navigation/destinations.dart';
 import 'ui/navigation/home_refresh_bus.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/theme/app_theme_controller.dart';
+import 'ui/theme/phone_tv_colors.dart';
 import 'ui/widgets/app_update_banner.dart';
 import 'ui/widgets/cast_mini_player.dart';
 import 'ui/widgets/video_mini_player.dart';
@@ -102,6 +103,7 @@ class _EmbxAppState extends State<EmbxApp> {
     AppUiIdiomResolver.setOverride(_prefs.get(UserPreferences.interfaceStyle));
     GlassCapability.apply(_prefs.get(UserPreferences.glassQuality));
     _syncAccentFromPrefs();
+    if (PhoneTvColors.active) _syncThemeFromPrefs();
     _prefs.addListener(_syncAccentFromPrefs);
     _prefs.addListener(_syncThemeFromPrefs);
     ThemeRegistry.changes.addListener(_syncThemeFromPrefs);
@@ -200,6 +202,13 @@ class _EmbxAppState extends State<EmbxApp> {
     AppColorScheme.accentOverride = accent;
     AppColorScheme.selectedBase = selected;
     AppColorScheme.selectedGlass = glass;
+    if (PlatformDetection.useMobileUi &&
+        _prefs.get(UserPreferences.phoneTvColors)) {
+      PhoneTvColors.apply(
+        accent: accent,
+        selected: AppColorScheme.selectedFill,
+      );
+    }
     if (mounted) setState(() {});
   }
 

@@ -22,6 +22,7 @@ import '../../../data/services/background_service.dart';
 import '../../../data/services/media_server_client_factory.dart';
 import '../../../data/utils/merged_copies.dart';
 import '../../../data/viewmodels/library_browse_view_model.dart';
+import '../../../preference/bottom_nav_tabs.dart';
 import '../../../preference/library_page_layout.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
@@ -1128,11 +1129,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     );
     // The wrapper floats its button above whatever this scope says covers
     // the bottom of the screen.
-    if (_usesDockedBar) {
-      screen = BottomNavInsetScope(
-        height: _dockedBarInset(context),
-        child: screen,
-      );
+    if (_bottomBarInset(context) case final inset?) {
+      screen = BottomNavInsetScope(height: inset, child: screen);
     }
     // Lab builds always wrap the screen, so the timing appearing doesn't
     // rebuild the grid under a new parent and drop its focus.
@@ -1186,6 +1184,24 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   bool get _usesDockedBar =>
       _libraryStyle == LibraryStyle.docked && _isCompact(context);
 
+  /// Phones keep the bottom bar here while it shows the TV's menu, whose tabs
+  /// open these pages. The Docked style has a bar of its own.
+  bool get _showsNavBar =>
+      widget.previewStyle == null &&
+      PlatformDetection.useMobileUi &&
+      !_usesDockedBar &&
+      NavigationLayout.usesBottomNavbar &&
+      BottomNavTabGates.fromPreferences(_prefs).showsTvMenu(
+        _prefs.get(UserPreferences.bottomNavbarTabs),
+      );
+
+  /// What a bar covers along the bottom of the page, or null without one.
+  double? _bottomBarInset(BuildContext context) => _usesDockedBar
+      ? _dockedBarInset(context)
+      : _showsNavBar
+      ? BottomNavbar.heightFor(context)
+      : null;
+
   /// Only the name sorts line up with the letters.
   bool get _alphabetApplies =>
       (_vm.isMusicBrowse ||
@@ -1214,11 +1230,12 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       kDockedBarMargin +
       MediaQuery.paddingOf(context).bottom;
 
-  /// [base] everywhere but under the Docked bar, where the last row has to
+  /// [base] everywhere but under a bottom bar, where the last row has to
   /// scroll clear of it.
-  double _gridBottomPadding(double base) => _usesDockedBar
-      ? math.max(base, _dockedBarInset(context) + 16)
-      : base;
+  double _gridBottomPadding(double base) => switch (_bottomBarInset(context)) {
+    final inset? => math.max(base, inset + 16),
+    null => base,
+  };
 
   String _libraryTitle(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1338,10 +1355,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         ? padding.right + kAlphabetScrubRailWidth + (scrollsSideways ? 4 : -12)
         : 0.0;
     // The rail stops above the quick return button, which is 48 tall and
-    // floats 24 up, or 12 above the Docked bar.
-    final buttonBottom = _usesDockedBar
-        ? _dockedBarInset(context) + 12
-        : 24 + padding.bottom;
+    // floats 24 up, or 12 above a bottom bar.
+    final buttonBottom = switch (_bottomBarInset(context)) {
+      final inset? => inset + 12,
+      null => 24 + padding.bottom,
+    };
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -1522,7 +1540,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       backgroundColor: PlatformDetection.isTV ? Colors.black : _navyBackground,
       // BK keeps the whole top bar over a library page, fixed while the
       // grid scrolls, with this library's tab selected.
-      body: bkTv
+      body: bkTv || _showsNavBar
           ? NavigationLayout(
               activeRoute: widget.favoriteTabs
                   ? Destinations.allFavorites
