@@ -148,8 +148,10 @@ class _BottomNavbarState extends State<BottomNavbar> {
 
   BottomNavbarStyle get _style => _controller.style;
 
-  /// The tab whose screen is showing. Another tab opens in its place.
-  BottomNavBarItem? get _openTab {
+  /// Whether the open page is one of the TV menu's own, which the next tab
+  /// takes the place of.
+  bool get _replacesTab {
+    if (!_controller.showsTvMenu) return false;
     final items = _controller.barItems();
     final index = activeBarIndex(
       items,
@@ -157,15 +159,14 @@ class _BottomNavbarState extends State<BottomNavbar> {
       hubOpen: false,
       libraryType: _controller.libraryTypeAt(widget.activeRoute),
     );
-    final item = index == null ? null : items[index];
-    return item?.kind == BottomNavItemKind.tab ? item : null;
+    return index != null && items[index].kind == BottomNavItemKind.tab;
   }
 
   /// Movies and TV Shows open their library, or ask which when there are
   /// several, as the TV's menu does.
   Future<void> _openLibraryTab(BottomNavTab tab, BottomNavTheme theme) async {
     final route = widget.activeRoute ?? '';
-    final replace = _openTab != null;
+    final replace = _replacesTab;
     final libraries = await _controller.librariesFor(tab);
     if (!mounted || libraries.isEmpty) return;
     if (libraries.length == 1) {
@@ -190,7 +191,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
 
   /// Collections, Favorites, the calendar and playlists, in the TV's order.
   Future<void> _openForYou(BottomNavTheme theme) async {
-    final replace = _openTab != null;
+    final replace = _replacesTab;
     final libraries = await _controller.librariesFor(BottomNavTab.forYou);
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -248,7 +249,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
         } else if (tab == BottomNavTab.forYou) {
           unawaited(_openForYou(theme));
         } else if (!bottomNavTabMatchesRoute(tab, route)) {
-          openBottomNavTab(context, tab, replace: _openTab != null);
+          openBottomNavTab(context, tab, replace: _replacesTab);
         }
       case BottomNavItemKind.you:
         showBottomNavbarHub(
@@ -324,7 +325,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
               openBottomNavTab(
                 context,
                 BottomNavTab.search,
-                replace: _openTab != null,
+                replace: _replacesTab,
               );
             }
           },
