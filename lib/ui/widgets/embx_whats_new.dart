@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -80,27 +82,33 @@ abstract final class EmbxWhatsNew {
         BaseOptions(
           connectTimeout: _timeout,
           receiveTimeout: _timeout,
-          responseType: ResponseType.json,
+          responseType: ResponseType.plain,
         ),
-      ).get<Object?>(_configUrl);
-      final data = response.data;
-      final notes = data is Map ? data['whats_new'] : null;
-      final entry = notes is Map ? notes[name] : null;
-      if (entry is! List) return null;
-      final lines = entry
-          .map((line) => line.toString().trim())
-          .where((line) => line.isNotEmpty)
-          .map(
-            (line) => line.length > _maxLineLength
-                ? line.substring(0, _maxLineLength)
-                : line,
-          )
-          .take(2 * _pageLines)
-          .toList();
-      return lines.isEmpty ? null : lines;
+      ).get<String>(_configUrl);
+      return notesIn(response.data ?? '', name);
     } catch (_) {
       return null;
     }
+  }
+
+  /// GitHub serves the file as plain text, so Dio leaves the parsing to us.
+  @visibleForTesting
+  static List<String>? notesIn(String file, String name) {
+    final Object? data = jsonDecode(file);
+    final notes = data is Map ? data['whats_new'] : null;
+    final entry = notes is Map ? notes[name] : null;
+    if (entry is! List) return null;
+    final lines = entry
+        .map((line) => line.toString().trim())
+        .where((line) => line.isNotEmpty)
+        .map(
+          (line) => line.length > _maxLineLength
+              ? line.substring(0, _maxLineLength)
+              : line,
+        )
+        .take(2 * _pageLines)
+        .toList();
+    return lines.isEmpty ? null : lines;
   }
 }
 

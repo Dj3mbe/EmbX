@@ -1,0 +1,706 @@
+{
+"n": 1798256147214997544,
+"items": [
+{
+"kind": "icon",
+"label": "e4cc",
+"rect": [
+45,
+318,
+96,
+369
+]
+},
+{
+"kind": "text",
+"label": "Continue Watching",
+"rect": [
+113,
+310,
+534,
+377
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+45,
+414,
+705,
+785
+]
+},
+{
+"kind": "text",
+"label": "Harbour Nine",
+"rect": [
+45,
+812,
+705,
+862
+]
+},
+{
+"kind": "text",
+"label": "S01E04 \u2022 Fog Signal",
+"rect": [
+45,
+862,
+705,
+910
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+739,
+414,
+1399,
+785
+]
+},
+{
+"kind": "text",
+"label": "Quiet Orbit",
+"rect": [
+739,
+812,
+1399,
+862
+]
+},
+{
+"kind": "text",
+"label": "2025  \u2022 1080p",
+"rect": [
+739,
+862,
+1399,
+910
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+1433,
+414,
+2093,
+785
+]
+},
+{
+"kind": "text",
+"label": "Foxglove Lane",
+"rect": [
+1433,
+812,
+2093,
+862
+]
+},
+{
+"kind": "text",
+"label": "S02E02 \u2022 The Lamp Room",
+"rect": [
+1433,
+862,
+2093,
+910
+]
+},
+{
+"kind": "text",
+"label": "Recently Added TV Shows",
+"rect": [
+45,
+1058,
+630,
+1125
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+178,
+107,
+289,
+197
+]
+},
+{
+"kind": "tip",
+"label": "You",
+"rect": [
+906,
+79,
+1058,
+225
+]
+},
+{
+"kind": "text",
+"label": "S",
+"rect": [
+965,
+128,
+998,
+176
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+0,
+0,
+2340,
+1080
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+246,
+242,
+718,
+453
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+246,
+242,
+718,
+453
+]
+},
+{
+"kind": "text",
+"label": "2025",
+"rect": [
+246,
+481,
+345,
+537
+]
+},
+{
+"kind": "text",
+"label": "\u00b7",
+"rect": [
+367,
+481,
+379,
+537
+]
+},
+{
+"kind": "text",
+"label": "PG-13",
+"rect": [
+402,
+481,
+518,
+537
+]
+},
+{
+"kind": "text",
+"label": "\u00b7",
+"rect": [
+541,
+481,
+553,
+537
+]
+},
+{
+"kind": "icon",
+"label": "e556",
+"rect": [
+575,
+490,
+614,
+529
+]
+},
+{
+"kind": "text",
+"label": "2h 8m",
+"rect": [
+626,
+481,
+746,
+537
+]
+},
+{
+"kind": "text",
+"label": "\u00b7",
+"rect": [
+769,
+481,
+781,
+537
+]
+},
+{
+"kind": "text",
+"label": "Ends at 10:10 PM",
+"rect": [
+804,
+481,
+1129,
+537
+]
+},
+{
+"kind": "text",
+"label": "\u00b7",
+"rect": [
+1151,
+481,
+1163,
+537
+]
+},
+{
+"kind": "text",
+"label": "Adventure \u00b7 Drama",
+"rect": [
+1186,
+481,
+1545,
+537
+]
+},
+{
+"kind": "text",
+"label": "\u2605",
+"rect": [
+246,
+557,
+293,
+602
+]
+},
+{
+"kind": "text",
+"label": "7.1",
+"rect": [
+304,
+560,
+351,
+599
+]
+},
+{
+"kind": "text",
+"label": "Community Rating",
+"rect": [
+246,
+602,
+479,
+630
+]
+},
+{
+"kind": "label",
+"label": "",
+"rect": [
+496,
+554,
+547,
+605
+]
+},
+{
+"kind": "text",
+"label": "78%",
+"rect": [
+561,
+560,
+651,
+599
+]
+},
+{
+"kind": "text",
+"label": "Rotten Tomatoes",
+"rect": [
+496,
+605,
+711,
+633
+]
+},
+{
+"kind": "text",
+"label": "A retired map maker crosses a white desert with a girl who claims to know where the last well is. The road they follow has not been on any map for ninety years.",
+"rect": [
+246,
+672,
+2235,
+785
+]
+},
+{
+"kind": "icon",
+"label": "e4cb",
+"rect": [
+305,
+892,
+372,
+960
+]
+},
+{
+"kind": "text",
+"label": "Resume from 38m",
+"rect": [
+246,
+1013,
+431,
+1035
+]
+},
+{
+"kind": "icon",
+"label": "e531",
+"rect": [
+501,
+886,
+569,
+954
+]
+},
+{
+"kind": "text",
+"label": "Restart",
+"rect": [
+476,
+1004,
+594,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "e0b6",
+"rect": [
+698,
+886,
+766,
+954
+]
+},
+{
+"kind": "text",
+"label": "Audio",
+"rect": [
+685,
+1004,
+779,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "e619",
+"rect": [
+895,
+886,
+963,
+954
+]
+},
+{
+"kind": "text",
+"label": "Subtitles",
+"rect": [
+857,
+1004,
+1001,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "e15a",
+"rect": [
+1092,
+886,
+1160,
+954
+]
+},
+{
+"kind": "text",
+"label": "Unwatched",
+"rect": [
+1034,
+1004,
+1217,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "e25b",
+"rect": [
+1289,
+886,
+1356,
+954
+]
+},
+{
+"kind": "text",
+"label": "Favorite",
+"rect": [
+1257,
+1004,
+1389,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "f440",
+"rect": [
+1477,
+877,
+1563,
+963
+]
+},
+{
+"kind": "text",
+"label": "Rate",
+"rect": [
+1483,
+1004,
+1556,
+1038
+]
+},
+{
+"kind": "icon",
+"label": "e4d2",
+"rect": [
+1683,
+890,
+1750,
+957
+]
+},
+{
+"kind": "text",
+"label": "Add to Playlist",
+"rect": [
+1624,
+1008,
+1809,
+1035
+]
+},
+{
+"kind": "tip",
+"label": "Scroll to top",
+"rect": [
+2151,
+823,
+2259,
+931
+]
+},
+{
+"kind": "label",
+"label": "Scroll to top",
+"rect": [
+2151,
+823,
+2259,
+931
+]
+},
+{
+"kind": "icon",
+"label": "f57e",
+"rect": [
+2156,
+828,
+2255,
+927
+]
+},
+{
+"kind": "label",
+"label": "Home",
+"rect": [
+394,
+832,
+704,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f107",
+"rect": [
+515,
+867,
+583,
+935
+]
+},
+{
+"kind": "text",
+"label": "Home",
+"rect": [
+504,
+946,
+594,
+977
+]
+},
+{
+"kind": "label",
+"label": "Movies",
+"rect": [
+704,
+832,
+1015,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f1f5",
+"rect": [
+826,
+867,
+893,
+935
+]
+},
+{
+"kind": "text",
+"label": "Movies",
+"rect": [
+804,
+946,
+915,
+977
+]
+},
+{
+"kind": "label",
+"label": "TV Shows",
+"rect": [
+1015,
+832,
+1325,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f46b",
+"rect": [
+1136,
+867,
+1204,
+935
+]
+},
+{
+"kind": "text",
+"label": "TV Shows",
+"rect": [
+1093,
+946,
+1247,
+977
+]
+},
+{
+"kind": "label",
+"label": "For You",
+"rect": [
+1325,
+832,
+1636,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "eea9",
+"rect": [
+1447,
+867,
+1514,
+935
+]
+},
+{
+"kind": "text",
+"label": "For You",
+"rect": [
+1423,
+946,
+1538,
+977
+]
+},
+{
+"kind": "label",
+"label": "Search",
+"rect": [
+1636,
+832,
+1946,
+1012
+]
+},
+{
+"kind": "icon",
+"label": "f013d",
+"rect": [
+1757,
+867,
+1825,
+935
+]
+},
+{
+"kind": "text",
+"label": "Search",
+"rect": [
+1738,
+946,
+1844,
+977
+]
+},
+{
+"kind": "icon",
+"label": "e092",
+"rect": [
+178,
+124,
+291,
+237
+]
+}
+],
+"route": "/home"
+}
