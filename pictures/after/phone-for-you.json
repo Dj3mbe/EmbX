@@ -1,5 +1,5 @@
 {
-"n": 1798256117156444119,
+"n": 1798257552114140406,
 "items": [
 {
 "kind": "icon",
@@ -526,14 +526,34 @@
 "label": "For You",
 "rect": [
 90,
-1645,
+1487,
 990,
-1693
+1535
 ]
 },
 {
 "kind": "icon",
 "label": "f656",
+"rect": [
+124,
+1614,
+180,
+1670
+]
+},
+{
+"kind": "text",
+"label": "Collections",
+"rect": [
+248,
+1608,
+956,
+1676
+]
+},
+{
+"kind": "icon",
+"label": "f738",
 "rect": [
 124,
 1771,
@@ -543,7 +563,7 @@
 },
 {
 "kind": "text",
-"label": "Collections",
+"label": "Favorites",
 "rect": [
 248,
 1766,
