@@ -145,9 +145,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     final apiKey = widget.prefs.effectiveTmdbApiKey;
     if (apiKey.isEmpty) return null;
     // The size the episode cards asked with, so this is the same lookup.
-    final size = View.of(context).physicalSize.width >= 1900
-        ? 'original'
-        : 'w300';
+    final size = CleanBackdropService.stillSize(
+      View.of(context).physicalSize.width,
+    );
     final tmdb = CleanBackdropService.instance;
     unawaited(() async {
       final ref = await tmdb.refFor(show);
