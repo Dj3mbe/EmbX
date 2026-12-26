@@ -631,9 +631,18 @@ class Media3PlayerBackend extends PlayerBackend
       case 'passthroughSilenceRecovery':
         _diag(
           'Media3: bitstream audio went silent (${map['reason']}), '
-          'rebuilding the track in place at ${_toInt(map['positionMs'])}ms',
+          'rebuilding the ${map['mimeType'] ?? 'audio'} track in place at '
+          '${_toInt(map['positionMs'])}ms',
           level: LogLevel.warning,
         );
+      case 'passthroughFallback':
+        final mimeType = map['mimeType']?.toString() ?? 'unknown';
+        _diag(
+          'Media3: rebuilt $mimeType track is still silent at '
+          '${_toInt(map['positionMs'])}ms, decoding it for this play',
+          level: LogLevel.warning,
+        );
+        _sendReport('Surround sound stuck: $_container, $mimeType, now decoded');
       case 'resumeWedgeRecovery':
         _diag(
           'Media3: resume stuck buffering with '
@@ -1295,25 +1304,34 @@ class Media3PlayerBackend extends PlayerBackend
     bufferedBytes: _networkStats?.bufferedBytes ?? 0,
   );
 
+  void _sendReport(String signature) {
+    if (!GetIt.instance.isRegistered<CrashReportService>() ||
+        !GetIt.instance.isRegistered<LogService>()) {
+      return;
+    }
+    unawaited(
+      GetIt.instance<CrashReportService>().report(
+        signature,
+        () => GetIt.instance<LogService>().exportText(maxEntries: 300),
+      ),
+    );
+  }
+
   void _reportClockStuck({required bool errorFollows}) {
     _clockStuckReported = true;
     final timesBroken = _timesBroken;
     _diag(
       'Media3 watchdog: "$_watchdogItemLabel" clock stuck at '
       '${_position.inMilliseconds}ms with ${_bufferedAheadMs}ms and '
-      '${_networkStats?.bufferedBytes ?? 0} bytes loaded',
+      '${_networkStats?.bufferedBytes ?? 0} bytes loaded, '
+      'sound ${playbackStatus.audioEncoding ?? 'not open'}'
+      '${playbackStatus.audioPassthrough == true ? ' (passthrough)' : ''}',
       level: LogLevel.warning,
     );
-    if (GetIt.instance.isRegistered<CrashReportService>() &&
-        GetIt.instance.isRegistered<LogService>()) {
-      unawaited(
-        GetIt.instance<CrashReportService>().report(
-          'Playback stuck: $_container, '
-          '${timesBroken ? 'broken times' : 'player stopped'}',
-          () => GetIt.instance<LogService>().exportText(maxEntries: 300),
-        ),
-      );
-    }
+    _sendReport(
+      'Playback stuck: $_container, '
+      '${timesBroken ? 'broken times' : 'player stopped'}',
+    );
     _errorStream.add(<String, dynamic>{
       'event': 'playerError',
       'kind': clockStuckError,

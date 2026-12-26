@@ -57,7 +57,7 @@ class ProcessExitPolicyTest {
             "Signal Catcher" daemon prio=10 tid=2 Runnable
         """.trimIndent()
 
-        val stack = mainThreadStack(trace.lineSequence())
+        val stack = anrStacks(trace.lineSequence())
 
         assertEquals(4, stack?.lines()?.size)
         assertTrue(stack!!.startsWith("\"main\""))
@@ -65,7 +65,44 @@ class ProcessExitPolicyTest {
     }
 
     @Test
+    fun `the drawing thread and the subject come along without install paths`() {
+        val trace = """
+            Subject: Input dispatching timed out
+
+            "main" prio=5 tid=1 Native
+              native: #00 pc 00302c56  /data/app/~~vtz==/com.bingekings.embx-JIA==/lib/arm/libflutter.so (???)
+
+            "FinalizerDaemon" daemon prio=5 tid=9 Waiting
+              at java.lang.Object.wait(Native method)
+
+            "1.raster" prio=5 tid=20 Native
+              native: #00 pc 0004b34c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28)
+
+            "OkHttp" prio=5 tid=21 Native
+        """.trimIndent()
+
+        assertEquals(
+            """
+            Subject: Input dispatching timed out
+            "main" prio=5 tid=1 Native
+              native: #00 pc 00302c56  libflutter.so (???)
+            "1.raster" prio=5 tid=20 Native
+              native: #00 pc 0004b34c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28)
+            """.trimIndent(),
+            anrStacks(trace.lineSequence()),
+        )
+    }
+
+    @Test
+    fun `the app ending itself is not a crash`() {
+        assertTrue(isOwnExit(REASON_SIGNALED, 4821, 1_050, 4821, 1_000))
+        assertFalse(isOwnExit(REASON_SIGNALED, 4822, 1_050, 4821, 1_000))
+        assertFalse(isOwnExit(REASON_SIGNALED, 4821, 90_000, 4821, 1_000))
+        assertFalse(isOwnExit(REASON_ANR, 4821, 1_050, 4821, 1_000))
+    }
+
+    @Test
     fun `a trace without a main thread gives nothing`() {
-        assertNull(mainThreadStack(sequenceOf("\"Signal Catcher\" daemon", "  at x")))
+        assertNull(anrStacks(sequenceOf("\"Signal Catcher\" daemon", "  at x")))
     }
 }

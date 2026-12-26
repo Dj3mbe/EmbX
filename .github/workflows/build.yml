@@ -39,6 +39,21 @@ on:
         description: Publish the APK from this earlier run ID as a pre-release (no build)
         type: string
         default: ''
+      decode_run:
+        description: Name the code in a "not responding" report. The run ID of the build it came from (no build)
+        type: string
+        default: ''
+      decode_abi:
+        description: lib/arm in the report is armeabi-v7a, lib/arm64 is arm64-v8a
+        type: choice
+        default: armeabi-v7a
+        options:
+          - armeabi-v7a
+          - arm64-v8a
+      decode_pcs:
+        description: The pc values on its libapp.so lines, separated by spaces
+        type: string
+        default: ''
       distribution:
         description: Where the Apple builds go. release keeps the artifacts, testflight uploads to App Store Connect and skips every other platform
         type: choice
@@ -114,6 +129,39 @@ jobs:
             --title "$label" \
             --notes "$label: $branch at ${sha::7} (code $((210000000 + number)))."
           echo "Test link: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk" >> "$GITHUB_STEP_SUMMARY"
+
+  # Turns the libapp.so addresses of an error report into function names. The
+  # names are only in the symbols its own build kept.
+  decode:
+    if: github.event_name == 'workflow_dispatch' && inputs.decode_run != ''
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: symbols
+          run-id: ${{ inputs.decode_run }}
+          github-token: ${{ github.token }}
+
+      - name: Name the addresses
+        env:
+          ABI: ${{ inputs.decode_abi }}
+          PCS: ${{ inputs.decode_pcs }}
+        run: |
+          python3 - <<'EOF'
+          import bisect, gzip, os
+          symbols = []
+          with gzip.open(f"{os.environ['ABI']}.txt.gz", 'rt') as f:
+              for line in f:
+                  start, size, name = line.split(maxsplit=2)
+                  symbols.append((int(start, 16), int(size, 0), name.strip()))
+          symbols.sort()
+          starts = [s[0] for s in symbols]
+          for pc in os.environ['PCS'].split():
+              at = int(pc, 16)
+              i = bisect.bisect_right(starts, at) - 1
+              found = i >= 0 and at < symbols[i][0] + max(symbols[i][1], 1)
+              print(pc, symbols[i][2] if found else '?')
+          EOF
 
   # Decides which platform jobs run. Job-level if can't read env, so this one
   # job decides and the platform jobs need it. A manual run follows its inputs
@@ -344,6 +392,23 @@ jobs:
         with:
           name: android
           path: EmbX_Android_v*.apk
+
+      # For the decode job. The APK itself ships without function names.
+      - name: Keep the symbols
+        continue-on-error: true
+        run: |
+          mkdir symbols
+          for abi in armeabi-v7a arm64-v8a; do
+            lib=$(find build/app/intermediates/merged_native_libs -path "*/$abi/libapp.so" | head -n 1)
+            readelf -sW "$lib" | awk '$4 == "FUNC" && $3 != "0" && NF >= 8 {print $2, $3, $8}' | gzip > "symbols/$abi.txt.gz"
+            echo "$abi: $(zcat "symbols/$abi.txt.gz" | wc -l) functions"
+          done
+
+      - uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: symbols
+          path: symbols/*.txt.gz
 
       - name: Publish pre-release
         if: github.event_name == 'workflow_dispatch' && env.EMBX_CHANNEL != 'none'

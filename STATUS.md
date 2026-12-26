@@ -9,10 +9,22 @@
       (all branches; tag names in TAGS.txt on branch tag-list). Older copies of the repo must never be pushed: clone fresh.
       Sessions can't push tags or delete branches. Phone and Fire Stick tests of Lab 175 are for testers, still open.
 - [ ] ANSWERS (owner, Dec 25 21:05): Media3 waits for 1.12 final. What's new on two pages: go, next update, not built. Report #2
-      closed. Look at the open error reports at some point (all from Dec 25): #3 server 500 and #4 ANR (server select), #5 MKV
-      "player stopped" x2 and #6 ANR (Formuler Z12 Ultra, another user's), #7 exit signal 9 (Shield). Read: #5 and #6 only, in part;
-      #5 = sound silent then picture stuck about 18 min into an MKV with data loaded, cause unknown.
+      closed. Error reports #3 to #7: see ERROR REPORTS ROUND.
       No tester has reported on Fire Stick, Dolby Vision, Atmos or styled subtitles (Dec 25 21:05).
+- [ ] ERROR REPORTS ROUND (owner's go Dec 25 21:33, on lab, NOT BUILT: wait for his go). All five read in full, comments included.
+      #5 (Formuler Z12 Ultra, 1.0.170, twice): NOT 18 min into a film. Both plays STARTED at 17:49 and 1:04:10 (most likely Resume) and the clock never moved: the
+      compressed sound never started, the one rebuild didn't help, and the reopen uses the same sound path. Whether the film played after that isn't in the log. The sound type isn't either.
+      DONE: rebuilt sound still stuck after 3 s of playing = decoded for the rest of that play (PassthroughFallbackWatch.kt, bitstreamRefusedForSource). Runs only after a rebuild.
+      It sends "Surround sound stuck: <file>, <sound type>, now decoded". Only the Formuler user can confirm it.
+      #6 (same box, item page, between the two freezes) and #4 (a Shield on Central time, up 20 days, so NOT the owner's; server select): stuck code not named.
+      DONE: these reports carry the main and drawing threads in full, and each build keeps its symbols. To name the code, take the libapp.so pc values from the report:
+      `gh workflow run build.yml --repo Dj3mbe/EmbX --ref lab -f run_all=false -f decode_run=<run ID of that build> -f decode_abi=armeabi-v7a -f decode_pcs="02a212a4 01d00b60"`
+      then read the decode job's log. Works for builds after this change only, and for as long as GitHub keeps the artifact (90 days). #4 and #6 can't be decoded.
+      #3 (owner's Shield, Lab): Emby answered 500 to "playback started". DONE: noted in the log, no longer a crash.
+      #7 (owner's Shield, Lab): he probably closed the app himself. MainActivity kills its own process on close, which Android records as signal 9. DONE: those are left out.
+      WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
+      TEST with the next Lab build (Shield): 1 a film and an episode with surround sound still say passthrough; Resume and skip in each. 2 close EmbX from the recent apps, open it:
+      no new report. 3 What's new with 7 or more notes: Next, Back, Got it. TESTERS: Formuler, Resume the films that froze.
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
       STATE (Dec 25 11:35): STEPS 1 AND 2 DONE. Lab 1.0.167 (a834b5a) is the build to release; all his tests pass, the controls jump too (11:34). NOW AT STEP 3, on Haiku.
       Dec 25 11:45, BIN BUTTON (owner: "sure"): Home Sections > Home > Edit gives added rows (the default's collections too) a bin that asks first. Code 65cf53f, 0 analyze errors,
@@ -1776,6 +1788,7 @@ subtitle language pickers from the app's own languages, so a dropped language wo
 Give those pickers their own fixed list first.
 
 ## Next
+- [ ] EXTERNAL PLAYER: a server error on "playback started" stops the film from opening (external_player_host_screen.dart awaits onPlaybackStart). Found with report #3, not reported by anyone.
 - [ ] PHONE APP CLOSE TO THE TV APP (owner, Dec 25 17:01: "fix this permanently"; Duet/Opus). Includes the tester
       feedback: low contrast on the phone show/movie page, slow language/subtitle list scrolling. Media Bar is now
       off by default on phones (4e8b7c616). Owner has no phone: he needs pictures, testers check on phones. One app, no
@@ -1815,7 +1828,7 @@ Give those pickers their own fixed list first.
       the same page. 3 play a 24 fps film on the phone that was slow, open Audio, then Subtitles, and scroll: smooth? Compare with the last build. 4 films start
       no slower than before. Shield: 1 a movie, show, episode and playlist page look as before. 2 a film still switches the TV to 24 Hz and the sound is right.
       3 Settings > Playback still has Match Content Frame Rate, on the value it had.
-- [ ] WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
+- [x] (on lab, not built) WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
       Next update, small, Sonnet. The blue-eyed cat went into release build 171.
 - [x] COLLECTIONS HOME ROW (owner, Dec 25 13:22): up to about 250 collections, sorted like the Collections area (A to Z; canSort is false for boxsets).
       Now: first 15 newest-first by premiere date, 15 more on scrolling, cap 100 (_maxItems, row_data_source.dart). Change ONLY the row with id 'collections':
