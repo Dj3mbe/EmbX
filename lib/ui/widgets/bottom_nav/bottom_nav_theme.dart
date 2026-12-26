@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../preference/user_preferences.dart';
 import '../../../util/idiom/glass_capability.dart';
 import '../../../util/overlay_color_palette.dart';
 import '../../theme/focus_foreground.dart';
+import '../../theme/phone_tv_colors.dart';
 import '../settings/settings_preview_scope.dart';
+import 'bottom_nav_indicator.dart';
 
 /// Colours and surface treatment for the bottom navbar, taken from the active
 /// theme so custom and store themes work without knowing about the bar.
@@ -18,6 +21,10 @@ class BottomNavTheme {
   final Color accent;
   final bool glass;
   final bool pixel;
+
+  /// Whether the open tab is marked the way the TV marks it, in the viewer's
+  /// Selected colour.
+  final bool tvColors;
 
   /// The accent edge and glow of an edgeGlow theme, drawn over whichever
   /// surface was picked.
@@ -33,6 +40,7 @@ class BottomNavTheme {
     required this.accent,
     required this.glass,
     required this.pixel,
+    this.tvColors = false,
     required this.edgeGlow,
     required this.hairline,
     required this.labelStyle,
@@ -49,8 +57,14 @@ class BottomNavTheme {
         (GlassCapability.glassLookActive ||
             spec.navSurface == ThemeNavSurface.glass);
 
+    final tvColors = PhoneTvColors.active && spec.id == ThemeRegistry.embxId;
+    // A bar colour of the viewer's own wins over the TV's.
+    final tvSurface = tvColors && !_barColorPicked;
+
     Color surface;
-    if (spec.transparentNavbarSurface) {
+    if (tvSurface) {
+      surface = AppColorScheme.surface.withValues(alpha: 0.94);
+    } else if (spec.transparentNavbarSurface) {
       // A see-through bar over artwork can't be read, so it keeps the theme's
       // own background and lets the edge carry the look.
       surface = Color.alphaBlend(
@@ -81,9 +95,10 @@ class BottomNavTheme {
       accent: accent,
       glass: glass,
       pixel: pixel,
+      tvColors: tvColors,
       edgeGlow: AppColorScheme.edgeGlow ? accent : null,
       hairline: spec.borders.navBorder ??
-          BorderSide(color: onBar.withValues(alpha: 0.08)),
+          BorderSide(color: onBar.withValues(alpha: tvSurface ? 0.14 : 0.08)),
       labelStyle: base.copyWith(
         fontSize: 11,
         height: 1.0,
@@ -91,6 +106,12 @@ class BottomNavTheme {
         decoration: TextDecoration.none,
       ),
     );
+  }
+
+  static bool get _barColorPicked {
+    final prefs = GetIt.instance<UserPreferences>();
+    return prefs.containsPreference(UserPreferences.navbarColor) ||
+        prefs.containsPreference(UserPreferences.navbarOpacity);
   }
 
   // A custom light theme can hand over an onSurface that disappears on the
@@ -114,6 +135,21 @@ class BottomNavTheme {
     if (cycled != null) return Color.lerp(cycled, onBar, 0.3)!;
     return accentTinted ? Color.lerp(accent, onBar, 0.35)! : onBar;
   }
+
+  /// Colour of the open tab over [indicator].
+  Color openTabColor(int slot) =>
+      tvColors ? AppColorScheme.selectedContent : activeColor(slot);
+
+  /// The pill behind the open tab.
+  Widget indicator(int slot) => tvColors
+      ? BottomNavPillIndicator.plain(
+          fill: AppColorScheme.selectedFill,
+          border: AppColorScheme.selectedStroke.withValues(alpha: 0.35),
+        )
+      : BottomNavPillIndicator(
+          color: indicatorColor(slot),
+          highlight: onBar,
+        );
 
   Color inactiveColor(int slot, {double alpha = 0.62}) =>
       _slotColor(slot)?.withValues(alpha: 0.75) ??

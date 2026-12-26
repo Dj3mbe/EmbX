@@ -874,6 +874,7 @@ class UserPreferences extends ChangeNotifier {
     'embx_default_home_followed',
     'embx_default_home_applied',
     'embx_default_home_rows',
+    'embx_phone_tv_home_checked',
     'pref_person_page_sort_option',
     'pref_person_page_group_items',
     'tmdb_popular_movies_enabled',
@@ -2049,6 +2050,20 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  /// Whether this phone draws the TV's colours. Unset until the first launch
+  /// that can, which says no where the viewer had picked colours of their own.
+  static final phoneTvColors = Preference(
+    key: 'embx_phone_tv_colors',
+    defaultValue: false,
+  );
+
+  /// Whether this account's Home on this phone has been looked at, once, for
+  /// moving to the default Home.
+  static final phoneTvHomeChecked = Preference(
+    key: 'embx_phone_tv_home_checked',
+    defaultValue: false,
+  );
+
   /// The default's Home part as last applied.
   static final defaultHomeRows = Preference(
     key: 'embx_default_home_rows',
@@ -2600,7 +2615,8 @@ class UserPreferences extends ChangeNotifier {
   );
 
   /// Comma separated [BottomNavTab] names pinned between Home and You. Empty
-  /// means automatic, resolved from the nav button toggles.
+  /// means automatic: the TV's menu, or the nav button toggles where that
+  /// can't be shown.
   static final bottomNavbarTabs = Preference(
     key: 'pref_bottom_navbar_tabs',
     defaultValue: '',

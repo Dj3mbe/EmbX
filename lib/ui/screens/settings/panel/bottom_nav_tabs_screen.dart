@@ -43,6 +43,10 @@ class _BottomNavTabsScreenState extends State<_BottomNavTabsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// The TV's menu holds more tabs than can be pinned, so its order is fixed
+  /// until one is taken out, which starts the viewer's own list.
+  bool get _canMove => !_gates.showsTvMenu(_raw);
+
   void _move(List<BottomNavTab> pins, int from, int to) {
     final next = [...pins];
     next.insert(to, next.removeAt(from));
@@ -112,14 +116,14 @@ class _BottomNavTabsScreenState extends State<_BottomNavTabsScreen> {
                         IconButton(
                           tooltip: l10n.moveUp,
                           icon: const Icon(Icons.keyboard_arrow_up),
-                          onPressed: i == 0
+                          onPressed: i == 0 || !_canMove
                               ? null
                               : () => _move(pinned, i, i - 1),
                         ),
                         IconButton(
                           tooltip: l10n.moveDown,
                           icon: const Icon(Icons.keyboard_arrow_down),
-                          onPressed: i == pinned.length - 1
+                          onPressed: i == pinned.length - 1 || !_canMove
                               ? null
                               : () => _move(pinned, i, i + 1),
                         ),

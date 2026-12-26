@@ -23,6 +23,9 @@ String bottomNavTabLabel(AppLocalizations l10n, BottomNavTab tab) =>
       BottomNavTab.genres => l10n.genres,
       BottomNavTab.liveTv => l10n.liveTv,
       BottomNavTab.calendar => l10n.calendar,
+      BottomNavTab.movies => l10n.movies,
+      BottomNavTab.shows => l10n.tvShows,
+      BottomNavTab.forYou => l10n.siloSectionForYou,
     };
 
 String bottomNavHubActionLabel(
@@ -88,6 +91,10 @@ Widget bottomNavTabIconWidget(
       ),
     BottomNavTab.calendar =>
       adaptive(Icons.calendar_month_rounded, Icons.calendar_month_outlined),
+    BottomNavTab.movies => adaptive(Icons.movie_rounded, Icons.movie_outlined),
+    BottomNavTab.shows => adaptive(Icons.tv_rounded, Icons.tv_outlined),
+    BottomNavTab.forYou =>
+      adaptive(Icons.auto_awesome_rounded, Icons.auto_awesome_outlined),
   };
 }
 
@@ -131,19 +138,27 @@ BottomNavItemView bottomNavItemView(
   };
 }
 
-/// Opens [tab]'s screen. Libraries has no screen of its own and is handled by
-/// the caller, which owns the library list.
-void openBottomNavTab(BuildContext context, BottomNavTab tab) {
+/// Opens [tab]'s screen. The tabs made of libraries have no screen of their
+/// own and are handled by the caller, which owns the library list. [replace]
+/// takes the place of the tab that is open.
+void openBottomNavTab(
+  BuildContext context,
+  BottomNavTab tab, {
+  bool replace = false,
+}) {
   final route = switch (tab) {
     BottomNavTab.search => Destinations.search,
     BottomNavTab.favorites => Destinations.allFavorites,
     BottomNavTab.genres => Destinations.allGenres,
     BottomNavTab.liveTv => Destinations.liveTvGuide,
     BottomNavTab.calendar => Destinations.calendar,
-    BottomNavTab.libraries => null,
+    BottomNavTab.libraries ||
+    BottomNavTab.movies ||
+    BottomNavTab.shows ||
+    BottomNavTab.forYou => null,
   };
   if (route == null) return;
-  context.navigateTopLevel(route);
+  context.navigateTopLevel(route, replace: replace);
 }
 
 /// Home refreshes when tapped where it already is, and asks for a refresh on

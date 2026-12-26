@@ -40,8 +40,17 @@ class BottomNavController extends ChangeNotifier {
     _signature = _prefsSignature();
     _librarySource = _librarySourceSignature();
     _loadUser();
-    _loadLibraries();
+    if (_lastLibraries case (final source, final libraries)
+        when source == _librariesKey) {
+      _libraries = libraries;
+      _librariesLoaded = true;
+    }
+    _loading = _loadLibraries();
   }
+
+  // Each screen builds a bar of its own. Starting from what the last one held
+  // keeps its tabs from appearing one by one.
+  static (String, List<AggregatedLibrary>)? _lastLibraries;
 
   final _prefs = GetIt.instance<UserPreferences>();
   final _userRepo = GetIt.instance<UserRepository>();
@@ -60,6 +69,8 @@ class BottomNavController extends ChangeNotifier {
   bool _disposed = false;
 
   List<AggregatedLibrary> _libraries = const [];
+  bool _librariesLoaded = false;
+  Future<void> _loading = Future.value();
   String? _userImageUrl;
   String _userName = '';
   bool _hubOpen = false;
@@ -104,10 +115,53 @@ class BottomNavController extends ChangeNotifier {
         hideLiveTv: kidsMode,
       );
 
+  /// The libraries [tab] opens, once they have loaded.
+  Future<List<AggregatedLibrary>> librariesFor(BottomNavTab tab) async {
+    if (!_librariesLoaded) await _loading;
+    if (!_librariesLoaded) await (_loading = _loadLibraries());
+    return _librariesOf(tab);
+  }
+
+  List<AggregatedLibrary> _librariesOf(BottomNavTab tab) {
+    bool holds(AggregatedLibrary library) {
+      final type = library.collectionType.toLowerCase();
+      return switch (tab) {
+        BottomNavTab.movies => type == 'movies',
+        BottomNavTab.shows => type == 'tvshows',
+        BottomNavTab.forYou => forYouLibraryTypes.contains(type),
+        _ => false,
+      };
+    }
+
+    return [
+      for (final library in _libraries)
+        if (holds(library)) library,
+    ];
+  }
+
+  bool get showsFavorites => _prefs.get(UserPreferences.showFavoritesButton);
+
+  /// The collection type of the library [route] shows, or null.
+  String? libraryTypeAt(String? route) {
+    final path = Uri.tryParse(route ?? '')?.pathSegments ?? const [];
+    if (path.length < 2 || path.first != 'library') return null;
+    for (final library in _libraries) {
+      if (library.id == path[1]) return library.collectionType.toLowerCase();
+    }
+    return null;
+  }
+
+  /// Whether the bar shows the TV's menu, with You at the top of Home.
+  bool get showsTvMenu =>
+      gates.showsTvMenu(_prefs.get(UserPreferences.bottomNavbarTabs));
+
   /// Offered is decided by settings alone, available also needs the data.
+  /// Movies and TV Shows count as there until the libraries say otherwise.
   bool isAvailable(BottomNavTab tab) => switch (tab) {
         BottomNavTab.libraries => navLibraries.isNotEmpty,
         BottomNavTab.liveTv => _hasLiveTvLibrary,
+        BottomNavTab.movies ||
+        BottomNavTab.shows => !_librariesLoaded || _librariesOf(tab).isNotEmpty,
         _ => true,
       };
 
@@ -184,12 +238,15 @@ class BottomNavController extends ChangeNotifier {
       '${_prefs.get(UserPreferences.enableMultiServerLibraries)}|'
       '${_prefs.effectiveMergeLibrariesByType}';
 
+  String get _librariesKey =>
+      '${_prefs.activeProfileScopeSuffix()}|$_librarySource';
+
   // Collapses a burst of change notifications, like the settings sync
   // applying a whole profile, into a single library reload.
   void _scheduleLibrariesReload() {
     _librariesReloadDebounce?.cancel();
     _librariesReloadDebounce = Timer(const Duration(milliseconds: 300), () {
-      if (!_disposed) _loadLibraries();
+      if (!_disposed) _loading = _loadLibraries();
     });
   }
 
@@ -211,6 +268,7 @@ class BottomNavController extends ChangeNotifier {
   }
 
   Future<void> _loadLibraries() async {
+    final key = _librariesKey;
     try {
       final useMultiServer = _prefs.get(
         UserPreferences.enableMultiServerLibraries,
@@ -225,8 +283,11 @@ class BottomNavController extends ChangeNotifier {
               .withoutHiddenLibraries(libs)
           : libs;
 
-      if (_disposed || _sameLibraries(_libraries, filtered)) return;
+      _lastLibraries = (key, filtered);
+      if (_disposed) return;
+      if (_librariesLoaded && _sameLibraries(_libraries, filtered)) return;
       _libraries = filtered;
+      _librariesLoaded = true;
       notifyListeners();
     } catch (_) {}
   }

@@ -54,10 +54,7 @@ class DockBarView extends StatelessWidget {
                   top: (BottomNavMetrics.dockHeight -
                           BottomNavMetrics.indicatorHeight) /
                       2,
-                  child: BottomNavPillIndicator(
-                    color: theme.indicatorColor(activeSlot),
-                    highlight: theme.onBar,
-                  ),
+                  child: theme.indicator(activeSlot),
                 ),
               ),
               Row(
@@ -104,7 +101,7 @@ class DockBarView extends StatelessWidget {
     final item = items[i];
     final active = i == activeIndex;
     final color = active
-        ? theme.activeColor(item.slot)
+        ? theme.openTabColor(item.slot)
         : theme.inactiveColor(item.slot);
     return BottomNavTabCell(
       item: item,
