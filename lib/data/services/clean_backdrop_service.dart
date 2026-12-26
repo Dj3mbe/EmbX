@@ -219,17 +219,25 @@ class CleanBackdropService {
     return _fetch(type, tmdbId, apiKey);
   }
 
+  static bool get _isReduced {
+    final getIt = GetIt.instance;
+    return getIt.isRegistered<UserPreferences>() &&
+        getIt<UserPreferences>().resolveDevicePerformanceTier() ==
+            DevicePerformanceTier.reduced;
+  }
+
+  /// The still an episode card asks for on a screen [width] pixels wide.
+  /// TMDB has nothing between its small one, enough for a card at 720p, and
+  /// the full one, so only a device short on memory keeps the small one on a
+  /// wider screen.
+  static String stillSize(double width) =>
+      width >= 1900 && !_isReduced ? 'original' : 'w300';
+
   /// [art] with TMDB's 1280 wide backdrop on a device short on memory, where
   /// two full size ones take half of what it can hold.
   static TmdbArt? _sized(TmdbArt? art) {
     final backdrop = art?.backdrop;
-    if (art == null || backdrop == null) return art;
-    final getIt = GetIt.instance;
-    if (!getIt.isRegistered<UserPreferences>() ||
-        getIt<UserPreferences>().resolveDevicePerformanceTier() !=
-            DevicePerformanceTier.reduced) {
-      return art;
-    }
+    if (art == null || backdrop == null || !_isReduced) return art;
     return (
       backdrop: backdrop.replaceFirst(
         '${_imageBase}original/',
