@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
-import '../detail_layout_metrics.dart';
+import '../detail_backdrop.dart';
 import '../detail_hold.dart';
+import '../detail_layout_metrics.dart';
 
 /// Arranges the Modern detail pieces for portrait phones and tablets: a
-/// full-bleed backdrop fading into the content, then a vertical stack of hero,
-/// Up Next, tabs and the active tab content. Pure arrangement, with all of the
-/// pieces built by the host, which leaves [tabBar] out when there are no tabs.
+/// full-bleed backdrop shaded where the text starts, then a vertical stack of
+/// hero, Up Next, tabs and the active tab content. The host builds the pieces
+/// and leaves [tabBar] out when there are no tabs.
 class ModernPortraitLayout extends StatelessWidget {
   final Widget backdrop;
   final Widget hero;
@@ -30,11 +31,15 @@ class ModernPortraitLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final gap = detailPortraitBackdropGap(MediaQuery.sizeOf(context), topInset);
     return Stack(
       fit: StackFit.expand,
       children: [
         backdrop,
+        DetailTextShade(
+          textTop: MediaQuery.paddingOf(context).top + gap,
+          controller: scrollController,
+        ),
         DetailHold(
           child: SafeArea(
             bottom: false,
@@ -44,7 +49,7 @@ class ModernPortraitLayout extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: detailPortraitBackdropGap(size, topInset)),
+                  SizedBox(height: gap),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: hero,

@@ -211,6 +211,44 @@ void main() {
     });
   });
 
+  group('Media3 frame rate switching', () {
+    void useAndroid({required bool tv}) {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      PlatformDetection.setTvMode(tv);
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+        PlatformDetection.setTvMode(false);
+      });
+    }
+
+    test('stays off on a phone, whatever is saved', () async {
+      useAndroid(tv: false);
+      final prefs = await _prefs();
+
+      for (final saved in RefreshRateSwitchingBehavior.values) {
+        await prefs.set(UserPreferences.refreshRateSwitchingBehavior, saved);
+        expect(
+          Media3PlayerBackend.frameRateSwitching(prefs),
+          RefreshRateSwitchingBehavior.disabled,
+        );
+      }
+    });
+
+    test('follows the setting on a TV, on by default', () async {
+      useAndroid(tv: true);
+      final prefs = await _prefs();
+      expect(
+        Media3PlayerBackend.frameRateSwitching(prefs),
+        RefreshRateSwitchingBehavior.scaleOnTv,
+      );
+
+      for (final saved in RefreshRateSwitchingBehavior.values) {
+        await prefs.set(UserPreferences.refreshRateSwitchingBehavior, saved);
+        expect(Media3PlayerBackend.frameRateSwitching(prefs), saved);
+      }
+    });
+  });
+
   group('Media3 DoVi compat mode', () {
     test(
       'disabled behavior turns the chain off regardless of hardware',

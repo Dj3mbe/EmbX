@@ -1,9 +1,13 @@
 # EmbX status
 
 ## Now
-- [ ] DISCORD LINK (owner, Dec 25 17:04, from the BK chat): the link for EmbX and BK, labs and releases, is https://discord.gg/SEZkGxyRDR (welcome channel,
-      never expires). It REPLACES 6JVANcJhze, which pointed at a ticket channel. Changed on lab and release, NOT built yet. Release build 172
-      (run 51854874990, code 4e8b7c61) still has the old one: don't promote it. Needs his go for a new release build and a Lab build.
+- [x] RELEASE BUILD 173 "EmbX Dec 25 v4" IS LIVE (owner promoted it Dec 25 19:34; checked). Has the welcome-channel Discord link
+      https://discord.gg/SEZkGxyRDR (never expires, use it everywhere), Media Bar off on phones, the blue-eyed cat. What's new saved.
+      New README is live; the Moonfin credit is in docs/NOTICE.md and must stay. Lab app has no build with the new link yet.
+- [ ] GIT HISTORY CLEAN START (owner approved Dec 25 20:19). Full backup in private Dj3mbe/EmbX-history (all branches; this
+      session can't push tags, so TAGS.txt on branch tag-list). DONE: release and lab rewritten.
+      NEXT: release build (174) and Lab build; owner promotes 174; he runs Clean up with "EmbX releases to keep" = 1 (removes 173
+      and older with their tags); delete the claude/ branches; check both install links. Keep embx-config and docs/NOTICE.md.
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
       STATE (Dec 25 11:35): STEPS 1 AND 2 DONE. Lab 1.0.167 (a834b5a) is the build to release; all his tests pass, the controls jump too (11:34). NOW AT STEP 3, on Haiku.
       Dec 25 11:45, BIN BUTTON (owner: "sure"): Home Sections > Home > Edit gives added rows (the default's collections too) a bin that asks first. Code 65cf53f, 0 analyze errors,
@@ -1771,6 +1775,41 @@ Give those pickers their own fixed list first.
       feedback: low contrast on the phone show/movie page, slow language/subtitle list scrolling. Media Bar is now
       off by default on phones (4e8b7c616). Owner has no phone: he needs pictures, testers check on phones. One app, no
       separate phone build. Plan and mock-ups first.
+      STEPS 1 AND 2 ON LAB (Dec 25, his go 19:09), NOT IN A LAB BUILD. Step 3 on waits for its own go. Steps are numbered from 1, as he sees them.
+      PICTURES: `gh workflow run analyze.yml --repo Dj3mbe/EmbX --ref lab -f pictures=true -f against=release` runs the real app on a virtual phone and TV with a made-up
+      library, lists every screen that changed and fails if a TV screen did (tool/pictures/README.md). Nothing of it ships. Mock-ups and before/after: Duet project
+      files, embx-mockups/phone-* (phone-fix-* = steps 1 and 2). Branch claude/project-thread-2i80tr holds old runs: never merge it; it can go in the
+      history clean start.
+      WHY THEY DRIFTED: phones use other pages and defaults than the TV: `modern` title page (TV: embx, detail_screen_picker.dart), own colours,
+      bottom bar, library, player buttons and Settings lists; EmbxSetup.prepare returns early off TV, so phones never get default-home.json.
+      TESTER POINTS: 1. Contrast, FIXED: DetailTextShade (detail_backdrop.dart) puts a dark shade under the text and moves it with the page; sideways the page uses
+      the TV's numbers. A bright film went from 1.4:1 to 8.4:1 or better, a dark one from 7.0 to 10.6 (4.5 is readable). Actor,
+      collection and playlist pages on phones share it. The other nine title page styles are as they were (step 4 hides them).
+      2. Slow lists, FIX WRITTEN, CAUSE NOT PROVEN: phones matched the screen to the film (24 a second) with no setting to stop it. Media3PlayerBackend.frameRateSwitching
+      is now off unless PlatformDetection.isTV; the TV's setting, default and saved value are as they were. A phone tester has to confirm. 3. Media Bar: done;
+      off for everyone who never picked a style, a picked style is kept.
+      TV UNCHANGED: 13 TV pictures against the old lab (38ae74e59): 11 pages identical, the playlist page the phone code also draws included; player: same buttons. That TV
+      playlist page has the same faint shade: left alone, his call.
+      FOR GOOD: one shared set of colours, shading (with a floor), pills, buttons and rows for both; phone pages built from the TV page's parts; phone
+      defaults follow the TV's; the picture check stays.
+      TV CHECK, every step: TV pictures before and after compared, CI checks, then a short Shield list in that Lab build (pictures can't show speed,
+      remote focus or sound). Each step gets its pictures before he approves it. One step per round, each with a tester list for phones.
+      1. [x] Picture check. 2. [x] Tester fixes (above).
+      3. Colours, bottom bar names and default Home rows follow the TV; anything a viewer changed is kept. Small to medium, Sonnet. Risk: someone's own layout.
+      4. Movie, show, episode, actor, collection pages. BIG, Opus, lots of usage. Risk: buttons or versions missing on phones. Seen sideways: the
+         bottom bar covers Play; fix it there.
+      5. Home top and rows. BIG, Opus, lots of usage. Highest TV risk: home_screen.dart is shared.
+      6. Player buttons, language and subtitle lists. Medium to big, Opus. Risk: gestures, picture in picture.
+      7. Library and search. Medium, Sonnet. Risk: big libraries, letters down the side.
+      8. Settings, You menu, sign in, calendar (mock-ups of the last three first). Medium, Sonnet.
+      SPEED REPORT 2 touches the same files (its 1, 3, 4 and 8 with step 4, 2 with step 6, 5 with step 7, 9 with step 5): do its fixes first, never at the same time.
+      STILL OPEN, with my pick: (a) bottom bar Home, Movies, TV Shows, For You, Search: yes. (b) phone users who never changed their look get the TV's
+      colours and Home: yes. (c) hide the ten old title page styles on phones: yes. (d) Home's top shows what you were watching: yes.
+      (e) tablets get the phone design, wider: yes, own pictures first.
+      TESTS FOR THE NEXT LAB BUILD. Phone testers: 1 open a bright film and a dark one: every line reads; scroll down, still reads. 2 hold the phone sideways on
+      the same page. 3 play a 24 fps film on the phone that was slow, open Audio, then Subtitles, and scroll: smooth? Compare with the last build. 4 films start
+      no slower than before. Shield: 1 a movie, show, episode and playlist page look as before. 2 a film still switches the TV to 24 Hz and the sound is right.
+      3 Settings > Playback still has Match Content Frame Rate, on the value it had.
 - [ ] WHAT'S NEW ON TWO PAGES (owner, Dec 25 16:34): like BK (silo-android cbdd7d8) when notes run past six lines. EmbX cuts at 6 (embx_whats_new.dart _maxLines), 1.0.170 too.
       Next update, small, Sonnet. The blue-eyed cat went into release build 171.
 - [x] COLLECTIONS HOME ROW (owner, Dec 25 13:22): up to about 250 collections, sorted like the Collections area (A to Z; canSort is false for boxsets).

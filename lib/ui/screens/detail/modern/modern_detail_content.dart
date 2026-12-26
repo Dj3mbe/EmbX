@@ -4577,7 +4577,8 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
   /// image is right-aligned and embedded into the page with layered scrims: a
   /// strong left-to-right gradient keeping the left content readable, a
   /// bottom-to-top gradient blending the lower UI into the background, and a
-  /// subtle edge vignette. In portrait it fades from the top into the content.
+  /// subtle edge vignette. A phone keeps them at full strength whatever the
+  /// preference says, and in portrait [DetailTextShade] takes their place.
   Widget _buildBackdrop(bool landscape, String? backdropUrl) {
     final base = AppColorScheme.background;
     final item = _vm.item;
@@ -4586,8 +4587,9 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
         : backdropUrl ?? (item?.type == 'Person' ? (_randomBackdropUrl ?? _imageUrl(item!)) : null);
     final opacityFactor = detailBackdropAmount(widget.prefs) / 25.0;
     final maxAlpha = item?.type == 'Person' ? 0.40 : 0.80;
-    final alpha = opacityFactor * maxAlpha;
-    final gradientScale = 0.3 + 0.7 * opacityFactor;
+    final phone = PlatformDetection.useMobileUi;
+    final alpha = max(opacityFactor * maxAlpha, phone && landscape ? 0.35 : 0.0);
+    final gradientScale = phone ? 1.0 : 0.3 + 0.7 * opacityFactor;
 
     return Stack(
       fit: StackFit.expand,
@@ -4656,21 +4658,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               stops: const [0.0, 0.7, 1.0],
             ),
           ),
-        ] else
-          // Never reaches full opacity, so the image carries all the way down
-          // rather than stopping partway.
-          BakedGradient(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                base.withValues(alpha: 0.15 * gradientScale),
-                base.withValues(alpha: 0.45 * gradientScale),
-                base.withValues(alpha: 0.85 * gradientScale),
-              ],
-              stops: const [0.0, 0.55, 1.0],
-            ),
-          ),
+        ],
       ],
     );
   }
