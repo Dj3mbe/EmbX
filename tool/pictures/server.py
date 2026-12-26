@@ -3,7 +3,7 @@ import json, os, re, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 sys.path.insert(0, os.path.dirname(__file__))
-from titles import MOVIES, SHOWS, EPISODES, PEOPLE, COLLECTIONS, PLAYLISTS
+from titles import MOVIES, SHOWS, EPISODES, PEOPLE, COLLECTIONS, PLAYLISTS, LONG, LONG_TEXT
 
 ART, VIDEO, PORT = sys.argv[1], sys.argv[2], 8096
 SID, UID, MIN = 'shotsserver', 'shotsuser', 600_000_000
@@ -71,6 +71,8 @@ for i, name, ids in COLLECTIONS:
 for i, name, ids in PLAYLISTS:
     MEMBERS[str(i)] = [str(x) for x in ids]
     add({'Id': str(i), 'Name': name, 'Type': 'Playlist', 'MediaType': 'Video', 'IsFolder': True, 'ChildCount': len(ids), 'Overview': 'Films for a wet afternoon.', 'RunTimeTicks': sum(ITEMS[str(x)]['RunTimeTicks'] for x in ids), **img(i, False)})
+for i, item in ITEMS.items():
+    if i in LONG or item.get('SeriesId') in LONG and item['Type'] == 'Episode': item['Overview'] = LONG_TEXT
 VIEWS = [('4', 'Movies', 'movies'), ('7756', 'TV Shows', 'tvshows'), ('5000', 'Collections', 'boxsets')]
 for i, n, c in VIEWS:
     add({'Id': i, 'Name': n, 'Type': 'CollectionFolder', 'CollectionType': c, 'IsFolder': True, 'ImageTags': {'Primary': f'v{i}'}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778, 'ChildCount': 12})

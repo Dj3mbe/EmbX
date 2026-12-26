@@ -84,7 +84,7 @@ jobs:
       matrix:
         side: [before, after]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -101,9 +101,9 @@ jobs:
         run: |
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           python3 -u tool/pictures/server.py /tmp/art /tmp/film.mkv > out/server.log 2>&1 &
-          adb install -g app.apk
+          for _ in 1 2 3; do adb wait-for-device; adb install -g app.apk && break; sleep 10; done
           adb logcat -c; (adb logcat -v time flutter:V EmbxRenderer:V AndroidRuntime:E DEBUG:F libc:F ActivityManager:I '*:S' > out/logcat.log 2>&1 &)
-          timeout 1500 python3 -u tool/pictures/shoot.py out 2>&1 | tee out/shoot.log
+          timeout 2900 python3 -u tool/pictures/shoot.py out 2>&1 | tee out/shoot.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

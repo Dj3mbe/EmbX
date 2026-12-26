@@ -33,14 +33,14 @@ typedef HomeRowImageUrlResolver = String? Function(
 double homeRowPlatformScale(double desktopScale) =>
     PlatformDetection.isTV ? 0.8 * desktopScale : desktopScale;
 
-/// The height of a wide card in [row]. On TV, Continue Watching and Next Up
-/// match the show page's episode cards.
+/// The height of a wide card in [row]. On TV and phones, Continue Watching and
+/// Next Up match the TV's episode cards.
 double homeRowLandscapeHeight(
   HomeRow row,
   PosterSize size,
   double platformScale,
 ) =>
-    PlatformDetection.isTV &&
+    (PlatformDetection.isTV || PlatformDetection.useMobileUi) &&
         (row.rowType == HomeRowType.resume ||
             row.rowType == HomeRowType.nextUp)
     ? size.wideCardWidth * 9 / 16

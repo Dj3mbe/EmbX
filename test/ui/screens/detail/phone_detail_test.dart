@@ -6,6 +6,7 @@ import 'package:embx/ui/screens/detail/minimalist/widgets/minimalist_episodes_se
 import 'package:embx/ui/screens/detail/phone/phone_detail_parts.dart';
 import 'package:embx/ui/screens/detail/phone/phone_episode_row.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -142,6 +143,27 @@ void main() {
     await tester.pump();
     expect(find.textContaining('More', findRichText: true), findsNothing);
     expect(tester.getSize(find.byType(PhoneSynopsis)).height, greaterThan(cut));
+  });
+
+  testWidgets('a cut description always shows its More', (tester) async {
+    final text = List.filled(40, 'lantern').join(' ');
+    for (var width = 300.0; width <= 360; width += 5) {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: width, child: PhoneSynopsis(text: text)),
+          ),
+        ),
+      );
+      final drawn = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(PhoneSynopsis),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(drawn.didExceedMaxLines, isFalse, reason: '$width wide');
+    }
   });
 
   testWidgets('a short description has nothing to open', (tester) async {

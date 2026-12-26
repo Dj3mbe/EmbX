@@ -36,12 +36,12 @@ String _imageTypeLabel(ImageType type, AppLocalizations l10n) => switch (type) {
 };
 
 /// Whether a row of [kind] in [section] offers the Details switch. Music and
-/// My Media never do, wide artwork rows only on Classic, and phones never
-/// show Classic's details.
+/// My Media never do, and wide artwork rows only on Classic. Classic's are at
+/// the top of Home, which on a phone is one switch for all rows.
 bool _offersDetails(HomeSectionConfig? section, HomeRowKind kind) =>
     !homeRowsSectionSkipsCarousel(section?.type) &&
     (kind == HomeRowKind.classic
-        ? !PlatformDetection.useMobileUi
+        ? section == null || !PlatformDetection.useMobileUi
         : !homeRowsWideArtworkSections.contains(section?.type));
 
 /// Wide artwork rows draw the same picture whatever image type is picked,

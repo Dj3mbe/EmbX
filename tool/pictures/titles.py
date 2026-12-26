@@ -56,3 +56,12 @@ COLLECTIONS = [(7374196, 'IMDB Top 250 Movies', [101, 103, 105, 106, 104, 110, 1
 
 # A page the TV and the phone draw with the same code.
 PLAYLISTS = [(501, 'Rainy Sunday', [111, 102, 104, 107])]
+
+# One of each kind has a text no page can show whole
+LONG = {'104', '205', '305', '403'}
+LONG_TEXT = ('It begins with a letter that was posted forty years ago and arrives on the wrong morning. Nobody in the valley remembers writing it, '
+             'though everyone knows the hand, and by noon the whole village has an opinion on who should answer. What follows is a slow and careful story '
+             'about the people who stayed, the ones who left without saying why, and the road that still joins them when the snow allows it. '
+             'Along the way there is a wedding that nearly happens twice, a dog with a better memory than its owner, and a bridge that three '
+             'generations have promised to repair. When the thaw finally comes, it brings back more than anyone had asked for, and each of them has '
+             'to decide how much of the truth a small place can hold before it stops feeling like home.')
