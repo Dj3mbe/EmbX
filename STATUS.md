@@ -11,7 +11,7 @@
 - [ ] ANSWERS (owner, Dec 25 21:05): Media3 waits for 1.12 final. What's new on two pages: go, next update, not built. Report #2
       closed. Error reports #3 to #7: see ERROR REPORTS ROUND.
       No tester has reported on Fire Stick, Dolby Vision, Atmos or styled subtitles (Dec 25 21:05).
-- [ ] ERROR REPORTS ROUND (owner's go Dec 25 21:33, on lab, NOT BUILT: wait for his go). All five read in full, comments included.
+- [ ] ERROR REPORTS ROUND (owner's go Dec 25 21:33; build go 21:41). All five read in full, comments included.
       #5 (Formuler Z12 Ultra, 1.0.170, twice): NOT 18 min into a film. Both plays STARTED at 17:49 and 1:04:10 (most likely Resume) and the clock never moved: the
       compressed sound never started, the one rebuild didn't help, and the reopen uses the same sound path. Whether the film played after that isn't in the log. The sound type isn't either.
       DONE: rebuilt sound still stuck after 3 s of playing = decoded for the rest of that play (PassthroughFallbackWatch.kt, bitstreamRefusedForSource). Runs only after a rebuild.
@@ -23,6 +23,8 @@
       #3 (owner's Shield, Lab): Emby answered 500 to "playback started". DONE: noted in the log, no longer a crash.
       #7 (owner's Shield, Lab): he probably closed the app himself. MainActivity kills its own process on close, which Android records as signal 9. DONE: those are left out.
       WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
+      CHECKED (run 51885151203): 0 code errors, 60 tests pass, the same 5 old ones fail. LAB BUILD 1.0.176 STARTED: run 51885544770, code 83ad372. Next: check it and that its
+      symbols artifact has functions in it, then his tests. Test notes for What's new need his OK first (embx-config, under the build's exact name).
       TEST with the next Lab build (Shield): 1 a film and an episode with surround sound still say passthrough; Resume and skip in each. 2 close EmbX from the recent apps, open it:
       no new report. 3 What's new with 7 or more notes: Next, Back, Got it. TESTERS: Formuler, Resume the films that froze.
 - [ ] START HERE: GETTING THIS UPDATE TO EMBX (owner, Dec 25 08:09). In order, one step per message, tick each off here.
