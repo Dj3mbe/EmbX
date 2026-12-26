@@ -16,7 +16,6 @@ import '../detail_hold.dart';
 /// The measures and colours the phone's title pages share.
 abstract final class PhoneDetail {
   static const side = 20.0;
-  static const headingSize = 19.0;
 
   /// The widest a page's text and buttons grow on a tablet.
   static const _textWidth = 620.0;
@@ -26,6 +25,10 @@ abstract final class PhoneDetail {
   static Color get faint => text.withValues(alpha: 0.6);
   static Color get fill => text.withValues(alpha: 0.12);
   static Color get hairline => text.withValues(alpha: 0.16);
+
+  /// The heading over a section or a row.
+  static TextStyle get headingStyle =>
+      TextStyle(color: text, fontSize: 19, fontWeight: FontWeight.w700);
 
   static bool isWide(BuildContext context) =>
       MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -84,12 +87,17 @@ class PhoneDetailPage extends StatelessWidget {
     final wide = PhoneDetail.isWide(context);
     final side = PhoneDetail.sideOf(context);
     final top = wide ? padding.top + 60 : size.height * titleAt;
-    final art = _Art(
-      url: PhoneDetail.sized(artUrl),
-      prefs: prefs,
+    final art = PhoneArtShade(
       wide: wide,
       textTop: top + titleHeight,
       fade: size.height * 0.12,
+      darker: detailBackdropAmount(prefs) / 25 * 0.6,
+      child: DetailBackdropImage(
+        url: PhoneDetail.sized(artUrl),
+        prefs: prefs,
+        alignment: wide ? Alignment.centerRight : Alignment.topCenter,
+        fit: false,
+      ),
     );
     return PhonePageFrame(
       trailing: trailing,
@@ -141,19 +149,44 @@ class PhoneDetailPage extends StatelessWidget {
   }
 }
 
-/// A page that scrolls under Back and [trailing]. A shade settles behind them
-/// and the clock as the page moves, so nothing runs through either.
-class PhonePageFrame extends StatefulWidget {
+/// A page that scrolls under Back and [trailing].
+class PhonePageFrame extends StatelessWidget {
   const PhonePageFrame({super.key, required this.slivers, this.trailing});
 
   final List<Widget> slivers;
   final Widget? trailing;
 
   @override
-  State<PhonePageFrame> createState() => _PhonePageFrameState();
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ColoredBox(color: AppColorScheme.background),
+      PhoneScrollShade(
+        height: 84,
+        child: CustomScrollView(slivers: slivers),
+      ),
+      PhoneTopBar(trailing: trailing),
+    ],
+  );
 }
 
-class _PhonePageFrameState extends State<PhonePageFrame> {
+/// Settles a shade over the clock and the [height] under it as [child]
+/// scrolls, so nothing runs through what stands there.
+class PhoneScrollShade extends StatefulWidget {
+  const PhoneScrollShade({
+    super.key,
+    required this.height,
+    required this.child,
+  });
+
+  final double height;
+  final Widget child;
+
+  @override
+  State<PhoneScrollShade> createState() => _PhoneScrollShadeState();
+}
+
+class _PhoneScrollShadeState extends State<PhoneScrollShade> {
   /// How far the page scrolls before the shade is settled.
   static const _settled = 64.0;
 
@@ -176,16 +209,15 @@ class _PhonePageFrameState extends State<PhonePageFrame> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: AppColorScheme.background),
       NotificationListener<ScrollUpdateNotification>(
         onNotification: _onScroll,
-        child: CustomScrollView(slivers: widget.slivers),
+        child: widget.child,
       ),
       Positioned(
         top: 0,
         left: 0,
         right: 0,
-        height: MediaQuery.paddingOf(context).top + 84,
+        height: MediaQuery.paddingOf(context).top + widget.height,
         child: IgnorePointer(
           child: ValueListenableBuilder(
             valueListenable: _shade,
@@ -201,22 +233,22 @@ class _PhonePageFrameState extends State<PhonePageFrame> {
           ),
         ),
       ),
-      PhoneTopBar(trailing: widget.trailing),
     ],
   );
 }
 
-class _Art extends StatelessWidget {
-  const _Art({
-    required this.url,
-    required this.prefs,
+/// Artwork under a phone page's text: light over the top of the picture, dark
+/// where the small text starts, and gone into the page below it.
+class PhoneArtShade extends StatelessWidget {
+  const PhoneArtShade({
+    super.key,
     required this.wide,
     required this.textTop,
     required this.fade,
+    required this.child,
+    this.darker = 0,
   });
 
-  final String? url;
-  final UserPreferences prefs;
   final bool wide;
 
   /// Where the small text starts, which is where the shade is settled.
@@ -224,22 +256,20 @@ class _Art extends StatelessWidget {
 
   /// How far under [textTop] the picture is gone.
   final double fade;
+  final Widget child;
+
+  /// A shade over the whole picture.
+  final double darker;
 
   @override
   Widget build(BuildContext context) {
     final page = AppColorScheme.background;
     Color shade(double alpha) => page.withValues(alpha: alpha);
-    final darker = detailBackdropAmount(prefs) / 25 * 0.6;
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          DetailBackdropImage(
-            url: url,
-            prefs: prefs,
-            alignment: wide ? Alignment.centerRight : Alignment.topCenter,
-            fit: false,
-          ),
+          child,
           if (darker > 0) ColoredBox(color: shade(darker)),
           if (wide) ...[
             _Shade(
@@ -859,11 +889,7 @@ Future<void> showPhoneMenu(
             padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
             child: Text(
               title,
-              style: TextStyle(
-                color: PhoneDetail.text,
-                fontSize: PhoneDetail.headingSize,
-                fontWeight: FontWeight.w700,
-              ),
+              style: PhoneDetail.headingStyle,
             ),
           ),
           for (final entry in entries)

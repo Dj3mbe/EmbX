@@ -9,23 +9,22 @@ const double classicCardCaptionHeight = 50.0;
 /// up with the toolbar's avatar.
 const double tvTopNavbarRowInset = 16.0;
 
-/// Room above a row's title. Classic rows on mobile keep a wider gap.
-double homeRowHeaderTop(bool modern) =>
-    modern || !PlatformDetection.useMobileUi ? 6.0 : 16.0;
+/// Room above a row's title.
+const double homeRowHeaderTop = 6.0;
+
+/// A row's title, which on phones matches the headings of the title pages.
+double get homeRowTitleHeight => PlatformDetection.useMobileUi ? 24.0 : 20.0;
 
 /// Expanded Rows gives each row a screen of its own. Phones keep their rows
 /// together.
 bool expandedHomeRows(UserPreferences prefs) =>
     !PlatformDetection.useMobileUi && prefs.get(UserPreferences.fullScreenRows);
 
-/// The room the Row Padding setting adds under a Classic row. TV and desktop
-/// count it from the slider's lowest step, so their rows sit a little closer
-/// at every setting.
-double classicRowPadding(UserPreferences prefs) {
-  final padding = prefs.get(UserPreferences.classicHomeRowsPadding).toDouble();
-  if (PlatformDetection.useMobileUi) return padding;
-  return (padding - 10).clamp(0.0, double.infinity);
-}
+/// The room the Row Padding setting adds under a Classic row, counted from
+/// the slider's lowest step.
+double classicRowPadding(UserPreferences prefs) =>
+    (prefs.get(UserPreferences.classicHomeRowsPadding) - 10.0)
+        .clamp(0.0, double.infinity);
 
 /// What the Row Padding setting adds to a Modern row. At the default it's
 /// negative, so rows sit closer than the room their cards keep under them.

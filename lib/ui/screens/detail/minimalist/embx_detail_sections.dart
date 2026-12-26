@@ -354,11 +354,7 @@ class _PhoneSectionTitle extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: PhoneDetail.text,
-              fontSize: PhoneDetail.headingSize,
-              fontWeight: FontWeight.w700,
-            ),
+            style: PhoneDetail.headingStyle,
           ),
         ),
         if (onOpen != null)

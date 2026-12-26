@@ -106,6 +106,16 @@ class BackgroundService {
     return null;
   }
 
+  /// The clean picture [setBackground] shows behind [item] on Home, for a page
+  /// that draws it itself.
+  Future<String?> browsingArtFor(AggregatedItem item) async {
+    final server = _thumbUrlFor(item) ?? backdropUrlsFor(item).firstOrNull;
+    final apiKey = _prefs?.effectiveTmdbApiKey ?? '';
+    if (apiKey.isEmpty) return server;
+    final art = await CleanBackdropService.instance.forItem(item, apiKey);
+    return art?.backdrop ?? server;
+  }
+
   /// The artwork [setBackground] would show behind [item], best first.
   List<String> backdropUrlsFor(AggregatedItem item) {
     final client = GetIt.instance<MediaServerClientFactory>()

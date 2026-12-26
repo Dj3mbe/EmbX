@@ -318,11 +318,7 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
                     ),
                 ],
               ),
-              style: TextStyle(
-                color: PhoneDetail.text,
-                fontSize: PhoneDetail.headingSize,
-                fontWeight: FontWeight.w700,
-              ),
+              style: PhoneDetail.headingStyle,
             ),
           ),
         ),

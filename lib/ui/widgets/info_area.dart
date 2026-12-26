@@ -51,6 +51,78 @@ enum _MyMediaSummaryLabel {
   channel,
 }
 
+/// What the hero calls [item]: an episode goes by its show's name, and its
+/// facts lead with the episode itself.
+String heroTitle(AggregatedItem item) {
+  final seriesName = item.seriesName?.trim() ?? '';
+  return item.type == 'Episode' && seriesName.isNotEmpty
+      ? seriesName
+      : item.displayTitle;
+}
+
+/// [item]'s description, or nothing where the viewer hides it.
+String heroOverview(AggregatedItem item, UserPreferences prefs) =>
+    prefs.get(UserPreferences.hideHomeMediaDescription) ||
+        hidesUnwatchedEpisodeOverview(item, prefs)
+    ? ''
+    : cleanOverview(item.overview);
+
+/// "S01E08", "Under and Alone", "42m left", or for a film "2024", "2h 47m",
+/// "IMDb 8.4", "Science Fiction". A library tile shows its counts, [summary],
+/// instead.
+List<String> heroFacts(
+  AggregatedItem item,
+  AppLocalizations l10n, {
+  String? summary,
+}) {
+  final left = _timeLeft(item);
+  return [
+    if (summary != null && summary.isNotEmpty)
+      summary
+    else if (item.type == 'Episode') ...[
+      ?item.bkEpisodeCode,
+      if (item.name.trim().isNotEmpty) item.name.trim(),
+    ] else ...[
+      if (item.productionYear case final year?) '$year',
+      if (item.runtime case final runtime?
+          when runtime.inMinutes > 0 && item.type != 'Series')
+        formatRuntimeShort(runtime),
+      ?_score(item),
+      ?item.genres.firstOrNull,
+    ],
+    if (left != null) l10n.bookTimeLeft(formatRuntimeShort(left)),
+  ];
+}
+
+/// IMDb's score when the page has already fetched it, else the server's
+/// own rating, which is TMDB's or TheTVDB's as often as IMDb's, so it
+/// carries no source.
+String? _score(AggregatedItem item) {
+  final imdbId = RatingsService.imdbIdOf(item.rawData);
+  final imdb = imdbId == null
+      ? null
+      : RatingsService.instance
+            .answered(imdbId)
+            ?.where((r) => r.source == 'imdb')
+            .firstOrNull;
+  if (imdb != null) return 'IMDb ${imdb.value.toStringAsFixed(1)}';
+  final own = item.communityRating;
+  return own == null || own <= 0 ? null : '★ ${own.toStringAsFixed(1)}';
+}
+
+Duration? _timeLeft(AggregatedItem item) {
+  final runtime = item.runtime;
+  if (runtime == null) return null;
+  // Resume rows carry the position, not always the percentage.
+  final position = item.playbackPosition;
+  if (position != null && position > Duration.zero && position < runtime) {
+    return runtime - position;
+  }
+  final played = item.playedPercentage;
+  if (played == null || played <= 0 || played >= 100) return null;
+  return runtime * ((100 - played) / 100);
+}
+
 class InfoArea extends StatelessWidget {
   final AggregatedItem? item;
 
@@ -565,17 +637,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     final scale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     double box(double px) => tvPx(px) * scale;
 
-    // An episode is titled by its series, and the info line leads with the
-    // episode itself.
-    final seriesName = item.seriesName?.trim() ?? '';
-    final title = item.type == 'Episode' && seriesName.isNotEmpty
-        ? seriesName
-        : item.displayTitle;
-    final overview =
-        _prefs.get(UserPreferences.hideHomeMediaDescription) ||
-            hidesUnwatchedEpisodeOverview(item, _prefs)
-        ? ''
-        : cleanOverview(item.overview);
+    final overview = heroOverview(item, _prefs);
     final credits = _credits(details ?? item);
     final badges = details == null ? const <String>[] : _badges(details);
 
@@ -585,7 +647,10 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: box(880)),
-          child: HeroTitle(title, shrinkLong: widget.shrinkLongTitle),
+          child: HeroTitle(
+            heroTitle(item),
+            shrinkLong: widget.shrinkLongTitle,
+          ),
         ),
         SizedBox(height: box(10)),
         _metaLine(item, details?.officialRating ?? item.officialRating, l10n, box),
@@ -645,34 +710,13 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
   }
 
-  /// "TV-MA  S01E08 · Under and Alone · 42m left", or for a film
-  /// "PG-13  2024 · 2h 47m · IMDb 8.4 · Science Fiction". A library tile
-  /// shows its counts instead.
+  /// The age rating, then [heroFacts].
   Widget _metaLine(
     AggregatedItem item,
     String? rating,
     AppLocalizations l10n,
     double Function(double) box,
   ) {
-    final summary = _metadataSummary;
-    final parts = <String>[];
-    if (summary != null && summary.isNotEmpty) {
-      parts.add(summary);
-    } else if (item.type == 'Episode') {
-      if (item.bkEpisodeCode case final code?) parts.add(code);
-      if (item.name.trim().isNotEmpty) parts.add(item.name.trim());
-    } else {
-      if (item.productionYear case final year?) parts.add('$year');
-      final runtime = item.runtime;
-      if (runtime != null && runtime.inMinutes > 0 && item.type != 'Series') {
-        parts.add(formatRuntimeShort(runtime));
-      }
-      if (_score(item) case final score?) parts.add(score);
-      if (item.genres.isNotEmpty) parts.add(item.genres.first);
-    }
-    final left = _timeLeft(item);
-    if (left != null) parts.add(l10n.bookTimeLeft(formatRuntimeShort(left)));
-
     return Row(
       children: [
         if (rating != null && rating.isNotEmpty) ...[
@@ -681,7 +725,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
         ],
         Flexible(
           child: Text(
-            parts.join(' · '),
+            heroFacts(item, l10n, summary: _metadataSummary).join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -694,35 +738,6 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
         ),
       ],
     );
-  }
-
-  /// IMDb's score when the page has already fetched it, else the server's
-  /// own rating, which is TMDB's or TheTVDB's as often as IMDb's, so it
-  /// carries no source.
-  static String? _score(AggregatedItem item) {
-    final imdbId = RatingsService.imdbIdOf(item.rawData);
-    final imdb = imdbId == null
-        ? null
-        : RatingsService.instance
-              .answered(imdbId)
-              ?.where((r) => r.source == 'imdb')
-              .firstOrNull;
-    if (imdb != null) return 'IMDb ${imdb.value.toStringAsFixed(1)}';
-    final own = item.communityRating;
-    return own == null || own <= 0 ? null : '★ ${own.toStringAsFixed(1)}';
-  }
-
-  static Duration? _timeLeft(AggregatedItem item) {
-    final runtime = item.runtime;
-    if (runtime == null) return null;
-    // Resume rows carry the position, not always the percentage.
-    final position = item.playbackPosition;
-    if (position != null && position > Duration.zero && position < runtime) {
-      return runtime - position;
-    }
-    final played = item.playedPercentage;
-    if (played == null || played <= 0 || played >= 100) return null;
-    return runtime * ((100 - played) / 100);
   }
 
   /// Whether the hero has a credits line to fill: a library tile or a Seerr

@@ -91,6 +91,8 @@ import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/carousel_panel.dart';
 import '../detail/item_detail_screen.dart' show technicalDetailsFor;
+import '../detail/phone/phone_detail_parts.dart'
+    show PhoneDetail, PhoneScrollShade;
 import '../../widgets/selector_builder.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/navigation_layout.dart';
@@ -112,6 +114,7 @@ import 'home_row_shift.dart';
 import 'home_row_selection.dart';
 import 'home_row_source.dart';
 import 'home_view_model.dart';
+import 'phone/phone_home_top.dart';
 import '../../../l10n/current_app_localizations.dart';
 import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
@@ -581,6 +584,19 @@ class _HomeShellState extends State<_HomeShell>
       _userPrefs.get(UserPreferences.seasonalSurprise),
     );
     final seasonalFollower = _userPrefs.get(UserPreferences.seasonalFollower);
+    final phoneTop = HomeRowLook.phoneTop(_userPrefs.homeRowsSettings);
+    final rows = HomeRowList(
+      key: _contentRowsKey,
+      viewModel: _viewModel,
+      mediaBarViewModel: _viewModel.mediaBarViewModel,
+      prefs: _userPrefs,
+      selectedItemNotifier: _selection.item,
+      onItemSelected: _selection.select,
+      isHoverPausedNotifier: _isHoverPausedNotifier,
+      isScrolledToTopNotifier: _isScrolledToTopNotifier,
+      backLeavesNotifier: _backLeavesNotifier,
+      phoneTop: phoneTop,
+    );
 
     return PopScope(
       canPop: false,
@@ -599,12 +615,16 @@ class _HomeShellState extends State<_HomeShell>
           child: NavigationLayout(
             activeRoute: Destinations.home,
             child: QuickReturnWrapper(
-              isAtStart: _backLeavesNotifier,
+              isAtStart: PlatformDetection.useMobileUi
+                  ? _isScrolledToTopNotifier
+                  : _backLeavesNotifier,
               onReturn: () => _contentRowsKey.currentState?.stepBack(),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (backdropStyle != UserPreferences.homeBackdropOff)
+                  // The top of a phone's Home brings its own artwork.
+                  if (backdropStyle != UserPreferences.homeBackdropOff &&
+                      !phoneTop)
                     ValueListenableBuilder<String?>(
                       valueListenable: _selection.backdropUrl,
                       builder: (context, url, _) {
@@ -617,19 +637,11 @@ class _HomeShellState extends State<_HomeShell>
                         );
                       },
                     ),
-                  const HomeGradientScrim(),
+                  if (!phoneTop) const HomeGradientScrim(),
                   Positioned.fill(
-                    child: HomeRowList(
-                      key: _contentRowsKey,
-                      viewModel: _viewModel,
-                      mediaBarViewModel: _viewModel.mediaBarViewModel,
-                      prefs: _userPrefs,
-                      selectedItemNotifier: _selection.item,
-                      onItemSelected: _selection.select,
-                      isHoverPausedNotifier: _isHoverPausedNotifier,
-                      isScrolledToTopNotifier: _isScrolledToTopNotifier,
-                      backLeavesNotifier: _backLeavesNotifier,
-                    ),
+                    child: PlatformDetection.useMobileUi
+                        ? PhoneScrollShade(height: 12, child: rows)
+                        : rows,
                   ),
                   if (seasonalEffect != UserPreferences.seasonalNone)
                     Positioned.fill(
@@ -715,6 +727,10 @@ class HomeRowList extends StatefulWidget {
   /// Focuses the first row on desktop too, where Home leaves focus alone.
   final bool autofocusFirstRow;
 
+  /// Opens the list on the title the viewer was watching. Phones only, and
+  /// not under a media bar.
+  final bool phoneTop;
+
   const HomeRowList({
     super.key,
     required this.viewModel,
@@ -733,6 +749,7 @@ class HomeRowList extends StatefulWidget {
     this.showRowSubtitles = true,
     this.focusMemoryPrefix = 'home_',
     this.autofocusFirstRow = false,
+    this.phoneTop = false,
   });
 
   @override
@@ -1455,7 +1472,8 @@ class HomeRowListState extends State<HomeRowList>
         ? (fullScreenRows ? 95.0 : (navbarIsTop ? 45.0 : 15.0))
         : (navbarIsTop ? (PlatformDetection.useMobileUi ? 60.0 : 80.0) : (fullScreenRows ? 0.0 : 80.0));
 
-    final listTopPadding = includeMediaBar || firstRowBand
+    final phoneTop = _phoneTopHeight();
+    final listTopPadding = includeMediaBar || firstRowBand || phoneTop > 0
         ? 0.0
         : _pageUsesModernLayout()
             ? (fullScreenRows ? (safeTop + navbarHeight + 8.0).clamp(56.0, double.infinity) : safeTop + navbarHeight + 8)
@@ -1473,7 +1491,7 @@ class HomeRowListState extends State<HomeRowList>
     // reserved for it.
     var infoOverlayPlaceholder = firstRowBand && _rowPeek == 0
         ? infoTopPadding + infoAreaHeight + infoBottomPadding
-        : 0.0;
+        : phoneTop;
 
     final plainOverlayBottom = _pageUsesModernLayout()
         ? (fullScreenRows ? (navbarHeight > 48.0 ? navbarHeight : 48.0) : navbarHeight)
@@ -2851,7 +2869,11 @@ class HomeRowListState extends State<HomeRowList>
     }
 
     final subtitle = _rowSubtitle(row, AppLocalizations.of(context));
-    return (_modernSpacing(row) ? 7.0 : 24.0) +
+    return (_modernSpacing(row)
+            ? 7.0
+            : PlatformDetection.useMobileUi
+            ? 14.0
+            : 24.0) +
         lineHeight(textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)) +
         (subtitle != null && subtitle.isNotEmpty
             ? (row.id == 'mdblist_watching_now' ? 14.0 : 2.0) + lineHeight(textTheme.bodySmall)
@@ -3401,9 +3423,9 @@ class HomeRowListState extends State<HomeRowList>
     final hasSubtitle = subtitle != null &&
         (row.rowType != HomeRowType.liveTv &&
             row.rowType != HomeRowType.libraryTilesSmall);
-    final headerPaddingTop = homeRowHeaderTop(isRowsV2);
+    final headerPaddingTop = homeRowHeaderTop;
     final headerPaddingBottom = (row.id == 'mdblist_watching_now') ? 12.0 : (isRowsV2 ? 1.0 : 8.0);
-    final titleHeight = 20.0 * metadataScale;
+    final titleHeight = homeRowTitleHeight * metadataScale;
     final subtitleHeight = hasSubtitle ? ((row.id == 'mdblist_watching_now' ? 26.0 : 18.0) * metadataScale) : 0.0;
     final headerHeight = headerPaddingTop + headerPaddingBottom + titleHeight + subtitleHeight;
 
@@ -5130,6 +5152,7 @@ class HomeRowListState extends State<HomeRowList>
     required PosterSize posterSize,
   }) {
     final safeTop = _safeTop;
+    final phoneTop = _phoneTopHeight();
     final pageModern = _pageUsesModernLayout();
     final navbarIsTop =
         prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
@@ -5153,7 +5176,7 @@ class HomeRowListState extends State<HomeRowList>
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.only(
-          top: safeTop + (navbarIsTop ? 70.0 : 24.0),
+          top: phoneTop > 0 ? phoneTop : safeTop + (navbarIsTop ? 70.0 : 24.0),
           bottom: 48.0,
         ),
         children: [
@@ -5234,6 +5257,22 @@ class HomeRowListState extends State<HomeRowList>
               : (fullScreenRows ? 0.0 : 80.0));
   }
 
+  ({PhoneHomeLead? lead, bool pending}) _phoneLead() =>
+      widget.phoneTop && !_isMediaBarIncluded()
+      ? phoneHomeLead(widget.viewModel.rows)
+      : (lead: null, pending: false);
+
+  /// The room the title at the top of a phone's Home takes, kept from the
+  /// start while the rows are still loading. Zero without one.
+  double _phoneTopHeight() {
+    if (!widget.phoneTop || _isMediaBarIncluded()) return 0;
+    final (:lead, :pending) = _phoneLead();
+    final starting = widget.viewModel.isLoading && widget.viewModel.rows.isEmpty;
+    return lead != null || pending || starting
+        ? PhoneHomeTop.heightOf(context)
+        : 0;
+  }
+
   double _infoTopPadding() {
     final navbarHeight = _rowsNavbarHeight();
     final infoTopBasePadding =
@@ -5304,7 +5343,8 @@ class HomeRowListState extends State<HomeRowList>
     final navbarIsLeft = !navbarIsTop;
     final navbarHeight = _rowsNavbarHeight();
     final firstRowBand = _rowShowsBand(0);
-    final listTopPadding = includeMediaBar || firstRowBand
+    final phoneTop = _phoneTopHeight();
+    final listTopPadding = includeMediaBar || firstRowBand || phoneTop > 0
         ? 0.0
         : _pageUsesModernLayout()
         ? (fullScreenRows
@@ -5332,6 +5372,15 @@ class HomeRowListState extends State<HomeRowList>
             builder: (context, revealed, _) => SizedBox(
               height: revealed ? infoOverlayPlaceholder : 0.0,
             ),
+          )
+        : phoneTop > 0
+        ? PhoneHomeTop(
+            lead: _phoneLead().lead,
+            prefs: prefs,
+            onTap: (lead) {
+              if (_playedOnSelect(lead.row, lead.item)) return;
+              _openItem(lead.item, row: lead.row);
+            },
           )
         : SizedBox(height: infoOverlayPlaceholder);
 
@@ -6906,7 +6955,7 @@ class HomeRowListState extends State<HomeRowList>
         hasItems && PlatformDetection.useDesktopUi && !PlatformDetection.isTV;
     final titleIcon = isWatchingNow
         ? Icons.public
-        : isContinueWatching
+        : isContinueWatching && !PlatformDetection.useMobileUi
         ? Icons.play_circle
         : null;
     return RepaintBoundary(
@@ -6921,7 +6970,7 @@ class HomeRowListState extends State<HomeRowList>
           Padding(
             padding: EdgeInsets.fromLTRB(
               _kHomeRowLabelInset,
-              homeRowHeaderTop(isRowsV2),
+              homeRowHeaderTop,
               8,
               isWatchingNow ? 12.0 : (isRowsV2 ? 1 : 8),
             ),
@@ -6948,10 +6997,12 @@ class HomeRowListState extends State<HomeRowList>
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppColorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: PlatformDetection.useMobileUi
+                                  ? PhoneDetail.headingStyle.copyWith(height: 1.25)
+                                  : Theme.of(context).textTheme.titleMedium?.copyWith(
+                                      color: AppColorScheme.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                             ),
                           ),
                         ],

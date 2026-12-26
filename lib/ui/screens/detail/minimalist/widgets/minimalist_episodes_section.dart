@@ -776,11 +776,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                     padding: EdgeInsets.symmetric(horizontal: side),
                     child: Text(
                       l10n.episodes,
-                      style: TextStyle(
-                        color: PhoneDetail.text,
-                        fontSize: PhoneDetail.headingSize,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: PhoneDetail.headingStyle,
                     ),
                   )
                 : PhonePillRow(

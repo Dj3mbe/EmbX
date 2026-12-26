@@ -28,7 +28,8 @@ enum HomeRowDetails {
   /// The panel under the row (Carousel).
   panelUnderRow,
 
-  /// The band at the top of Home (Classic). Phones never show it.
+  /// The band at the top of Home (Classic). A phone has no focused item to
+  /// show there, see [HomeRowLook.phoneTop].
   topBand,
 }
 
@@ -89,6 +90,13 @@ class HomeRowLook {
   /// Home before its rows load.
   static HomeRowLook forAll(HomeRowsSettings settings) =>
       preset(settings.allType, details: settings.allDetails);
+
+  /// Whether a phone's Home opens on what the viewer was watching, where the
+  /// TV has the band for the focused item. The same switch turns both on.
+  static bool phoneTop(HomeRowsSettings settings) =>
+      PlatformDetection.useMobileUi &&
+      settings.allType == HomeRowKind.classic &&
+      settings.allDetails;
 
   /// [row]'s look from its own type and details, or All rows' where it
   /// follows them. [settings] stands in for the saved ones, as the settings
