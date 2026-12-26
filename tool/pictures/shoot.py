@@ -36,11 +36,13 @@ def start(layout='phone', size='1080x2340', density=450, prefs=None, sign_in=Tru
     sh('am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide')
     sh('am broadcast -a com.android.systemui.demo -e command notifications -e visible false')
     sh('settings put secure icon_blacklist ' + ('clock,wifi,battery,mobile,airplane,vpn' if layout == 'tv' else 'null'))
-    # Android now and then drops a start that comes right after a clear
-    for _ in range(3):
-        sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(4)
-        if adb('shell', 'pidof', PKG).strip(): break
-    time.sleep(10); do('settle', seconds=15, timeout=60); time.sleep(3)
+    # Clearing the app also closes its old window, a moment later, and takes a start that is too quick with it
+    time.sleep(4)
+    for _ in range(2):
+        sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+        time.sleep(14)
+        if not do('settle', seconds=15, timeout=60).get('error'): break
+    time.sleep(3)
 
 def shot(name):
     d = do('dump'); png = adb('exec-out', 'screencap', '-p'); open(f'{OUT}/{name}.png', 'wb').write(png)
