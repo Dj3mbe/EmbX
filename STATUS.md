@@ -8,7 +8,7 @@
       tags and claude/ branches are gone; embx-config and docs/NOTICE.md kept. Old history: private Dj3mbe/EmbX-history
       (all branches; tag names in TAGS.txt on branch tag-list). Older copies of the repo must never be pushed: clone fresh.
       Sessions can't push tags or delete branches. Phone and Fire Stick tests of Lab 175 are for testers, still open.
-- [ ] SIX SPEED FIXES (Duet, owner's go Dec 25 21:08), on lab, NOT BUILT: Lab 1.0.176 doesn't have them. Items 1, 2, 3, 4, 5 and 9 of SPEED REPORT 2, one commit each.
+- [x] SIX SPEED FIXES (Duet, owner's go Dec 25 21:08), in Lab 1.0.177, his six tests PASSED Dec 25 22:46. Only the testers' part is open. Items 1, 2, 3, 4, 5 and 9 of SPEED REPORT 2, one commit each.
       1 PAGE STAYS UP after a play and after picking another version (load(keepPage: true)); films, shows, seasons and episodes only, any other reload starts over as before.
         An episode played from its card puts focus on Play when the player closes, as today, so the card can't pick the episode just watched again. Play pressed
         in the first moment waits (1.5 s at most) for where the title now stands.
@@ -46,7 +46,19 @@
       FIXED on lab (his go 22:11), not built: read as text and decoded in notesIn. Checked (run 51888679705): 0 errors, 3 tests pass.
       LAB 1.0.177 STARTED Dec 25 on his go (22:21): run 51889689997, code cafa0b6, with the What's new fix and SIX SPEED FIXES. The eight notes are saved as "EmbX Lab Dec 25 22:23".
       TEST: What's new (1 of 2, Next, Back, Got it), then Duet's six tests in SIX SPEED FIXES.
-      TV Dec 25 22:44: What's new PASSED, Duet's tests 1 to 4 PASSED (film page, show page, next episode, versions). Left: 5 clean background, 6 Movies > Browse.
+      TV Dec 25 22:44: What's new PASSED, Duet's tests 1 to 4 PASSED (film page, show page, next episode, versions). Tests 5 and 6 PASSED 22:46 (Browse: "pretty fast"). LAB 1.0.177 (cafa0b6) IS THE BUILD TO RELEASE.
+      NEXT (Haiku): the release, only on his go. Everything on lab after cafa0b6 is STATUS.md only. OPEN, ask him: 1 are the What's new lines OK? 2 close #3 and #7?
+      THE NAME: build.yml counts the day's releases still there, and only v5 is, so a release built on Dec 25 comes out as "EmbX Dec 25 v2". From Dec 26 it is "EmbX Dec 26 v1".
+      DRAFT NOTES (users never saw any notes before, so the ones from v3 to v5 are in it), NOT approved:
+      1 Movies, shows and Resume start faster, and some old films that wouldn't play now do
+      2 Film and show pages stay put when you stop watching, with no grey flash
+      3 Libraries and backgrounds show up faster when you reopen the app
+      4 Cleaner Home: posters without the signs and ratings on top
+      5 New Search page: keys on the left, results beside them
+      6 New pages for film series and actors, and letters beside your libraries
+      7 Up Next shows other titles you're watching, and asks if you're still there
+      8 If surround sound gets stuck, the film now switches to normal sound
+      9 The app now tells us when it crashes (off switch in Support & About), plus other small improvements
       WHAT'S NEW ON TWO PAGES: DONE, as in BK (up to 12 notes, two even pages, Back returns to the first).
       CHECKED (run 51885151203): 0 code errors, 60 tests pass, the same 5 old ones fail. LAB BUILD 1.0.176 STARTED: run 51885544770, code 83ad372. Next: check it and that its
       symbols artifact has functions in it, then his tests. Eight What's new test notes published Dec 25 21:46 as "EmbX Lab Dec 25 21:44" (name from the build's stamp time: check it against lab-latest).
