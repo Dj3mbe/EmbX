@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
+import 'package:embx/data/services/first_screen_store.dart';
 import 'package:embx/data/viewmodels/library_browse_view_model.dart';
 import 'package:embx/preference/user_preferences.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -142,6 +147,16 @@ Future<LibraryBrowseViewModel> _viewModel(
   );
 }
 
+class _FakePathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _FakePathProvider(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
+
 List<String> _ids(LibraryBrowseViewModel vm) =>
     vm.items.map((item) => item.id).toList();
 
@@ -155,6 +170,37 @@ Future<void> _requests(_HeldItemsApi api, int count) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('a library opens on what the device kept of it', () async {
+    final folder = Directory.systemTemp.createTempSync('embx_first_screen');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final original = PathProviderPlatform.instance;
+    addTearDown(() => PathProviderPlatform.instance = original);
+    PathProviderPlatform.instance = _FakePathProvider(folder.path);
+    // Written under this key by an earlier run of the app.
+    const key = 'http://server|user|movies|Kept|premiereDate|descending';
+    await FirstScreenStore.write(key, [
+      for (final id in ['item-1', 'item-2'])
+        AggregatedItem(id: id, serverId: 'http://server', rawData: {'Id': id}),
+    ]);
+
+    final api = _HeldItemsApi();
+    final vm = await _viewModel(api, includeItemTypes: ['Kept']);
+    addTearDown(vm.dispose);
+    final loading = vm.load();
+    await _requests(api, 1);
+    for (var i = 0; i < 100 && vm.items.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(vm.state, LibraryBrowseState.loading);
+    expect(_ids(vm), ['item-1', 'item-2']);
+
+    api.pending.single.complete([3, 1, 2]);
+    await loading;
+    expect(vm.state, LibraryBrowseState.ready);
+    expect(_ids(vm), ['item-3', 'item-1', 'item-2']);
+    expect(vm.openedOnFirstScreen, isTrue);
+  });
 
   test('a reload answered after a newer one doesn\'t replace it', () async {
     final api = _HeldItemsApi();
