@@ -1,0 +1,76 @@
+{
+"n": 1798294029275277958,
+"items": [
+{
+"kind": "label",
+"label": "",
+"rect": [
+427,
+378,
+653,
+603
+]
+},
+{
+"kind": "text",
+"label": "Discovered Servers",
+"rect": [
+160,
+763,
+542,
+820
+]
+},
+{
+"kind": "text",
+"label": "None found",
+"rect": [
+160,
+876,
+386,
+932
+]
+},
+{
+"kind": "icon",
+"label": "f537",
+"rect": [
+197,
+1071,
+309,
+1184
+]
+},
+{
+"kind": "text",
+"label": "Add Server",
+"rect": [
+349,
+1047,
+585,
+1106
+]
+},
+{
+"kind": "text",
+"label": "By address or with Emby Connect",
+"rect": [
+349,
+1112,
+872,
+1208
+]
+},
+{
+"kind": "text",
+"label": "EmbX version 9.9.9",
+"rect": [
+376,
+1382,
+704,
+1427
+]
+}
+],
+"route": "/server-select"
+}

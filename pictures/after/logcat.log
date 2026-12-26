@@ -1,0 +1,332 @@
+--------- beginning of system
+12-26 14:02:35.383 E/ActivityManager(  555): Unable to freeze binder for 2656: -11
+12-26 14:02:35.385 I/ActivityManager(  555): Killing 2656:com.google.android.gm/u0a140 (adj 0): change com.google.android.gm
+12-26 14:02:35.388 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService in 1000ms for connection
+12-26 14:02:35.389 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.BootCompletedJob$BootCompletedJobService in 10999ms for connection
+12-26 14:02:35.389 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService in 20999ms for connection
+12-26 14:02:35.389 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService in 30999ms for connection
+12-26 14:02:35.551 I/ActivityManager(  555): Start proc 4031:com.google.android.projection.gearhead:shared/u0a123 for broadcast {com.google.android.projection.gearhead/com.google.android.apps.auto.components.app.fzero.FzeroReceiver}
+12-26 14:02:35.732 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10123. pid: 4031
+12-20 20:41:05.049 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: from pid 4074
+12-20 20:41:05.191 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: clear data
+12-20 20:41:05.341 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=-1: clearApplicationUserData
+12-20 20:41:05.478 I/ActivityManager(  555): reportOnUserCompletedEvent(0): stored=10, eligible=111
+12-20 20:41:05.822 W/ActivityManager(  555): Slow operation: 245ms so far, now at startProcess: done updating battery stats
+12-20 20:41:05.822 W/ActivityManager(  555): Slow operation: 245ms so far, now at startProcess: building log message
+12-20 20:41:05.822 I/ActivityManager(  555): Start proc 4113:com.google.android.gm/u0a140 for service {com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService}
+12-20 20:41:05.822 W/ActivityManager(  555): Slow operation: 245ms so far, now at startProcess: starting to update pids map
+12-20 20:41:05.846 W/ActivityManager(  555): Slow operation: 269ms so far, now at startProcess: done updating pids map
+12-20 20:41:05.860 W/ActivityManager(  555): Slow operation: 144ms so far, now at startProcess: asking zygote to start proc
+12-20 20:41:05.979 W/ActivityManager(  555): Slow operation: 263ms so far, now at startProcess: returned from zygote!
+12-20 20:41:05.979 W/ActivityManager(  555): Slow operation: 263ms so far, now at startProcess: done updating battery stats
+12-20 20:41:05.979 W/ActivityManager(  555): Slow operation: 263ms so far, now at startProcess: building log message
+12-20 20:41:05.979 I/ActivityManager(  555): Start proc 4152:com.google.android.settings.intelligence/u0a118 for broadcast {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.battery.impl.usage.BootBroadcastReceiver}
+12-20 20:41:05.979 W/ActivityManager(  555): Slow operation: 263ms so far, now at startProcess: starting to update pids map
+12-20 20:41:05.980 W/ActivityManager(  555): Slow operation: 264ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+12-20 20:41:06.547 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.561 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.573 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10118. pid: 4152
+12-20 20:41:06.611 E/ActivityManager(  555): Unable to freeze binder for 4152: -11
+12-20 20:41:06.683 I/ActivityManager(  555): Killing 4152:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence
+12-20 20:41:06.790 W/ActivityManager(  555): finishReceiver: no app for android.os.BinderProxy@14e295d
+12-20 20:41:07.153 I/ActivityManager(  555): com.google.android.packageinstaller is exempt from freezer
+12-20 20:41:07.206 W/ActivityManager(  555): Slow operation: 53ms so far, now at startProcess: returned from zygote!
+12-20 20:41:07.207 W/ActivityManager(  555): Slow operation: 53ms so far, now at startProcess: done updating battery stats
+12-20 20:41:07.207 W/ActivityManager(  555): Slow operation: 53ms so far, now at startProcess: building log message
+12-20 20:41:07.207 I/ActivityManager(  555): Start proc 4270:com.google.android.packageinstaller/u0a94 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+12-20 20:41:07.207 W/ActivityManager(  555): Slow operation: 53ms so far, now at startProcess: starting to update pids map
+12-20 20:41:07.207 W/ActivityManager(  555): Slow operation: 54ms so far, now at startProcess: done updating pids map
+12-20 20:41:07.247 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: BTOP; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<cc42259 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:07.804 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10094. pid: 4270
+12-20 20:41:07.920 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10140. pid: 4113
+12-20 20:41:08.312 E/ActivityManager(  555): Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1156:com.android.settings/1000 pkg com.android.settings
+12-20 20:41:08.312 E/ActivityManager(  555): java.lang.Throwable
+12-20 20:41:08.312 E/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:14306)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.broadcastIntentLockedTraced(ActivityManagerService.java:15131)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:14370)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15336)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2653)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-20 20:41:08.312 E/ActivityManager(  555): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-20 20:41:09.022 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:09.093 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:09.093 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:09.505 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:09.511 I/ActivityManager(  555): Start proc 4385:com.google.android.settings.intelligence/u0a118 for broadcast {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}
+12-20 20:41:09.550 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:09.565 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:09.576 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:09.655 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:09.657 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:09.661 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:09.690 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:09.691 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:09.695 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:09.888 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10118. pid: 4385
+12-20 20:41:10.310 W/ActivityManager(  555): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-20 20:41:10.314 W/ActivityManager(  555): Unbind failed: could not find connection for android.os.BinderProxy@215b012
+12-20 20:41:10.358 W/ActivityManager(  555): registerReceiverWithFeature: no app for null
+12-20 20:41:10.437 I/ActivityManager(  555): Start proc 4491:com.bingekings.embx/u0a192 for next-top-activity {com.bingekings.embx/com.bingekings.embx.androidtv.AppIconClassic}
+12-20 20:41:10.462 W/ActivityManager(  555): Slow operation: 58ms so far, now at startProcess: done updating pids map
+12-20 20:41:10.645 W/ActivityManager(  555): Slow operation: 53ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-20 20:41:10.646 W/ActivityManager(  555): Slow operation: 54ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-20 20:41:10.646 W/ActivityManager(  555): Slow operation: 54ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-20 20:41:10.862 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 4491
+12-20 20:41:10.982 I/EmbxRenderer( 4491): Impeller (not a TV)
+12-20 20:41:11.330 I/flutter ( 4491): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:13.035 I/ActivityManager(  555): Finished processing BOOT_COMPLETED for u0
+12-20 20:41:13.937 I/ActivityManager(  555): Start proc 4689:com.android.emergency/u0a163 for content provider {com.android.emergency/com.android.emergency.EmergencySearchIndexablesProvider}
+12-20 20:41:13.968 I/ActivityManager(  555): Start proc 4701:com.google.android.apps.messaging/u0a131 for content provider {com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesProvider}
+12-20 20:41:13.973 I/ActivityManager(  555): Start proc 4703:com.google.android.gms.ui/u0a128 for content provider {com.google.android.gms/com.google.android.gms.app.search.GmsSearchIndexablesProvider}
+12-20 20:41:13.978 I/ActivityManager(  555): Start proc 4704:com.google.android.healthconnect.controller/u0a183 for content provider {com.google.android.healthconnect.controller/com.android.healthconnect.controller.searchindexables.HealthConnectSearchIndexablesProvider}
+12-20 20:41:14.003 I/ActivityManager(  555): Start proc 4705:com.google.android.marvin.talkback/u0a138 for content provider {com.google.android.marvin.talkback/com.google.android.accessibility.talkback.preference.search.TalkBackSearchIndexablesProvider}
+12-20 20:41:14.357 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10183. pid: 4704
+12-20 20:41:14.362 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10163. pid: 4689
+12-20 20:41:14.561 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10131. pid: 4701
+12-20 20:41:14.616 I/flutter ( 4491): [LiquidGlass] Initializing library...
+12-20 20:41:14.627 I/flutter ( 4491): [LiquidGlass] Initialization complete.
+12-20 20:41:14.647 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10138. pid: 4705
+12-20 20:41:14.844 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10128. pid: 4703
+12-20 20:41:16.117 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.messaging; callingUid: 10131; uidState: CEM ; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_FGS_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:16.194 W/ActivityManager(  555): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-20 20:41:19.175 I/flutter ( 4491): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:26.648 I/ActivityManager(  555): Start proc 5107:com.google.android.googlequicksearchbox/u0a132 for broadcast {com.google.android.googlequicksearchbox/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-20 20:41:26.804 W/ActivityManager(  555): Receiver with filter android.content.IntentFilter@1cc2e45 already registered for pid 5107, callerPackage is com.google.android.googlequicksearchbox
+12-20 20:41:26.870 W/ActivityManager(  555): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-20 20:41:26.969 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10132. pid: 5107
+12-20 20:41:26.970 W/ActivityManager(  555): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-20 20:41:26.980 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.googlequicksearchbox; callingUid: 10132; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.googlequicksearchbox/com.google.android.libraries.mdi.download.foreground.sting.ForegroundDownloadService (has extras) }; code:ACTIVITY_STARTER; tempAllowListReason:<ca5042d android.intent.action.BOOT_COMPLETED/u0,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:31; callerTargetSdkVersion:31; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:31.016 I/ActivityManager(  555): Start proc 5244:com.google.android.apps.messaging:rcs/u0a131 for service {com.google.android.apps.messaging/com.google.android.ims.service.JibeService}
+12-20 20:41:31.228 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10131. pid: 5244
+12-20 20:41:31.573 W/ActivityManager(  555): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-20 20:41:32.717 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10144; uidState: IMPB; uidBFSL: n/a; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:CURRENT_INPUT_METHOD; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:32.722 W/ActivityManager(  555): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-20 20:41:32.964 W/ActivityManager(  555): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-20 20:41:32.986 E/ActivityManager(  555): Unable to freeze binder for 4385: -11
+12-20 20:41:32.988 I/ActivityManager(  555): Killing 4385:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence
+12-20 20:41:32.989 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 1000ms for connection
+12-20 20:41:32.989 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService in 10999ms for connection
+12-20 20:41:32.989 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 20999ms for connection
+12-20 20:41:32.989 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 30999ms for connection
+12-20 20:41:34.005 I/ActivityManager(  555): Start proc 5385:com.google.android.settings.intelligence/u0a118 for service {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.PruneDatabaseJobService}
+12-20 20:41:34.186 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10118. pid: 5385
+12-20 20:41:39.060 I/ActivityManager(  555): Process com.google.android.gms.persistent (pid 1524) has died: fg  BFGS
+12-20 20:41:39.072 W/ActivityManager(  555): Exception when unbinding service com.google.android.gms/.nearby.exposurenotification.WakeUpService
+12-20 20:41:39.072 W/ActivityManager(  555): android.os.DeadObjectException
+12-20 20:41:39.072 W/ActivityManager(  555): 	at android.os.BinderProxy.transactNative(Native Method)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActiveServices.killServicesLocked(ActiveServices.java:6432)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.cleanUpApplicationRecordLocked(ActivityManagerService.java:12989)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.handleAppDiedLocked(ActivityManagerService.java:3338)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService.appDiedLocked(ActivityManagerService.java:3453)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at com.android.server.am.ActivityManagerService$AppDeathRecipient.binderDied(ActivityManagerService.java:1583)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at android.os.IBinder$DeathRecipient.binderDied(IBinder.java:319)
+12-20 20:41:39.072 W/ActivityManager(  555): 	at android.os.BinderProxy.sendDeathNotice(BinderProxy.java:704)
+12-20 20:41:39.073 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 11000ms for connection
+12-20 20:41:39.073 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.location.persistent.LocationPersistentService in 21000ms for start-requested
+12-20 20:41:39.073 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.nearby.messages.service.NearbyMessagesService in 31000ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.presencemanager.service.PresenceManagerPresenceReportService in 41000ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 51000ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.lockbox.service.LockboxBrokerService in 61000ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 71000ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 81000ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 90999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 100999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.thunderbird.EmergencyPersistentService in 110999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 120999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 130999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 140999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 150999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 160999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureNotificationInternalService in 170999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 180999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 190999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 200999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 210999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 220999ms for connection
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 230999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 240999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 250999ms for start-requested
+12-20 20:41:39.074 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 260999ms for start-requested
+12-20 20:41:39.077 I/ActivityManager(  555): Process com.google.android.gms (pid 1576) has died: fg  BFGS
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.icing.service.AppIndexingService in 270996ms for connection
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.ads.identifier.service.AdvertisingIdService in 280995ms for connection
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 290995ms for start-requested
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 300995ms for connection
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsApiService in 310995ms for connection
+12-20 20:41:39.078 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 320995ms for start-requested
+12-20 20:41:39.083 I/ActivityManager(  555): Start proc 5578:com.google.android.gms.persistent/u0a128 for service {com.google.android.gms/com.google.android.gms.chimera.PersistentBoundBrokerService}
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.icing.service.AppIndexingService in 954ms for other
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.ads.identifier.service.AdvertisingIdService in 10954ms for other
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 20954ms for other
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 30954ms for other
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsApiService in 40954ms for other
+12-20 20:41:39.124 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 50954ms for other
+12-20 20:41:39.194 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10128. pid: 5578
+12-20 20:41:39.344 I/ActivityManager(  555): Process com.google.android.gms.ui (pid 4703) has died: fg  SVC 
+12-20 20:41:39.344 W/ActivityManager(  555): Scheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 60733ms for start-requested
+12-20 20:41:39.385 I/ActivityManager(  555): Start proc 5653:com.google.android.gms/u0a128 for service {com.google.android.gms/com.google.android.gms.checkin.CheckinApiService}
+12-20 20:41:39.418 W/ActivityManager(  555): Rescheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 927ms for other
+12-20 20:41:39.569 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10128. pid: 5653
+12-20 20:41:39.749 W/ActivityManager(  555): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-20 20:41:39.749 W/ActivityManager(  555): Unbind failed: could not find connection for android.os.BinderProxy@5f36f44
+12-20 20:41:40.354 I/ActivityManager(  555): Start proc 5810:com.google.android.gms.ui/u0a128 for service {com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}
+12-20 20:41:40.461 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10128. pid: 5810
+12-20 20:41:51.698 I/ActivityManager(  555): Start proc 5953:com.google.android.webview/u0a133 for broadcast {com.google.android.webview/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-20 20:41:51.845 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10133. pid: 5953
+12-20 20:41:05.064 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<feb9592 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.022 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<991bf7d android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.040 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<9b143e8 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.016 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<ed16299 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.026 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<c1b6770 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.017 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<8fddb00 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:07.635 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10144; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:UID_VISIBLE; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:10.236 W/ActivityManager(  555): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-20 20:41:05.039 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<fa37db0 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.035 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<f36d45a android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.017 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<76a828 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.013 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<4323e59 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.016 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<3930be2 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:15.835 I/ActivityManager(  555): Start proc 6655:com.android.musicfx/u0a88 for broadcast {com.android.musicfx/com.android.musicfx.ControlPanelReceiver}
+12-20 20:41:15.953 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10088. pid: 6655
+12-20 20:41:17.070 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.bingekings.embx; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.bingekings.embx/.nativevideo.EmbxMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:21.889 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.bingekings.embx; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=android.media.browse.MediaBrowserService cmp=com.bingekings.embx/com.ryanheise.audioservice.AudioService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+12-20 20:41:21.945 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.bingekings.embx; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=android.media.browse.MediaBrowserService cmp=com.bingekings.embx/com.ryanheise.audioservice.AudioService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]; startForegroundDelayMs:185410
+12-20 20:41:05.028 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: from pid 6781
+12-20 20:41:05.053 I/ActivityManager(  555): Killing 4491:com.bingekings.embx/u0a192 (adj 0): stop com.bingekings.embx due to from pid 6781
+12-20 20:41:05.099 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<fc27d1 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.226 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: clear data
+12-20 20:41:05.316 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=-1: clearApplicationUserData
+12-20 20:41:05.603 W/ActivityManager(  555): setHasOverlayUi called on unknown pid: 4491
+12-20 20:41:06.403 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.403 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.405 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.425 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.425 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.426 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.443 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.443 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.444 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.461 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.461 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.463 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.511 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.512 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.515 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.737 W/ActivityManager(  555): registerReceiverWithFeature: no app for null
+12-20 20:41:06.794 I/ActivityManager(  555): Start proc 6954:com.bingekings.embx/u0a192 for next-top-activity {com.bingekings.embx/com.bingekings.embx.androidtv.AppIconClassic}
+12-20 20:41:07.050 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 6954
+12-20 20:41:07.192 I/EmbxRenderer( 6954): Impeller (not a TV)
+12-20 20:41:07.271 I/flutter ( 6954): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:08.131 I/flutter ( 6954): [LiquidGlass] Initializing library...
+12-20 20:41:08.135 I/flutter ( 6954): [LiquidGlass] Initialization complete.
+12-20 20:41:16.037 W/ActivityManager(  555): stopServiceToken startId 22 is last, but have 3 remaining args
+12-20 20:41:05.034 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: from pid 7068
+12-20 20:41:05.051 I/ActivityManager(  555): Killing 6954:com.bingekings.embx/u0a192 (adj 0): stop com.bingekings.embx due to from pid 7068
+12-20 20:41:05.103 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<240bb91 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.129 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: clear data
+12-20 20:41:05.219 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=-1: clearApplicationUserData
+12-20 20:41:05.417 W/ActivityManager(  555): setHasOverlayUi called on unknown pid: 6954
+12-20 20:41:06.099 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.100 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.102 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.134 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.134 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.135 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.165 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.166 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.181 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.226 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.226 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.237 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.277 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.279 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.280 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.508 W/ActivityManager(  555): registerReceiverWithFeature: no app for null
+12-20 20:41:06.532 I/ActivityManager(  555): Start proc 7206:com.bingekings.embx/u0a192 for next-top-activity {com.bingekings.embx/com.bingekings.embx.androidtv.AppIconClassic}
+12-20 20:41:06.910 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7206
+12-20 20:41:07.108 I/EmbxRenderer( 7206): Impeller (not a TV)
+12-20 20:41:07.162 I/flutter ( 7206): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:08.223 I/flutter ( 7206): [LiquidGlass] Initializing library...
+12-20 20:41:08.265 I/flutter ( 7206): [LiquidGlass] Initialization complete.
+12-20 20:41:10.873 I/flutter ( 7206): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:05.023 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<85aaa87 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.021 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<b8d4028 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.010 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<7bf659 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.034 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: from pid 7393
+12-20 20:41:05.057 I/ActivityManager(  555): Killing 7206:com.bingekings.embx/u0a192 (adj 0): stop com.bingekings.embx due to from pid 7393
+12-20 20:41:05.109 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<8c22d8a android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.227 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: clear data
+12-20 20:41:05.228 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=-1: clearApplicationUserData
+12-20 20:41:05.577 W/ActivityManager(  555): setHasOverlayUi called on unknown pid: 7206
+12-20 20:41:06.523 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.523 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.534 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.596 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.596 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.601 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.636 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.636 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.676 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.725 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.725 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.728 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.766 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.766 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.812 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:07.353 W/ActivityManager(  555): registerReceiverWithFeature: no app for null
+12-20 20:41:07.473 I/ActivityManager(  555): Start proc 7529:com.bingekings.embx/u0a192 for next-top-activity {com.bingekings.embx/com.bingekings.embx.androidtv.AppIconClassic}
+12-20 20:41:07.838 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7529
+12-20 20:41:08.125 I/EmbxRenderer( 7529): Impeller (not a TV)
+12-20 20:41:08.364 I/flutter ( 7529): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:09.789 I/flutter ( 7529): [LiquidGlass] Initializing library...
+12-20 20:41:09.793 I/flutter ( 7529): [LiquidGlass] Initialization complete.
+12-20 20:41:12.590 I/flutter ( 7529): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:05.060 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<806c456 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.024 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<d311504 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.020 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<352bbe2 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.016 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<4da4c4a android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.013 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<9a2d50 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.049 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: from pid 7867
+12-20 20:41:05.052 I/ActivityManager(  555): Killing 7529:com.bingekings.embx/u0a192 (adj 0): stop com.bingekings.embx due to from pid 7867
+12-20 20:41:05.149 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=0: clear data
+12-20 20:41:05.196 I/ActivityManager(  555): Force stopping com.bingekings.embx appid=10192 user=-1: clearApplicationUserData
+12-20 20:41:05.543 W/ActivityManager(  555): setHasOverlayUi called on unknown pid: 7529
+12-20 20:41:06.322 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.324 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.360 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.440 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.457 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.502 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.597 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.598 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.608 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.729 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.729 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.741 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:06.852 I/ActivityManager(  555): Broadcasting: Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }
+12-20 20:41:06.852 I/ActivityManager(  555): Enqueued broadcast Intent { act=com.android.systemui.demo flg=0x400000 (has extras) }: 0
+12-20 20:41:06.912 I/ActivityManager(  555): Broadcast completed: result=0
+12-20 20:41:07.613 W/ActivityManager(  555): registerReceiverWithFeature: no app for null
+12-20 20:41:07.640 I/ActivityManager(  555): Start proc 7996:com.bingekings.embx/u0a192 for next-top-activity {com.bingekings.embx/com.bingekings.embx.androidtv.AppIconClassic}
+12-20 20:41:07.777 I/ActivityManager(  555): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7996
+12-20 20:41:07.802 I/EmbxRenderer( 7996): Impeller (not a TV)
+12-20 20:41:07.866 I/flutter ( 7996): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-20 20:41:08.939 I/flutter ( 7996): [LiquidGlass] Initializing library...
+12-20 20:41:08.959 I/flutter ( 7996): [LiquidGlass] Initialization complete.
+12-20 20:41:10.967 I/flutter ( 7996): [DailyRefresh] Day changed or first run. Triggering background cache refresh of enabled lists...
+12-20 20:41:05.031 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<93d72b9 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.011 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<f74497d android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.014 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<9d10bff android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.010 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<ea490fb android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.018 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<867ba45 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.011 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<5e59a87 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.015 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<d7ba403 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.010 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<a62d8f8 android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.027 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<a109aff android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:05.020 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<9798ffb android.intent.action.TIME_SET/u-1,reasonCode:TIME_CHANGED,duration:20000,callingUid:1000>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-20 20:41:10.801 I/ActivityManager(  555): Background started FGS: Allowed [callingPackage: com.bingekings.embx; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.bingekings.embx/.nativevideo.EmbxMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
