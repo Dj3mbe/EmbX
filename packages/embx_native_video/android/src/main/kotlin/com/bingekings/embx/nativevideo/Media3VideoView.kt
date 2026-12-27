@@ -5585,6 +5585,11 @@ class Media3VideoView(
         if (externalSubtitleConfigurations.any { it.uri == uri }) return
 
         appendExternalSubtitle(subtitle)
+        // Coming back from the background reloads the source from these.
+        rememberSourceArguments(
+            "externalSubtitles" to
+                (lastSourceArguments?.get("externalSubtitles") as? List<*>).orEmpty() + args,
+        )
         applyTrackSelectorForCurrentSource()
 
         val playWhenReady = player.playWhenReady

@@ -1147,7 +1147,11 @@ class OfflineItemsApi implements ItemsApi {
   }) async => const [];
 
   @override
-  Future<void> downloadRemoteSubtitle(String itemId, String subtitleId) async {
+  Future<int?> downloadRemoteSubtitle(
+    String itemId,
+    String subtitleId, {
+    String? mediaSourceId,
+  }) async {
     throw offlineUnavailable(
       '/Items/$itemId/RemoteSearch/Subtitles/$subtitleId',
     );

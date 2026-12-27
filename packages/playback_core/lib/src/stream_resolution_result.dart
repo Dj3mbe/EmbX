@@ -125,6 +125,40 @@ class StreamResolutionResult {
     this.declaredDuration,
   });
 
+  /// The same stream after the item gained [added], with the tracks and
+  /// embedded copies [refreshed] lists. [added] goes last, where the player
+  /// puts a file it's given while playing.
+  StreamResolutionResult withAddedSubtitle(
+    ExternalSubtitle added,
+    StreamResolutionResult refreshed,
+  ) => StreamResolutionResult(
+    streamUrl: streamUrl,
+    mediaSourceId: mediaSourceId,
+    liveStreamId: liveStreamId,
+    playSessionId: playSessionId,
+    requestHeaders: requestHeaders,
+    playMethod: playMethod,
+    container: container,
+    videoRangeType: videoRangeType,
+    mediaType: mediaType,
+    normalizationGainDb: normalizationGainDb,
+    externalSubtitles: [...externalSubtitles, added],
+    embeddedTextSubtitles: refreshed.embeddedTextSubtitles,
+    mediaStreams: refreshed.mediaStreams,
+    selectedAudioStreamIndex: selectedAudioStreamIndex,
+    selectedSubtitleStreamIndex: selectedSubtitleStreamIndex,
+    transcodingReasons: transcodingReasons,
+    hybridAudioUrl: hybridAudioUrl,
+    serverOfferedDirectPlay: serverOfferedDirectPlay,
+    directPlayRequested: directPlayRequested,
+    sourceBitrate: sourceBitrate,
+    isLocalMedia: isLocalMedia,
+    timelineOffset: timelineOffset,
+    seeksThroughServer: seeksThroughServer,
+    reopenAfterPause: reopenAfterPause,
+    declaredDuration: declaredDuration,
+  );
+
   /// What the server said it would send, read off the transcode URL.
   ///
   /// PlaybackInfo describes the file rather than the transcode, so the URL is

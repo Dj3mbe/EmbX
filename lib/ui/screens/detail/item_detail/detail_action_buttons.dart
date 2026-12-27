@@ -5514,11 +5514,13 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     AggregatedItem currentItem,
     MediaServerClient client,
     Set<int> existingIndexes,
+    int? newIndex,
   ) async {
     final found = await awaitNewSubtitleStream(
       client: client,
       item: currentItem,
       existingIndexes: existingIndexes,
+      newIndex: newIndex,
       streamsOf: (refreshed) => mediaStreamsForItem(
         refreshed,
         selectedMediaSourceForItem(refreshed, widget.selectedMediaSourceId),
@@ -5586,6 +5588,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       AppLocalizations.of(context).searchingSubtitles,
     );
     void closeProgress() => progress.close();
+    final mediaSourceId = selectedMediaSourceForItem(
+      item,
+      widget.selectedMediaSourceId,
+    )?['Id']?.toString();
 
     List<Map<String, dynamic>> results;
     try {
@@ -5593,10 +5599,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         client.itemsApi,
         item.id,
         languages,
-        mediaSourceId: selectedMediaSourceForItem(
-          item,
-          widget.selectedMediaSourceId,
-        )?['Id']?.toString(),
+        mediaSourceId: mediaSourceId,
       );
     } catch (error) {
       closeProgress();
@@ -5685,8 +5688,17 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       );
       final Map<String, dynamic>? newStream;
       try {
-        await client.itemsApi.downloadRemoteSubtitle(item.id, subtitleId);
-        newStream = await _awaitDownloadedSubtitle(item, client, existingIndexes);
+        final newIndex = await client.itemsApi.downloadRemoteSubtitle(
+          item.id,
+          subtitleId,
+          mediaSourceId: mediaSourceId,
+        );
+        newStream = await _awaitDownloadedSubtitle(
+          item,
+          client,
+          existingIndexes,
+          newIndex,
+        );
       } finally {
         busy.close();
       }

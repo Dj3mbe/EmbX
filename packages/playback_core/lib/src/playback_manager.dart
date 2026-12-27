@@ -21,7 +21,7 @@ class _ProgressGeneration {
   });
 
   final dynamic item;
-  final StreamResolutionResult resolution;
+  StreamResolutionResult resolution;
   final PlayerService? service;
   bool ended = false;
 
@@ -5367,6 +5367,13 @@ class PlaybackManager implements AudioOwnable {
     bool refreshStreams = false,
     bool brief = false,
   }) async {
+    var addedWhilePlaying = false;
+    if (refreshStreams && !_isOfflinePlayback) {
+      final sessionToken = _playbackSessionToken;
+      addedWhilePlaying = await _addSubtitleWhilePlaying(streamIndex);
+      // The viewer moved on meanwhile, and the index means nothing there.
+      if (sessionToken != _playbackSessionToken) return;
+    }
     if (_secondarySubtitleStreamIndex == streamIndex) {
       await changeSecondarySubtitleTrack(null);
     }
@@ -5406,6 +5413,20 @@ class PlaybackManager implements AudioOwnable {
     }
 
     await _applySubtitleRendererModeForStream(streamIndex);
+
+    // The player still remembers the audio track, so only the subtitle is
+    // picked here.
+    if (addedWhilePlaying) {
+      final trackId = _mpvTrackIdForStream(streamIndex, 'Subtitle');
+      if (trackId == null) return;
+      await _backend?.setSubtitleTrack(
+        trackId,
+        subtitleCodec: _subtitleCodecForStream(streamIndex),
+        isExternalSubtitle: true,
+        externalSubtitleUrl: _externalSubtitleUrlForStream(streamIndex),
+      );
+      return;
+    }
 
     // Every branch below resolves the track through the stream list this
     // session was built from, so an index the server added since then finds
@@ -5488,6 +5509,98 @@ class PlaybackManager implements AudioOwnable {
     } else {
       await _reResolveAtCurrentPosition();
     }
+  }
+
+  /// Gives the player subtitle [streamIndex], which the item gained since this
+  /// session opened, without closing the video. False when the stream has to
+  /// be opened again to get it. A server that doesn't answer throws, with the
+  /// video left as it was.
+  Future<bool> _addSubtitleWhilePlaying(int streamIndex) async {
+    final item = queueService.currentItem;
+    final backend = _backend;
+    final resolver = _resolver;
+    final current = _currentResolution;
+    if (item == null ||
+        backend == null ||
+        resolver == null ||
+        current == null ||
+        current.playMethod != StreamPlayMethod.directPlay ||
+        _currentItemIsLive ||
+        !backend.supportsRuntimeTrackSelection ||
+        _embeddedSubtitlesUnavailable ||
+        _replannerFor(current) != null) {
+      return false;
+    }
+
+    final sessionToken = _playbackSessionToken;
+    final refreshed = await resolver.resolve(
+      item,
+      deviceProfile: backend.getDeviceProfile(),
+      audioStreamIndex: _audioStreamIndex,
+      subtitleStreamIndex: streamIndex,
+      mediaSourceId: current.mediaSourceId,
+      pinMediaSource: _mediaSourcePinned,
+    );
+    await _externalSubsLoaded;
+    if (sessionToken != _playbackSessionToken) return false;
+
+    final added = refreshed.externalSubtitles
+        .where((s) => s.streamIndex == streamIndex)
+        .firstOrNull;
+    if (added == null ||
+        refreshed.playMethod != current.playMethod ||
+        refreshed.mediaSourceId != current.mediaSourceId ||
+        !_isDeclarableSubtitleCodec(added.codec) ||
+        !_onlyGained(streamIndex, current.mediaStreams, refreshed.mediaStreams)) {
+      return false;
+    }
+
+    // The same play session goes on, so nothing may read this as a new stream
+    // and report the old one stopped.
+    final updated = current.withAddedSubtitle(added, refreshed);
+    final progress = _progressGeneration;
+    if (progress != null && identical(progress.resolution, current)) {
+      progress.resolution = updated;
+    }
+    if (identical(_credentialsResolution, current)) {
+      _credentialsResolution = updated;
+    }
+    _currentResolution = updated;
+    _lastPlaybackResolution = updated;
+    _streamsOutdatedItemId = null;
+    await backend.addExternalSubtitle(
+      _ensureSubtitleApiKey(added.deliveryUrl),
+      title: added.title,
+      language: added.language,
+      codec: added.codec,
+    );
+    return true;
+  }
+
+  /// Whether [after] is [before] plus stream [index]. A server that numbered
+  /// the others again leaves the player's files pointing at the wrong ones.
+  static bool _onlyGained(
+    int index,
+    List<Map<String, dynamic>> before,
+    List<Map<String, dynamic>> after,
+  ) {
+    Object identity(Map<String, dynamic> s) => (
+      s['Type'],
+      s['Index'],
+      s['Codec'],
+      s['Language'],
+      s['Path'],
+      s['IsExternal'] == true,
+    );
+    final rest = [
+      for (final s in after)
+        if (s['Index'] != index) identity(s),
+    ];
+    return rest.length == after.length - 1 &&
+        rest.length == before.length &&
+        Iterable<int>.generate(
+          rest.length,
+        ).every((i) => rest[i] == identity(before[i]));
   }
 
   // A server that won't re-encode the video turns a burned-in subtitle down.

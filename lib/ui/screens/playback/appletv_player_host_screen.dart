@@ -850,7 +850,11 @@ class _AppleTvPlayerHostScreenState extends State<AppleTvPlayerHostScreen>
       await backend?.showSubtitleProgress(l10n.downloadingSubtitle);
       String? outcome;
       try {
-        await client.itemsApi.downloadRemoteSubtitle(item.id, subtitleId);
+        await client.itemsApi.downloadRemoteSubtitle(
+          item.id,
+          subtitleId,
+          mediaSourceId: manager.currentResolution?.mediaSourceId,
+        );
         final newStream = await _refreshAndFindSubtitle(
           item,
           client,

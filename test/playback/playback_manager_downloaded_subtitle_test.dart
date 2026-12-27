@@ -26,6 +26,9 @@ class _TestBackend extends Fake implements PlayerBackend {
   final bool runtimeTrackSelection;
   bool playing = false;
 
+  /// What reached the player, in order, once a test starts listening.
+  final List<String> events = <String>[];
+
   @override
   Duration get position => const Duration(minutes: 5);
   @override
@@ -72,11 +75,13 @@ class _TestBackend extends Fake implements PlayerBackend {
     Duration startPosition = Duration.zero,
   }) async {
     playing = true;
+    events.add('play');
   }
 
   @override
   Future<void> stop() async {
     playing = false;
+    events.add('stop');
   }
 
   @override
@@ -86,7 +91,9 @@ class _TestBackend extends Fake implements PlayerBackend {
     String? subtitleCodec,
     bool isExternalSubtitle = false,
     String? externalSubtitleUrl,
-  }) async {}
+  }) async {
+    events.add('select $trackId $externalSubtitleUrl');
+  }
 
   @override
   Future<void> disableSubtitleTrack() async {}
@@ -101,7 +108,7 @@ class _TestBackend extends Fake implements PlayerBackend {
   Future<void> waitForEmbeddedSubtitleCount(int count) async {}
 
   @override
-  Future<void> setAudioTrack(int trackId) async {}
+  Future<void> setAudioTrack(int trackId) async => events.add('audio');
 
   @override
   Future<void> addExternalSubtitle(
@@ -109,10 +116,51 @@ class _TestBackend extends Fake implements PlayerBackend {
     String? title,
     String? language,
     String? codec,
-  }) async {}
+  }) async {
+    events.add('add $url');
+  }
 
   @override
   Future<void> setSubtitleRendererMode(SubtitleRendererMode mode) async {}
+
+  @override
+  void dispose() {}
+}
+
+class _TestService extends Fake implements PlayerService {
+  final List<String> reports = <String>[];
+
+  @override
+  Future<void> onPlaybackStart(
+    dynamic mediaItem,
+    StreamResolutionResult resolution, {
+    int? positionTicks,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+  }) async => reports.add('start');
+
+  @override
+  Future<void> onPlaybackProgress(
+    dynamic mediaItem,
+    StreamResolutionResult resolution,
+    Duration position, {
+    bool isPaused = false,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    int? volumeLevel,
+    bool? isMuted,
+  }) async => reports.add('progress');
+
+  @override
+  Future<void> onPlaybackStop(
+    dynamic mediaItem,
+    StreamResolutionResult resolution,
+    Duration position, {
+    bool releaseLiveStream = true,
+  }) async => reports.add('stop');
+
+  @override
+  Future<void> stopTranscoding(StreamResolutionResult resolution) async {}
 
   @override
   void dispose() {}
@@ -123,6 +171,11 @@ class _TestBackend extends Fake implements PlayerBackend {
 class _TestResolver extends MediaStreamResolver {
   int calls = 0;
   bool subtitleDownloaded = false;
+  bool unreachable = false;
+
+  /// The server slots the download in ahead of a file it already had.
+  bool renumbers = false;
+  StreamPlayMethod playMethod = StreamPlayMethod.directPlay;
   final List<int?> requestedSubtitleIndexes = <int?>[];
 
   @override
@@ -141,14 +194,21 @@ class _TestResolver extends MediaStreamResolver {
   }) async {
     calls++;
     requestedSubtitleIndexes.add(subtitleStreamIndex);
+    if (unreachable) throw StateError('no answer');
     return StreamResolutionResult(
       streamUrl: 'http://server.test/stream-$calls',
       mediaSourceId: 'source-1',
       playSessionId: 'session-$calls',
-      playMethod: StreamPlayMethod.directPlay,
+      playMethod: playMethod,
       mediaStreams: <Map<String, dynamic>>[
         ..._embeddedStreams,
         if (subtitleDownloaded) _downloadedSubtitle,
+        if (renumbers)
+          <String, dynamic>{
+            ..._downloadedSubtitle,
+            'Index': subtitleDownloaded ? 4 : 3,
+            'Language': 'fre',
+          },
       ],
       externalSubtitles: <ExternalSubtitle>[
         if (subtitleDownloaded)
@@ -164,9 +224,12 @@ class _TestResolver extends MediaStreamResolver {
 
 Future<PlaybackManager> _playing(
   _TestBackend backend,
-  _TestResolver resolver,
-) async {
-  final manager = PlaybackManager()
+  _TestResolver resolver, {
+  PlayerService? service,
+}) async {
+  final manager = PlaybackManager();
+  if (service != null) manager.setPlayerService(service);
+  manager
     ..setBackend(backend)
     ..setResolver(resolver);
   await manager.playItems(<dynamic>[
@@ -210,6 +273,86 @@ void main() {
         );
         expect(resolver.requestedSubtitleIndexes.last, 3);
       }
+    });
+
+    test('goes into the running video, which stays open', () async {
+      final backend = _TestBackend();
+      final resolver = _TestResolver();
+      final service = _TestService();
+      final manager = await _playing(backend, resolver, service: service);
+      addTearDown(manager.dispose);
+      await pumpEventQueue();
+      backend.events.clear();
+      service.reports.clear();
+
+      resolver.subtitleDownloaded = true;
+      await manager.changeSubtitleTrack(3, refreshStreams: true);
+      await pumpEventQueue();
+
+      expect(backend.events, [
+        'add http://server.test/sub.srt',
+        'select 2 http://server.test/sub.srt',
+      ]);
+      expect(service.reports, isNot(contains('stop')));
+      expect(service.reports, isNot(contains('start')));
+      expect(manager.currentResolution?.streamUrl, 'http://server.test/stream-1');
+      expect(manager.currentResolution?.playSessionId, 'session-1');
+      expect(manager.subtitleStreamIndex, 3);
+
+      // The next change finds the track in the list it now holds.
+      backend.events.clear();
+      await manager.changeSubtitleTrack(2);
+      expect(backend.events, ['select 1 null']);
+    });
+
+    test('a server that does not answer leaves the video alone', () async {
+      final backend = _TestBackend();
+      final resolver = _TestResolver();
+      final manager = await _playing(backend, resolver);
+      addTearDown(manager.dispose);
+      await pumpEventQueue();
+      backend.events.clear();
+      final subtitleBefore = manager.subtitleStreamIndex;
+
+      resolver.unreachable = true;
+      await expectLater(
+        manager.changeSubtitleTrack(3, refreshStreams: true),
+        throwsStateError,
+      );
+
+      expect(backend.events, isEmpty);
+      expect(backend.playing, isTrue);
+      expect(manager.subtitleStreamIndex, subtitleBefore);
+      expect(manager.currentResolution?.playSessionId, 'session-1');
+    });
+
+    test('opens the video again when its files were renumbered, when the '
+        'server converts it, or when it is not listed yet', () async {
+      for (final setUp in <void Function(_TestResolver)>[
+        (r) => r.renumbers = true,
+        (r) => r.playMethod = StreamPlayMethod.transcode,
+      ]) {
+        final backend = _TestBackend();
+        final resolver = _TestResolver();
+        setUp(resolver);
+        final manager = await _playing(backend, resolver);
+        addTearDown(manager.dispose);
+        await pumpEventQueue();
+        backend.events.clear();
+
+        resolver.subtitleDownloaded = true;
+        await manager.changeSubtitleTrack(3, refreshStreams: true);
+
+        expect(backend.events.take(2), ['stop', 'play']);
+      }
+
+      final backend = _TestBackend();
+      final manager = await _playing(backend, _TestResolver());
+      addTearDown(manager.dispose);
+      await pumpEventQueue();
+      backend.events.clear();
+      await manager.changeSubtitleTrack(3, refreshStreams: true);
+      expect(backend.events.take(2), ['stop', 'play']);
     });
 
     test('a plain track change leaves the stale list in place', () async {

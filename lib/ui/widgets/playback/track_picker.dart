@@ -708,11 +708,16 @@ abstract final class TrackPicker {
 
     try {
       PlayerNotice.busy(l10n.downloadingSubtitle);
-      await client.itemsApi.downloadRemoteSubtitle(item.id, subtitleId);
+      final newIndex = await client.itemsApi.downloadRemoteSubtitle(
+        item.id,
+        subtitleId,
+        mediaSourceId: manager.currentResolution?.mediaSourceId,
+      );
       final newStream = await awaitNewSubtitleStream(
         client: client,
         item: item,
         existingIndexes: existingIndexes,
+        newIndex: newIndex,
         mediaSourceId: manager.currentResolution?.mediaSourceId,
         keepGoing: () => context.mounted,
       );

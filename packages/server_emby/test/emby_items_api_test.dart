@@ -118,10 +118,40 @@ void main() {
     );
   });
 
-  // Emby serves the same remote subtitle routes as Jellyfin. It ignores
-  // MediaSourceId, so sending one buys nothing.
+  // Emby's docs mark MediaSourceId as required on both routes.
   group('remote subtitles', () {
-    test('a search asks the shared route and skips MediaSourceId', () async {
+    test('a search and a download name the version', () async {
+      final (searchDio, search) = _recordingDio(data: const []);
+      await EmbyItemsApi(searchDio, () => 'user-1').searchRemoteSubtitles(
+        '28866',
+        language: 'eng',
+        mediaSourceId: 'mediasource_1',
+      );
+      expect(search()?.queryParameters['MediaSourceId'], 'mediasource_1');
+
+      final (downloadDio, download) = _recordingDio(data: const {});
+      await EmbyItemsApi(downloadDio, () => 'user-1').downloadRemoteSubtitle(
+        '28866',
+        'e02a34f5_en_srt',
+        mediaSourceId: 'mediasource_1',
+      );
+      expect(download()?.queryParameters['MediaSourceId'], 'mediasource_1');
+    });
+
+    test('a download answers the index the server gave it', () async {
+      final (dio, _) = _recordingDio(data: const {'NewIndex': 7});
+      expect(
+        await EmbyItemsApi(dio, () => 'user-1').downloadRemoteSubtitle('1', 'a'),
+        7,
+      );
+      final (older, _) = _recordingDio(data: '');
+      expect(
+        await EmbyItemsApi(older, () => 'user-1').downloadRemoteSubtitle('1', 'a'),
+        isNull,
+      );
+    });
+
+    test('a search without a version leaves it out', () async {
       final (dio, request) = _recordingDio(data: const []);
 
       await EmbyItemsApi(

@@ -998,7 +998,10 @@ class EmbyItemsApi implements ItemsApi {
   }) async {
     final response = await _dio.get(
       '/Items/$itemId/RemoteSearch/Subtitles/$language',
-      queryParameters: {'IsPerfectMatch': ?isPerfectMatch},
+      queryParameters: {
+        'MediaSourceId': ?mediaSourceId,
+        'IsPerfectMatch': ?isPerfectMatch,
+      },
     );
     return ((response.data as List?) ?? const [])
         .whereType<Map>()
@@ -1007,7 +1010,18 @@ class EmbyItemsApi implements ItemsApi {
   }
 
   @override
-  Future<void> downloadRemoteSubtitle(String itemId, String subtitleId) async {
-    await _dio.post('/Items/$itemId/RemoteSearch/Subtitles/$subtitleId');
+  Future<int?> downloadRemoteSubtitle(
+    String itemId,
+    String subtitleId, {
+    String? mediaSourceId,
+  }) async {
+    final response = await _dio.post(
+      '/Items/$itemId/RemoteSearch/Subtitles/$subtitleId',
+      queryParameters: {'MediaSourceId': ?mediaSourceId},
+    );
+    return switch (response.data) {
+      {'NewIndex': final int index} => index,
+      _ => null,
+    };
   }
 }

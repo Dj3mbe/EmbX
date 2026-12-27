@@ -70,6 +70,9 @@ const String _subtitlePollFields = 'MediaSources,MediaStreams';
 /// Waits for a subtitle whose index isn't in [existingIndexes] to appear on
 /// [item], and hands back the stream itself.
 ///
+/// [newIndex] is the one the server gave the download, for a server that
+/// numbers the other subtitles again to fit it in.
+///
 /// [streamsOf] is for a caller that has to pick the streams out of a chosen
 /// media source rather than off the item. The rest get those of the source
 /// [mediaSourceId] names, or the item's own list.
@@ -77,6 +80,7 @@ Future<Map<String, dynamic>?> awaitNewSubtitleStream({
   required MediaServerClient client,
   required AggregatedItem item,
   required Set<int> existingIndexes,
+  int? newIndex,
   List<Map<String, dynamic>> Function(AggregatedItem refreshed)? streamsOf,
   String? mediaSourceId,
   bool Function()? keepGoing,
@@ -95,14 +99,18 @@ Future<Map<String, dynamic>?> awaitNewSubtitleStream({
       final streams =
           streamsOf?.call(refreshed) ??
           _streamsOfSource(refreshed, mediaSourceId);
-      for (final stream in streams) {
-        if (stream['Type'] != 'Subtitle') {
-          continue;
-        }
-        final index = stream['Index'] as int?;
-        if (index != null && !existingIndexes.contains(index)) {
-          return stream;
-        }
+      final subtitles = [
+        for (final stream in streams)
+          if (stream['Type'] == 'Subtitle' && stream['Index'] is int) stream,
+      ];
+      final unseen = subtitles
+          .where((s) => !existingIndexes.contains(s['Index']))
+          .firstOrNull;
+      if (unseen != null) {
+        return subtitles.firstWhere(
+          (s) => s['Index'] == newIndex,
+          orElse: () => unseen,
+        );
       }
     } catch (_) {
       // A server that hiccups mid-wait gets another go on the next tick.

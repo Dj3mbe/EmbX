@@ -79,6 +79,7 @@ void main() {
     Future<Map<String, dynamic>?> wait(
       Map<String, dynamic> item, {
       String? mediaSourceId,
+      int? newIndex,
     }) {
       final client = _Client();
       final items = _ItemsApi();
@@ -91,6 +92,7 @@ void main() {
         item: AggregatedItem(id: 'i', serverId: 's', rawData: const {}),
         existingIndexes: {2},
         mediaSourceId: mediaSourceId,
+        newIndex: newIndex,
       );
     }
 
@@ -114,6 +116,14 @@ void main() {
         ],
       }, mediaSourceId: 'b');
       expect(found?['Index'], 5);
+    });
+
+    test('takes the index the server named when it numbered them again', () async {
+      final item = {
+        'MediaStreams': [subtitle(2), subtitle(3)],
+      };
+      expect((await wait(item, newIndex: 2))?['Index'], 2);
+      expect((await wait(item, newIndex: 8))?['Index'], 3);
     });
 
     test('an unknown version, or one with no streams, uses the item', () async {

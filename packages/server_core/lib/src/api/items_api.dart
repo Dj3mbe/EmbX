@@ -261,5 +261,11 @@ abstract class ItemsApi {
     String? mediaSourceId,
   });
 
-  Future<void> downloadRemoteSubtitle(String itemId, String subtitleId);
+  /// Has the server fetch the subtitle, and answers its stream index where the
+  /// server names it.
+  Future<int?> downloadRemoteSubtitle(
+    String itemId,
+    String subtitleId, {
+    String? mediaSourceId,
+  });
 }
