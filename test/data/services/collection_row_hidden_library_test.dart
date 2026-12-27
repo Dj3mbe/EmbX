@@ -156,7 +156,7 @@ void main() {
     await setUpServer(hideCams: false);
     final row = await load('srv-open');
 
-    expect(row.items, hasLength(14));
+    expect(row.items, hasLength(19));
     expect(server.hiddenLookups, isEmpty);
     expect(server.pages, [0]);
   });
