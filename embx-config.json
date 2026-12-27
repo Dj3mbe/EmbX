@@ -74,9 +74,14 @@
     "EmbX Dec 27 v1": [
       "Sort a library by Last Played to see what you're watching first",
       "Downloaded subtitles no longer restart the episode or movie",
-      "Phones: a new player with named buttons, clearer lists and a Next button",
-      "Phones: libraries have a Recommended page, letters and new Sort and Filter buttons",
-      "Phones: Settings are laid out like the TV, plus other small improvements"
+      "Phones: a new player with named buttons and a bigger play button",
+      "Phones: a Next button beside Episodes in the player",
+      "Phones: audio and subtitle lists keep the picture in view",
+      "Phones: libraries now have a Recommended page",
+      "Phones: Sort and Filter buttons in libraries, like on the TV",
+      "Phones: sort by title, then tap a letter to see only those titles",
+      "Phones: search inside one library with the button beside your avatar",
+      "Phones: Settings laid out like the TV, with its own Subtitles section, plus other small improvements"
     ]
   }
 }
