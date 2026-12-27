@@ -1356,7 +1356,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     final items = switch (row.rowType) {
       HomeRowType.resume || HomeRowType.nextUp => await _fullPlaybackRow(row),
       HomeRowType.pluginDynamic => await _fullChartRow(row),
-      _ => await _fullLibraryRow(row),
+      _ => await _fullSinceYouWatchedRow(row) ?? await _fullLibraryRow(row),
     };
     return filterEmptyElements(items ?? row.items);
   }
@@ -1389,6 +1389,12 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       ..._prefs.filterNextUp(nextUp?.items ?? const []),
     ];
     return merged ? appendNewArrivals(const [], items) : items;
+  }
+
+  /// The list is a few hours old at most, so it takes what was watched since.
+  Future<List<AggregatedItem>?> _fullSinceYouWatchedRow(HomeRow row) async {
+    final list = await _dataSource.fullSinceYouWatchedRow(row, _serverId);
+    return list == null ? null : userDataSync.applyAll(list);
   }
 
   Future<List<AggregatedItem>?> _fullChartRow(HomeRow row) async {

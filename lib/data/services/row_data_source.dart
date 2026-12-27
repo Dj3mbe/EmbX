@@ -92,6 +92,9 @@ final _chartRowIds = {
     section.serializedName,
 };
 
+/// Starts the id of a Since You Watched row, before its number.
+const _sinceYouWatchedId = 'sinceYouWatched';
+
 extension HomeRowLength on HomeRow {
   /// Null for a row without a full page, which keeps growing as it scrolls.
   HomeRowPage? get page {
@@ -100,6 +103,7 @@ extension HomeRowLength on HomeRow {
       return source.isCollection ? HomeRowPage.collection : HomeRowPage.titles;
     }
     return _isPlayback ||
+            _isSinceYouWatched ||
             _chartRowIds.contains(id) ||
             id.startsWith('topRated_')
         ? HomeRowPage.titles
@@ -110,6 +114,8 @@ extension HomeRowLength on HomeRow {
       !isAudio &&
       id != 'resumeAudio' &&
       (rowType == HomeRowType.resume || rowType == HomeRowType.nextUp);
+
+  bool get _isSinceYouWatched => id.startsWith(_sinceYouWatchedId);
 
   /// The row of all collections stays long (owner, Dec 25).
   bool get _isCapped => page != null && page != HomeRowPage.collections;
@@ -129,12 +135,13 @@ extension HomeRowLength on HomeRow {
       ? copyWith(items: items.sublist(0, homeRowMaxItems))
       : this;
 
-  /// Continue Watching and Next Up get the card only when they hold more than
-  /// they show. Any other row can look complete and still have more.
+  /// Continue Watching, Next Up and Since You Watched get the card only when
+  /// they hold more than they show. Any other row can look complete and still
+  /// have more.
   bool get offersExploreAll =>
       items.isNotEmpty &&
       page != null &&
-      (!_isPlayback ||
+      (!(_isPlayback || _isSinceYouWatched) ||
           items.length > homeRowMaxItems ||
           (items.length == homeRowMaxItems && hasMore));
 }
@@ -1867,7 +1874,7 @@ class RowDataSource {
             limit: _defaultLimit,
           );
         } else {
-          if (row.id.startsWith('sinceYouWatched')) {
+          if (row.id.startsWith(_sinceYouWatchedId)) {
             final cached = _scoredRecommendationsCache[row.id];
             if (cached != null) {
               final nextItems = cached.take(currentOffset + _defaultLimit).toList();
@@ -3288,18 +3295,11 @@ class RowDataSource {
     };
 
     final signature = await _sinceYouWatchedSignature(serverId);
-    final rowId = 'sinceYouWatched$rowIndex';
+    final rowId = '$_sinceYouWatchedId$rowIndex';
     if (!forceRefresh) {
       final saved = await SinceYouWatchedStore.instance.read(signature, rowIndex);
       if (saved != null) {
-        _scoredRecommendationsCache[rowId] = saved.items;
-        return HomeRow(
-          id: rowId,
-          title: saved.title,
-          rowType: HomeRowType.latestMedia,
-          items: saved.items.take(15).toList(),
-          totalCount: saved.items.length,
-        );
+        return _sinceYouWatchedRow(rowId, saved.title, saved.items);
       }
     }
 
@@ -3313,7 +3313,7 @@ class RowDataSource {
     final sourceIdx = rowIndex - 1;
     if (sourceIdx >= baseItems.length) {
       return HomeRow(
-        id: 'sinceYouWatched$rowIndex',
+        id: rowId,
         title: 'Since you watched',
         rowType: HomeRowType.latestMedia,
         items: const [],
@@ -3378,24 +3378,45 @@ class RowDataSource {
       }
     }
 
-    _scoredRecommendationsCache[rowId] = recommendedItems;
+    final kept = recommendedItems.take(SinceYouWatchedStore.itemsKept).toList();
     final title = 'Since you watched "$baseItemName"';
-    if (recommendedItems.isNotEmpty) {
-      SinceYouWatchedStore.instance.write(
-        signature,
-        rowIndex,
-        title,
-        recommendedItems,
-      );
+    if (kept.isNotEmpty) {
+      SinceYouWatchedStore.instance.write(signature, rowIndex, title, kept);
     }
+    return _sinceYouWatchedRow(rowId, title, kept);
+  }
 
+  HomeRow _sinceYouWatchedRow(
+    String rowId,
+    String title,
+    List<AggregatedItem> list,
+  ) {
+    _scoredRecommendationsCache[rowId] = list;
     return HomeRow(
       id: rowId,
       title: title,
       rowType: HomeRowType.latestMedia,
-      items: recommendedItems.take(15).toList(),
-      totalCount: recommendedItems.length,
+      items: list.take(_defaultLimit).toList(),
+      totalCount: list.length,
     );
+  }
+
+  /// The whole list [row] shows the start of, when it's a Since You Watched
+  /// row. Null for any other row, or when its list isn't on the device.
+  Future<List<AggregatedItem>?> fullSinceYouWatchedRow(
+    HomeRow row,
+    String serverId,
+  ) async {
+    if (!row.id.startsWith(_sinceYouWatchedId)) return null;
+    if (_scoredRecommendationsCache[row.id] case final list?) return list;
+    // Home can show the row it saved before the row has loaded.
+    final rowIndex = int.tryParse(row.id.substring(_sinceYouWatchedId.length));
+    if (rowIndex == null) return null;
+    final saved = await SinceYouWatchedStore.instance.read(
+      await _sinceYouWatchedSignature(serverId),
+      rowIndex,
+    );
+    return saved?.items;
   }
 
   /// The first [limit] of [items] that aren't in a library the viewer hid. A

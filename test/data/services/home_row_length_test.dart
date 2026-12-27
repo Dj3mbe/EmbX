@@ -28,6 +28,10 @@ void main() {
       HomeRowPage.titles,
     );
     expect(pageOf(library, HomeRowType.latestMedia), HomeRowPage.titles);
+    expect(
+      pageOf('sinceYouWatched1', HomeRowType.latestMedia),
+      HomeRowPage.titles,
+    );
     expect(pageOf(pinned, HomeRowType.collections), HomeRowPage.collection);
     expect(
       pageOf('collections', HomeRowType.collections),
@@ -35,7 +39,7 @@ void main() {
     );
     for (final (id, type) in const [
       ('libraryTiles', HomeRowType.libraryTiles),
-      ('sinceYouWatched1', HomeRowType.latestMedia),
+      ('rewatch', HomeRowType.latestMedia),
       ('mergedtype_latest_movies', HomeRowType.latestMedia),
       ('genres', HomeRowType.genres),
     ]) {
@@ -70,6 +74,21 @@ void main() {
     expect(row.capped.items, hasLength(28));
     expect(row.saved.items, hasLength(28));
     expect(row.offersExploreAll, isFalse);
+  });
+
+  test('a Since You Watched row saved at 15 grows to 20, then stops', () {
+    HomeRow since(int count) => _row(
+      'sinceYouWatched1',
+      HomeRowType.latestMedia,
+      count,
+      total: 45,
+    );
+
+    expect(since(15).canGrow, isTrue);
+    expect(since(15).offersExploreAll, isFalse);
+    expect(since(20).canGrow, isFalse);
+    expect(since(35).capped.items, hasLength(20));
+    expect(since(35).offersExploreAll, isTrue);
   });
 
   test('Continue Watching offers more only when there is more', () {

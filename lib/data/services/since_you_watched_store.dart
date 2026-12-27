@@ -20,8 +20,9 @@ class SinceYouWatchedStore {
   static const keptFor = Duration(hours: 4);
   static const _fileName = 'since_you_watched_rows.json';
 
-  /// Three pages of a row, enough for "see more" to page through.
-  static const _itemsKept = 45;
+  /// The most titles a row's list holds: its cards and the rest behind its
+  /// Explore all.
+  static const itemsKept = 45;
 
   String? _signature;
   final _rows = <int, ({String title, List<AggregatedItem> items, int at})>{};
@@ -52,7 +53,7 @@ class SinceYouWatchedStore {
     }
     _rows[rowIndex] = (
       title: title,
-      items: items.take(_itemsKept).toList(growable: false),
+      items: items.take(itemsKept).toList(growable: false),
       at: DateTime.now().millisecondsSinceEpoch,
     );
     final envelope = {
