@@ -10735,18 +10735,6 @@
     "@loadingAnimationImageRunner": {
         "description": "Loading animation image option: Runner"
     },
-    "loadingAnimationImageMoonPhases": "Fazy Księżyca",
-    "@loadingAnimationImageMoonPhases": {
-        "description": "Loading animation image option: Moon Phases"
-    },
-    "loadingAnimationImageEmbxPhases": "Fazy EmbX",
-    "@loadingAnimationImageEmbxPhases": {
-        "description": "Loading animation image option: EmbX Phases in brand gradient"
-    },
-    "loadingAnimationImageNeonfinPhases": "Fazy Neonfin",
-    "@loadingAnimationImageNeonfinPhases": {
-        "description": "Loading animation image option: Neonfin Phases in neon colors"
-    },
     "loadingAnimationSize": "Rozmiar animacji",
     "@loadingAnimationSize": {
         "description": "Title for loading animation size selection"

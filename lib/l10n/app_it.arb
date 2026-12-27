@@ -11328,18 +11328,6 @@
     "@loadingAnimationImageRunner": {
         "description": "Loading animation image option: Runner"
     },
-    "loadingAnimationImageMoonPhases": "Fasi Lunari",
-    "@loadingAnimationImageMoonPhases": {
-        "description": "Loading animation image option: Moon Phases"
-    },
-    "loadingAnimationImageEmbxPhases": "Fasi EmbX",
-    "@loadingAnimationImageEmbxPhases": {
-        "description": "Loading animation image option: EmbX Phases in brand gradient"
-    },
-    "loadingAnimationImageNeonfinPhases": "Fasi Neonfin",
-    "@loadingAnimationImageNeonfinPhases": {
-        "description": "Loading animation image option: Neonfin Phases in neon colors"
-    },
     "loadingAnimationSize": "Dimensione Animazione",
     "@loadingAnimationSize": {
         "description": "Title for loading animation size selection"

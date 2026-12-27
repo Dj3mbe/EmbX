@@ -3490,15 +3490,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loadingAnimationImageRunner => '러너';
 
   @override
-  String get loadingAnimationImageMoonPhases => '달의 위상';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX 위상';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Neonfin 위상';
-
-  @override
   String get loadingAnimationSize => '애니메이션 크기';
 
   @override

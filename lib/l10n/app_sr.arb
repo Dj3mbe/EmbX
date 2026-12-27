@@ -9210,18 +9210,6 @@
     "@loadingAnimationImageRunner": {
         "description": "Loading animation image option: Runner"
     },
-    "loadingAnimationImageMoonPhases": "Месечеве мене",
-    "@loadingAnimationImageMoonPhases": {
-        "description": "Loading animation image option: Moon Phases"
-    },
-    "loadingAnimationImageEmbxPhases": "Мене Мунфина (EmbX)",
-    "@loadingAnimationImageEmbxPhases": {
-        "description": "Loading animation image option: EmbX Phases in brand gradient"
-    },
-    "loadingAnimationImageNeonfinPhases": "Мене Неонфина (Neonfin)",
-    "@loadingAnimationImageNeonfinPhases": {
-        "description": "Loading animation image option: Neonfin Phases in neon colors"
-    },
     "loadingAnimationSize": "Величина анимације",
     "@loadingAnimationSize": {
         "description": "Title for loading animation size selection"

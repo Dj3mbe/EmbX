@@ -3567,15 +3567,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Juokseva';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Kuun Vaiheet';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX Sykli';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Neonfin Sykli';
-
-  @override
   String get loadingAnimationSize => 'Animaation Koko';
 
   @override

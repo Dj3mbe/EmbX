@@ -37,12 +37,6 @@ class _LoadingAnimationScreenState extends State<_LoadingAnimationScreen> {
                     l10n.loadingAnimationImageSpinner,
                   LoadingAnimationImage.runner =>
                     l10n.loadingAnimationImageRunner,
-                  LoadingAnimationImage.moonPhases =>
-                    l10n.loadingAnimationImageMoonPhases,
-                  LoadingAnimationImage.moonfinPhases =>
-                    l10n.loadingAnimationImageEmbxPhases,
-                  LoadingAnimationImage.neonfinPhases =>
-                    l10n.loadingAnimationImageNeonfinPhases,
                 },
               ),
             ],

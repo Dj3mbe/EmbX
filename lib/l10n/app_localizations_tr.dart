@@ -3543,15 +3543,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Kayan çizgi';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Ay Evreleri';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX Evreleri';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Neonfin Evreleri';
-
-  @override
   String get loadingAnimationSize => 'Animasyon Boyutu';
 
   @override

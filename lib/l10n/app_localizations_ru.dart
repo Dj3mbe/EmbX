@@ -3610,15 +3610,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Бегущий силуэт';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Фазы Луны';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Фазы EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Фазы Neonfin';
-
-  @override
   String get loadingAnimationSize => 'Размер анимации';
 
   @override

@@ -3471,15 +3471,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingAnimationImageRunner => '奔跑者';
 
   @override
-  String get loadingAnimationImageMoonPhases => '月相';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX 月相';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => '霓虹月相';
-
-  @override
   String get loadingAnimationSize => '动画尺寸';
 
   @override

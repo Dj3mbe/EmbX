@@ -10253,18 +10253,6 @@
     "@loadingAnimationImageRunner": {
         "description": "Loading animation image option: Runner"
     },
-    "loadingAnimationImageMoonPhases": "Kuun Vaiheet",
-    "@loadingAnimationImageMoonPhases": {
-        "description": "Loading animation image option: Moon Phases"
-    },
-    "loadingAnimationImageEmbxPhases": "EmbX Sykli",
-    "@loadingAnimationImageEmbxPhases": {
-        "description": "Loading animation image option: EmbX Phases in brand gradient"
-    },
-    "loadingAnimationImageNeonfinPhases": "Neonfin Sykli",
-    "@loadingAnimationImageNeonfinPhases": {
-        "description": "Loading animation image option: Neonfin Phases in neon colors"
-    },
     "loadingAnimationSize": "Animaation Koko",
     "@loadingAnimationSize": {
         "description": "Title for loading animation size selection"

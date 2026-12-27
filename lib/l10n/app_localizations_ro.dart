@@ -3596,15 +3596,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Alergător';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Fazele Lunii';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Fazele EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Fazele Neonfin';
-
-  @override
   String get loadingAnimationSize => 'Dimensiunea animației';
 
   @override

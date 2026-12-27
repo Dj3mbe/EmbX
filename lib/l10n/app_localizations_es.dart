@@ -3578,15 +3578,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Runner';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Fases Lunares';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Fases de EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Fases de Neonfin';
-
-  @override
   String get loadingAnimationSize => 'Tamaño de la animación';
 
   @override
@@ -32059,15 +32050,6 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
 
   @override
   String get loadingAnimationImageRunner => 'Corredor';
-
-  @override
-  String get loadingAnimationImageMoonPhases => 'Fases lunares';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Fases de EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Fases de Neonfin';
 
   @override
   String get loadingAnimationSize => 'Tamaño de animación';

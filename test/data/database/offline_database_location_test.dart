@@ -54,7 +54,7 @@ void main() {
       journal.deleteSync();
       expect((await offlineDatabaseFile()).path, old.path);
       expect(
-        File('${root.path}/support/Moonfin/DB/offline.db').existsSync(),
+        File('${root.path}/support/EmbX/DB/offline.db').existsSync(),
         isFalse,
       );
     },

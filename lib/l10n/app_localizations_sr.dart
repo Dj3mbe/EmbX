@@ -3589,15 +3589,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Тркач';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Месечеве мене';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Мене Мунфина (EmbX)';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Мене Неонфина (Neonfin)';
-
-  @override
   String get loadingAnimationSize => 'Величина анимације';
 
   @override

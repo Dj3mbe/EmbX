@@ -4,7 +4,16 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../util/platform_detection.dart';
 
-const _databasePath = 'Moonfin/DB/offline.db';
+const _databaseSubPath = 'DB/offline.db';
+
+/// The app's own folder under [base]. Installs from before the EmbX name keep
+/// their "Moonfin" folder, so the database, downloads and cached images stay
+/// where their saved paths point. New installs get "EmbX".
+Future<Directory> appFolderUnder(String base) async {
+  final legacy = Directory('$base/Moonfin');
+  if (await legacy.exists()) return legacy;
+  return Directory('$base/EmbX');
+}
 
 /// The offline database file, with its folder created.
 ///
@@ -34,7 +43,8 @@ Future<File> _pickDatabaseFile() async {
 }
 
 Future<File> _fileUnder(Directory base) async {
-  final file = File('${base.path}/$_databasePath');
+  final folder = await appFolderUnder(base.path);
+  final file = File('${folder.path}/$_databaseSubPath');
   await file.parent.create(recursive: true);
   return file;
 }
@@ -51,7 +61,7 @@ Future<File?> _copyFromDocuments(File target) async {
   final File source;
   try {
     final docs = await getApplicationDocumentsDirectory();
-    source = File('${docs.path}/$_databasePath');
+    source = File('${(await appFolderUnder(docs.path)).path}/$_databaseSubPath');
     if (!await source.exists()) return null;
   } on Exception {
     // Nothing readable to copy, so start empty like a fresh install.

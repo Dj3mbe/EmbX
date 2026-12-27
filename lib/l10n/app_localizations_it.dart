@@ -3570,15 +3570,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Runner';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Fasi Lunari';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Fasi EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Fasi Neonfin';
-
-  @override
   String get loadingAnimationSize => 'Dimensione Animazione';
 
   @override

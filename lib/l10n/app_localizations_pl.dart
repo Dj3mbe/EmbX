@@ -3720,15 +3720,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Biegacz';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Fazy Księżyca';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'Fazy EmbX';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Fazy Neonfin';
-
-  @override
   String get loadingAnimationSize => 'Rozmiar animacji';
 
   @override

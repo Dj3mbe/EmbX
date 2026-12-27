@@ -6166,24 +6166,6 @@ abstract class AppLocalizations {
   /// **'Runner'**
   String get loadingAnimationImageRunner;
 
-  /// Loading animation image option: Moon Phases
-  ///
-  /// In en, this message translates to:
-  /// **'Moon Phases'**
-  String get loadingAnimationImageMoonPhases;
-
-  /// Loading animation image option: EmbX Phases in brand gradient
-  ///
-  /// In en, this message translates to:
-  /// **'EmbX Phases'**
-  String get loadingAnimationImageEmbxPhases;
-
-  /// Loading animation image option: Neonfin Phases in neon colors
-  ///
-  /// In en, this message translates to:
-  /// **'Neonfin Phases'**
-  String get loadingAnimationImageNeonfinPhases;
-
   /// Title for loading animation size selection
   ///
   /// In en, this message translates to:

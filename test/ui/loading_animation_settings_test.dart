@@ -92,7 +92,6 @@ void main() {
       expect(find.byType(SizedBox), findsOneWidget);
       expect(find.byType(EmbxLogoAnimation), findsNothing);
       expect(find.byType(RunnerAnimation), findsNothing);
-      expect(find.byType(MoonPhasesAnimation), findsNothing);
     });
 
     testWidgets('renders EmbxSpinner for LoadingAnimationImage.spinner', (
@@ -127,66 +126,6 @@ void main() {
       );
 
       expect(find.byType(RunnerAnimation), findsOneWidget);
-    });
-
-    testWidgets('renders MoonPhasesAnimation for LoadingAnimationImage.moonPhases', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: LoadingAnimationWidget(
-              image: LoadingAnimationImage.moonPhases,
-              size: 80,
-            ),
-          ),
-        ),
-      );
-
-      final widgetFinder = find.byType(MoonPhasesAnimation);
-      expect(widgetFinder, findsOneWidget);
-      final widget = tester.widget<MoonPhasesAnimation>(widgetFinder);
-      expect(widget.palette, MoonPhasesPalette.natural);
-    });
-
-    testWidgets('renders MoonPhasesAnimation with embx palette for LoadingAnimationImage.moonfinPhases', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: LoadingAnimationWidget(
-              image: LoadingAnimationImage.moonfinPhases,
-              size: 80,
-            ),
-          ),
-        ),
-      );
-
-      final widgetFinder = find.byType(MoonPhasesAnimation);
-      expect(widgetFinder, findsOneWidget);
-      final widget = tester.widget<MoonPhasesAnimation>(widgetFinder);
-      expect(widget.palette, MoonPhasesPalette.moonfin);
-    });
-
-    testWidgets('renders MoonPhasesAnimation with neonfin palette for LoadingAnimationImage.neonfinPhases', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: LoadingAnimationWidget(
-              image: LoadingAnimationImage.neonfinPhases,
-              size: 80,
-            ),
-          ),
-        ),
-      );
-
-      final widgetFinder = find.byType(MoonPhasesAnimation);
-      expect(widgetFinder, findsOneWidget);
-      final widget = tester.widget<MoonPhasesAnimation>(widgetFinder);
-      expect(widget.palette, MoonPhasesPalette.neonfin);
     });
   });
 

@@ -3568,15 +3568,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Futó';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Holdfázisok';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX fázisok';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Neonfin fázisok';
-
-  @override
   String get loadingAnimationSize => 'Animáció mérete';
 
   @override

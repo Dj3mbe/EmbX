@@ -3567,15 +3567,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get loadingAnimationImageRunner => 'Löpare';
 
   @override
-  String get loadingAnimationImageMoonPhases => 'Månfaser';
-
-  @override
-  String get loadingAnimationImageEmbxPhases => 'EmbX-faser';
-
-  @override
-  String get loadingAnimationImageNeonfinPhases => 'Neonfins faser';
-
-  @override
   String get loadingAnimationSize => 'Animationens storlek';
 
   @override

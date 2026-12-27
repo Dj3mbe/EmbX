@@ -1180,9 +1180,6 @@ enum LoadingAnimationImage {
   moonfinLogo,
   spinner,
   runner,
-  moonPhases,
-  moonfinPhases,
-  neonfinPhases,
 }
 
 enum LoadingAnimationSize {
