@@ -64,6 +64,12 @@
       "Phones: the TV's colours, the same menu along the bottom, and the default Home",
       "Phones: buttons beside Play are no longer covered when you turn the phone sideways",
       "Posters on screen load first after a long scroll, plus other small improvements"
+    ],
+    "EmbX Dec 26 v3": [
+      "Phones: Home now opens on what you were watching, with its picture and time left",
+      "Phones: long descriptions show \"More\" again when there's more to read",
+      "Phones: Home shows the whole Continue Watching row when you turn the phone sideways",
+      "Phones and tablets: empty gaps on sideways pages are gone, plus other small improvements"
     ]
   }
 }
