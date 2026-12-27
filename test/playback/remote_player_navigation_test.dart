@@ -198,7 +198,7 @@ void main() {
       expect(primary?.context, isNotNull);
       expect(
         tester
-            .widgetList<IconButton>(find.byType(IconButton))
+            .widgetList<InkWell>(find.byType(InkWell))
             .where((button) => button.focusNode == primary),
         hasLength(1),
       );

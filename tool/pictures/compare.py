@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageChops
 before, after, out = map(pathlib.Path, sys.argv[1:4]); out.mkdir(parents=True, exist_ok=True)
 STATUS = {'phone': 110, 'tv': 40}  # Android's own icons
-MOVING = ('player', 'subtitles', 'audio')
+MOVING = ('player', 'playback', 'subtitle', 'audio')
 LIMIT = 0.0005
 
 
@@ -13,8 +13,13 @@ def words(folder, name):
     return sorted([i['kind'], i['label'], i['rect']] for i in items if not any(c.isdigit() for c in i['label']))
 
 
+def alike(a, b):
+    """The page behind the player shifts a pixel or two with the width of its clock."""
+    return len(a) == len(b) and all(x[:2] == y[:2] and max(abs(p - q) for p, q in zip(x[2], y[2])) <= 4 for x, y in zip(a, b))
+
+
 def changed(name):
-    if any(m in name for m in MOVING): return words(before, name) != words(after, name), 'what is on it'
+    if any(m in name for m in MOVING): return not alike(words(before, name), words(after, name)), 'what is on it'
     a, b = (Image.open(f / f'{name}.png').convert('RGB') for f in (before, after))
     if a.size != b.size: return True, 'size'
     diff = np.asarray(ImageChops.difference(a, b)).max(axis=2)[STATUS[name.split('-')[0]]:]

@@ -11,6 +11,9 @@ on:
       keep_on:
         type: string
         default: ''
+      only:
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -98,6 +101,8 @@ jobs:
           bash tool/pictures/phone.sh out
           wait $A && wait $B
       - name: Pictures
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           python3 -u tool/pictures/server.py /tmp/art /tmp/film.mkv > out/server.log 2>&1 &

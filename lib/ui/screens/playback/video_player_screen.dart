@@ -141,9 +141,12 @@ import 'episode_browser_panel.dart';
 import 'kids_player_controls.dart';
 import '../../widgets/settings/embx_settings_style.dart';
 import 'osd_buttons.dart';
+import 'phone/phone_player_controls.dart';
+import 'phone/phone_player_menu.dart';
 import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 
+part 'video_player_phone_osd.dart';
 part 'video_player_tv_osd.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
@@ -1926,6 +1929,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       GetIt.instance<PlaybackArbiter>().pipActive = isInPiP;
     }
     if (!mounted) return;
+    if (isInPiP && _phoneMenuOpen) _closeTvMenu();
     setState(() => _isInPiP = isInPiP);
     if (!isInPiP) {
       _didRequestIosPiPForBackground = false;
@@ -3984,7 +3988,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _keepOffer();
       return true;
     }
-    if (PlatformDetection.isTV && _tvBack()) return true;
+    if ((PlatformDetection.isTV || _phoneMenuOpen) && _tvBack()) return true;
     if (_isCinemaSkipVisible) {
       _dismissCinemaSkip();
       return true;
@@ -5015,7 +5019,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Widget build(BuildContext context) {
     final hideOsdForPreroll = _isCurrentPreroll;
     _syncSubtitleLift(
-      controlsUp: _controlsVisible && !_isOsdLocked && !hideOsdForPreroll,
+      controlsUp:
+          _controlsVisible &&
+          !_isOsdLocked &&
+          !hideOsdForPreroll &&
+          !_phoneMenuOpen,
     );
     // Kids Mode turns the surface gestures off, since a small child would only
     // set them off by accident.
@@ -5027,6 +5035,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         PlatformDetection.useMobileUi &&
         !kidsMode &&
         !_isOsdLocked &&
+        !_phoneMenuOpen &&
         _prefs.get(UserPreferences.playerSwipeGestures);
     // Only with the controls down, so a slow press on a button isn't taken
     // for a hold. It stays on while held, or the release would never arrive.
@@ -5196,7 +5205,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                 children: [
                                   if (PlatformDetection.isTV) _tvOverlayArea(),
                                   // The TV controls bring BK's own scrim.
-                                  if (!PlatformDetection.isTV || kidsMode)
+                                  if ((!PlatformDetection.isTV || kidsMode) &&
+                                      !_phoneMenuOpen)
                                     const Positioned.fill(
                                       child: IgnorePointer(
                                         child: ColoredBox(
@@ -5214,6 +5224,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                   else if (PlatformDetection.isTV)
                                     Positioned.fill(
                                       child: _buildTvOsd(context),
+                                    )
+                                  else if (_phoneOsd)
+                                    Positioned.fill(
+                                      child: _buildPhoneOsd(context),
                                     )
                                   else ...[
                                     _buildTopOverlay(context),
@@ -5251,6 +5265,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               _buildTvMenuLayer() ??
                               const SizedBox.shrink(),
                         ),
+                      if (_phoneMenuOpen &&
+                          _controlsVisible &&
+                          !hideOsdForPreroll)
+                        Positioned.fill(child: _buildPhoneMenu(context)),
                       if (!hideOsdForPreroll) const PlayerNoticePill(),
                       _buildLoadingSpinner(),
                       _buildVolumeOverlay(),
@@ -5287,7 +5305,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         ),
                       if (_isSkipSegmentButtonVisible && PlatformDetection.isTV)
                         _tvSkipPill(context)
-                      else if (_isSkipSegmentButtonVisible)
+                      else if (_isSkipSegmentButtonVisible && !_phoneMenuOpen)
                         SkipSegmentOverlay(
                           segment: _skipSegment!,
                           onSkip: _skipCurrentSegment,
@@ -6487,9 +6505,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     required double positionMs,
     required double durationMs,
     required double bufferMs,
+    SliderThemeData? theme,
   }) {
     return SliderTheme(
-      data: osdSeekBarTheme(thumbFocused: _seekbarFocused),
+      data: theme ?? osdSeekBarTheme(thumbFocused: _seekbarFocused),
       child: Slider(
         value: positionMs.clamp(0.0, durationMs),
         secondaryTrackValue: bufferMs.clamp(
@@ -8641,6 +8660,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (target == null || target < 0) {
         if (quick && !_hasSubtitleChoices) {
           notify(l10n.playerNoSubtitlesAvailable);
+        } else if (_phoneOsd) {
+          unawaited(_openTvMenu(TvPlayerMenu.subtitles));
         } else {
           _showTrackSelector(audio: false);
         }

@@ -501,7 +501,9 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       _tvOpenMenu = menu;
       if (menu != TvPlayerMenu.info) _controlsVisible = true;
     });
-    if (menu != TvPlayerMenu.info) _tvMenu.open(_tvRootPage(menu));
+    if (menu != TvPlayerMenu.info) {
+      _tvMenu.open(_phoneOsd ? _phoneRootPage(menu) : _tvRootPage(menu));
+    }
   }
 
   /// Closes the open menu. Focus goes back to the button that opened it, to
@@ -518,6 +520,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       return;
     }
     _scheduleHide();
+    if (_phoneOsd) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible || _tvMenuOpen) return;
       final button = _tvMenuButtons[menu];
@@ -668,23 +671,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         TvMenuSection(
           header: 'Find more',
           items: [
-            TvMenuItem(
-              label: 'Search online',
-              icon: Icons.search_rounded,
-              onSelect: () => _tvAfterClose(
-                () => unawaited(
-                  TrackPicker.openRemoteSubtitleSearch(
-                    context,
-                    manager: _manager,
-                    clientFor: _clientForItem,
-                    runMutation: _runSinglePlayerMutation,
-                    onSubtitlesChanged: () {
-                      if (mounted) _syncSubtitleActive();
-                    },
-                  ),
-                ),
-              ),
-            ),
+            _tvSearchSubtitlesItem(),
           ],
         ),
       if (hasTracks)
@@ -714,6 +701,24 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         ),
     ];
   }
+
+  TvMenuItem _tvSearchSubtitlesItem() => TvMenuItem(
+    label: 'Search online',
+    icon: Icons.search_rounded,
+    onSelect: () => _tvAfterClose(
+      () => unawaited(
+        TrackPicker.openRemoteSubtitleSearch(
+          context,
+          manager: _manager,
+          clientFor: _clientForItem,
+          runMutation: _runSinglePlayerMutation,
+          onSubtitlesChanged: () {
+            if (mounted) _syncSubtitleActive();
+          },
+        ),
+      ),
+    ),
+  );
 
   List<TvMenuSection> _tvSubtitleTracksPage() {
     final l10n = AppLocalizations.of(context);
@@ -987,11 +992,12 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     );
   }
 
-  List<TvMenuSection> _tvPlaybackPage() {
+  List<TvMenuSection> _tvPlaybackPage({bool withEpisodes = true}) {
     final l10n = AppLocalizations.of(context);
     final item = _queue.currentItem;
     final hasChapters =
         item is AggregatedItem && _playingChapters(item).isNotEmpty;
+    final hasEpisodes = withEpisodes && _canBrowseEpisodes(item);
     final cap = _manager.maxBitrateOverrideMbps;
     final sleep = GetIt.instance<SleepTimerController>();
     final intro = _tvSegmentAction(MediaSegmentType.intro);
@@ -1007,7 +1013,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         : '$minutes min';
 
     return [
-      if (hasChapters || _canBrowseEpisodes(item))
+      if (hasChapters || hasEpisodes)
         TvMenuSection(
           items: [
             if (hasChapters)
@@ -1016,7 +1022,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
                 icon: Icons.view_carousel_rounded,
                 onSelect: () => _tvAfterClose(_showChapters),
               ),
-            if (_canBrowseEpisodes(item))
+            if (hasEpisodes)
               TvMenuItem(
                 label: l10n.episodes,
                 icon: Icons.video_library_outlined,

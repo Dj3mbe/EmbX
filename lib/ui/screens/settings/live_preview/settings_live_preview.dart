@@ -56,6 +56,7 @@ import '../../calendar/calendar_controller.dart';
 import '../../calendar/calendar_countdown_view.dart';
 import '../../calendar/calendar_month_screen.dart';
 import '../../playback/osd_buttons.dart';
+import '../../playback/phone/phone_player_controls.dart';
 import '../../setup/setup_wizard_previews.dart';
 import 'preview_row_options_home.dart';
 
@@ -1156,6 +1157,7 @@ class _PlayerControls extends StatelessWidget {
   /// How far up from the bottom of the screen [build] lays out the seek bar,
   /// the time row above it included when that row shows.
   static double seekBarTop(BuildContext context) {
+    if (PlatformDetection.useMobileUi) return _phoneSeekBarTop;
     double timeRow({bool bold = false}) {
       final painter = TextPainter(
         text: TextSpan(
@@ -1195,8 +1197,121 @@ class _PlayerControls extends StatelessWidget {
         (above ? AppSpacing.spaceXs + timeRow(bold: true) : 0);
   }
 
+  static const _phoneSeekBarTop = 124.0;
+
+  Widget _phone(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final docked = _docked(context);
+    final duration = _trickplayRuntime;
+    final use24Hour = previewValue(context, UserPreferences.use24HourClock);
+    final episode = asItem && item != null && item!.itemType != 'Series'
+        ? null
+        : 'S1:E3';
+    final hidden = osdButtonLayout.hidden(GetIt.instance<UserPreferences>());
+    bool shows(OsdButton button) => !hidden.contains(button.id);
+    void idle() {}
+    final transport = PhonePlayerTransport(
+      docked: docked,
+      playing: playing,
+      playLabel: playing ? l10n.pause : l10n.play,
+      onPlayPause: idle,
+      skipBackIcon: seekBackIcon(
+        previewValue(context, UserPreferences.skipBackLength),
+      ),
+      skipBackLabel: l10n.playerTooltipSeekBack,
+      onSkipBack: idle,
+      skipForwardIcon: seekForwardIcon(
+        previewValue(context, UserPreferences.skipForwardLength),
+      ),
+      skipForwardLabel: l10n.playerTooltipSeekForward,
+      onSkipForward: idle,
+    );
+    final side = PhonePlayer.sideOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0x4D000000)),
+        Align(
+          alignment: Alignment.topCenter,
+          child: PhonePlayerTop(
+            eyebrow: episode == null
+                ? null
+                : [?item?.title, episode].join(' · '),
+            title: episode == null
+                ? item?.title ?? ''
+                : l10n.episodeNumber(3),
+            backLabel: l10n.back,
+            onBack: idle,
+            trailing: previewValue(context, UserPreferences.osdLockEnabled)
+                ? PhonePlayerDisc(
+                    icon: Icons.lock_outline,
+                    label: l10n.osdLockButton,
+                    size: 42,
+                    iconSize: 20,
+                    onTap: idle,
+                  )
+                : null,
+          ),
+        ),
+        if (!docked && !seeking) Center(child: transport),
+        Positioned(
+          left: side,
+          right: side,
+          bottom: 16,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                formatPlaybackTimeSlot(
+                  context,
+                  slot: PlaybackTimeSlot.elapsed,
+                  position: position,
+                  duration: duration,
+                  use24Hour: use24Hour,
+                ),
+                style: PhonePlayer.time,
+              ),
+              SliderTheme(
+                data: PhonePlayer.seekBar,
+                child: Slider(
+                  value: position.inMilliseconds.toDouble(),
+                  max: duration.inMilliseconds.toDouble(),
+                  onChanged: (_) {},
+                ),
+              ),
+              PhonePlayerRow(
+                leading: [
+                  if (docked) transport,
+                  if (shows(OsdButton.episodes))
+                    PhonePlayerPill(label: l10n.episodes, onTap: idle),
+                  if (episode != null)
+                    PhonePlayerDisc(
+                      icon: Icons.skip_next_rounded,
+                      label: l10n.next,
+                      size: 42,
+                      iconSize: 25,
+                      onTap: idle,
+                    ),
+                ],
+                trailing: [
+                  if (shows(OsdButton.audio))
+                    PhonePlayerPill(label: l10n.audio, onTap: idle),
+                  if (shows(OsdButton.subtitles))
+                    PhonePlayerPill(label: l10n.subtitles, onTap: idle),
+                  PhonePlayerPill(label: l10n.playback, onTap: idle),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (PlatformDetection.useMobileUi) return _phone(context);
     final l10n = AppLocalizations.of(context);
     final prefs = GetIt.instance<UserPreferences>();
     final tv = PlatformDetection.isTV;

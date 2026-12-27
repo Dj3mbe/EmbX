@@ -18,6 +18,9 @@ on:
       keep_on:
         description: Pictures, an existing side branch to save them on
         default: ''
+      only:
+        description: Pictures, the groups to take besides the TV, all when empty
+        default: ''
 
 concurrency:
   group: analyze-${{ github.ref }}${{ inputs.pictures && '-pictures' || '' }}
@@ -32,6 +35,7 @@ jobs:
     with:
       against: ${{ inputs.against }}
       keep_on: ${{ inputs.keep_on }}
+      only: ${{ inputs.only }}
 
   analyze:
     if: ${{ !inputs.pictures }}

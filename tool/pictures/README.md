@@ -10,6 +10,8 @@ built for the emulator and thrown away.
 - `against`: the version to compare with, a branch or a full commit id.
 - `keep_on`: optional, an existing side branch to save the pictures on, under
   `pictures/`. Never lab or release. They are always kept as downloads on the run.
+- `only`: optional, the groups to take besides the TV: `home`, `library`, `title`,
+  `settings`, `kept`, `player`.
 
 The run's summary lists every screen that changed. It fails if a TV screen did.
 Player screens move, so only what is on them is compared, not the picture.

@@ -608,7 +608,7 @@ class _TvMenuRowState extends State<TvMenuRow> {
                   const SizedBox(width: 11),
                 ],
                 if (widget.swatch != null && widget.value == null) ...[
-                  _Swatch(widget.swatch!),
+                  TvMenuSwatch(widget.swatch!),
                   const SizedBox(width: 10),
                 ],
                 // A row with a value lets the value give way, as on BK.
@@ -623,7 +623,7 @@ class _TvMenuRowState extends State<TvMenuRow> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (widget.swatch != null) ...[
-                          _Swatch(widget.swatch!),
+                          TvMenuSwatch(widget.swatch!),
                           const SizedBox(width: 7),
                         ],
                         Flexible(
@@ -661,8 +661,8 @@ class _TvMenuRowState extends State<TvMenuRow> {
   }
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch(this.color);
+class TvMenuSwatch extends StatelessWidget {
+  const TvMenuSwatch(this.color, {super.key});
 
   final Color color;
 

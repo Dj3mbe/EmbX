@@ -9,6 +9,8 @@ def sh(c): return adb('shell', c).decode(errors='replace')
 def post(path, d):
     r = urllib.request.Request(HOST + path, json.dumps(d).encode(), {'Content-Type': 'application/json'})
     return json.load(urllib.request.urlopen(r, timeout=90))
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
+def want(*groups): return not ONLY or bool(ONLY & set(groups))
 BAD = 0
 def do(what, **k):
     global BAD
