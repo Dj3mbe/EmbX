@@ -56,7 +56,7 @@ import '../../widgets/startup_splash.dart';
 
 class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Cards in a merged row, matching what a single library row shows.
-  static const _mergedRowItemLimit = 15;
+  static const _mergedRowItemLimit = homeRowMaxItems;
 
   final RowDataSource _dataSource;
   final UserPreferences _prefs;
@@ -71,7 +71,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   /// How many items a row asks for per page, matching what RowDataSource
   /// requests so the offsets tracked here stay in step with it.
-  static const _rowPageSize = 15;
+  static const _rowPageSize = homeRowMaxItems;
 
   final TopShelfService _topShelf = TopShelfService();
   final WatchNextService _watchNext = WatchNextService();
@@ -1280,7 +1280,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       final hide = pagesAcrossServers ? null : _hideFilterFor(row.id);
       // Hidden items are dropped after the server answers, so the first page
       // of these rows used up a full page of the server's list.
-      final isCollection = homeRowSeeAllTarget(row)?.isCollection ?? false;
+      final isCollection = homeRowSource(row)?.isCollection ?? false;
       final int currentOffset =
           _rowOffsets[row.id] ??
           (isCollection
@@ -1348,6 +1348,83 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       _inFlightPagingRowIds.remove(row.id);
       trace?.finish();
     }
+  }
+
+  @override
+  Future<List<AggregatedItem>> loadFullRow(HomeRow row) async {
+    final items = switch (row.rowType) {
+      HomeRowType.resume || HomeRowType.nextUp => await _fullPlaybackRow(row),
+      HomeRowType.pluginDynamic => await _fullChartRow(row),
+      _ => await _fullLibraryRow(row),
+    };
+    return filterEmptyElements(items ?? row.items);
+  }
+
+  /// Continue Watching or Next Up, or both where they share a row. Null when
+  /// the server didn't answer.
+  Future<List<AggregatedItem>?> _fullPlaybackRow(HomeRow row) async {
+    final merged = _prefs.effectiveMergeContinueWatchingNextUp;
+    final (resume, nextUp) = await (
+      merged || row.rowType == HomeRowType.resume
+          ? _loadRowOrNull(
+              'resume',
+              () => _multiServerEnabled
+                  ? _multiServerRepo.getAggregatedResume(limit: fullPlaybackRow)
+                  : _dataSource.loadResume(_serverId, limit: fullPlaybackRow),
+            )
+          : Future<HomeRow?>.value(),
+      merged || row.rowType == HomeRowType.nextUp
+          ? _loadRowOrNull(
+              'next up',
+              () => _multiServerEnabled
+                  ? _multiServerRepo.getAggregatedNextUp(limit: fullPlaybackRow)
+                  : _dataSource.loadNextUp(_serverId, limit: fullPlaybackRow),
+            )
+          : Future<HomeRow?>.value(),
+    ).wait;
+    if (resume == null && nextUp == null) return null;
+    final items = [
+      ..._prefs.filterContinueWatching(resume?.items ?? const []),
+      ..._prefs.filterNextUp(nextUp?.items ?? const []),
+    ];
+    return merged ? appendNewArrivals(const [], items) : items;
+  }
+
+  Future<List<AggregatedItem>?> _fullChartRow(HomeRow row) async {
+    final section = HomeSectionType.fromSerialized(row.id);
+    final rows = tmdbChartPaths.containsKey(section)
+        ? await _loadTmdbChartRow(section, row.title, row.id, whole: true)
+        : externalCharts.containsKey(section)
+        ? await _loadExternalChartRow(section, whole: true)
+        : imdbChartSections.contains(section)
+        ? await _loadImdbRow(section, row.title, row.id, whole: true)
+        : const <HomeRow>[];
+    return rows.firstOrNull?.items;
+  }
+
+  /// A library's newest or latest released titles, in the row's order.
+  Future<List<AggregatedItem>?> _fullLibraryRow(HomeRow row) async {
+    final source = homeRowSource(row);
+    // The row of several servers has no one library to ask.
+    if (source == null ||
+        (_multiServerEnabled && !row.id.startsWith('pluginDynamic:'))) {
+      return null;
+    }
+    final views = await GetIt.instance<UserViewsRepository>()
+        .getAllViewsIncludingHidden();
+    final library = views.firstWhereOrNull((view) => view.id == source.id);
+    if (library == null) return null;
+    final load = source.isReleased
+        ? _dataSource.loadRecentlyReleased
+        : _dataSource.loadLatestMedia;
+    final full = await load(
+      library.id,
+      library.name,
+      _serverId,
+      library.collectionType.toLowerCase(),
+      fullRecentRow,
+    );
+    return full.items;
   }
 
   /// The filter for what the user hid from the row with [rowId], or null when
@@ -1608,15 +1685,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           HomeSectionType.tmdbHboMax ||
           HomeSectionType.tmdbAppleTv ||
           HomeSectionType.tmdbParamountPlus:
-        final chart = externalCharts[section]!;
-        return _loadChartRow(section, chart.title, section.serializedName, {
-          'source': chart.source,
-          'type': chart.type,
-          'params': {
-            ...chart.params,
-            if (chart.regional) 'region': ?deviceCountryCode(),
-          },
-        });
+        return _loadExternalChartRow(section);
       case HomeSectionType.resume:
         final row = _multiServerEnabled
             ? await _multiServerRepo.getAggregatedResume()
@@ -2499,11 +2568,17 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   }
 
   /// The cards of an IMDb or TMDB chart row: outside entries, with the titles
-  /// the library has swapped for their library copies.
+  /// the library has swapped for their library copies. Unless [whole], only as
+  /// many as the row shows.
   Future<List<AggregatedItem>> _externalListCards(
     List<ImdbExternalListItem> items, {
+    required bool whole,
     bool keepPosters = false,
-  }) => _dataSource.withLibraryCopies(_serverId, keepPosters: keepPosters, [
+  }) => _dataSource.withLibraryCopies(
+    _serverId,
+    keepPosters: keepPosters,
+    startOnly: !whole,
+    [
     for (final item in items)
       AggregatedItem(
         id: item.imdbId.isNotEmpty ? item.imdbId : item.tmdbId,
@@ -2514,13 +2589,30 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           'Popularity': item.popularity,
         },
       ),
-  ]);
+    ],
+  );
+
+  Future<List<HomeRow>> _loadExternalChartRow(
+    HomeSectionType section, {
+    bool whole = false,
+  }) {
+    final chart = externalCharts[section]!;
+    return _loadChartRow(section, chart.title, section.serializedName, {
+      'source': chart.source,
+      'type': chart.type,
+      'params': {
+        ...chart.params,
+        if (chart.regional) 'region': ?deviceCountryCode(),
+      },
+    }, whole: whole);
+  }
 
   Future<List<HomeRow>> _loadImdbRow(
     HomeSectionType sectionType,
     String title,
-    String rowId,
-  ) async {
+    String rowId, {
+    bool whole = false,
+  }) async {
     try {
       final customService = GetIt.instance<CustomExternalListsService>();
       final config = HomeSectionConfig.pluginDynamic(
@@ -2546,7 +2638,14 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         return const [];
       }
 
-      final aggregatedItems = await _externalListCards(items);
+      final aggregatedItems = await _externalListCards(
+        items,
+        // Sorting needs the whole chart to find what comes first.
+        whole:
+            whole ||
+            _prefs.get(UserPreferences.imdbRowsSortBy) !=
+                ExternalRowSortBy.none,
+      );
 
       return [
         HomeRow(
@@ -2569,11 +2668,19 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   Future<List<HomeRow>> _loadTmdbChartRow(
     HomeSectionType sectionType,
     String title,
-    String rowId,
-  ) => _loadChartRow(sectionType, title, rowId, {
-    'source': 'tmdb_chart',
-    'type': tmdbChartPaths[sectionType] ?? 'movie/popular',
-  }, keepPosters: _tmdbPosterSections.contains(sectionType));
+    String rowId, {
+    bool whole = false,
+  }) => _loadChartRow(
+    sectionType,
+    title,
+    rowId,
+    {
+      'source': 'tmdb_chart',
+      'type': tmdbChartPaths[sectionType] ?? 'movie/popular',
+    },
+    keepPosters: _tmdbPosterSections.contains(sectionType),
+    whole: whole,
+  );
 
   /// The rows that show TMDB's clean posters. Every other row keeps the
   /// server's, with the signs and ratings drawn on them.
@@ -2590,6 +2697,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     String rowId,
     Map<String, Object> request, {
     bool keepPosters = false,
+    bool whole = false,
   }) async {
     try {
       final customService = GetIt.instance<CustomExternalListsService>();
@@ -2615,6 +2723,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
       final aggregatedItems = await _externalListCards(
         items,
+        whole:
+            whole ||
+            _prefs.get(UserPreferences.tmdbRowsSortBy) !=
+                ExternalRowSortBy.none,
         keepPosters: keepPosters,
       );
 

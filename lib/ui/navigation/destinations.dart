@@ -105,6 +105,9 @@ class Destinations {
 
   static const folderBrowse = '/folder/:folderId';
   static const collectionBrowse = '/collection/:collectionId';
+
+  /// A Home or library row's Explore all page, opened with the row as extra.
+  static const rowTitles = '/row';
   static const libraryViewRoute = '/library-view/:libraryId';
   static const genreBrowse = '/genre/:genreName';
   static const studioBrowse = '/studio/:studioName';

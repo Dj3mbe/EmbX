@@ -37,16 +37,106 @@ import 'custom_external_lists_service.dart';
 import 'plugin_sync_service.dart';
 import 'since_you_watched_store.dart';
 
-/// What a home row's See All card opens: the library a Latest row comes from,
-/// or a pinned collection. Null for any other row, merged ones included.
-({String id, bool isCollection})? homeRowSeeAllTarget(HomeRow row) {
-  if (row.id.startsWith('latest_')) {
-    return (id: row.id.substring('latest_'.length), isCollection: false);
+/// The pinned collection or library a row shows the start of, or null for any
+/// other row, merged ones included.
+({String id, bool isCollection, bool isReleased})? homeRowSource(HomeRow row) {
+  for (final (prefix, isReleased) in const [
+    ('latest_', false),
+    ('recently_released_', true),
+  ]) {
+    if (row.id.startsWith(prefix)) {
+      return (
+        id: row.id.substring(prefix.length),
+        isCollection: false,
+        isReleased: isReleased,
+      );
+    }
   }
   final parsed = RowDataSource._parseStableId(row.id);
-  if (parsed?.source != HomeSectionPluginSource.collections) return null;
-  final collectionId = parsed!.additionalData.trim();
-  return collectionId.isEmpty ? null : (id: collectionId, isCollection: true);
+  final id = parsed?.additionalData.trim() ?? '';
+  if (id.isEmpty) return null;
+  return switch (parsed!.source) {
+    HomeSectionPluginSource.collections => (
+      id: id,
+      isCollection: true,
+      isReleased: false,
+    ),
+    HomeSectionPluginSource.library => (
+      id: id,
+      isCollection: false,
+      isReleased: row.id.endsWith(':released:$id'),
+    ),
+    _ => null,
+  };
+}
+
+/// What a row's Explore all card opens.
+enum HomeRowPage {
+  /// The pinned collection's own page.
+  collection,
+
+  /// The server's Collections library.
+  collections,
+
+  /// The row's own list, in the row's order.
+  titles,
+}
+
+/// The rows filled from an outside chart, by id.
+final _chartRowIds = {
+  for (final section in [
+    ...tmdbChartPaths.keys,
+    ...externalCharts.keys,
+    ...imdbChartSections,
+  ])
+    section.serializedName,
+};
+
+extension HomeRowLength on HomeRow {
+  /// Null for a row without a full page, which keeps growing as it scrolls.
+  HomeRowPage? get page {
+    if (id == 'collections') return HomeRowPage.collections;
+    if (homeRowSource(this) case final source?) {
+      return source.isCollection ? HomeRowPage.collection : HomeRowPage.titles;
+    }
+    return _isPlayback ||
+            _chartRowIds.contains(id) ||
+            id.startsWith('topRated_')
+        ? HomeRowPage.titles
+        : null;
+  }
+
+  bool get _isPlayback =>
+      !isAudio &&
+      id != 'resumeAudio' &&
+      (rowType == HomeRowType.resume || rowType == HomeRowType.nextUp);
+
+  /// The row of all collections stays long (owner, Dec 25).
+  bool get _isCapped => page != null && page != HomeRowPage.collections;
+
+  /// Whether scrolling to the row's end asks the server for more of it.
+  bool get canGrow =>
+      hasMore && (items.length < homeRowMaxItems || !_isCapped);
+
+  /// The row as it's drawn.
+  HomeRow get capped => _isCapped ? _cut : this;
+
+  /// The row as it's saved: only the start of one that has a full page, so a
+  /// row that grew long doesn't slow the next start.
+  HomeRow get saved => page != null ? _cut : this;
+
+  HomeRow get _cut => items.length > homeRowMaxItems
+      ? copyWith(items: items.sublist(0, homeRowMaxItems))
+      : this;
+
+  /// Continue Watching and Next Up get the card only when they hold more than
+  /// they show. Any other row can look complete and still have more.
+  bool get offersExploreAll =>
+      items.isNotEmpty &&
+      page != null &&
+      (!_isPlayback ||
+          items.length > homeRowMaxItems ||
+          (items.length == homeRowMaxItems && hasMore));
 }
 
 /// A page of a Recently Added or Recently Released row: what the server sent,
@@ -68,7 +158,10 @@ typedef _MoreOnServer = ({
 class RowDataSource {
   final MediaServerClient _client;
 
-  static const _defaultLimit = 15;
+  static const _defaultLimit = homeRowMaxItems;
+
+  /// Each genre costs a request for its picture, so that row loads fewer.
+  static const _genreLimit = 15;
   static const _maxItems = 100;
 
   /// The row of every collection on the server goes further than other rows.
@@ -229,11 +322,15 @@ class RowDataSource {
     rowType: HomeRowType.liveTvOnNow,
   );
 
-  Future<HomeRow> loadResume(String serverId, {int? startIndex}) async {
+  Future<HomeRow> loadResume(
+    String serverId, {
+    int? startIndex,
+    int limit = _defaultLimit,
+  }) async {
     final response = await _getResumeItemsWithFallback(
       mediaTypes: 'Video',
       startIndex: startIndex,
-      limit: _defaultLimit,
+      limit: limit,
     );
     return _buildRow(
       id: 'resume',
@@ -244,10 +341,14 @@ class RowDataSource {
     );
   }
 
-  Future<HomeRow> loadNextUp(String serverId, {int? startIndex}) async {
+  Future<HomeRow> loadNextUp(
+    String serverId, {
+    int? startIndex,
+    int limit = _defaultLimit,
+  }) async {
     final request = _getNextUpWithFallback(
       startIndex: startIndex,
-      limit: _defaultLimit,
+      limit: limit,
       enableResumable: false,
     );
     final recentlyPlayed = fetchSeriesLastPlayed(_client);
@@ -425,17 +526,18 @@ class RowDataSource {
     String libraryName,
     String serverId, [
     String? collectionType,
+    int limit = _defaultLimit,
   ]) async {
     final hideWatched = _hideWatchedInRecentRows;
     final page = await _loadRecentPage(
       serverId: serverId,
       fetchLimit: latestMediaFetchLimitForCollection(
         collectionType,
-        defaultLimit: _defaultLimit,
+        defaultLimit: limit,
         maxLimit: _maxItems,
         hideWatched: hideWatched,
       ),
-      wanted: _defaultLimit,
+      wanted: limit,
       fetch: (limit) =>
           _getLatestItemsWithFallback(parentId: parentId, limit: limit),
       normalize: (raw, limit) => normalizeLatestMediaItems(
@@ -574,6 +676,7 @@ class RowDataSource {
     String libraryName,
     String serverId, [
     String? collectionType,
+    int limit = _defaultLimit,
   ]) async {
     final hideWatched = _hideWatchedInRecentRows;
     final includeItemTypes = recentlyReleasedItemTypesFor(
@@ -587,11 +690,11 @@ class RowDataSource {
       serverId: serverId,
       fetchLimit: latestMediaFetchLimitForCollection(
         collectionType,
-        defaultLimit: _defaultLimit,
+        defaultLimit: limit,
         maxLimit: _maxItems,
         hideWatched: hideWatched,
       ),
-      wanted: _defaultLimit,
+      wanted: limit,
       fetch: (limit) => _getRecentlyReleasedItemsWithFallback(
         parentId: parentId,
         limit: limit,
@@ -706,7 +809,7 @@ class RowDataSource {
         sortBy: sortBy,
         sortOrder: sortOrder,
         recursive: true,
-        limit: _defaultLimit,
+        limit: _genreLimit,
         fields: 'ItemCounts,PrimaryImageAspectRatio',
         includeItemTypes: browseItemTypes,
       );
@@ -719,7 +822,7 @@ class RowDataSource {
         sortBy: sortBy,
         sortOrder: sortOrder,
         recursive: true,
-        limit: _defaultLimit,
+        limit: _genreLimit,
         includeItemTypes: browseItemTypes,
       );
     }
@@ -736,7 +839,7 @@ class RowDataSource {
       serverId: serverId,
       rowType: HomeRowType.genres,
     );
-    final totalCount = row.items.length < _defaultLimit
+    final totalCount = row.items.length < _genreLimit
         ? row.items.length
         : _maxItems;
     return row.copyWith(totalCount: totalCount);
@@ -1217,11 +1320,15 @@ class RowDataSource {
     );
   }
 
-  Future<HomeRow> loadLibraryResume(String parentId, String serverId) async {
+  Future<HomeRow> loadLibraryResume(
+    String parentId,
+    String serverId, {
+    int limit = _defaultLimit,
+  }) async {
     final response = await _getResumeItemsWithFallback(
       parentId: parentId,
       mediaTypes: 'Video',
-      limit: _defaultLimit,
+      limit: limit,
     );
     return _buildRow(
       id: 'resume_$parentId',
@@ -1232,10 +1339,14 @@ class RowDataSource {
     );
   }
 
-  Future<HomeRow> loadLibraryNextUp(String parentId, String serverId) async {
+  Future<HomeRow> loadLibraryNextUp(
+    String parentId,
+    String serverId, {
+    int limit = _defaultLimit,
+  }) async {
     final request = _getNextUpWithFallback(
       parentId: parentId,
-      limit: _defaultLimit,
+      limit: limit,
     );
     final recentlyPlayed = fetchSeriesLastPlayed(_client);
     final response = await request;
@@ -1598,15 +1709,15 @@ class RowDataSource {
           final browseItemTypes = normalizeBrowsableGenreItemTypes(
             includeItemTypes,
           );
-          final pageCount = (currentOffset / _defaultLimit).ceil();
-          final startIndex = pageCount * _defaultLimit;
+          final pageCount = (currentOffset / _genreLimit).ceil();
+          final startIndex = pageCount * _genreLimit;
           try {
             response = await _client.itemsApi.getGenres(
               sortBy: sortBy,
               sortOrder: genresSortOrder,
               recursive: true,
               startIndex: startIndex,
-              limit: _defaultLimit,
+              limit: _genreLimit,
               fields: 'ItemCounts',
               includeItemTypes: browseItemTypes,
             );
@@ -1617,7 +1728,7 @@ class RowDataSource {
               sortOrder: genresSortOrder,
               recursive: true,
               startIndex: startIndex,
-              limit: _defaultLimit,
+              limit: _genreLimit,
               includeItemTypes: browseItemTypes,
             );
           }
@@ -1808,7 +1919,7 @@ class RowDataSource {
         return (row.items, row.totalCount);
     }
 
-    if (homeRowSeeAllTarget(row)?.isCollection ?? false) {
+    if (homeRowSource(row)?.isCollection ?? false) {
       final shown = {for (final item in row.items) item.id};
       final page = await _withoutHiddenCopies(serverId, [
         for (final item in _parseItems(response, serverId))
@@ -2398,11 +2509,15 @@ class RowDataSource {
   ///
   /// With [keepPosters] each item brings the list's TMDB poster along, for a
   /// row that shows those. The list has it already, so nothing more is asked.
+  ///
+  /// With [startOnly] the list is only read as far as it takes to fill a row.
   Future<List<AggregatedItem>> withLibraryCopies(
     String serverId,
     List<AggregatedItem> items, {
     bool keepPosters = false,
+    bool startOnly = false,
   }) async {
+    if (startOnly) items = await _startOf(serverId, items);
     final keys = [for (final item in items) _providerKeys(item.rawData)];
     final wanted = {for (final itemKeys in keys) ...itemKeys};
     if (wanted.isEmpty) return const [];
@@ -2435,6 +2550,31 @@ class RowDataSource {
           null => null,
         },
     ].nonNulls.toList();
+  }
+
+  /// Titles looked up past a full row, for those a hidden library or the
+  /// parental settings take out of it.
+  static const _chartSpares = 5;
+
+  /// The first of [items] that fill a row, going by the titles matched before.
+  /// A list with too few of those is read whole.
+  Future<List<AggregatedItem>> _startOf(
+    String serverId,
+    List<AggregatedItem> items,
+  ) async {
+    const wanted = homeRowMaxItems + _chartSpares;
+    if (items.length <= wanted) return items;
+    final keys = [for (final item in items) _providerKeys(item.rawData)];
+    final known = await LibraryMatchStore.instance.lookup(
+      '$serverId:${_client.userId}',
+      {for (final itemKeys in keys) ...itemKeys},
+    );
+    var held = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (!keys[i].any((key) => known.ids[key]?.isNotEmpty ?? false)) continue;
+      if (++held == wanted) return items.sublist(0, i + 1);
+    }
+    return items;
   }
 
   /// How many ids one lookup asks for. A hundred keep the query string near

@@ -41,6 +41,8 @@ import '../screens/browse/library_screen.dart';
 import '../screens/detail/item_detail_screen.dart';
 import '../screens/detail/layout/detail_layout.dart';
 import '../screens/detail/item_list_screen.dart';
+import '../screens/home/home_row_page_screen.dart';
+import '../screens/home/home_row_source.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/home/kids_home_screen.dart';
 import '../screens/playback/external_player_host_screen.dart';
@@ -396,6 +398,16 @@ final appRouter = GoRouter(
               ? state.extra as AggregatedItem
               : null,
         );
+      },
+    ),
+    GoRoute(
+      path: Destinations.rowTitles,
+      // The row isn't kept when the system restores the app.
+      redirect: (_, state) =>
+          state.extra is HomeRowPageArgs ? null : Destinations.home,
+      builder: (_, state) {
+        final (:row, :source) = state.extra! as HomeRowPageArgs;
+        return HomeRowPageScreen(row: row, source: source);
       },
     ),
     GoRoute(

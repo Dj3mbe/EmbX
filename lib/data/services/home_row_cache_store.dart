@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../util/platform_detection.dart';
 import '../models/aggregated_item.dart';
 import '../models/home_row.dart';
+import 'row_data_source.dart';
 
 /// Persists the home rows, or a library page's, to a single JSON file so a cold start can paint
 /// cached content immediately, then revalidate in the background.
@@ -77,7 +78,7 @@ class HomeRowCacheStore {
         .where(
           (r) => !r.isLoading && r.items.isNotEmpty && !isTimeBound(r.rowType),
         )
-        .map(_rowToJson)
+        .map((row) => _rowToJson(row.saved))
         .toList(growable: false);
     if (serializable.isEmpty) {
       return _lastWrite = _lastWrite.then((_) => _clear(cacheKey));

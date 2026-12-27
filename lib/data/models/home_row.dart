@@ -22,6 +22,10 @@ enum HomeRowType {
   liveTvFavorites,
 }
 
+/// The most cards a row with a full page draws, as BK's rows do. The rest are
+/// behind its Explore all card.
+const homeRowMaxItems = 20;
+
 class HomeRow {
   final String id;
   final String title;

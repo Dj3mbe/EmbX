@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/home_row.dart';
 import '../../../data/services/home_row_cache_store.dart';
 import '../../../data/services/row_data_source.dart';
@@ -39,7 +40,7 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
   static const _eagerRows = 2;
 
   /// The page size [RowDataSource] asks for.
-  static const _pageSize = 15;
+  static const _pageSize = homeRowMaxItems;
 
   /// The pages last opened, oldest first, so opening one again doesn't wait
   /// for the disk.
@@ -201,6 +202,18 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
     }
   }
 
+  @override
+  Future<List<AggregatedItem>> loadFullRow(HomeRow row) async {
+    final kind = LibraryPageRow.values.firstWhere(
+      (kind) => _rowId(kind) == row.id,
+    );
+    final full = await _fetch(
+      kind,
+      limit: _dropsCards(kind) ? fullPlaybackRow : fullRecentRow,
+    );
+    return _filtered(kind, full).items;
+  }
+
   Future<void> _loadRow(LibraryPageRow kind) async {
     HomeRow? row;
     try {
@@ -220,26 +233,33 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
     _publish();
   }
 
-  Future<HomeRow> _fetch(LibraryPageRow kind) => switch (kind) {
+  Future<HomeRow> _fetch(
+    LibraryPageRow kind, {
+    int limit = homeRowMaxItems,
+  }) => switch (kind) {
     LibraryPageRow.resume => _dataSource.loadLibraryResume(
       libraryId,
       _client.baseUrl,
+      limit: limit,
     ),
     LibraryPageRow.nextUp => _dataSource.loadLibraryNextUp(
       libraryId,
       _client.baseUrl,
+      limit: limit,
     ),
     LibraryPageRow.recentlyAdded => _dataSource.loadLatestMedia(
       libraryId,
       '',
       _client.baseUrl,
       collectionType,
+      limit,
     ),
     LibraryPageRow.recentlyReleased => _dataSource.loadRecentlyReleased(
       libraryId,
       '',
       _client.baseUrl,
       collectionType,
+      limit,
     ),
     LibraryPageRow.topRated => _dataSource.loadLibraryTopRated(
       libraryId,

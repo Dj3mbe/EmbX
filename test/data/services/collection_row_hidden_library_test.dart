@@ -124,10 +124,10 @@ void main() {
 
     expect(
       [for (final film in row.items) film.id],
-      ids([0, 1, 2, 4, for (var n = 6; n < 15; n++) n]),
+      ids([0, 1, 2, 4, for (var n = 6; n < 20; n++) n]),
     );
-    // 13 cards, and the 25 films the server hasn't sent yet.
-    expect(row.totalCount, 13 + 25);
+    // 18 cards, and the 20 films the server hasn't sent yet.
+    expect(row.totalCount, 18 + 20);
     expect(server.hiddenLookups, hasLength(1));
 
     await load('srv-hidden');
@@ -144,10 +144,10 @@ void main() {
       client,
     ).loadMore(row: row, serverId: 'srv-paged', offset: offset);
 
-    expect(server.pages, [15]);
+    expect(server.pages, [20]);
     expect(
       [for (final film in items.skip(row.items.length)) film.id],
-      ids([for (var n = 15; n < 30; n++) if (n != 20) n]),
+      ids([for (var n = 21; n < 40; n++) n]),
     );
     expect(total, 40);
   });
@@ -189,10 +189,45 @@ void main() {
     expect(plain.single.rawData, isNot(contains(tmdbPosterKey)));
   });
 
+  test('a chart is only read as far as the row needs once it is known', () async {
+    await setUpServer(hideCams: false);
+    final list = [
+      for (var n = 0; n < 40; n++)
+        AggregatedItem(
+          id: '${1000 + n}',
+          serverId: 'tmdb',
+          rawData: {
+            'Type': 'Movie',
+            'ProviderIds': {'Tmdb': '${1000 + n}'},
+          },
+        ),
+    ];
+    final source = RowDataSource(client);
+
+    final first = await source.withLibraryCopies(
+      'srv-start',
+      list,
+      startOnly: true,
+    );
+    expect(first, hasLength(39), reason: 'nothing is known yet');
+
+    final next = await source.withLibraryCopies(
+      'srv-start',
+      list,
+      startOnly: true,
+    );
+    expect(
+      [for (final film in next) film.id],
+      ids([0, 1, 2, 3, 4, for (var n = 6; n < 26; n++) n]),
+    );
+
+    expect(await source.withLibraryCopies('srv-start', list), hasLength(39));
+  });
+
   test('a page starts after the whole pages the cards came from', () {
-    expect(HomeViewModel.collectionPagingOffset(0), 15);
-    expect(HomeViewModel.collectionPagingOffset(13), 15);
-    expect(HomeViewModel.collectionPagingOffset(15), 15);
-    expect(HomeViewModel.collectionPagingOffset(27), 30);
+    expect(HomeViewModel.collectionPagingOffset(0), 20);
+    expect(HomeViewModel.collectionPagingOffset(18), 20);
+    expect(HomeViewModel.collectionPagingOffset(20), 20);
+    expect(HomeViewModel.collectionPagingOffset(27), 40);
   });
 }

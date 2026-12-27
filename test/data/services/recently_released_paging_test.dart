@@ -60,7 +60,7 @@ void main() {
         imageTypeLimit: any(named: 'imageTypeLimit'),
         recursive: any(named: 'recursive'),
       ),
-    ).thenAnswer((_) async => _films(30));
+    ).thenAnswer((_) async => _films(35));
 
     final (loaded, total) = await RowDataSource(client)
         .loadMore(row: firstPage(), serverId: 'srv');
@@ -81,9 +81,9 @@ void main() {
       true,
       '1',
       ['Movie'],
-      30,
+      35,
     ]);
-    expect(loaded.map((i) => i.id), [for (var i = 0; i < 30; i++) 'm$i']);
+    expect(loaded.map((i) => i.id), [for (var i = 0; i < 35; i++) 'm$i']);
     expect(total, 100, reason: 'more may follow');
   });
 

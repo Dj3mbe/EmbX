@@ -54,6 +54,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../widgets/embx_whats_new.dart';
 import '../../widgets/exit_confirmation_dialog.dart';
+import '../../widgets/explore_all_art.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../../util/app_exit.dart';
@@ -3281,7 +3282,7 @@ class HomeRowListState extends State<HomeRowList>
     if (!controller.hasClients) return false;
     final rowIndex = widget.viewModel.rows.indexWhere((r) => r.id == rowId);
     if (rowIndex < 0) return false;
-    if (!widget.viewModel.rows[rowIndex].hasMore) return false;
+    if (!widget.viewModel.rows[rowIndex].canGrow) return false;
     final remaining = controller.position.maxScrollExtent - controller.offset;
     if (remaining > _loadMoreTriggerDistance) return false;
     widget.viewModel.loadMoreForRow(rowIndex);
@@ -6029,6 +6030,8 @@ class HomeRowListState extends State<HomeRowList>
     required bool useSeriesThumbs,
     required AppLocalizations l10n,
   }) {
+    final whole = row;
+    row = row.capped;
     final hideWatchProgress = prefs.get(UserPreferences.hideHomeWatchProgress);
     final look = HomeRowLook.of(row, prefs);
     final isRowsV2 = look.cards != HomeRowCards.classic;
@@ -6168,7 +6171,7 @@ class HomeRowListState extends State<HomeRowList>
         ? (_rowGlide(rowIndex)..growth = v2FocusedWidth - v2PortraitWidth)
         : null;
 
-    final rowItems = _showsSeeAll(row, prefs)
+    final rowItems = _showsSeeAll(whole, prefs)
         ? [...row.items, _seeAllItem]
         : row.items;
 
@@ -6242,7 +6245,7 @@ class HomeRowListState extends State<HomeRowList>
           } else {
             _finishSharedPreview();
           }
-          if (index >= row.items.length - 8) {
+          if (row.canGrow && index >= row.items.length - 8) {
             widget.viewModel.loadMoreForRow(rowIndex);
           }
         },
@@ -6264,7 +6267,7 @@ class HomeRowListState extends State<HomeRowList>
         onTap: (_, item) {
           _finishSharedPreview(releaseResources: true);
           if (identical(item, _seeAllItem)) {
-            unawaited(_openSeeAll(row));
+            unawaited(_openSeeAll(whole));
             return;
           }
           if (_playedOnSelect(row, item)) return;
@@ -6287,7 +6290,7 @@ class HomeRowListState extends State<HomeRowList>
         itemBuilder: (ctx, item, idx, isFocused) {
           if (identical(item, _seeAllItem)) {
             return _buildSeeAllCard(
-              row: row,
+              row: whole,
               l10n: l10n,
               width: firstCardWidth,
               aspectRatio: isRowsV2
@@ -7150,38 +7153,47 @@ class HomeRowListState extends State<HomeRowList>
 
   static bool _showsSeeAll(HomeRow row, UserPreferences prefs) =>
       _showsCalendarSeeAll(row, prefs) ||
-      (row.items.isNotEmpty && homeRowSeeAllTarget(row) != null);
+      row.offersExploreAll;
 
   Future<void> _openSeeAll(HomeRow row) async {
     final route = await _seeAllRoute(row);
-    if (route != null && mounted) context.push(route);
+    if (route == null || !mounted) return;
+    final title = _localizedRowTitle(row, AppLocalizations.of(context));
+    final HomeRowPageArgs? args = route == Destinations.rowTitles
+        ? (row: row.copyWith(title: title), source: widget.viewModel)
+        : null;
+    unawaited(context.push(route, extra: args));
   }
 
   static Future<String?> _seeAllRoute(HomeRow row) async {
     if (_calendarRowIds.contains(row.id)) return Destinations.calendarMonth;
-    final target = homeRowSeeAllTarget(row);
-    if (target == null) return null;
-    final serverId = row.items.first.serverId;
-    if (target.isCollection) {
-      return PlatformDetection.isTV
-          ? Destinations.collection(target.id, serverId: serverId)
-          : Destinations.item(target.id, serverId: serverId);
+    switch (row.page) {
+      case null:
+        return null;
+      case HomeRowPage.titles:
+        return Destinations.rowTitles;
+      case HomeRowPage.collection:
+        final id = homeRowSource(row)!.id;
+        final serverId = row.items.first.serverId;
+        return PlatformDetection.isTV
+            ? Destinations.collection(id, serverId: serverId)
+            : Destinations.item(id, serverId: serverId);
+      case HomeRowPage.collections:
+        final views = await GetIt.instance<UserViewsRepository>()
+            .getAllViewsIncludingHidden()
+            .catchError((_) => const <AggregatedLibrary>[]);
+        final library = views
+            .where((view) => view.collectionType.toLowerCase() == 'boxsets')
+            .firstOrNull;
+        return library == null
+            ? null
+            : libraryRoute(
+                library.id,
+                library.collectionType,
+                library.name,
+                serverId: library.serverId,
+              );
     }
-    // Games, music and books each open their own screen, so the library's
-    // type decides the route.
-    final views = await GetIt.instance<UserViewsRepository>()
-        .getAllViewsIncludingHidden()
-        .catchError((_) => const <AggregatedLibrary>[]);
-    final library = views.where((view) => view.id == target.id).firstOrNull;
-    return library == null
-        ? Destinations.library(target.id, serverId: serverId)
-        : libraryRoute(
-            library.id,
-            library.collectionType,
-            library.name,
-            serverId: library.serverId,
-            browse: true,
-          );
   }
 
   Widget _buildSeeAllCard({
@@ -7194,9 +7206,21 @@ class HomeRowListState extends State<HomeRowList>
     required Color focusColor,
     required bool cardExpansion,
   }) {
+    final isCalendar = _calendarRowIds.contains(row.id);
+    final label = isCalendar ? l10n.seeAll : l10n.exploreAll;
     return MediaCard(
-      title: l10n.seeAll,
+      title: label,
       showLabel: false,
+      art: ColoredBox(
+        color: AppColorScheme.onSurface.withValues(
+          alpha: isFocused ? 0.16 : 0.08,
+        ),
+        child: ExploreAllArt(
+          label: label,
+          icon: isCalendar ? Icons.calendar_month : Icons.arrow_forward,
+          isFocused: isFocused,
+        ),
+      ),
       width: width,
       aspectRatio: aspectRatio,
       classicHomeLabel: !isRowsV2,
@@ -7204,26 +7228,6 @@ class HomeRowListState extends State<HomeRowList>
       focusColor: focusColor,
       cardFocusExpansion: cardExpansion,
       externalIsFocused: isFocused,
-      imageOverlays: [
-        // MediaCard centers the title as placeholder text, so the icon sits
-        // a fixed distance above the middle to stay clear of it on short cards.
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 64),
-            child: Center(
-              child: Icon(
-                _calendarRowIds.contains(row.id)
-                    ? Icons.calendar_month
-                    : Icons.grid_view_rounded,
-                size: 32,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-        ),
-      ],
       onTap: () {
         _finishSharedPreview(releaseResources: true);
         unawaited(_openSeeAll(row));

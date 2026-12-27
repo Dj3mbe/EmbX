@@ -15,6 +15,7 @@ import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/focus/dpad_keys.dart';
 import '../../../navigation/destinations.dart';
+import '../../../widgets/explore_all_art.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../detail_layout_metrics.dart';
@@ -584,31 +585,7 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
               width: 3,
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: onSurface.withValues(alpha: _focused ? 0.24 : 0.14),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.arrow_forward, color: onSurface, size: 24),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                widget.label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: onSurface.withValues(alpha: _focused ? 1 : 0.85),
-                  fontSize: 15.5,
-                  height: 18.5 / 15.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+          child: ExploreAllArt(label: widget.label, isFocused: _focused),
         ),
       ),
     );

@@ -165,7 +165,7 @@ void main() {
   });
 
   group('loadLatestMedia and latest_ paging with TotalRecordCount equal to returned list length', () {
-    test('keeps Load More available for a full 15-item movie page and 30-item next page', () async {
+    test('keeps Load More available for a full 20-item movie page and 40-item next page', () async {
       final itemsApi = _MockItemsApi();
       when(
         () => itemsApi.getLatestItems(
@@ -177,7 +177,7 @@ void main() {
           imageTypeLimit: any(named: 'imageTypeLimit'),
         ),
       ).thenAnswer((invocation) async {
-        final limit = invocation.namedArguments[#limit] as int? ?? 15;
+        final limit = invocation.namedArguments[#limit] as int? ?? 20;
         final items = [
           for (var i = 0; i < limit; i++)
             <String, dynamic>{
@@ -194,14 +194,14 @@ void main() {
       final dataSource = RowDataSource(client);
 
       final row = await dataSource.loadLatestMedia('lib1', 'Movies', 'srv1', 'movies');
-      expect(row.items, hasLength(15));
+      expect(row.items, hasLength(20));
       expect(row.totalCount, 100);
 
       final (pagedItems, pagedTotal) = await dataSource.loadMore(
         row: row,
         serverId: 'srv1',
       );
-      expect(pagedItems, hasLength(30));
+      expect(pagedItems, hasLength(40));
       expect(pagedTotal, 100);
     });
 
@@ -227,12 +227,12 @@ void main() {
           hideWatched: any(named: 'hideWatched'),
         ),
       ).thenAnswer((invocation) async {
-        final limit = invocation.namedArguments[#limit] as int? ?? 15;
+        final limit = invocation.namedArguments[#limit] as int? ?? 20;
         requestedLimits.add(limit);
-        if (limit == 60) {
-          // 60 episodes from only 5 series, as when Silo hides watched items itself.
+        if (limit == 80) {
+          // 80 episodes from only 5 series, as when Silo hides watched items itself.
           final items = [
-            for (var i = 0; i < 60; i++)
+            for (var i = 0; i < 80; i++)
               <String, dynamic>{
                 'Id': 'ep-$i',
                 'Name': 'Episode $i',
@@ -241,7 +241,7 @@ void main() {
                 'SeriesName': 'Series ${i % 5}',
               },
           ];
-          return {'Items': items, 'TotalRecordCount': 60};
+          return {'Items': items, 'TotalRecordCount': 80};
         } else {
           // The 500 item retry brings back 100 episodes from 20 series.
           final items = [
@@ -263,8 +263,8 @@ void main() {
       final dataSource = RowDataSource(client);
 
       final row = await dataSource.loadRecentlyReleased('lib1', 'TV Shows', 'srv1', 'tvshows');
-      expect(requestedLimits, [60, 500]);
-      expect(row.items.length, 15);
+      expect(requestedLimits, [80, 500]);
+      expect(row.items.length, 20);
     });
 
     test('preserves hasMore and reportedTotal for an expanded fetch with additional visible items', () async {
@@ -286,9 +286,9 @@ void main() {
           imageTypeLimit: any(named: 'imageTypeLimit'),
         ),
       ).thenAnswer((invocation) async {
-        // The expanded read asks for 45 and the server has 22, 4 of them watched.
+        // The expanded read asks for 80 and the server has 27, 4 of them watched.
         final items = [
-          for (var i = 0; i < 22; i++)
+          for (var i = 0; i < 27; i++)
             <String, dynamic>{
               'Id': 'movie-$i',
               'Name': 'Movie $i',
@@ -304,8 +304,8 @@ void main() {
       final dataSource = RowDataSource(client);
 
       final row = await dataSource.loadLatestMedia('lib1', 'Movies', 'srv1', 'movies');
-      expect(row.items, hasLength(15));
-      expect(row.totalCount, 22);
+      expect(row.items, hasLength(20));
+      expect(row.totalCount, 27);
     });
 
     test('loadMore preserves pagination state when expanded retry fails on partial page', () async {
@@ -330,10 +330,10 @@ void main() {
       ).thenAnswer((invocation) async {
         final limit = invocation.namedArguments[#limit] as int;
         requestedLimits.add(limit);
-        if (limit == 30) {
-          // 30 episodes from 20 series fold into 20 cards, short of the 30 wanted.
+        if (limit == 35) {
+          // 35 episodes from 20 series fold into 20 cards, short of the 35 wanted.
           final items = [
-            for (var i = 0; i < 30; i++)
+            for (var i = 0; i < 35; i++)
               <String, dynamic>{
                 'Id': 'ep-$i',
                 'Name': 'Episode $i',
@@ -372,7 +372,7 @@ void main() {
         row: existingRow,
         serverId: 'srv1',
       );
-      expect(requestedLimits, [30, 500]);
+      expect(requestedLimits, [35, 500]);
       expect(items, hasLength(20));
       expect(totalCount, 100);
       expect(items.length < totalCount, isTrue);
@@ -400,10 +400,10 @@ void main() {
       ).thenAnswer((invocation) async {
         final limit = invocation.namedArguments[#limit] as int;
         requestedLimits.add(limit);
-        if (limit == 60) {
-          // A TV row reads 60 first, and 60 episodes from 8 series fold into 8 cards, short of 15.
+        if (limit == 80) {
+          // A TV row reads 80 first, and 80 episodes from 8 series fold into 8 cards, short of 20.
           final items = [
-            for (var i = 0; i < 60; i++)
+            for (var i = 0; i < 80; i++)
               <String, dynamic>{
                 'Id': 'ep-$i',
                 'Name': 'Episode $i',
@@ -412,7 +412,7 @@ void main() {
                 'SeriesName': 'Series ${i % 8}',
               },
           ];
-          return {'Items': items, 'TotalRecordCount': 80};
+          return {'Items': items, 'TotalRecordCount': 90};
         } else {
           throw Exception('Server timeout');
         }
@@ -423,9 +423,9 @@ void main() {
       final dataSource = RowDataSource(client);
 
       final row = await dataSource.loadLatestMedia('lib1', 'TV', 'srv1', 'tvshows');
-      expect(requestedLimits, [60, 500]);
+      expect(requestedLimits, [80, 500]);
       expect(row.items, hasLength(8));
-      expect(row.totalCount, 80);
+      expect(row.totalCount, 90);
       expect(row.hasMore, isTrue);
     });
 
@@ -453,10 +453,10 @@ void main() {
       ).thenAnswer((invocation) async {
         final limit = invocation.namedArguments[#limit] as int;
         requestedLimits.add(limit);
-        if (limit != 60) throw Exception('Server timeout');
+        if (limit != 80) throw Exception('Server timeout');
         return {
           'Items': [
-            for (var i = 0; i < 60; i++)
+            for (var i = 0; i < 80; i++)
               <String, dynamic>{
                 'Id': 'ep-$i',
                 'Name': 'Episode $i',
@@ -465,7 +465,7 @@ void main() {
                 'SeriesName': 'Series ${i % 8}',
               },
           ],
-          'TotalRecordCount': 80,
+          'TotalRecordCount': 90,
         };
       });
 
@@ -474,9 +474,9 @@ void main() {
       final dataSource = RowDataSource(client);
 
       final row = await dataSource.loadRecentlyReleased('lib1', 'TV', 'srv1', 'tvshows');
-      expect(requestedLimits, [60, 500]);
+      expect(requestedLimits, [80, 500]);
       expect(row.items, hasLength(8));
-      expect(row.totalCount, 80);
+      expect(row.totalCount, 90);
       expect(row.hasMore, isTrue);
     });
 
@@ -522,10 +522,10 @@ void main() {
       ).thenAnswer((invocation) async {
         final limit = invocation.namedArguments[#limit] as int;
         requestedLimits.add(limit);
-        if (limit == 23) {
-          // 23 episodes from only 3 series fold into 3 cards, fewer than the 8 already shown.
+        if (limit == 28) {
+          // 28 episodes from only 3 series fold into 3 cards, fewer than the 8 already shown.
           final items = [
-            for (var i = 0; i < 23; i++)
+            for (var i = 0; i < 28; i++)
               <String, dynamic>{
                 'Id': 'ep-$i',
                 'Name': 'Episode $i',
@@ -549,7 +549,7 @@ void main() {
         serverId: 'srv1',
       );
 
-      expect(requestedLimits, [23, 500]);
+      expect(requestedLimits, [28, 500]);
       // The 8 cards already shown stay instead of shrinking to 3.
       expect(items, hasLength(8));
       expect(items.map((e) => e.id), initialItems.map((e) => e.id));
