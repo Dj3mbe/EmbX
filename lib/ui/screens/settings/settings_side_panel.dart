@@ -112,6 +112,7 @@ import '../../widgets/nav_styles/nav_style_labels.dart';
 import '../../widgets/downloads_nav_slot.dart';
 import '../../widgets/support_dialog.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../detail/phone/phone_detail_parts.dart';
 import '../home/home_row_look.dart';
 import '../home/home_view_model.dart';
 import 'appearance_theme_screen.dart';
@@ -172,6 +173,7 @@ part 'panel/automation_queue_screen.dart';
 part 'panel/advanced_options_screen.dart';
 part 'panel/settings_panel_tiles.dart';
 part 'panel/embx_settings_rail.dart';
+part 'panel/phone_settings_home.dart';
 part 'panel/embx_settings_pages.dart';
 part 'panel/embx_advanced_help.dart';
 
@@ -315,14 +317,15 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   int _categoryIndex = 0;
   String? _shownCategory;
 
-  /// The category a search result belongs to while its screen is open, since
-  /// that screen sits on top of whichever tab the search started from.
-  _SettingsCategory? _searchedCategory;
-
   /// On a TV the list can't take focus while the pill or search has it, so a
   /// category screen's own initial focus doesn't pull the D-pad off the pill
   /// while categories are being browsed.
   bool _topBarFocused = PlatformDetection.useLeanbackUi;
+
+  /// Whether a phone shows a section in place of the list of them, and
+  /// whether it shows the search.
+  bool _sectionOpen = false;
+  bool _searchOpen = false;
 
   bool get _tv => PlatformDetection.useLeanbackUi;
   bool get _phone => PlatformDetection.useMobileUi;
@@ -476,11 +479,66 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       navigator.pop();
       return true;
     }
+    if (_sectionOpen || _searchOpen) {
+      _showPhoneHome();
+      return true;
+    }
     if (!_phone && !_topBarHasFocus) {
       _focusTopBar();
       return true;
     }
     return false;
+  }
+
+  void _showPhoneHome() {
+    _searchController.clear();
+    _shownCategory = null;
+    setState(() => _sectionOpen = _searchOpen = false);
+  }
+
+  void _openPhoneSection(int index) {
+    _searchController.clear();
+    _describeCategory(_categories[index]);
+    setState(() {
+      _categoryIndex = index;
+      _sectionOpen = true;
+      _searchOpen = false;
+    });
+  }
+
+  void _openPhoneSearch() {
+    setState(() => _searchOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFieldFocus.requestFocus();
+    });
+  }
+
+  /// Opens the section a search result belongs to, with [screen] over it
+  /// unless the section's own page is the result.
+  void _openPhoneResult(
+    AppLocalizations l10n,
+    List<String> path,
+    Widget screen,
+  ) {
+    final subtitles = path.length > 1 && path[1] == l10n.subtitles;
+    final title = subtitles
+        ? l10n.subtitles
+        : switch (path.firstOrNull) {
+            final first when first == l10n.account => _accountTitle,
+            final first
+                when first == l10n.aboutTitle || first == l10n.storage =>
+              _aboutTitle,
+            final first => first,
+          };
+    final index = _categories.indexWhere((c) => c.title == title);
+    _openPhoneSection(index < 0 ? 0 : index);
+    final own = subtitles ? 2 : 1;
+    if (path.length <= own && path.firstOrNull != l10n.storage) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final list = _listNavKey.currentContext;
+      if (list == null) return;
+      unawaited(list.pushSettingsScreen(screen, previewPath: path));
+    });
   }
 
   void _onSearchChanged() {
@@ -697,6 +755,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       ];
     }
     if (_tv) return _embxCategories(l10n);
+    if (_phone) return _phoneCategories(l10n, showAdmin: showAdmin);
     return [
       if (showAdmin)
         _SettingsCategory(
@@ -764,6 +823,56 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     ];
   }
 
+  static const _accountTitle = 'Account & Server';
+  static const _aboutTitle = 'Support & About';
+
+  /// The TV's sections over the phone's own pages.
+  List<_SettingsCategory> _phoneCategories(
+    AppLocalizations l10n, {
+    required bool showAdmin,
+  }) {
+    final [general, appearance, playback, subtitles, account, about] =
+        _embxCategories(l10n);
+    _SettingsCategory section(
+      _SettingsCategory tv,
+      Widget Function() screen, {
+      bool preview = true,
+    }) => _SettingsCategory(
+      tv.title,
+      tv.subtitle,
+      screen,
+      icon: tv.icon,
+      preview: preview,
+    );
+    return [
+      section(general, () => const _GeneralScreen()),
+      section(appearance, () => const _AppearanceScreen()),
+      section(playback, () => const _PlaybackCategoryScreen()),
+      section(subtitles, () => const SubtitleSettingsScreen()),
+      section(
+        account,
+        () => _AccountScreen(
+          onOpenAdmin: showAdmin
+              ? () {
+                  _closeSettingsPanel();
+                  context.navigateTopLevel(Destinations.admin);
+                }
+              : null,
+        ),
+        preview: false,
+      ),
+      if (_integrationsOffered)
+        _SettingsCategory(
+          l10n.integrations,
+          '${l10n.calendar}, ${l10n.notificationsTitle}',
+          () => const _ServicesScreen(),
+          preview: false,
+          icon: Icons.extension_outlined,
+        ),
+      section(about, () => const _AboutCategoryScreen(), preview: false),
+    ];
+  }
+
   /// EmbX's six sections, in the rail's order.
   List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
     _SettingsCategory(
@@ -790,13 +899,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       icon: Icons.closed_caption_outlined,
     ),
     _SettingsCategory(
-      'Account & Server',
+      _accountTitle,
       'Server, sign-in and parental controls',
       () => const _AccountScreen(),
       icon: Icons.person_outline,
     ),
     _SettingsCategory(
-      'Support & About',
+      _aboutTitle,
       'Help, version and legal',
       () => const _AboutCategoryScreen(),
       icon: Icons.info_outline,
@@ -846,6 +955,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       );
     }
 
+    if (_phone) {
+      return SettingsPreviewScope(
+        controller: _preview,
+        child: _buildPhone(context, l10n, showAdmin, kidsMode),
+      );
+    }
+
     final searching = _query.isNotEmpty && !kidsMode;
     final list = _buildListColumn(context, l10n, showAdmin, searching);
     // The strip keeps a fixed height, so its labels stop growing at the scale
@@ -859,9 +975,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         selectedIndex: _categoryIndex,
         onChanged: _selectCategory,
         focusNode: _pillFocus,
-        alignment: _phone ? Alignment.centerLeft : Alignment.center,
         onVerticalNavigation: (isUp) {
-          if (isUp || _phone) return false;
+          if (isUp) return false;
           _enterList();
           return true;
         },
@@ -878,9 +993,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
 
     return SettingsPreviewScope(
       controller: _preview,
-      child: _phone
-          ? _buildPhone(context, l10n, pill, search, list, searching)
-          : _buildWide(context, l10n, pill, search, list),
+      child: _buildWide(context, l10n, pill, search, list),
     );
   }
 
@@ -1139,98 +1252,136 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   Widget _buildPhone(
     BuildContext context,
     AppLocalizations l10n,
-    Widget pill,
-    Widget search,
-    Widget list,
-    bool searching,
+    bool showAdmin,
+    bool kidsMode,
+  ) {
+    final Widget page;
+    if (_searchOpen && !kidsMode) {
+      page = Column(
+        children: [
+          _PhoneSearchHeader(
+            onBack: _showPhoneHome,
+            field: _SettingsSearchField(
+              controller: _searchController,
+              focusNode: _searchFieldFocus,
+              tvFieldKey: _searchTvFieldKey,
+              hint: l10n.settingsSearchHint,
+              onClear: _searchController.clear,
+            ),
+          ),
+          Expanded(
+            child: _query.isEmpty
+                ? const SizedBox.shrink()
+                : _buildSearchResults(context, l10n, showAdmin),
+          ),
+        ],
+      );
+    } else if (_sectionOpen) {
+      page = _buildPhoneSection(context, l10n, showAdmin);
+    } else {
+      page = _PhoneSettingsHome(
+        categories: _categories,
+        onOpen: _openPhoneSection,
+        onClose: _closeSettingsPanel,
+        onSearch: kidsMode ? null : _openPhoneSearch,
+        onSignOut: kidsMode ? null : () => unawaited(_confirmSignOut()),
+      );
+    }
+    return Scaffold(
+      backgroundColor: AppColorScheme.background,
+      // An opened folding phone keeps the clock in a screen corner, over the
+      // end of the header.
+      body: SafeArea(
+        bottom: false,
+        child: _PhoneSettingsFrame(child: page),
+      ),
+    );
+  }
+
+  Widget _buildPhoneSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool showAdmin,
   ) {
     final prefs = GetIt.instance<UserPreferences>();
     final previewHidden = prefs.get(UserPreferences.settingsPreviewHidden);
-    final category = _searchedCategory ?? _categories[_categoryIndex];
+    final category = _categories[_categoryIndex];
+    final list = _buildListColumn(context, l10n, showAdmin, false);
+    final header = _PhoneSettingsHeader(
+      onBack: _handleBack,
+      title: category.title,
+    );
+    final preview = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: _PhoneLivePreview(
+        hidden: previewHidden,
+        onToggle: () async {
+          await prefs.set(
+            UserPreferences.settingsPreviewHidden,
+            !previewHidden,
+          );
+          if (mounted) setState(() {});
+        },
+      ),
+    );
     // An opened folding phone or a tablet on its side has the room desktop
     // uses to keep the preview beside the list.
     final size = MediaQuery.sizeOf(context);
     final twoPane =
         PlatformDetection.hasTabletSizedScreen(size) &&
         size.width > size.height;
-    final head = [
-      Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: search),
-      if (_categories.length > 1)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: pill,
+    // Half open like a laptop, the preview stands on the upper half and the
+    // settings lie on the lower one.
+    if (DeviceHinge.isLaptopPosture(context)) {
+      return DeviceHinge.splitAtFold(
+        context,
+        topOffset: MediaQuery.paddingOf(context).top,
+        upper: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: _buildPreviewPane(context, sideBySide: true),
         ),
-    ];
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: _closeSettingsPanel,
-          icon: const Icon(Icons.close),
+        lower: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [header, Expanded(child: list)],
         ),
-        automaticallyImplyLeading: false,
-        title: Text(l10n.settings),
-      ),
-      // An opened folding phone keeps the clock in a screen corner, over the
-      // end of the search field.
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        // Half open like a laptop, the preview stands on the upper half and
-        // the settings lie on the lower one.
-        child: DeviceHinge.isLaptopPosture(context)
-            ? DeviceHinge.splitAtFold(
-                context,
-                topOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-                upper: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: _buildPreviewPane(context, sideBySide: true),
-                ),
-                lower: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...head,
-                    Expanded(child: list),
-                  ],
-                ),
-              )
-            : Column(
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        if (twoPane)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ...head,
-                  if (twoPane)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: list),
-                            const SizedBox(width: 16),
-                            Expanded(child: _buildPreviewPane(context)),
-                          ],
-                        ),
-                      ),
-                    )
-                  else ...[
-                    if (!searching && category.preview)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: _PhoneLivePreview(
-                          hidden: previewHidden,
-                          onToggle: () async {
-                            await prefs.set(
-                              UserPreferences.settingsPreviewHidden,
-                              !previewHidden,
-                            );
-                            if (mounted) setState(() {});
-                          },
-                        ),
-                      ),
-                    Expanded(child: list),
-                  ],
+                  Expanded(child: list),
+                  const SizedBox(width: 16),
+                  Expanded(child: _buildPreviewPane(context)),
                 ],
               ),
-      ),
+            ),
+          )
+        else if (category.preview &&
+            !previewHidden &&
+            PhoneDetail.isShort(context))
+          // Over the list, it would leave a phone on its side no list at all.
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 3, child: list),
+                Expanded(flex: 2, child: SingleChildScrollView(child: preview)),
+              ],
+            ),
+          )
+        else ...[
+          if (category.preview) preview,
+          Expanded(child: list),
+        ],
+      ],
     );
   }
 
@@ -1247,27 +1398,19 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       showAdmin: showAdmin,
       showThemeEditor: _showThemeEditorEntry,
       push: (screen) {
+        if (_phone) {
+          _openPhoneResult(l10n, openingPath ?? const [], screen);
+          return;
+        }
         final navigatorContext = _listNavKey.currentContext;
         _searchController.clear();
         if (navigatorContext == null) return;
-        final before = _searchedCategory;
-        final title = openingPath?.firstOrNull;
-        setState(() {
-          _searchedCategory = _categories
-              .where((c) => c.title == title)
-              .firstOrNull;
-        });
-        // Switching tabs removes the screen, which also completes this future.
         unawaited(
-          navigatorContext
-              .pushSettingsScreen(
-                screen,
-                returnFocus: _phone ? null : _pillFocus,
-                previewPath: openingPath,
-              )
-              .then((_) {
-                if (mounted) setState(() => _searchedCategory = before);
-              }),
+          navigatorContext.pushSettingsScreen(
+            screen,
+            returnFocus: _pillFocus,
+            previewPath: openingPath,
+          ),
         );
       },
       openAdmin: () {

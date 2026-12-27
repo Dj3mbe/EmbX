@@ -33,7 +33,11 @@ class _PlaybackCategoryScreen extends StatelessWidget {
                 ),
               ],
             ),
-            _SectionHeader(l10n.settingsAudioAndSubtitlesSection),
+            _SectionHeader(
+              PlatformDetection.useMobileUi
+                  ? l10n.audio
+                  : l10n.settingsAudioAndSubtitlesSection,
+            ),
             adaptiveListSection(
               children: [
                 _TvSettingsListTile(
@@ -44,14 +48,16 @@ class _PlaybackCategoryScreen extends StatelessWidget {
                     const _AudioPreferencesScreen(),
                   ),
                 ),
-                _TvSettingsListTile(
-                  leading: const Icon(Icons.subtitles),
-                  title: Text(l10n.subtitles),
-                  subtitle: Text(l10n.subtitlePreferencesDescription),
-                  onTap: () => context.pushSettingsScreen(
-                    const SubtitleSettingsScreen(),
+                // A section of its own on a phone.
+                if (!PlatformDetection.useMobileUi)
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.subtitles),
+                    title: Text(l10n.subtitles),
+                    subtitle: Text(l10n.subtitlePreferencesDescription),
+                    onTap: () => context.pushSettingsScreen(
+                      const SubtitleSettingsScreen(),
+                    ),
                   ),
-                ),
               ],
             ),
             _SectionHeader(l10n.settingsSkippingAndQueueSection),

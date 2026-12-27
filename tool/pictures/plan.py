@@ -114,9 +114,27 @@ if want('phone', 'title'):
     page('/item/501', 'phone-playlist'); side('phone-playlist'); back()
     page('/item/201s1e4', 'phone-episode'); side('phone-episode'); swipe(900); shot('phone-episode-s1'); back()
     long('phone')
+def settings(device, search):
+    page('/settings', f'{device}-settings'); side(f'{device}-settings'); back()
+    # The older Settings had these in a strip along the top, and Subtitles under Playback
+    for name, older, inside in (('General', 'General', None), ('Appearance', 'Appearance', 'Home Screen'), ('Playback', 'Playback', 'Player'),
+                                ('Subtitles', 'Playback', None), ('Account & Server', 'Account', None), ('Support & About', 'About', None)):
+        do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+        if not tap(name, 'text', wait=4) and older != name:
+            tap(older, 'text', wait=4)
+            if name == 'Subtitles': tap(name, 'text', wait=4)
+        name = f"{device}-settings-{name.split(' ')[0].lower()}"
+        time.sleep(1); shot(name); side(name)
+        if inside and tap(inside, 'text', wait=4): shot(f'{name}-inside'); side(f'{name}-inside')
+        back()
+    do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+    if not tap('Search settings', wait=3): tap_at(*search)
+    shot(f'{device}-settings-search'); sh('input text subt'); time.sleep(2); do('settle', seconds=4); shot(f'{device}-settings-search-results')
+    sh('input text zz'); time.sleep(2); shot(f'{device}-settings-search-none')
+    back()
 if want('phone', 'settings'):
     if ONLY: start('phone')
-    page('/settings', 'phone-settings'); side('phone-settings'); back()
+    settings('phone', (980, 160))
     page('/calendar', 'phone-calendar'); side('phone-calendar'); back()
 if want('player'):
     if ONLY: start('phone')
@@ -145,13 +163,14 @@ if want('player'):
     page('/item/201s1e4', 'phone-small-episode'); tap('Resume', 'text', exact=False)
     player('phone-small', {'Subtitles': (826, 974), 'Audio': (1015, 974), 'Turn': (1960, 974)}); back()
 TABLET = {'title': (('/item/101', 'movie'), ('/item/201', 'show'), ('/item/201s1e4', 'episode'), ('/item/301', 'person'), ('/item/402', 'collection'), ('/item/501', 'playlist')),
-          'settings': (('/settings', 'settings'), ('/calendar', 'calendar'))}
+          'settings': (('/calendar', 'calendar'),)}
 if want('phone', 'home', 'player', 'library', *TABLET): start('phone', '1600x2560', 320)
 if want('phone', 'home'): shot('phone-tablet-home'); side('phone-tablet-home')
 for group, pages in TABLET.items():
     if not want('phone', group): continue
     for route, name in pages: page(route, f'phone-tablet-{name}'); side(f'phone-tablet-{name}'); back()
 if want('phone', 'title'): long('phone-tablet')
+if want('phone', 'settings'): settings('phone-tablet', (1530, 110))
 if want('phone', 'library'): library('phone-tablet', (1560, 1300)); search('phone-tablet')
 if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)

@@ -3,7 +3,11 @@ part of '../settings_side_panel.dart';
 /// Account & Server: the server in use, sign-in and PIN, then
 /// Kids Mode and parental controls.
 class _AccountScreen extends StatelessWidget {
-  const _AccountScreen();
+  const _AccountScreen({this.onOpenAdmin});
+
+  /// Null for who can't administer the server, and where Settings lists it
+  /// as a section.
+  final VoidCallback? onOpenAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +38,13 @@ class _AccountScreen extends StatelessWidget {
                   subtitle: Text(server.address),
                   trailing: const SizedBox.shrink(),
                 ),
+                if (onOpenAdmin != null)
+                  _TvSettingsListTile(
+                    leading: const Icon(Icons.admin_panel_settings),
+                    title: Text(l10n.administration),
+                    subtitle: Text(l10n.settingsAdministrationSubtitle),
+                    onTap: onOpenAdmin,
+                  ),
               ],
             ),
           ],

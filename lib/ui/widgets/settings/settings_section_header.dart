@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../screens/settings/settings_app_bar.dart';
 import 'embx_settings_style.dart';
 import 'package:flutter/rendering.dart';
 
@@ -13,6 +14,20 @@ class SettingsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (embxSettingsRows(context)) return EmbxSettingsGroupTitle(text);
+    if (SettingsPhoneFrame.holds(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 16, 6),
+        child: Text(
+          text.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12.5,
+            letterSpacing: 1,
+            fontWeight: FontWeight.w600,
+            color: EmbxSettingsMetrics.secondaryText,
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(
