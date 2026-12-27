@@ -1177,7 +1177,12 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     List<String>? excludeTypes;
     bool? collapseBoxSets;
     bool recursive = true;
-    String sortBy = _sortBy.apiValue;
+    // Films would all land behind the shows in a list that mixes them.
+    final listsOnlyShows =
+        isSeriesLibrary && !(includeItemTypes?.contains('Movie') ?? false);
+    String sortBy = _sortBy == LibrarySortBy.datePlayed && listsOnlyShows
+        ? LibrarySortBy.seriesDatePlayedApiValue
+        : _sortBy.apiValue;
     final isAlbumArtistBrowse =
         includeItemTypes != null &&
         includeItemTypes!.length == 1 &&

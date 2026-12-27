@@ -41,7 +41,7 @@ String bkSortLabel(LibrarySortBy sort, AppLocalizations l10n) =>
       LibrarySortBy.criticRating => l10n.playlistSortCriticRating,
       LibrarySortBy.resolution => l10n.resolution,
       LibrarySortBy.bitrate => l10n.bitrate,
-      LibrarySortBy.datePlayed => l10n.sortDateViewed,
+      LibrarySortBy.datePlayed => l10n.playlistSortLastPlayed,
       LibrarySortBy.playCount => l10n.sortPlays,
       _ => sort.displayName,
     };

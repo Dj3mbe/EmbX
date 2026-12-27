@@ -833,6 +833,11 @@ enum LibrarySortBy {
   final String apiValue;
   final String displayName;
 
+  /// [datePlayed] for a list of shows. A show has no play date of its own, so
+  /// the server reads the newest one among its episodes.
+  static const seriesDatePlayedApiValue =
+      'SeriesDatePlayed,DatePlayed,SortName';
+
   /// Whether the row this option belongs to reads from its own endpoint rather
   /// than sorting through the Items API. Rows that know about the endpoint act
   /// on this, and everything else falls back to [apiValue].
@@ -868,10 +873,12 @@ enum LibrarySortBy {
     }
 
     // BK's list, less what Emby can't sort on: one community score stands in
-    // for IMDb and TMDB, and there's no audience score or watch progress.
+    // for IMDb and TMDB, and there's no audience score or watch progress. Last
+    // Played comes second, as the end of the list is below a TV's edge.
     if (isMovieOrSeriesLibrary) {
       return [
         name,
+        datePlayed,
         dateAdded,
         if (isSeriesLibrary) ...[dateEpisodeAdded, latestEpisodeAirDate],
         premiereDate,
@@ -881,7 +888,6 @@ enum LibrarySortBy {
         communityRating,
         criticRating,
         if (!isSeriesLibrary) ...[resolution, bitrate],
-        datePlayed,
         playCount,
       ];
     }

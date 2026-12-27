@@ -363,7 +363,7 @@ Comparable<Object>? _sortValue(AggregatedItem item, String field) =>
       'Runtime' => item.runTimeTicks,
       'CriticRating' => item.criticRating,
       'CommunityRating' => item.communityRating,
-      'DatePlayed' => item.lastPlayedDate,
+      'DatePlayed' || 'SeriesDatePlayed' => item.lastPlayedDate,
       'PlayCount' => (item.rawData['UserData'] as Map?)?['PlayCount'] as num?,
       _ => null,
     } as Comparable<Object>?;

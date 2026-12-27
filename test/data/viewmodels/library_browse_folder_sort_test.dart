@@ -16,6 +16,7 @@ class _FakeItemsApi implements ItemsApi {
 
   final String? collectionType;
   final List<String?> requestedSorts = <String?>[];
+  final List<String?> requestedOrders = <String?>[];
   final List<bool?> requestedRecursive = <bool?>[];
   final List<List<String>?> requestedIncludes = <List<String>?>[];
   final List<List<String>?> requestedExcludes = <List<String>?>[];
@@ -71,6 +72,7 @@ class _FakeItemsApi implements ItemsApi {
     bool? enableUserData,
   }) async {
     requestedSorts.add(sortBy);
+    requestedOrders.add(sortOrder);
     requestedRecursive.add(recursive);
     requestedIncludes.add(includeItemTypes);
     requestedExcludes.add(excludeItemTypes);
@@ -145,6 +147,7 @@ Future<LibraryBrowseViewModel> _viewModel(
   _FakeItemsApi api, {
   LibrarySortBy? savedSort,
   UserPreferences? prefs,
+  List<String>? includeItemTypes,
 }) async {
   final usedPrefs = prefs ?? await _prefs();
   if (savedSort != null) {
@@ -152,6 +155,7 @@ Future<LibraryBrowseViewModel> _viewModel(
   }
   return LibraryBrowseViewModel(
     libraryId: 'mixed',
+    includeItemTypes: includeItemTypes,
     client: _FakeClient(api),
     prefs: usedPrefs,
     mdbListRepository: _FakeMdbListRepository(),
@@ -215,6 +219,64 @@ void main() {
 
     expect(vm.sortBy, LibrarySortBy.premiereDate);
     expect(api.requestedSorts.first, 'PremiereDate,SortName');
+  });
+
+  group('Last Played', () {
+    test('is the second sort in the shows and movies libraries', () {
+      for (final isSeries in [true, false]) {
+        final options = LibrarySortBy.optionsFor(
+          isSeriesLibrary: isSeries,
+          isMovieOrSeriesLibrary: true,
+        );
+        expect(options[1], LibrarySortBy.datePlayed);
+        expect(options.toSet(), hasLength(options.length));
+      }
+    });
+
+    test('sorts shows by their newest played episode, latest first', () async {
+      final prefs = await _prefs();
+      final api = _FakeItemsApi(collectionType: 'tvshows');
+      final vm = await _viewModel(api, prefs: prefs);
+      await vm.load();
+
+      await vm.pickSort(LibrarySortBy.datePlayed, SortDirection.descending);
+
+      expect(
+        api.requestedSorts.last,
+        LibrarySortBy.seriesDatePlayedApiValue,
+      );
+      expect(api.requestedOrders.last, 'Descending');
+
+      final again = _FakeItemsApi(collectionType: 'tvshows');
+      final reopened = await _viewModel(again, prefs: prefs);
+      await reopened.load();
+      expect(reopened.sortBy, LibrarySortBy.datePlayed);
+      expect(
+        again.requestedSorts.first,
+        LibrarySortBy.seriesDatePlayedApiValue,
+      );
+    });
+
+    test('sorts films, and lists that mix them with shows, by their own play '
+        'date', () async {
+      final movies = _FakeItemsApi(collectionType: 'movies');
+      final movieLibrary = await _viewModel(movies);
+      await movieLibrary.load();
+      await movieLibrary.pickSort(
+        LibrarySortBy.datePlayed,
+        SortDirection.descending,
+      );
+      expect(movies.requestedSorts.last, 'DatePlayed,SortName');
+
+      final both = _FakeItemsApi();
+      final mixed = await _viewModel(
+        both,
+        includeItemTypes: const ['Movie', 'Series'],
+      );
+      await mixed.load();
+      await mixed.pickSort(LibrarySortBy.datePlayed, SortDirection.descending);
+      expect(both.requestedSorts.last, 'DatePlayed,SortName');
+    });
   });
 
   test('a mixed library groups movies into collections in both views', () async {
