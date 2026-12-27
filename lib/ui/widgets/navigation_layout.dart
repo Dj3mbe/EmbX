@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../preference/bottom_nav_tabs.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
@@ -31,6 +32,10 @@ class NavigationLayout extends StatefulWidget {
   /// content scrolls. No effect off-TV, where the toolbar is already fixed.
   final bool pinTopToolbar;
 
+  /// The crown and the avatar over a page other than Home, with a phone's
+  /// bottom bar.
+  final bool showsPhoneTopBar;
+
   static bool get allowBottomNavbar =>
       PlatformDetection.useMobileUi &&
       (!PlatformDetection.isWeb || PreviewMode.active);
@@ -53,6 +58,16 @@ class NavigationLayout extends StatefulWidget {
         GetIt.instance<UserPreferences>().get(UserPreferences.navbarPosition),
       ) ==
       NavbarPosition.bottom;
+
+  /// Whether a phone's bottom bar shows the TV's menu, with the crown and the
+  /// avatar over the pages it opens.
+  static bool get showsPhoneTvMenu {
+    if (!PlatformDetection.useMobileUi || !usesBottomNavbar) return false;
+    final prefs = GetIt.instance<UserPreferences>();
+    return BottomNavTabGates.fromPreferences(prefs).showsTvMenu(
+      prefs.get(UserPreferences.bottomNavbarTabs),
+    );
+  }
 
   static final positionNotifier = ValueNotifier<NavbarPosition?>(
     sanitizeNavbarPosition(
@@ -146,6 +161,7 @@ class NavigationLayout extends StatefulWidget {
     this.showBackButton = false,
     this.showNavigationChrome = true,
     this.pinTopToolbar = false,
+    this.showsPhoneTopBar = false,
   });
 
   @override
@@ -376,7 +392,8 @@ class _NavigationLayoutState extends State<NavigationLayout>
             ),
           ),
         ),
-        if (widget.activeRoute == Destinations.home &&
+        if ((widget.activeRoute == Destinations.home ||
+                widget.showsPhoneTopBar) &&
             widget.showNavigationChrome)
           _buildHomeTopBar(),
         Positioned(
@@ -420,7 +437,8 @@ class _NavigationLayoutState extends State<NavigationLayout>
     );
   }
 
-  /// Scrolls away with the page, as the TV's top bar does.
+  /// Scrolls away with the page, as the TV's top bar does, unless the page
+  /// pins it.
   Widget _buildHomeTopBar() {
     final height = HomeTopBar.height + MediaQuery.paddingOf(context).top;
     return Positioned(
@@ -434,7 +452,9 @@ class _NavigationLayoutState extends State<NavigationLayout>
         child: ValueListenableBuilder<double>(
           valueListenable: _toolbarScrollOffset,
           builder: (_, offset, bar) => Transform.translate(
-            offset: Offset(0, -offset.clamp(0.0, height)),
+            offset: widget.pinTopToolbar
+                ? Offset.zero
+                : Offset(0, -offset.clamp(0.0, height)),
             child: bar,
           ),
           child: RepaintBoundary(child: HomeTopBar(controller: _bottomNav)),

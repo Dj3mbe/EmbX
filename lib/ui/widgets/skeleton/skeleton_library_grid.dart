@@ -11,6 +11,8 @@ class SkeletonLibraryGrid extends StatelessWidget {
   final double aspectRatio;
   final int itemCount;
   final bool isHorizontal;
+  final int minColumns;
+  final double? sidePadding;
 
   const SkeletonLibraryGrid({
     super.key,
@@ -18,6 +20,8 @@ class SkeletonLibraryGrid extends StatelessWidget {
     this.aspectRatio = 2 / 3,
     this.itemCount = 20,
     this.isHorizontal = false,
+    this.minColumns = 2,
+    this.sidePadding,
   });
 
   @override
@@ -35,7 +39,8 @@ class SkeletonLibraryGrid extends StatelessWidget {
             ? GetIt.instance<UserPreferences>()
             : null;
         final hasLeftSidebar = prefs?.get(UserPreferences.navbarPosition) == NavbarPosition.left;
-        final horizontalPadding = hasLeftSidebar ? 120.0 : 40.0;
+        final horizontalPadding =
+            sidePadding ?? (hasLeftSidebar ? 120.0 : 40.0);
         final scale = (prefs?.get(UserPreferences.desktopUiScale) ?? DesktopUiScale.medium).scaleFactor;
         final posterSize = prefs?.get(UserPreferences.posterSize) ?? PosterSize.medium;
         final defaultWidth = (posterSize.portraitHeight * aspectRatio) * scale;
@@ -45,7 +50,7 @@ class SkeletonLibraryGrid extends StatelessWidget {
         final crossAxisCount = ((constraints.maxWidth - horizontalPadding * 2 + spacing) /
                 (targetWidth + spacing))
             .floor()
-            .clamp(2, 20);
+            .clamp(minColumns, 20);
 
         final cellWidth = (constraints.maxWidth -
                 horizontalPadding * 2 -

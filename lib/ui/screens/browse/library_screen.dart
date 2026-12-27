@@ -10,20 +10,24 @@ import '../../../data/services/row_data_source.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/library_page_layout.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/top_toolbar.dart';
+import '../detail/phone/phone_detail_parts.dart';
 import '../home/home_backdrop.dart';
+import '../home/home_row_look.dart';
 import '../home/home_row_selection.dart';
 import '../home/home_screen.dart';
 import 'library_bk_panels.dart';
 import 'library_browse_screen.dart';
 import 'library_rows_view_model.dart';
+import 'phone/phone_library_header.dart';
 
-/// A movie or TV library on a TV: its Recommended rows and its grid, with a
-/// button for each at the top.
+/// A movie or TV library: its Recommended rows and its grid, with a button for
+/// each at the top.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
     super.key,
@@ -37,7 +41,8 @@ class LibraryScreen extends StatefulWidget {
   final String collectionType;
   final String? serverId;
 
-  /// The page to open, or null for the one picked in Home Sections.
+  /// The page to open, or null for the one picked in Home Sections. Phones
+  /// open on the grid.
   final LibraryPageView? view;
 
   @override
@@ -47,7 +52,11 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   late LibraryPageView _view =
       widget.view ??
-      GetIt.instance<UserPreferences>().libraryPage(widget.libraryId).opensOn;
+      (PlatformDetection.useMobileUi
+          ? LibraryPageView.browse
+          : GetIt.instance<UserPreferences>()
+                .libraryPage(widget.libraryId)
+                .opensOn);
 
   void _open(LibraryPageView view) {
     if (view != _view) setState(() => _view = view);
@@ -98,6 +107,9 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
   final _hoverPaused = ValueNotifier(false);
   final _atTop = ValueNotifier(true);
   final _selection = HomeRowSelection();
+
+  /// How far the rows have scrolled, which a phone's buttons go along with.
+  final _scrolled = ValueNotifier(0.0);
   late final LibraryRowsViewModel _viewModel;
   ModalRoute<dynamic>? _observedRoute;
 
@@ -115,6 +127,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
       client: GetIt.instance<MediaServerClient>(),
     );
     unawaited(_viewModel.load());
+    if (PlatformDetection.useMobileUi) return;
     // Holds focus until the rows have a card to take it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -144,6 +157,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
     _selection.dispose();
     _hoverPaused.dispose();
     _atTop.dispose();
+    _scrolled.dispose();
     _pageButtonFocus.dispose();
     super.dispose();
   }
@@ -153,7 +167,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
 
   @override
   void didPopNext() {
-    _claimBelowTopBar();
+    if (!PlatformDetection.useMobileUi) _claimBelowTopBar();
     unawaited(_refreshWatching());
   }
 
@@ -173,8 +187,96 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
     _rowsKey.currentState?.ensureFocusAfterReturnRefresh();
   }
 
+  HomeRowList _rows({
+    required double topBarExtent,
+    VoidCallback? onUpFromTop,
+    bool phoneTop = false,
+  }) => HomeRowList(
+    key: _rowsKey,
+    viewModel: _viewModel,
+    mediaBarViewModel: null,
+    prefs: _prefs,
+    selectedItemNotifier: _selection.item,
+    onItemSelected: _selection.select,
+    isHoverPausedNotifier: _hoverPaused,
+    isScrolledToTopNotifier: _atTop,
+    hostRoute: _route,
+    onUpFromTop: onUpFromTop,
+    topBarExtent: topBarExtent,
+    showRowSubtitles: false,
+    focusMemoryPrefix: 'library_${widget.libraryId}_',
+    phoneTop: phoneTop,
+    emptyBuilder: (context) =>
+        Center(child: Text(AppLocalizations.of(context).noItemsFound)),
+  );
+
+  /// Home's page with the library's buttons under the crown.
+  Widget _buildPhone(BuildContext context) {
+    final tvMenu = NavigationLayout.showsPhoneTvMenu;
+    final header = PhoneLibraryHeader(
+      underTopBar: tvMenu,
+      title: '',
+      pills: phoneLibraryPagePills(
+        AppLocalizations.of(context),
+        open: LibraryPageView.recommended,
+        onOpen: widget.onOpen,
+      ),
+    );
+    final headerHeight = PhoneLibraryHeader.heightOf(context);
+    final page = QuickReturnWrapper(
+      isAtStart: _atTop,
+      onReturn: () => _rowsKey.currentState?.returnToTop(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          NotificationListener<ScrollUpdateNotification>(
+            onNotification: (scroll) {
+              if (scroll.depth <= 1 && scroll.metrics.axis == Axis.vertical) {
+                _scrolled.value = scroll.metrics.pixels;
+              }
+              return false;
+            },
+            child: PhoneScrollShade(
+              height: 12,
+              child: _rows(
+                topBarExtent: PhoneDetail.isShort(context)
+                    ? 0
+                    : PhoneLibraryHeader.pillLine,
+                phoneTop: HomeRowLook.phoneTop(_prefs.homeRowsSettings),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder(
+              valueListenable: _scrolled,
+              builder: (_, offset, child) => Transform.translate(
+                offset: Offset(0, -offset.clamp(0.0, headerHeight)),
+                child: child,
+              ),
+              child: header,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Scaffold(
+      backgroundColor: AppColorScheme.background,
+      body: tvMenu
+          ? NavigationLayout(
+              activeRoute: _route,
+              showsPhoneTopBar: true,
+              child: page,
+            )
+          : page,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (PlatformDetection.useMobileUi) return _buildPhone(context);
     final backdropStyle = _prefs.resolveHomeBackdropStyle();
     return Scaffold(
       backgroundColor: AppColorScheme.background,
@@ -200,23 +302,9 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
                 ),
               const HomeGradientScrim(),
               Positioned.fill(
-                child: HomeRowList(
-                  key: _rowsKey,
-                  viewModel: _viewModel,
-                  mediaBarViewModel: null,
-                  prefs: _prefs,
-                  selectedItemNotifier: _selection.item,
-                  onItemSelected: _selection.select,
-                  isHoverPausedNotifier: _hoverPaused,
-                  isScrolledToTopNotifier: _atTop,
-                  hostRoute: _route,
-                  onUpFromTop: _pageButtonFocus.requestFocus,
+                child: _rows(
                   topBarExtent: _pageButtonsExtent,
-                  showRowSubtitles: false,
-                  focusMemoryPrefix: 'library_${widget.libraryId}_',
-                  emptyBuilder: (context) => Center(
-                    child: Text(AppLocalizations.of(context).noItemsFound),
-                  ),
+                  onUpFromTop: _pageButtonFocus.requestFocus,
                 ),
               ),
               Positioned(

@@ -49,6 +49,7 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/sliding_pill_tabs.dart';
+import '../detail/phone/phone_detail_parts.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import 'search_key_grid.dart';
 import 'search_recent_row.dart';
@@ -1167,10 +1168,15 @@ class _SearchScreenState extends State<SearchScreen>
       backgroundColor: AppColorScheme.background,
       body: NavigationLayout(
         activeRoute: Destinations.search,
-        showBackButton: true,
+        showBackButton: !_usesPhoneLayout,
         pinTopToolbar: true,
         child: SafeArea(
-          child: isTV ? _buildTvLayout() : _buildStackedLayout(),
+          bottom: !_usesPhoneLayout,
+          child: isTV
+              ? _buildTvLayout()
+              : _usesPhoneLayout
+              ? _buildPhoneLayout()
+              : _buildStackedLayout(),
         ),
       ),
     );
@@ -1310,6 +1316,31 @@ class _SearchScreenState extends State<SearchScreen>
     );
   }
 
+  /// The bottom bar leads away from a phone's search, so it has no Back.
+  bool get _usesPhoneLayout =>
+      PlatformDetection.useMobileUi && NavigationLayout.usesBottomNavbar;
+
+  Widget _buildPhoneLayout() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: TextSelectionTheme(
+            data: TextSelectionThemeData(
+              cursorColor: AppColorScheme.accent,
+              selectionHandleColor: AppColorScheme.accent,
+              selectionColor: AppColorScheme.accent.withValues(alpha: 0.35),
+            ),
+            child: _buildPlainField(),
+          ),
+        ),
+      ),
+      Expanded(child: _buildBody()),
+    ],
+  );
+
   Widget _buildStackedLayout() => Column(
     children: [
       const SizedBox(height: 80),
@@ -1328,7 +1359,10 @@ class _SearchScreenState extends State<SearchScreen>
 
   Widget _buildPlainField() {
     final borders = ThemeRegistry.active.borders;
-    final iconColor = _searchInputFocus.hasFocus
+    final phone = _usesPhoneLayout;
+    final iconColor = phone
+        ? AppColorScheme.onSurface
+        : _searchInputFocus.hasFocus
         ? AppColorScheme.accent
         : AppColorScheme.onSurface.withValues(alpha: 0.7);
     OutlineInputBorder searchBorder(BorderSide side) => OutlineInputBorder(
@@ -1348,7 +1382,11 @@ class _SearchScreenState extends State<SearchScreen>
         filled: true,
         fillColor: AppColorScheme.surfaceVariant,
         enabledBorder: searchBorder(borders.chipBorder),
-        focusedBorder: searchBorder(borders.focusBorder),
+        focusedBorder: searchBorder(
+          phone
+              ? BorderSide(color: AppColorScheme.accent, width: 2)
+              : borders.focusBorder,
+        ),
         border: searchBorder(borders.chipBorder),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
@@ -1459,12 +1497,12 @@ class _SearchScreenState extends State<SearchScreen>
         _vm.results.fold<int>(0, (s, g) => s + g.items.length) +
         _vm.smartResults.items.length;
     final isTV = PlatformDetection.isTV;
-    final separator = isTV ? ' ' : ': ';
+    final phone = _usesPhoneLayout;
+    final separator = isTV || phone ? ' ' : ': ';
     final labels = <String>[
       '${l10n.all}$separator$totalCount',
       for (final group in _vm.results)
-        '${localizeSearchGroupTitle(group.title, l10n)}$separator'
-            '${group.items.length}',
+        '${_groupTitle(group, l10n)}$separator${group.items.length}',
     ];
 
     final isMobile = PlatformDetection.useMobileUi;
@@ -1475,30 +1513,46 @@ class _SearchScreenState extends State<SearchScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            isTV ? 2 : 12,
-            horizontalPadding,
-            4,
+        if (phone)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: PhonePillRow(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final (i, label) in labels.indexed)
+                  PhonePill(
+                    label: label,
+                    selected: i == _selectedTab,
+                    onTap: () => _selectTab(i),
+                  ),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              isTV ? 2 : 12,
+              horizontalPadding,
+              4,
+            ),
+            child: SlidingPillTabs(
+              labels: labels,
+              selectedIndex: _selectedTab,
+              onChanged: _selectTab,
+              focusNode: _tabsFocusNode,
+              onExitLeft: _exitResultsLeft,
+              onVerticalNavigation: (isUp) {
+                if (isTV && isUp) return _tryFocusNavbar();
+                if (_moveVertical(tabsIndex, isUp)) return true;
+                if (!isUp) {
+                  _focusFirstResult();
+                  return true;
+                }
+                return false;
+              },
+            ),
           ),
-          child: SlidingPillTabs(
-            labels: labels,
-            selectedIndex: _selectedTab,
-            onChanged: _selectTab,
-            focusNode: _tabsFocusNode,
-            onExitLeft: _exitResultsLeft,
-            onVerticalNavigation: (isUp) {
-              if (isTV && isUp) return _tryFocusNavbar();
-              if (_moveVertical(tabsIndex, isUp)) return true;
-              if (!isUp) {
-                _focusFirstResult();
-                return true;
-              }
-              return false;
-            },
-          ),
-        ),
         Expanded(
           // Close the keyboard on any drag of the results, even when they fit
           // and can't scroll. Trackpads drag too, so desktop is left alone.
@@ -1526,16 +1580,22 @@ class _SearchScreenState extends State<SearchScreen>
                     for (final group in _vm.results)
                       (
                         id: group.itemTypes.first,
-                        title: localizeSearchGroupTitle(group.title, l10n),
+                        title: _groupTitle(group, l10n),
                         items: group.items,
                       ),
-                  ], isTV ? 0 : horizontalPadding)
-                : _buildGrid(horizontalPadding),
+                  ], isTV || phone ? 0 : horizontalPadding)
+                : _buildGrid(phone ? 16 : horizontalPadding),
           ),
         ),
       ],
     );
   }
+
+  /// Phones call shows what their tab does.
+  String _groupTitle(SearchResultGroup group, AppLocalizations l10n) =>
+      _usesPhoneLayout && group.itemTypes.first == 'Series'
+      ? l10n.tvShows
+      : localizeSearchGroupTitle(group.title, l10n);
 
   FocusNode _allCardNode(int row, int col) {
     final id = '${_allRowIds[row]}:$col';
@@ -1701,11 +1761,13 @@ class _SearchScreenState extends State<SearchScreen>
     ], 0);
   }
 
-  static double _cardWidth(double aspectRatio) =>
-      aspectRatio == 2 / 3 ? 108.0 : 150.0;
+  double _cardWidth(double aspectRatio) => switch (aspectRatio == 2 / 3) {
+    true => _usesPhoneLayout ? 124 : 108,
+    false => _usesPhoneLayout ? 190 : 150,
+  };
 
   /// Tall enough for the tallest of [aspectRatios] and the lines under it.
-  static double _cardRowHeight(Iterable<double> aspectRatios) =>
+  double _cardRowHeight(Iterable<double> aspectRatios) =>
       aspectRatios
           .map((ar) => _cardWidth(ar) / ar)
           .reduce((a, b) => a > b ? a : b) +
@@ -1883,7 +1945,7 @@ class _SearchScreenState extends State<SearchScreen>
             horizontalPadding,
             12,
             horizontalPadding,
-            32,
+            _usesPhoneLayout ? bottomNavContentPadding(context, 32) : 32,
           ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,

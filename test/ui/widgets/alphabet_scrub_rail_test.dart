@@ -10,6 +10,7 @@ Future<Rect> _pumpRail(
   WidgetTester tester,
   List<String> fired, {
   double height = 540,
+  String? selected,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -21,7 +22,13 @@ Future<Rect> _pumpRail(
           child: SizedBox(
             width: kAlphabetScrubRailWidth,
             height: height,
-            child: AlphabetScrubRail(onLetter: fired.add),
+            child: AlphabetScrubRail(
+              letters: selected == null
+                  ? kAlphabetLetters
+                  : const ['', ...kAlphabetLetters],
+              selected: selected,
+              onLetter: fired.add,
+            ),
           ),
         ),
       ),
@@ -149,5 +156,35 @@ void main() {
       ),
     );
     handle.dispose();
+  });
+
+  testWidgets('a rail with a letter picked asks once, on release', (
+    tester,
+  ) async {
+    final fired = <String>[];
+    final rail = await _pumpRail(tester, fired, selected: '');
+    final step = rail.height / (kAlphabetLetters.length + 1);
+    expect(find.text('All'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      rail.topCenter + Offset(0, step * 1.5),
+    );
+    await gesture.moveBy(Offset(0, step * 2));
+    await tester.pump();
+    expect(fired, isEmpty);
+    await gesture.up();
+    await tester.pump();
+    expect(fired, ['B']);
+
+    await tester.tapAt(rail.topCenter + Offset(0, step / 2));
+    expect(fired, ['B', '']);
+  });
+
+  testWidgets('a short rail still shows the letter picked', (tester) async {
+    final rail = await _pumpRail(tester, [], height: 200, selected: 'Q');
+    expect(
+      tester.getRect(find.text('Q')).center.dy,
+      inInclusiveRange(rail.top, rail.bottom),
+    );
   });
 }

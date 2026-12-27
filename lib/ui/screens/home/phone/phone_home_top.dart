@@ -48,7 +48,11 @@ class PhoneHomeTop extends StatelessWidget {
     required this.lead,
     required this.prefs,
     required this.onTap,
+    this.barExtent = 0,
   });
+
+  /// The room a library's own buttons take under the crown.
+  final double barExtent;
 
   final PhoneHomeLead? lead;
   final UserPreferences prefs;
@@ -72,8 +76,9 @@ class PhoneHomeTop extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(height);
 
   /// The same for every title, so the rows never move.
-  static double heightOf(BuildContext context) =>
+  static double heightOf(BuildContext context, {double barExtent = 0}) =>
       MediaQuery.paddingOf(context).top +
+      barExtent +
       math.max(
         _above + _textHeightOf(context) + _below + 16,
         MediaQuery.sizeOf(context).height * 0.27,
@@ -81,7 +86,7 @@ class PhoneHomeTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = heightOf(context);
+    final height = heightOf(context, barExtent: barExtent);
     final lead = this.lead;
     if (lead == null) return SizedBox(height: height);
     final wide = PhoneDetail.isWide(context);

@@ -76,6 +76,14 @@ for i, item in ITEMS.items():
 VIEWS = [('4', 'Movies', 'movies'), ('7756', 'TV Shows', 'tvshows'), ('5000', 'Collections', 'boxsets')]
 for i, n, c in VIEWS:
     add({'Id': i, 'Name': n, 'Type': 'CollectionFolder', 'CollectionType': c, 'IsFolder': True, 'ImageTags': {'Primary': f'v{i}'}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778, 'ChildCount': 12})
+# A library as big as a real one, reached by its address alone so that no other page changes.
+add({'Id': '6', 'Name': 'Every Movie There Is', 'Type': 'CollectionFolder', 'CollectionType': 'movies', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
+BIG = {}
+for n in range(3000):
+    art = MOVIES[n * 7 % 12]; first = chr(65 + n * 26 // 3000)
+    name = f"{first}{['shen', 'rrow', 'lder', 'mber'][n % 4]} {['Harbour', 'Road', 'Lantern', 'Winter', 'Signal', 'Orchard', 'and the Long Way Home'][n % 7]} {n // 28 + 1}"
+    BIG[str(10000 + n)] = {**ITEMS[str(art[0])], 'Id': str(10000 + n), 'Name': name, 'SortName': name.lower(), 'ParentId': '6', 'ProductionYear': 1960 + n % 66, 'PremiereDate': f'{1960 + n % 66}-0{n % 9 + 1}-14T00:00:00.0000000Z',
+                           'UserData': {'PlaybackPositionTicks': 0, 'PlayCount': 0, 'IsFavorite': False, 'Played': n % 5 == 0}}
 def prog(i, frac, day):
     ITEMS[i]['UserData'] = {'PlaybackPositionTicks': int(ITEMS[i]['RunTimeTicks'] * frac), 'PlayedPercentage': frac * 100, 'PlayCount': 1, 'IsFavorite': False, 'Played': False, 'LastPlayedDate': f'2025-12-{day}T20:00:00.0000000Z'}
 prog('201s1e4', .42, 24); prog('106', .61, 23); prog('204s2e2', .18, 22); prog('101', .3, 21)
@@ -93,7 +101,7 @@ def query(q):
     g = lambda k: q.get(k.lower(), [''])[0]
     if g('ids'): return [ITEMS[i] for i in g('ids').split(',') if i in ITEMS]
     parent, types = g('parentid'), [t for t in g('includeitemtypes').split(',') if t]
-    l = list(ITEMS.values())
+    l = list((BIG if parent == '6' else ITEMS).values())
     if parent in MEMBERS: l = [ITEMS[i] for i in MEMBERS[parent]]
     elif parent:
         up = lambda x: x.get('ParentId')
@@ -107,6 +115,7 @@ def query(q):
     elif not parent: l = [x for x in l if x['Type'] in ('Movie', 'Series', 'Episode', 'BoxSet')]
     if g('listitemids'): l = [x for x in l if g('listitemids') in MEMBERS.get(x['Id'], [])]
     if g('personids'): l = [x for x in l if any(p['Id'] in g('personids').split(',') for p in x.get('People', []))]
+    if g('years'): l = [x for x in l if str(x.get('ProductionYear')) in g('years').split(',')]
     if g('searchterm'): l = [x for x in l if g('searchterm').lower() in x['Name'].lower()]
     if g('genres'): l = [x for x in l if set(g('genres').split('|')) & set(x.get('Genres', []))]
     if g('genreids'): l = [x for x in l if set(g('genreids').split(',')) & {'g' + y for y in x.get('Genres', [])}]
@@ -178,7 +187,7 @@ class H(BaseHTTPRequestHandler):
             return self.out({})
         m = re.match(r'/Items/([^/]+)/Images/(\w+)', p)
         if m:
-            i, t = m[1], m[2]; ep = re.match(r'(\d+)s\d+e(\d+)$', i); base = re.match(r'\d+', i)
+            i, t = m[1], m[2]; i = str(101 + (int(i) - 10000) * 7 % 12) if i in BIG else i; ep = re.match(r'(\d+)s\d+e(\d+)$', i); base = re.match(r'\d+', i)
             n = f'{ep[1]}-e{ep[2]}.jpg' if ep and t in ('Primary', 'Thumb') else f"{base[0] if base else i}-{ {'Primary': 'poster.jpg', 'Backdrop': 'backdrop.jpg', 'Logo': 'logo.png', 'Thumb': 'backdrop.jpg'}.get(t, 'none') }"
             f = os.path.join(ART, n)
             return self.file(f, 'image/png' if n.endswith('png') else 'image/jpeg') if os.path.exists(f) else self.out({}, 404)

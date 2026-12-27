@@ -8,7 +8,7 @@ import 'bottom_nav_theme.dart';
 import 'bottom_navbar.dart';
 import 'bottom_navbar_hub_sheet.dart';
 
-/// The crown and the avatar over the top of Home, where the TV has them. The
+/// The crown and the avatar over Home and a library, where the TV has them. The
 /// avatar opens You, which has no tab while the bar shows the TV's menu.
 class HomeTopBar extends StatelessWidget {
   static const double height = 52;

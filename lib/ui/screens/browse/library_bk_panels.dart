@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import '../../../preference/library_page_layout.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/platform_detection.dart';
 import '../../theme/focus_foreground.dart';
 import '../../widgets/overlay_sheet.dart';
 
@@ -402,7 +404,9 @@ class _SortPanel extends StatelessWidget {
       child: Padding(
         // A series library lists more sorts than a TV holds, so the panel
         // stops short of the edges and scrolls with focus.
-        padding: const EdgeInsets.symmetric(vertical: 57.6),
+        padding: EdgeInsets.symmetric(
+          vertical: PlatformDetection.isTV ? 57.6 : 16,
+        ),
         child: _PanelChrome(
           width: 312,
           child: SingleChildScrollView(
@@ -769,6 +773,67 @@ class _FilterPanelState extends State<_FilterPanel> {
         _Facet.multi(l10n.tags, [
           for (final tag in facets.tags) (tag, tag),
         ], (d) => d.tags),
+      if (!PlatformDetection.isTV) ..._phoneFacets(l10n),
+    ];
+  }
+
+  /// The filters phones and tablets had before they took the TV's panel.
+  List<_Facet> _phoneFacets(AppLocalizations l10n) {
+    final vm = widget.vm;
+    final ratings = vm.facetValues.officialRatings;
+    final extra = vm.supportsExtraFilters;
+    return [
+      if (ratings.isNotEmpty)
+        _Facet.multi(l10n.groupByParentalRating, [
+          for (final rating in ratings) (rating, rating),
+        ], (d) => d.ratings),
+      if (vm.supportsVideoFilters) ...[
+        _Facet.multiEnum(l10n.quality, [
+          (LibraryVideoQualityFilter.sd, 'SD'),
+          (LibraryVideoQualityFilter.hd, 'HD'),
+          if (vm.supportsUhdFilter) (LibraryVideoQualityFilter.uhd, '4K'),
+          if (extra) (LibraryVideoQualityFilter.threeD, '3D'),
+        ], (d) => d.quality),
+        if (extra) ...[
+          _Facet.multiEnum(l10n.source, [
+            for (final source in LibraryVideoSourceFilter.values)
+              (source, source.displayName),
+          ], (d) => d.source),
+          _Facet.multiEnum(l10n.features, [
+            (LibraryFeatureFilter.subtitles, l10n.subtitles),
+            (LibraryFeatureFilter.trailer, l10n.filterTrailers),
+            (LibraryFeatureFilter.extras, l10n.filterExtras),
+            (LibraryFeatureFilter.themeSong, l10n.filterThemeSongs),
+            (LibraryFeatureFilter.themeVideo, l10n.filterThemeVideos),
+          ], (d) => d.features),
+        ],
+      ],
+      if (extra)
+        _Facet(
+          title: l10n.personalRatingMine,
+          values: [
+            (LikedStatusFilter.liked.name, l10n.like),
+            (LikedStatusFilter.disliked.name, l10n.dislike),
+          ],
+          isSelected: (d, v) => d.liked.name == v,
+          toggle: (d, v) => d.liked = d.liked.name == v
+              ? LikedStatusFilter.all
+              : LikedStatusFilter.values.byName(v),
+          clear: (d) => d.liked = LikedStatusFilter.all,
+        ),
+      if (vm.isGenreBrowse && vm.libraries.isNotEmpty)
+        _Facet(
+          title: l10n.library,
+          values: [
+            for (final library in vm.libraries)
+              ('${library['Id']}', library['Name'] as String? ?? ''),
+          ],
+          isSelected: (_, v) => vm.libraryFilter == v,
+          toggle: (_, v) => unawaited(
+            vm.setLibraryFilter(vm.libraryFilter == v ? null : v),
+          ),
+          clear: (_) => unawaited(vm.setLibraryFilter(null)),
+        ),
     ];
   }
 
@@ -904,6 +969,26 @@ class _FilterPanelState extends State<_FilterPanel> {
           ],
         ),
       ),
+      if (!PlatformDetection.isTV && widget.vm.canFolderView)
+        _gap(
+          _PanelRow(
+            onTap: () =>
+                unawaited(widget.vm.setFolderView(!widget.vm.folderView)),
+            builder: (ink) => [
+              Icon(
+                widget.vm.folderView
+                    ? Icons.check_box
+                    : Icons.check_box_outline_blank,
+                size: 18,
+                color: ink,
+              ),
+              Text(
+                l10n.libraryFolderView,
+                style: _rowText.copyWith(color: ink),
+              ),
+            ],
+          ),
+        ),
       _gap(
         _PanelRow(
           onTap: () => _close(then: widget.onPosterSize),
@@ -1036,11 +1121,15 @@ class _PanelChrome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(13.2);
+    final screen = MediaQuery.sizeOf(context);
     return Material(
       type: MaterialType.transparency,
       child: Container(
-        width: width,
-        height: height,
+        width: math.min(width, screen.width - 32),
+        height: switch (height) {
+          final height? => math.min(height, screen.height - 32),
+          null => null,
+        },
         decoration: BoxDecoration(
           borderRadius: radius,
           gradient: const LinearGradient(
@@ -1112,7 +1201,13 @@ class _PanelRow extends StatefulWidget {
 }
 
 class _PanelRowState extends State<_PanelRow> {
-  bool _focused = false;
+  bool _hasFocus = false;
+
+  /// A finger leaves no focus to follow, so a phone shows none.
+  bool get _focused =>
+      _hasFocus &&
+      (PlatformDetection.isTV ||
+          FocusManager.instance.highlightMode != FocusHighlightMode.touch);
 
   @override
   Widget build(BuildContext context) {
@@ -1124,7 +1219,7 @@ class _PanelRowState extends State<_PanelRow> {
     return Focus(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
-      onFocusChange: (focused) => setState(() => _focused = focused),
+      onFocusChange: (focused) => setState(() => _hasFocus = focused),
       onKeyEvent: (_, event) {
         if (!isActivateKey(event)) return KeyEventResult.ignored;
         widget.onTap();

@@ -5272,7 +5272,7 @@ class HomeRowListState extends State<HomeRowList>
     final (:lead, :pending) = phoneHomeLead(widget.viewModel.rows);
     final starting = widget.viewModel.isLoading && widget.viewModel.rows.isEmpty;
     return lead != null || pending || starting
-        ? PhoneHomeTop.heightOf(context)
+        ? PhoneHomeTop.heightOf(context, barExtent: widget.topBarExtent)
         : 0;
   }
 
@@ -5402,6 +5402,7 @@ class HomeRowListState extends State<HomeRowList>
         ? PhoneHomeTop(
             lead: phoneHomeLead(rows).lead,
             prefs: prefs,
+            barExtent: widget.topBarExtent,
             onTap: (lead) {
               if (_playedOnSelect(lead.row, lead.item)) return;
               _openItem(lead.item, row: lead.row);

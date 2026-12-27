@@ -598,11 +598,15 @@ class PhonePill extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconColor,
+    this.detail,
     this.selected = false,
     this.onLongPress,
   });
 
   final String label;
+
+  /// Fainter, after [label].
+  final String? detail;
   final IconData? icon;
   final Color? iconColor;
   final bool selected;
@@ -610,51 +614,62 @@ class PhonePill extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   @override
-  Widget build(BuildContext context) => _Pressable(
-    onTap: onTap,
-    onLongPress: onLongPress,
-    selected: selected,
-    color: selected
-        ? AppColorScheme.selectedFill
-        : PhoneDetail.text.withValues(alpha: 0.08),
-    border: PhoneDetail.hairline,
-    child: Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon case final icon?) ...[
-            Icon(icon, size: 18, color: iconColor ?? PhoneDetail.text),
-            const SizedBox(width: 7),
+  Widget build(BuildContext context) {
+    final ink = selected ? AppColorScheme.selectedContent : PhoneDetail.text;
+    final style = TextStyle(
+      color: ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    );
+    return _Pressable(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      selected: selected,
+      color: selected
+          ? AppColorScheme.selectedFill
+          : PhoneDetail.text.withValues(alpha: 0.08),
+      border: PhoneDetail.hairline,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon case final icon?) ...[
+              Icon(icon, size: 18, color: iconColor ?? ink),
+              const SizedBox(width: 7),
+            ],
+            Text(label, maxLines: 1, style: style),
+            if (detail case final detail?) ...[
+              const SizedBox(width: 7),
+              Text(
+                detail,
+                maxLines: 1,
+                style: style.copyWith(color: ink.withValues(alpha: 0.6)),
+              ),
+            ],
           ],
-          Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              color: selected
-                  ? AppColorScheme.selectedContent
-                  : PhoneDetail.text,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A row of [PhonePill]s that scrolls sideways when it outgrows the page.
 class PhonePillRow extends StatelessWidget {
-  const PhonePillRow({super.key, required this.children});
+  const PhonePillRow({super.key, required this.children, this.padding});
 
   final List<Widget> children;
+
+  /// The page's own margins when null.
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: EdgeInsets.symmetric(horizontal: PhoneDetail.sideOf(context)),
+    padding:
+        padding ??
+        EdgeInsets.symmetric(horizontal: PhoneDetail.sideOf(context)),
     child: Row(spacing: 8, children: children),
   );
 }

@@ -54,10 +54,46 @@ if want('phone', 'home'):
     swipe(1200); shot('phone-home-s1')
     # Turned and back, the same rows are still there
     side('phone-home-s1'); shot('phone-home-s1-back'); swipe(-2400)
+def by_title(name):
+    """The library in letter order, where the page has a button for it."""
+    if tap('Release Date', 'text', wait=3) and tap('Title', 'text'): shot(name); return True
+def library(device, letter):
+    """[letter] is where N is among the letters down the right side."""
+    page('/library/4?name=Movies&kind=movies', f'{device}-library'); side(f'{device}-library')
+    if tap('Recommended', 'text'):
+        time.sleep(3); shot(f'{device}-library-recommended'); side(f'{device}-library-recommended'); swipe(900)
+        shot(f'{device}-library-recommended-s1'); swipe(-1800); tap('Browse', 'text')
+    if tap('Release Date', 'text', wait=3): shot(f'{device}-library-sort'); sh('input keyevent KEYCODE_BACK'); time.sleep(1)
+    at = None if find('Filter', 'text') else find('Browse', 'text')
+    if at: sh(f'input swipe {at[0] + 200} {at[1]} {at[0] - 500} {at[1]} 400'); time.sleep(1.5); shot(f'{device}-library-buttons')
+    if tap('Filter', 'text', wait=3):
+        shot(f'{device}-library-filter'); side(f'{device}-library-filter'); tap('Decade', 'text', wait=3); tap('1960s', 'text', wait=3)
+        shot(f'{device}-library-filter-decade'); tap('All filters', 'text', wait=3); tap('Done', 'text'); shot(f'{device}-library-nothing')
+        side(f'{device}-library-nothing'); tap('Clear filters', 'text')
+    if by_title(f'{device}-library-title'):
+        sh('input tap %d %d' % letter); time.sleep(4); shot(f'{device}-library-letter-none')
+    back()
+    page('/library/6?name=Every%20Movie%20There%20Is&kind=movies', f'{device}-big')
+    if by_title(f'{device}-big-title'):
+        sh('input tap %d %d' % letter); time.sleep(5); shot(f'{device}-big-letter'); side(f'{device}-big-letter')
+    if tap('Search this library...', exact=False):
+        time.sleep(1); sh('input text harb'); time.sleep(20); shot(f'{device}-big-search'); side(f'{device}-big-search')
+        sh('input text zz'); time.sleep(3); shot(f'{device}-big-search-none'); sh('input keyevent KEYCODE_BACK'); time.sleep(1); sh('input keyevent KEYCODE_BACK'); time.sleep(2)
+        shot(f'{device}-big-search-closed')
+    back()
+    page('/favorites', f'{device}-favorites'); side(f'{device}-favorites'); back()
+    page('/genre/Drama?genreId=gDrama', f'{device}-genre'); back()
+    page('/library/5000?name=Collections', f'{device}-collections'); back()
+def search(device):
+    page('/search?query=lan', f'{device}-search'); side(f'{device}-search')
+    if tap('Movies 1', 'text') or tap('Movies: 1', 'text'): shot(f'{device}-search-movies')
+    back()
+    page('/search?query=the', f'{device}-search-many'); swipe(1200); shot(f'{device}-search-many-s1'); back()
+    page('/search?query=zzz', f'{device}-search-none'); back()
+    page('/search', f'{device}-search-empty'); side(f'{device}-search-empty'); back()
 if want('phone', 'library'):
     if ONLY: start('phone')
-    page('/library/4?name=Movies', 'phone-library'); side('phone-library'); back()
-    page('/search?query=lan', 'phone-search'); side('phone-search'); back()
+    library('phone', (1045, 1300)); search('phone')
 if want('phone', 'title'):
     if ONLY: start('phone')
     page('/item/101', 'phone-movie-bright')
@@ -102,19 +138,21 @@ if want('phone', 'home'):
     start('phone', prefs={'hidden_continue_watching_items': hidden})
     shot('phone-home-bright')
 # The smallest screen phones commonly have
-if want('phone', 'home', 'player'): start('phone', '1080x2340', 480)
+if want('phone', 'home', 'player', 'library'): start('phone', '1080x2340', 480)
 if want('phone', 'home'): side('phone-small-home')
+if want('phone', 'library'): page('/library/4?name=Movies&kind=movies', 'phone-small-library'); side('phone-small-library'); back()
 if want('player'):
     page('/item/201s1e4', 'phone-small-episode'); tap('Resume', 'text', exact=False)
     player('phone-small', {'Subtitles': (826, 974), 'Audio': (1015, 974), 'Turn': (1960, 974)}); back()
 TABLET = {'title': (('/item/101', 'movie'), ('/item/201', 'show'), ('/item/201s1e4', 'episode'), ('/item/301', 'person'), ('/item/402', 'collection'), ('/item/501', 'playlist')),
-          'library': (('/library/4?name=Movies', 'library'), ('/search?query=lan', 'search')), 'settings': (('/settings', 'settings'), ('/calendar', 'calendar'))}
-if want('phone', 'home', 'player', *TABLET): start('phone', '1600x2560', 320)
+          'settings': (('/settings', 'settings'), ('/calendar', 'calendar'))}
+if want('phone', 'home', 'player', 'library', *TABLET): start('phone', '1600x2560', 320)
 if want('phone', 'home'): shot('phone-tablet-home'); side('phone-tablet-home')
 for group, pages in TABLET.items():
     if not want('phone', group): continue
     for route, name in pages: page(route, f'phone-tablet-{name}'); side(f'phone-tablet-{name}'); back()
 if want('phone', 'title'): long('phone-tablet')
+if want('phone', 'library'): library('phone-tablet', (1560, 1300)); search('phone-tablet')
 if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)
     player('phone-tablet', {'Turn': (2149, 1528)}); back()

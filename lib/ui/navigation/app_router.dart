@@ -309,7 +309,8 @@ final appRouter = GoRouter(
             .map(Uri.decodeComponent)
             .toList();
         final kind = state.uri.queryParameters['kind'];
-        if (kind != null && PlatformDetection.isTV) {
+        if (kind != null &&
+            (PlatformDetection.isTV || PlatformDetection.useMobileUi)) {
           return LibraryScreen(
             libraryId: libraryId,
             collectionType: kind,

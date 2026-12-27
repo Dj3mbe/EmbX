@@ -42,6 +42,7 @@ import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../widgets/alphabet_scrub_rail.dart';
+import '../../widgets/bottom_nav/bottom_nav_destinations.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/fullscreen_backdrop_switcher.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
@@ -54,9 +55,11 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/rating_display.dart';
 import '../detail/item_detail_screen.dart';
+import '../detail/phone/phone_detail_parts.dart';
 import '../detail/playlist_sort_filter_bar.dart';
 import 'favorites_screen.dart';
 import 'library_bk_panels.dart';
+import 'phone/phone_library_header.dart';
 import 'library_header_styles.dart';
 import 'library_letter_rail.dart';
 import '../../widgets/local_search_field.dart';
@@ -1165,6 +1168,15 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         ],
       );
     }
+    if (_usesPhoneLayout) {
+      return PopScope(
+        canPop: !_phoneSearching,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _closePhoneSearch();
+        },
+        child: screen,
+      );
+    }
     return RequestInitialFocus(
       targetNode: widget.favoriteTabs
           ? _tabsFocusNode
@@ -1188,12 +1200,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   /// open these pages. The Docked style has a bar of its own.
   bool get _showsNavBar =>
       widget.previewStyle == null &&
-      PlatformDetection.useMobileUi &&
       !_usesDockedBar &&
-      NavigationLayout.usesBottomNavbar &&
-      BottomNavTabGates.fromPreferences(_prefs).showsTvMenu(
-        _prefs.get(UserPreferences.bottomNavbarTabs),
-      );
+      NavigationLayout.showsPhoneTvMenu;
 
   /// What a bar covers along the bottom of the page, or null without one.
   double? _bottomBarInset(BuildContext context) => _usesDockedBar
@@ -1218,10 +1226,16 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       _vm.scrollDirection == LibraryScrollDirection.vertical &&
       (_vm.items.isNotEmpty || _vm.isNarrowed || _letterRailFocus.hasFocus);
 
-  bool get _showsScrubRail =>
-      _alphabetApplies &&
-      _prefs.get(UserPreferences.showAlphabeticalFilters) &&
-      _isCompact(context);
+  /// Whether a phone's letters show only their own titles, as the TV's do.
+  bool get _picksLetters => _usesPhoneLayout && _vm.canPickLetter;
+
+  bool get _showsScrubRail => _picksLetters
+      ? !_phoneSearching &&
+            _vm.scrollDirection == LibraryScrollDirection.vertical &&
+            (_vm.items.isNotEmpty || _vm.isNarrowed)
+      : _alphabetApplies &&
+            _prefs.get(UserPreferences.showAlphabeticalFilters) &&
+            _isCompact(context);
 
   /// What the floating Docked bar covers, counting its margin and the system
   /// inset under it.
@@ -1376,9 +1390,16 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             right: padding.right,
             bottom: buttonBottom + 48 + 8,
             width: kAlphabetScrubRailWidth,
-            child: AlphabetScrubRail(
-              onLetter: (letter) => _jumpToLetter(letter, scrubbing: true),
-            ),
+            child: _picksLetters
+                ? AlphabetScrubRail(
+                    letters: const ['', ...kAlphabetLetters],
+                    selected: _vm.pickedLetter,
+                    onLetter: (letter) => unawaited(_vm.pickLetter(letter)),
+                  )
+                : AlphabetScrubRail(
+                    onLetter: (letter) =>
+                        _jumpToLetter(letter, scrubbing: true),
+                  ),
           ),
         // In the margin the grid leaves, so the posters never move for it.
         if (_showsLetterRail)
@@ -1410,12 +1431,20 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       .toDouble();
     final style = _libraryStyle;
     final bkTv = _usesBkTvLayout;
+    final phone = _usesPhoneLayout;
     final model = style == LibraryStyle.classic || bkTv
         ? null
         : _headerModel(context, isMobile);
     Widget content;
     if (bkTv) {
       content = _buildBkTvContent(context);
+    } else if (phone) {
+      content = Column(
+        children: [
+          _buildPhoneHeader(context),
+          Expanded(child: _buildGridArea(context)),
+        ],
+      );
     } else if (model == null) {
       content = Column(
         children: [
@@ -1490,7 +1519,9 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         ],
       );
     }
-    if (widget.favoriteTabs && !bkTv) content = _withFavoriteTabs(content);
+    if (widget.favoriteTabs && !bkTv && !phone) {
+      content = _withFavoriteTabs(content);
+    }
     final padding = MediaQuery.paddingOf(context);
     // The keyboard pushes the body up, and a bar riding on top of it would
     // cover the results being typed for.
@@ -1513,6 +1544,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             decoration: BoxDecoration(
               color: PlatformDetection.isTV
                   ? Colors.black
+                  : phone
+                  ? AppColorScheme.background
                   : _navyBackground.withAlpha(hasBackdrop ? 115 : 191),
             ),
           ),
@@ -1537,7 +1570,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       ],
     );
     return Scaffold(
-      backgroundColor: PlatformDetection.isTV ? Colors.black : _navyBackground,
+      backgroundColor: PlatformDetection.isTV
+          ? Colors.black
+          : phone
+          ? AppColorScheme.background
+          : _navyBackground,
       // BK keeps the whole top bar over a library page, fixed while the
       // grid scrolls, with this library's tab selected.
       body: bkTv || _showsNavBar
@@ -1551,9 +1588,119 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                       favorites: widget.favoritesOnly,
                     ),
               pinTopToolbar: true,
+              showsPhoneTopBar: phone,
               child: page,
             )
           : page,
+    );
+  }
+
+  /// Phones draw the TV's page too, unless the viewer picked one of the other
+  /// library styles.
+  bool get _usesPhoneLayout =>
+      PlatformDetection.useMobileUi && _libraryStyle == LibraryStyle.classic;
+
+  bool _phoneSearching = false;
+
+  /// Turning the phone moves the field to another line, with its keyboard up.
+  final _phoneSearchKey = GlobalKey();
+
+  /// A letter still picked would keep the rest of the library out of the
+  /// search.
+  void _openPhoneSearch() {
+    unawaited(_vm.pickLetter(''));
+    setState(() => _phoneSearching = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _closePhoneSearch() {
+    _searchController.clear();
+    _vm.setSearchQuery('');
+    setState(() => _phoneSearching = false);
+  }
+
+  Widget _buildPhoneHeader(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onOpenPage = widget.onOpenPage;
+    final filterCount = _vm.filterDraft.activeCount;
+    final title = _libraryTitle(context);
+    final named =
+        _showsNavBar &&
+        [BottomNavTab.movies, BottomNavTab.shows].any(
+          (tab) => bottomNavTabLabel(l10n, tab) == title,
+        );
+    return PhoneLibraryHeader(
+      underTopBar: _showsNavBar,
+      title: named ? '' : title,
+      onSearch: _phoneSearching ? _closePhoneSearch : _openPhoneSearch,
+      searchField: _phoneSearching
+          ? LocalSearchField(
+              key: _phoneSearchKey,
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onChanged: _vm.setSearchQuery,
+            )
+          : null,
+      tabs: [
+        if (widget.favoriteTabs)
+          for (final tab in FavoritesTab.values)
+            PhonePill(
+              label: tab.label(l10n),
+              selected: tab == _tab,
+              onTap: () {
+                if (_phoneSearching) _closePhoneSearch();
+                _selectTab(tab.index);
+              },
+            ),
+      ],
+      pills: [
+        if (onOpenPage != null)
+          ...phoneLibraryPagePills(
+            l10n,
+            open: LibraryPageView.browse,
+            onOpen: onOpenPage,
+          ),
+        if (_vm.canSort) ...[
+          PhonePill(
+            icon: Icons.swap_vert,
+            label: bkSortLabel(_vm.sortBy, l10n),
+            detail: bkDirectionLabel(_vm.sortBy, _vm.sortDirection, l10n),
+            onTap: () => showLibrarySortPanel(context, _vm),
+          ),
+          PhonePill(
+            icon: Icons.filter_list,
+            label: l10n.libraryFilter,
+            detail: filterCount > 0 ? '$filterCount' : null,
+            selected: filterCount > 0,
+            onTap: _showBkFilterPanel,
+          ),
+          if (filterCount > 0)
+            PhonePill(
+              icon: Icons.cancel_outlined,
+              label: l10n.libraryClearFilters,
+              onTap: () => unawaited(_vm.clearFilters()),
+            ),
+          if (_vm.shuffleType != null)
+            PhonePill(
+              icon: Icons.shuffle,
+              label: l10n.shuffle,
+              onTap: () => unawaited(_shuffle()),
+            ),
+        ] else
+          PhonePill(
+            icon: Icons.photo_size_select_large,
+            label: l10n.posterSize,
+            onTap: _showPosterSizeDialog,
+          ),
+        if (_vm.isPlaylistBrowse)
+          PhonePill(
+            icon: Icons.tune,
+            label: l10n.display,
+            onTap: () => _showSettingsDialog(context),
+          ),
+      ],
     );
   }
 
@@ -1818,6 +1965,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                 cardWidth: _cardWidth(),
                 aspectRatio: _gridBaseAspectRatio(),
                 isHorizontal: _vm.scrollDirection == LibraryScrollDirection.horizontal,
+                minColumns: _minColumns(MediaQuery.sizeOf(context).width),
+                sidePadding: _usesPhoneLayout ? 16 : null,
               ),
             LibraryBrowseState.error => Center(
                 child: Column(
@@ -1849,6 +1998,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   /// so it shows a spinner until it has looked everywhere.
   Widget _buildNothingFound() => _usesBkTvLayout
       ? _buildBkNothingFound()
+      : _usesPhoneLayout && _vm.isNarrowed && !_phoneSearching
+      ? _buildPhoneNothingFound()
       : Center(
           child: _vm.searchFilling
               ? EmbxSpinner()
@@ -1859,6 +2010,28 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                   style: const TextStyle(color: Colors.white70),
                 ),
         );
+
+  Widget _buildPhoneNothingFound() {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          Text(
+            l10n.libraryNoMatches,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: PhoneDetail.soft, fontSize: 16),
+          ),
+          PhonePill(
+            icon: Icons.cancel_outlined,
+            label: l10n.libraryClearFilters,
+            onTap: () => unawaited(_vm.clearFilters()),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// BK's empty library: why there is nothing, and the way out of it when
   /// that's the filters.
@@ -1912,6 +2085,22 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     return _buildVerticalGrid();
   }
 
+  /// Posters are three across on an upright phone, or as near to it as the
+  /// poster size picked has them.
+  int _minColumns(double width) {
+    if (_vm.imageType == ImageType.banner) return width < 600 ? 1 : 2;
+    if (!_usesPhoneLayout ||
+        width >= 600 ||
+        _gridBaseAspectRatio() != 2 / 3) {
+      return 2;
+    }
+    return switch (_vm.posterSize) {
+      PosterSize.small => 4,
+      PosterSize.medium || PosterSize.large => 3,
+      PosterSize.extraLarge || PosterSize.grandparents => 2,
+    };
+  }
+
   Widget _buildVerticalGrid() {
     final cardWidth = _cardWidth();
     final cardFocusExpansion = _prefs.get(UserPreferences.cardFocusExpansion);
@@ -1928,9 +2117,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         final spacing = cardFocusExpansion && !isMobile
             ? MediaCard.focusGap(cardWidth)
             : 12.0;
-        final minClamp = _vm.imageType == ImageType.banner
-            ? (constraints.maxWidth < 600 ? 1 : 2)
-            : 2;
+        final minClamp = _minColumns(constraints.maxWidth);
         final crossAxisCount =
             ((constraints.maxWidth - gridPadding * 2 + spacing) /
                     (cardWidth + spacing))
@@ -1958,7 +2145,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             : 0.0;
         final baseRowSpacing = 16.0;
         final rowSpacing = baseRowSpacing + upwardGrowth;
-        final baseTopPadding = 18.0;
+        final baseTopPadding = _usesPhoneLayout ? 8.0 : 18.0;
         final topPadding = baseTopPadding + upwardGrowth;
         _gridGeometry = (
           perLine: crossAxisCount,
@@ -2578,6 +2765,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       return [?item.seriesName, ?item.seasonEpisodeCode].join(' · ');
     }
     if (_showsPeople) return null;
+    // Three across leaves no room for more.
+    if (_usesPhoneLayout && const {'Movie', 'Series'}.contains(item.type)) {
+      return item.productionYear?.toString();
+    }
 
     final parts = <String>[];
     if (item.type == 'MusicAlbum') {

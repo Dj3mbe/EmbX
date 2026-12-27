@@ -96,7 +96,7 @@ class _LibraryRowState extends State<LibraryRow> {
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
                     padding: EdgeInsets.fromLTRB(
-                      20 * desktopScale,
+                      isMobile ? 16 : 20 * desktopScale,
                       topPadding,
                       20 * desktopScale,
                       5 * desktopScale,
