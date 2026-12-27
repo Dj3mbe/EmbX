@@ -82,6 +82,10 @@
       "Phones: sort by title, then tap a letter to see only those titles",
       "Phones: search inside one library with the button beside your avatar",
       "Phones: Settings laid out like the TV, with its own Subtitles section, plus other small improvements"
+    ],
+    "EmbX Dec 27 v2": [
+      "Home loads faster",
+      "Long rows now end with Explore all, so you can see more of the newest movies and shows, plus other small improvements"
     ]
   }
 }
