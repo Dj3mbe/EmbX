@@ -775,7 +775,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     if (cfg.isPluginDynamic) {
       return switch (cfg.pluginSource) {
         HomeSectionPluginSource.custom => 'charts',
-        HomeSectionPluginSource.library => 'library',
+        HomeSectionPluginSource.library => cfg.pluginDisplayText ?? 'library',
         final source => source.serializedName,
       };
     }
@@ -817,6 +817,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
             externalCharts.containsKey(cfg.type) ||
             cfg.type.sinceYouWatchedRow > 0 ||
             const {
+              HomeSectionType.collections,
               HomeSectionType.favoriteMovies,
               HomeSectionType.favoriteSeries,
               HomeSectionType.favoriteEpisodes,

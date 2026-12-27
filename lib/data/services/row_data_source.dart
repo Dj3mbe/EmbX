@@ -409,14 +409,23 @@ class RowDataSource {
 
   bool get _hideWatchedInRecentRows => _hideWatchedInRecentRowsOrNull ?? false;
 
+  /// The most a recent row reads as it opens, when its episodes fold into shows
+  /// or watched titles drop out.
+  static const _recentReads = 60;
+
+  /// The cards that will do for a recent row as it opens. Asking the server
+  /// again takes seconds, and the rest are behind Explore all.
+  static const _recentEnough = 10;
+
   /// Loads a page of a Recently Added or Recently Released row. When the page
   /// comes up short once watched items and collapsed episodes drop out, it's
   /// asked for again at the full ceiling, and a failed retry keeps the first
-  /// answer.
+  /// answer. [enough] cards, [wanted] by default, are not short.
   Future<_RecentPage> _loadRecentPage({
     required String serverId,
     required int fetchLimit,
     required int wanted,
+    int? enough,
     required Future<Map<String, dynamic>> Function(int limit) fetch,
     required List<AggregatedItem> Function(List<AggregatedItem> raw, int limit)
     normalize,
@@ -424,10 +433,14 @@ class RowDataSource {
     final response = await fetch(fetchLimit);
     final raw = _parseItems(response, serverId);
     final items = normalize(raw, wanted);
-    if (items.length < wanted &&
+    if (items.length < (enough ?? wanted) &&
         items.length < _maxItems &&
         raw.length >= fetchLimit &&
         fetchLimit < _fullRowFetchLimit) {
+      LabTimer.note(
+        'Recent row: ${items.length} titles in ${raw.length}, asked again',
+        replacing: 'Recent row:',
+      );
       try {
         final retryResponse = await fetch(_fullRowFetchLimit);
         final retryRaw = _parseItems(retryResponse, serverId);
@@ -534,10 +547,11 @@ class RowDataSource {
       fetchLimit: latestMediaFetchLimitForCollection(
         collectionType,
         defaultLimit: limit,
-        maxLimit: _maxItems,
+        maxLimit: limit == _defaultLimit ? _recentReads : _maxItems,
         hideWatched: hideWatched,
       ),
       wanted: limit,
+      enough: limit == _defaultLimit ? _recentEnough : null,
       fetch: (limit) =>
           _getLatestItemsWithFallback(parentId: parentId, limit: limit),
       normalize: (raw, limit) => normalizeLatestMediaItems(
@@ -691,10 +705,11 @@ class RowDataSource {
       fetchLimit: latestMediaFetchLimitForCollection(
         collectionType,
         defaultLimit: limit,
-        maxLimit: _maxItems,
+        maxLimit: limit == _defaultLimit ? _recentReads : _maxItems,
         hideWatched: hideWatched,
       ),
       wanted: limit,
+      enough: limit == _defaultLimit ? _recentEnough : null,
       fetch: (limit) => _getRecentlyReleasedItemsWithFallback(
         parentId: parentId,
         limit: limit,

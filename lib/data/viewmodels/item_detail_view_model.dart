@@ -1715,6 +1715,8 @@ class ItemDetailViewModel extends ChangeNotifier {
         }
       }
     } catch (e) {
+      // Leaving the page cancels the lookup.
+      if (_isDisposed || (e is DioException && CancelToken.isCancel(e))) return;
       LabTimer.note(
         'Page versions: lookup failed ($e)',
         replacing: 'Page versions',
