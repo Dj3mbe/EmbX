@@ -180,6 +180,21 @@ class RowDataSource {
       'ParentThumbImageTag,SeriesId,SeriesPrimaryImageTag,'
       'ParentLogoItemId,ParentLogoImageTag,PrimaryImageTag,PrimaryImageAspectRatio,'
       'ProviderIds';
+
+  /// What a library's newest shows are asked for. No show card, hero or title
+  /// page reads the shape of the picture, and only [mergeNewestFirst] reads
+  /// the dates. It leaves things out of [_fields] and adds none, so rows saved
+  /// before it still fit and [fieldShapeToken] doesn't count it.
+  static final _recentShowFields = _fields
+      .split(',')
+      .where(
+        (field) => !const {
+          'DateCreated',
+          'DateLastMediaAdded',
+          'PrimaryImageAspectRatio',
+        }.contains(field),
+      )
+      .join(',');
   static const _fallbackFields =
       'DateCreated,Type,UserData,OfficialRating,RunTimeTicks,ProductionYear,SeriesName,'
       'ParentIndexNumber,IndexNumber,ImageTags,BackdropImageTags,'
@@ -409,6 +424,13 @@ class RowDataSource {
 
   bool get _hideWatchedInRecentRows => _hideWatchedInRecentRowsOrNull ?? false;
 
+  /// Whether Home puts the recent rows of several libraries in one, by date.
+  bool get _mergesRecentRows =>
+      GetIt.instance.isRegistered<UserPreferences>() &&
+      GetIt.instance<UserPreferences>().get(
+        UserPreferences.mergeRecentRowsByType,
+      );
+
   /// The most a recent row reads as it opens, when its episodes fold into shows
   /// or watched titles drop out.
   static const _recentReads = 60;
@@ -542,6 +564,9 @@ class RowDataSource {
     int limit = _defaultLimit,
   ]) async {
     final hideWatched = _hideWatchedInRecentRows;
+    final fields = isTvCollectionType(collectionType) && !_mergesRecentRows
+        ? _recentShowFields
+        : _fields;
     final page = await _loadRecentPage(
       serverId: serverId,
       fetchLimit: latestMediaFetchLimitForCollection(
@@ -552,8 +577,11 @@ class RowDataSource {
       ),
       wanted: limit,
       enough: limit == _defaultLimit ? _recentEnough : null,
-      fetch: (limit) =>
-          _getLatestItemsWithFallback(parentId: parentId, limit: limit),
+      fetch: (limit) => _getLatestItemsWithFallback(
+        parentId: parentId,
+        limit: limit,
+        fields: fields,
+      ),
       normalize: (raw, limit) => normalizeLatestMediaItems(
         raw,
         collectionType: collectionType,
@@ -2240,12 +2268,13 @@ class RowDataSource {
   Future<Map<String, dynamic>> _getLatestItemsWithFallback({
     required String parentId,
     required int limit,
+    String fields = _fields,
   }) async {
     try {
       final response = await _client.itemsApi.getLatestItems(
         parentId: parentId,
         limit: limit,
-        fields: _fields,
+        fields: fields,
         enableImageTypes: _imageTypes,
         imageTypeLimit: _imageTypeLimit,
       );

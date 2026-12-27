@@ -6,7 +6,7 @@ import '../../preference/preference_constants.dart';
 import '../models/aggregated_item.dart';
 
 /// A server names a TV library 'tvshows' or 'shows', so both count.
-bool _isTvCollectionType(String? collectionType) {
+bool isTvCollectionType(String? collectionType) {
   final normalized = collectionType?.toLowerCase();
   return normalized == 'tvshows' || normalized == 'shows';
 }
@@ -17,7 +17,7 @@ int latestMediaFetchLimitForCollection(
   required int maxLimit,
   bool hideWatched = false,
 }) {
-  if (_isTvCollectionType(collectionType) || hideWatched) {
+  if (isTvCollectionType(collectionType) || hideWatched) {
     final expandedLimit = defaultLimit * 4;
     if (expandedLimit > maxLimit) {
       return maxLimit;
@@ -159,7 +159,7 @@ List<AggregatedItem> normalizeLatestMediaItems(
   // Paging asks without a collection type, so a row that opened with series
   // cards would start handing back seasons part way along.
   final shouldCollapse =
-      _isTvCollectionType(collectionType) ||
+      isTvCollectionType(collectionType) ||
       (collectionType == null &&
           sourceItems.any((i) => i.type == 'Episode' || i.type == 'Season'));
 
