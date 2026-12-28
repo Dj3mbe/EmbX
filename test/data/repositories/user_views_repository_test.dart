@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:embx/data/repositories/user_views_repository.dart';
 import 'package:server_core/server_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockClient extends Mock implements MediaServerClient {}
 
@@ -135,4 +138,93 @@ void main() {
       verify(() => users.getUserConfiguration()).called(1);
     },
   );
+
+  group('a library row', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    late List<String> read;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      read = [];
+    });
+
+    Map<String, dynamic> library(String id, String name, String type) => {
+      'Id': id,
+      'Name': name,
+      'CollectionType': type,
+    };
+
+    void answer(Future<Map<String, dynamic>> Function() views_) => when(
+      () => views.getUserViews(includeHidden: true),
+    ).thenAnswer((_) => views_());
+
+    Future<String?> row() => repo.readLibrary('tv', (library) async {
+      read.add('${library.name} ${library.collectionType}');
+      return library.name;
+    });
+
+    UserViewsRepository restarted() {
+      final client = _MockClient();
+      when(() => client.usersApi).thenReturn(users);
+      when(() => client.userViewsApi).thenReturn(views);
+      return UserViewsRepository(client);
+    }
+
+    /// A start that has read the libraries once, then the next one.
+    Future<void> startAgain() async {
+      answer(() => later({'Items': [library('tv', 'TV Shows', 'tvshows')]}));
+      expect(await row(), 'TV Shows');
+      await pumpEventQueue();
+      read.clear();
+      repo = restarted();
+    }
+
+    test('waits for the libraries on the first start', () async {
+      final libraries = Completer<Map<String, dynamic>>();
+      answer(() => libraries.future);
+      final loading = row();
+      await pumpEventQueue();
+      expect(read, isEmpty);
+
+      libraries.complete({'Items': [library('tv', 'TV Shows', 'tvshows')]});
+      expect(await loading, 'TV Shows');
+    });
+
+    test('is read beside the libraries on the next, and once', () async {
+      await startAgain();
+      final libraries = Completer<Map<String, dynamic>>();
+      answer(() => libraries.future);
+      final loading = row();
+      await pumpEventQueue();
+      expect(read, ['TV Shows tvshows']);
+
+      libraries.complete({'Items': [library('tv', 'TV Shows', 'tvshows')]});
+      expect(await loading, 'TV Shows');
+      expect(read, hasLength(1));
+    });
+
+    test('of a library gone since is dropped', () async {
+      await startAgain();
+      answer(() => later({'Items': [library('films', 'Movies', 'movies')]}));
+      expect(await row(), isNull);
+    });
+
+    test('of a library renamed since is read again', () async {
+      await startAgain();
+      answer(() => later({'Items': [library('tv', 'Series', 'tvshows')]}));
+      expect(await row(), 'Series');
+      expect(read, ['TV Shows tvshows', 'Series tvshows']);
+    });
+
+    test('stands when the libraries can\'t be read', () async {
+      await startAgain();
+      answer(() async => throw Exception('connection dropped'));
+      expect(await row(), 'TV Shows');
+    });
+
+    test('fails with the libraries when none are known', () async {
+      answer(() async => throw Exception('connection dropped'));
+      await expectLater(row(), throwsException);
+    });
+  });
 }

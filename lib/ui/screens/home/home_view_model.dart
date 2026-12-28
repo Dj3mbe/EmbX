@@ -1478,15 +1478,17 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// One library's recently added or recently released row, under its
   /// entry's id so the entry's place on Home holds it.
   Future<List<HomeRow>> _loadLibraryRow(HomeSectionConfig cfg) async {
-    final views = await GetIt.instance<UserViewsRepository>()
-        .getAllViewsIncludingHidden();
-    final lib = views.firstWhereOrNull((v) => v.id == cfg.pluginAdditionalData);
-    if (lib == null) return const [];
-    final type = lib.collectionType.toLowerCase();
-    final row = cfg.pluginSection == 'released'
-        ? await _dataSource.loadRecentlyReleased(lib.id, lib.name, _serverId, type)
-        : await _dataSource.loadLatestMedia(lib.id, lib.name, _serverId, type);
-    if (row.items.isEmpty) return const [];
+    final id = cfg.pluginAdditionalData;
+    if (id == null) return const [];
+    final row = await GetIt.instance<UserViewsRepository>().readLibrary(id, (
+      lib,
+    ) {
+      final type = lib.collectionType.toLowerCase();
+      return cfg.pluginSection == 'released'
+          ? _dataSource.loadRecentlyReleased(lib.id, lib.name, _serverId, type)
+          : _dataSource.loadLatestMedia(lib.id, lib.name, _serverId, type);
+    });
+    if (row == null || row.items.isEmpty) return const [];
     return [row.copyWith(id: cfg.stableId)];
   }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -105,10 +106,80 @@ class UserViewsRepository extends ChangeNotifier {
   Future<Map<String, dynamic>> _hiddenResponse() {
     final cached = _hiddenResponseCache;
     if (cached != null) return Future.value(cached);
+    final key = _librariesKey;
     return _inFlightHiddenResponse ??= _client.userViewsApi
         .getUserViews(includeHidden: true)
-        .then((response) => _hiddenResponseCache = response)
+        .then((response) {
+          unawaited(_rememberLibraries(key, response));
+          return _hiddenResponseCache = response;
+        })
         .whenComplete(() => _inFlightHiddenResponse = null);
+  }
+
+  String get _librariesKey => 'libraries_${_client.userId}';
+
+  Future<void> _rememberLibraries(
+    String key,
+    Map<String, dynamic> response,
+  ) async {
+    try {
+      final kept = jsonEncode({
+        'Items': [
+          for (final item in response['Items'] as List? ?? const [])
+            if (item is Map)
+              {
+                for (final field in const ['Id', 'Name', 'CollectionType'])
+                  field: item[field],
+              },
+        ],
+      });
+      final store = await SharedPreferences.getInstance();
+      if (store.getString(key) == kept) return;
+      await store.setString(key, kept);
+    } catch (_) {}
+  }
+
+  Future<AggregatedLibrary?> _rememberedLibrary(String id) async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      final kept = store.getString(_librariesKey);
+      if (kept == null) return null;
+      return _parseUserViews(
+        jsonDecode(kept) as Map<String, dynamic>,
+      ).where((library) => library.id == id).firstOrNull;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// What [read] makes of the library [id], or null when the user has no such
+  /// library.
+  ///
+  /// A library this device already knows is read at once, while the server's
+  /// list is checked beside it: a library gone since is dropped, and one
+  /// renamed or of another kind is read again.
+  Future<T?> readLibrary<T>(
+    String id,
+    Future<T> Function(AggregatedLibrary library) read,
+  ) async {
+    final libraries = getAllViewsIncludingHidden()..ignore();
+    final known = _hiddenResponseCache == null
+        ? await _rememberedLibrary(id)
+        : null;
+    final early = known == null ? null : (read(known)..ignore());
+
+    final AggregatedLibrary? library;
+    try {
+      library = (await libraries).where((l) => l.id == id).firstOrNull;
+    } catch (_) {
+      if (early == null) rethrow;
+      return early;
+    }
+    if (library == null) return null;
+    final unchanged =
+        library.name == known?.name &&
+        library.collectionType == known?.collectionType;
+    return early != null && unchanged ? early : read(library);
   }
 
   /// Has the next read ask the server again, and tells the nav chrome to
