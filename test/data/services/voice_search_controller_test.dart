@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:embx/data/services/voice_search_controller.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -116,5 +117,64 @@ void main() {
 
     PlatformDetection.setMediaCodecCapabilities({'deviceModel': 'Chromecast'});
     expect(VoiceSearchController.isSupported, isTrue);
+  });
+
+  group('the microphone permission on Android', () {
+    const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+    // The plugin's codes for its answers.
+    const denied = 0, granted = 1, permanentlyDenied = 4;
+    late int checked;
+    late int answered;
+    late int requests;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      requests = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'checkPermissionStatus') return checked;
+            requests++;
+            return {(call.arguments as List).single: answered};
+          });
+    });
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    Future<VoiceSearchStartResult> listen() =>
+        _listen(VoiceSearchController(speechToText: _FakeSpeech()));
+
+    test('a check that says permanently denied still asks', () async {
+      checked = permanentlyDenied;
+      answered = granted;
+      expect(await listen(), VoiceSearchStartResult.listeningStarted);
+      expect(requests, 1);
+    });
+
+    test('a request turned down for good says so', () async {
+      checked = denied;
+      answered = permanentlyDenied;
+      expect(
+        await listen(),
+        VoiceSearchStartResult.permissionDeniedPermanently,
+      );
+    });
+
+    test('a request turned down once can be asked again', () async {
+      checked = permanentlyDenied;
+      answered = denied;
+      expect(await listen(), VoiceSearchStartResult.permissionDenied);
+      expect(await listen(), VoiceSearchStartResult.permissionDenied);
+      expect(requests, 2);
+    });
+
+    test('a permission already given is not asked for', () async {
+      checked = granted;
+      answered = denied;
+      expect(await listen(), VoiceSearchStartResult.listeningStarted);
+      expect(requests, 0);
+    });
   });
 }

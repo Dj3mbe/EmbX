@@ -197,12 +197,9 @@ class VoiceSearchController extends ChangeNotifier {
       return _MicrophonePermissionState.granted;
     }
 
-    if (currentStatus.isPermanentlyDenied ||
-        currentStatus.isRestricted ||
-        currentStatus.isLimited) {
-      return _MicrophonePermissionState.permanentlyDenied;
-    }
-
+    // On "Ask every time" the plugin's check says permanently denied, so only
+    // the answer to a request counts. Android answers without a prompt when it
+    // really is.
     final requested = await Permission.microphone.request();
     if (requested.isGranted) {
       return _MicrophonePermissionState.granted;
