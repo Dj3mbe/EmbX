@@ -281,7 +281,7 @@ class SearchViewModel extends ChangeNotifier {
     try {
       final scoped = _scopedParentId != null;
       final titlesIn = progress.groups != null;
-      final groups =
+      final List<SearchResultGroup> groups =
           progress.groups ??
           await _ask(
             () => scoped
