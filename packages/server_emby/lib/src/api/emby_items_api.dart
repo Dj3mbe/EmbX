@@ -872,12 +872,12 @@ class EmbyItemsApi implements ItemsApi {
   @override
   Future<List<Map<String, dynamic>>> getSpecialFeatures(String itemId) async {
     try {
-      final response = await _dio.get('/Items/$itemId/SpecialFeatures');
-      final data = response.data;
-      if (data is List) {
-        return data.cast<Map<String, dynamic>>();
-      }
-      return const [];
+      final userId = _getUserId();
+      // Emby only has this under the user, and answers 404 without one.
+      final response = await _dio.get(
+        '/Users/$userId/Items/$itemId/SpecialFeatures',
+      );
+      return _parseItemListResponse(response.data);
     } catch (_) {
       return const [];
     }
