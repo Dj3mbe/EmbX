@@ -134,6 +134,7 @@ class TvUpNextScreen extends StatefulWidget {
     required this.clock,
     this.openedByViewer = false,
     this.stillWatching = false,
+    this.endedEarly = false,
     this.onPlayNext,
     this.airDate,
     this.onDeck = const [],
@@ -154,6 +155,9 @@ class TvUpNextScreen extends StatefulWidget {
   /// Enough episodes started on their own in a row: as in BK, the screen runs
   /// no countdown and waits for a choice.
   final bool stillWatching;
+
+  /// The video ran out before the episode's end, which the screen says.
+  final bool endedEarly;
 
   /// False keeps the video full screen and dark behind the screen.
   final bool videoInBox;
@@ -458,6 +462,8 @@ class _TvUpNextScreenState extends State<TvUpNextScreen>
     final next = widget.next;
     final eyebrow = next == null
         ? l10n.finished
+        : widget.endedEarly
+        ? 'This video ended early'
         : widget.videoEnded
         ? l10n.upNextPlayingNext
         : l10n.upNext;

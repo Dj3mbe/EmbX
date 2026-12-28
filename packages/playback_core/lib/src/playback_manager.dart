@@ -669,6 +669,7 @@ class PlaybackManager implements AudioOwnable {
       StreamController<PlaybackBringupState>.broadcast();
   final _sessionEndedController = StreamController<void>.broadcast();
   final _endedByServerController = StreamController<String>.broadcast();
+  final _videoRanOutController = StreamController<bool>.broadcast();
   /// The queue item whose session the server ended on purpose, so nothing
   /// reopens it; a new start of any item clears it, except one made while
   /// that item's stop still runs.
@@ -820,6 +821,14 @@ class PlaybackManager implements AudioOwnable {
   /// administrator terminated it). Comes just before [sessionEndedStream],
   /// so the player can say why it closed.
   Stream<String> get endedByServerStream => _endedByServerController.stream;
+
+  /// The file played to its own end, well before the length the server gives
+  /// the title, and nothing here moved on from it. True when that was in the
+  /// end credits, which counts as finished.
+  Stream<bool> get videoRanOutStream => _videoRanOutController.stream;
+
+  /// Whether the title is in its end credits, for whoever knows its markers.
+  bool Function()? inEndCredits;
   LiveRecoveryStatus? get liveRecoveryStatus => _liveRecoveryStatus;
   Stream<LiveRecoveryStatus?> get liveRecoveryStatusStream =>
       _liveRecoveryStatusController.stream;
@@ -1571,12 +1580,7 @@ class PlaybackManager implements AudioOwnable {
         final dur = playerDuration > Duration.zero
             ? _mediaPosition(playerDuration)
             : playerDuration;
-        if (_itemKnownDuration > Duration.zero &&
-            dur.inMilliseconds < _itemKnownDuration.inMilliseconds * 9 ~/ 10) {
-          state.setDuration(_itemKnownDuration);
-        } else {
-          state.setDuration(dur);
-        }
+        state.setDuration(_wellShortOfTitle(dur) ? _itemKnownDuration : dur);
       }),
       backend.bufferStream.listen(state.setBuffer),
       backend.playingStream.listen((playing) {
@@ -1677,6 +1681,30 @@ class PlaybackManager implements AudioOwnable {
     return Duration.zero;
   }
 
+  /// A file this much shorter than the length the server gives the title
+  /// can't be trusted for the title's length.
+  bool _wellShortOfTitle(Duration file) =>
+      _itemKnownDuration > Duration.zero &&
+      file.inMilliseconds < _itemKnownDuration.inMilliseconds * 9 ~/ 10;
+
+  /// Whether the player reached the end of the file by the file's own length,
+  /// rather than being cut off or reporting an end while it opens something.
+  bool get _playedOut {
+    final file = _backendMediaDuration;
+    final position = _lastKnownPosition > state.position
+        ? _lastKnownPosition
+        : state.position;
+    return file > Duration.zero &&
+        file - position <= const Duration(seconds: 5);
+  }
+
+  /// A file that ran out well before its title still finished it when that
+  /// was in the end credits.
+  bool get _ranOutEarly =>
+      _wellShortOfTitle(_backendMediaDuration) &&
+      !_isPreroll(queueService.currentItem) &&
+      !(inEndCredits?.call() ?? false);
+
   void _onTrackCompleted(bool completed) {
     if (!completed) return;
 
@@ -1701,6 +1729,16 @@ class PlaybackManager implements AudioOwnable {
         _isManualNexting ||
         suppressAutoNext) {
       _logCompletion('suppressed');
+      // Up Next holds the queue and follows the title's length, which this
+      // file never reaches.
+      if (suppressAutoNext &&
+          !_waitingForMedia &&
+          !_isAutoNexting &&
+          !_isManualNexting &&
+          _playedOut &&
+          _wellShortOfTitle(_backendMediaDuration)) {
+        _videoRanOutController.add(!_ranOutEarly);
+      }
       return;
     }
     if (!autoAdvanceEnabled && !_isPreroll(queueService.currentItem)) {
@@ -1755,10 +1793,17 @@ class PlaybackManager implements AudioOwnable {
       if (playerRemaining > const Duration(seconds: 30)) {
         _logCompletion('starved', effectiveDuration: effectiveDuration);
         unawaited(_recoverStalledStream(trigger: 'starved', live: false));
-      } else {
-        _logCompletion('not-near-end', effectiveDuration: effectiveDuration);
+        return;
       }
-      return;
+      if (!_playedOut) {
+        _logCompletion('not-near-end', effectiveDuration: effectiveDuration);
+        return;
+      }
+      if (_ranOutEarly) {
+        _logCompletion('ran-out', effectiveDuration: effectiveDuration);
+        _videoRanOutController.add(false);
+        return;
+      }
     }
 
     _logCompletion('auto-next', effectiveDuration: effectiveDuration);
@@ -6362,6 +6407,7 @@ class PlaybackManager implements AudioOwnable {
     _bringupStateController.close();
     _sessionEndedController.close();
     _endedByServerController.close();
+    _videoRanOutController.close();
     _finishedItemStopController.close();
     _liveRecoveryStatusController.close();
     _reconnectRetry?.cancel();

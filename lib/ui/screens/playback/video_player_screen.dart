@@ -426,6 +426,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   StreamSubscription<bool>? _screenLockSub;
   StreamSubscription<bool>? _screensaverPlayingSub;
   StreamSubscription<void>? _completedSub;
+  StreamSubscription<bool>? _ranOutSub;
   StreamSubscription<String>? _endedByServerSub;
   bool _isRestoringPosition = false;
   DateTime? _suppressSeekPromptsUntil;
@@ -486,6 +487,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// The viewer opened Up Next with the player's own button.
   bool _nextUpByViewer = false;
+  // The video ran out well before the title's end, which isn't finishing it.
+  bool _nextUpEndedEarly = false;
   final _upNextClock = ValueNotifier<UpNextClock>(
     (left: Duration.zero, playing: false),
   );
@@ -1092,6 +1095,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (!mounted || _isStopping) return;
       unawaited(_exitPlayback());
     });
+    _ranOutSub = _manager.videoRanOutStream.listen(_onVideoRanOut);
+    _manager.inEndCredits = _inEndCredits;
     _finishedItemStopSub = _manager.finishedItemStopStream.listen(
       _markCurrentItemPlayedForOutroSkip,
     );
@@ -1189,6 +1194,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _resetSkipSegmentAutoHide();
       setState(() {
         _nextUpDismissed = false;
+        _nextUpEndedEarly = false;
         _skipPromptHeld = false;
         _lastOutroMarkedItemId = null;
         _showNextUp = false;
@@ -1386,6 +1392,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _aetherRemoteCommandSub?.cancel();
     _screenLockSub?.cancel();
     _completedSub?.cancel();
+    _ranOutSub?.cancel();
+    if (_manager.inEndCredits == _inEndCredits) _manager.inEndCredits = null;
     _endedByServerSub?.cancel();
     _tvBackgroundExitTimer?.cancel();
     _pausedBackgroundExit.dispose();
@@ -3026,11 +3034,62 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       !_showNextUp &&
       !_hasDistinctQueueNextItem();
 
+  bool _inEndCredits() =>
+      _segmentService.activeSegment?.type == MediaSegmentType.outro;
+
+  /// The file ended before the length the server gives the title. Up Next
+  /// goes on from there; short of the end it says so and waits, and with
+  /// nothing to go on to, the player closes and keeps the viewer's place.
+  void _onVideoRanOut(bool finished) {
+    if (!mounted || _isStopping || _isNextUpAdvancing) return;
+    if (_showNextUp) {
+      // Opened by itself, it is already counting down to the next one.
+      final early = !finished && _nextUpByViewer;
+      setState(() {
+        _nextUpVideoEnded = true;
+        _nextUpEndedEarly = early;
+        _nextUpStillWatching = early || _nextUpStillWatching;
+      });
+      return;
+    }
+    if (finished) {
+      _nextUpDismissed = false;
+      _presentNextUpOverlay();
+      if (_showNextUp) setState(() => _nextUpVideoEnded = true);
+      return;
+    }
+    final next = _tvUpNextScreen ? _nextUpCandidate() : null;
+    if (next == null) {
+      _showThrottledPlaybackError('This video ended before its full length.');
+      unawaited(_exitPlayback());
+      return;
+    }
+    _manager.suppressAutoNext = true;
+    _prepareOnDeck();
+    _resetSkipSegmentAutoHide();
+    _tvMenu.close();
+    setState(() {
+      _nextUpVideoEnded = true;
+      _nextUpEndedEarly = true;
+      _nextUpByViewer = false;
+      _nextUpStillWatching = true;
+      _tvOpenMenu = null;
+      _showNextUp = true;
+      _nextUpItem = next;
+      _controlsVisible = false;
+      _skipSegment = null;
+      _skipTo = null;
+    });
+    _hideTimer?.cancel();
+    _focusNextUpPlay();
+  }
+
   /// The end card: when the next episode airs, or on TV the Finished screen.
   void _presentNextAirDate() {
     // Holds the player on the last frame so the card isn't closed with it.
     _manager.suppressAutoNext = true;
     _nextUpVideoEnded = true;
+    _nextUpEndedEarly = false;
     _nextUpStillWatching = false;
     if (_tvUpNextScreen) _prepareOnDeck();
     _resetSkipSegmentAutoHide();
@@ -3340,6 +3399,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         duration > Duration.zero &&
         duration - _seekBasePosition <= const Duration(milliseconds: 1500);
     _nextUpByViewer = manual;
+    _nextUpEndedEarly = false;
     if (manual) _tvAutoAdvances = 0;
     _nextUpStillWatching = !manual && _tvUpNextScreen && _stillWatchingDue;
     if (_tvUpNextScreen) _prepareOnDeck();
@@ -3362,10 +3422,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// Up Next was opened with the player's own button, well before the end:
   /// leaving from it keeps the viewer's place, as in BK.
   bool get _leavesMidEpisode =>
-      _nextUpByViewer &&
-      !_nextUpVideoEnded &&
-      _segmentService.activeSegment?.type != MediaSegmentType.outro &&
-      _state.duration - _seekBasePosition > tvUpNextLead;
+      _nextUpEndedEarly ||
+      (_nextUpByViewer &&
+          !_nextUpVideoEnded &&
+          !_inEndCredits() &&
+          _state.duration - _seekBasePosition > tvUpNextLead);
 
   Future<void> _handleNextUpPlay() async {
     if (_isNextUpAdvancing) return;
@@ -5356,6 +5417,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             videoEnded: _nextUpVideoEnded,
                             openedByViewer: _nextUpByViewer,
                             stillWatching: _nextUpStillWatching,
+                            endedEarly: _nextUpEndedEarly,
                             onDeck: _onDeck,
                             onDeckArt: _onDeckArt,
                             onPickOnDeck: _playOnDeck,

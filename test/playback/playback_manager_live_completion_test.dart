@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -364,6 +365,13 @@ const _movie = <String, dynamic>{
   'Name': 'A Film',
 };
 
+/// An item whose length the server gave, as the app's own items carry it.
+class _TimedItem extends MapView<String, dynamic> {
+  _TimedItem(super.map, this.runtime);
+
+  final Duration runtime;
+}
+
 void main() {
   group('live end-of-stream never means finished', () {
     for (final autoAdvance in <bool>[true, false]) {
@@ -483,6 +491,112 @@ void main() {
       } finally {
         manager.dispose();
       }
+    });
+  });
+
+  group('a file that ends before its title does', () {
+    final episode = _TimedItem(<String, dynamic>{
+      'Id': 'episode-1',
+      'Type': 'Episode',
+      'Name': 'An Episode',
+    }, const Duration(minutes: 30));
+
+    /// Plays a 30 minute episode whose file is [file] long, to its end.
+    Future<({List<bool> ranOut, int opened})> playOut({
+      Duration? file,
+      Duration? playedTo,
+      bool upNextOpen = false,
+      bool credits = false,
+    }) async {
+      final backend = _TestBackend();
+      final resolver = _TestResolver();
+      final clock = _Clock();
+      final manager = _manager(backend, resolver, _TestService(), clock)
+        ..inEndCredits = (() => credits);
+      final ranOut = <bool>[];
+      final sub = manager.videoRanOutStream.listen(ranOut.add);
+      try {
+        await manager.playItems(<dynamic>[episode, _movie]);
+        backend.reportedDuration = file ?? Duration.zero;
+        backend.currentPosition = playedTo ?? file ?? Duration.zero;
+        manager.state.setPosition(backend.currentPosition);
+        clock.advance(const Duration(minutes: 30));
+        manager.suppressAutoNext = upNextOpen;
+
+        backend.emitCompleted();
+        await _settle();
+        return (ranOut: ranOut, opened: resolver.calls);
+      } finally {
+        await sub.cancel();
+        manager.dispose();
+      }
+    }
+
+    test('well short of it, the player is told and nothing moves on', () async {
+      final end = await playOut(file: const Duration(minutes: 20));
+      expect(end.ranOut, [false]);
+      expect(end.opened, 1);
+    });
+
+    test('a little short of it is finished', () async {
+      for (final file in const [
+        Duration(minutes: 29, seconds: 50),
+        Duration(minutes: 28),
+      ]) {
+        final end = await playOut(file: file);
+        expect(end.ranOut, isEmpty);
+        expect(end.opened, 2);
+      }
+    });
+
+    test('in the end credits is finished', () async {
+      final end = await playOut(
+        file: const Duration(minutes: 25),
+        credits: true,
+      );
+      expect(end.ranOut, isEmpty);
+      expect(end.opened, 2);
+    });
+
+    test('with Up Next open, the player is told and the queue waits', () async {
+      final finished = await playOut(
+        file: const Duration(minutes: 25),
+        credits: true,
+        upNextOpen: true,
+      );
+      expect(finished.ranOut, [true]);
+      expect(finished.opened, 1);
+
+      final early = await playOut(
+        file: const Duration(minutes: 20),
+        upNextOpen: true,
+      );
+      expect(early.ranOut, [false]);
+      expect(early.opened, 1);
+    });
+
+    test('Up Next follows the clock of a file nearly as long', () async {
+      final end = await playOut(
+        file: const Duration(minutes: 28),
+        upNextOpen: true,
+      );
+      expect(end.ranOut, isEmpty);
+      expect(end.opened, 1);
+    });
+
+    test('an end the file has not reached says nothing', () async {
+      for (final upNextOpen in [false, true]) {
+        final end = await playOut(
+          file: const Duration(minutes: 20),
+          playedTo: const Duration(minutes: 19, seconds: 45),
+          upNextOpen: upNextOpen,
+        );
+        expect(end.ranOut, isEmpty);
+        expect(end.opened, 1);
+      }
+      final unknown = await playOut(playedTo: const Duration(minutes: 20));
+      expect(unknown.ranOut, isEmpty);
+      expect(unknown.opened, 1);
     });
   });
 
