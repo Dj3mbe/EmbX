@@ -44,7 +44,6 @@ import 'ui/navigation/app_router.dart';
 import 'ui/navigation/deferred_route_pop.dart';
 import 'ui/navigation/deep_link_navigator.dart';
 import 'ui/navigation/destinations.dart';
-import 'ui/navigation/home_refresh_bus.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/theme/app_theme_controller.dart';
 import 'ui/theme/phone_tv_colors.dart';
@@ -360,7 +359,7 @@ class _EmbxAppState extends State<EmbxApp> {
                             Expanded(
                               child: Stack(
                                 children: [
-                                  _ConnectivityListener(
+                                  ConnectivityListener(
                                     child: child ?? const SizedBox.shrink(),
                                   ),
                                   const Align(
@@ -1297,19 +1296,19 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
   }
 }
 
-class _ConnectivityListener extends ConsumerStatefulWidget {
+@visibleForTesting
+class ConnectivityListener extends ConsumerStatefulWidget {
   final Widget child;
-  const _ConnectivityListener({required this.child});
+  const ConnectivityListener({super.key, required this.child});
 
   @override
-  ConsumerState<_ConnectivityListener> createState() =>
+  ConsumerState<ConnectivityListener> createState() =>
       _ConnectivityListenerState();
 }
 
-class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
+class _ConnectivityListenerState extends ConsumerState<ConnectivityListener>
     with WidgetsBindingObserver {
   bool? _wasOnline;
-  bool? _wasServerReachable;
   StreamSubscription<String>? _downloadErrorSub;
   StreamSubscription<PluginNotificationEvent>? _pluginNotificationSub;
 
@@ -1416,23 +1415,9 @@ class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
     showServerMessagesDialog(navContext);
   }
 
-  /// Fires whenever server reachability flips (either way) so home swaps
-  /// between live rows and offline downloaded-only rows automatically.
-  void _handleServerReachabilityChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      homeRefreshBus.requestNowOrAfterNavigation();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final isOnline = ref.watch(isOnlineProvider);
-    final serverReachable = ref.watch(activeServerReachableProvider);
-
-    if (_wasServerReachable != null && _wasServerReachable != serverReachable) {
-      _handleServerReachabilityChanged();
-    }
-    _wasServerReachable = serverReachable;
 
     if (_wasOnline != null && _wasOnline != isOnline) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
