@@ -86,6 +86,13 @@
     "EmbX Dec 27 v2": [
       "Home loads faster",
       "Long rows now end with Explore all, so you can see more of the newest movies and shows, plus other small improvements"
+    ],
+    "EmbX Dec 28 v1": [
+      "Home, movie pages and video start are faster",
+      "Long shows open on the season you're watching sooner",
+      "EmbX no longer adds rows to your TV's own home screen",
+      "New shows with specials now start on episode 1, with Version, Audio and Subtitles working",
+      "If a library doesn't load, you can now press Retry, plus other small improvements"
     ]
   }
 }
