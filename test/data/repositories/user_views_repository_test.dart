@@ -139,6 +139,75 @@ void main() {
     },
   );
 
+  group('checking for a library hidden on another TV', () {
+    late DateTime now;
+
+    setUpAll(() => registerFallbackValue(const UserConfiguration()));
+
+    setUp(() {
+      now = DateTime(2026, 12, 28, 12);
+      final client = _MockClient();
+      when(() => client.usersApi).thenReturn(users);
+      when(() => client.userViewsApi).thenReturn(views);
+      repo = UserViewsRepository(client, now: () => now);
+      when(
+        () => users.getUserConfiguration(),
+      ).thenAnswer((_) => later(const UserConfiguration()));
+    });
+
+    void hideElsewhere() => when(() => users.getUserConfiguration()).thenAnswer(
+      (_) => later(const UserConfiguration(myMediaExcludes: ['hidden'])),
+    );
+
+    test('a configuration read moments ago is not read again', () async {
+      await repo.getMyMediaExcludes();
+      now = now.add(const Duration(seconds: 3));
+      await repo.refreshConfiguration();
+
+      verify(() => users.getUserConfiguration()).called(1);
+    });
+
+    test('an older one is, and the change is picked up', () async {
+      await repo.getMyMediaExcludes();
+      hideElsewhere();
+      now = now.add(const Duration(seconds: 10));
+      await repo.refreshConfiguration();
+
+      expect(await repo.getMyMediaExcludes(), {'hidden'});
+    });
+
+    test('so is one from before the clock was set back', () async {
+      await repo.getMyMediaExcludes();
+      hideElsewhere();
+      now = now.subtract(const Duration(hours: 1));
+      await repo.refreshConfiguration();
+
+      expect(await repo.getMyMediaExcludes(), {'hidden'});
+    });
+
+    test('so is one when a fresh Home was asked for or it was saved', () async {
+      when(() => users.updateUserConfiguration(any())).thenAnswer((_) async {});
+      await repo.getMyMediaExcludes();
+      repo.invalidateViews();
+      await repo.refreshConfiguration();
+      verify(() => users.getUserConfiguration()).called(2);
+
+      await repo.updateUserConfiguration(const UserConfiguration());
+      await repo.refreshConfiguration();
+      verify(() => users.getUserConfiguration()).called(1);
+    });
+
+    test('the next start reads it from the server', () async {
+      await repo.getMyMediaExcludes();
+      hideElsewhere();
+      final client = _MockClient();
+      when(() => client.usersApi).thenReturn(users);
+      final nextStart = UserViewsRepository(client, now: () => now);
+
+      expect(await nextStart.getMyMediaExcludes(), {'hidden'});
+    });
+  });
+
   group('a library row', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     late List<String> read;

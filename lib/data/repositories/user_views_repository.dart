@@ -92,7 +92,18 @@ class UserViewsRepository extends ChangeNotifier {
   Future<Map<String, dynamic>>? _inFlightHiddenResponse;
   Future<UserConfiguration>? _inFlightConfig;
 
-  UserViewsRepository(this._client);
+  UserViewsRepository(this._client, {DateTime Function() now = DateTime.now})
+    : _now = now;
+
+  final DateTime Function() _now;
+
+  /// When [_cachedConfig] was last read from the server, or null once it has
+  /// to be read again.
+  DateTime? _configReadAt;
+
+  /// How long a configuration just read stands for the next check. Sign in
+  /// reads it moments before Home does.
+  static const _configFreshFor = Duration(seconds: 10);
 
   Future<List<AggregatedLibrary>> getAllViews() =>
       _inFlightViews ??= loadUserViews(
@@ -186,6 +197,7 @@ class UserViewsRepository extends ChangeNotifier {
   /// reload its libraries.
   void invalidateViews() {
     _hiddenResponseCache = null;
+    _configReadAt = null;
     notifyListeners();
   }
 
@@ -226,16 +238,25 @@ class UserViewsRepository extends ChangeNotifier {
 
   /// Reads the configuration again when one is cached, since another TV on the
   /// account may have hidden a library, and tells the nav chrome when it did.
-  /// A failed or slow read keeps the one there is.
+  /// A failed or slow read keeps the one there is, and one read moments ago
+  /// isn't read again.
   Future<void> refreshConfiguration() async {
     final before = _cachedConfig?.myMediaExcludes.toSet();
-    if (before == null) return;
+    if (before == null || _configIsFresh) return;
     try {
       final config = await getUserConfiguration().timeout(_refreshLimit);
       if (!setEquals(before, config.myMediaExcludes.toSet())) {
         invalidateViews();
       }
     } catch (_) {}
+  }
+
+  bool get _configIsFresh {
+    final readAt = _configReadAt;
+    if (readAt == null) return false;
+    // A clock set back since then says nothing about the age.
+    final age = _now().difference(readAt);
+    return !age.isNegative && age < _configFreshFor;
   }
 
   static const _refreshLimit = Duration(seconds: 3);
@@ -275,6 +296,7 @@ class UserViewsRepository extends ChangeNotifier {
         .then((config) {
           if (writes == _configWrites) {
             _cachedConfig = config;
+            _configReadAt = _now();
             unawaited(_rememberExcludes(config));
           }
           if (GetIt.instance.isRegistered<UserPreferences>()) {
