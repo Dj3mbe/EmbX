@@ -118,6 +118,37 @@ class ParentCollection {
       );
 }
 
+/// What reading the contents of the collections found for a title showed.
+class CollectionChecks {
+  /// The most titles in one of them.
+  int largest = 0;
+
+  /// The ones that don't hold the title after all, by name.
+  final notIn = <String>[];
+
+  int failed = 0;
+}
+
+/// EmbX Lab's line on the Also in lookup: how many of the collections found
+/// hold the title, and the seconds finding them and reading their contents
+/// took. [how] says when the server didn't find them itself.
+String alsoInLine({
+  required int shown,
+  required int found,
+  required CollectionChecks checks,
+  required double foundIn,
+  required double checkedIn,
+  String? how,
+}) => [
+  'Also in: $shown of $found',
+  'found ${foundIn.toStringAsFixed(2)}s',
+  'contents ${checkedIn.toStringAsFixed(2)}s',
+  'largest ${checks.largest}',
+  if (checks.failed > 0) '${checks.failed} failed',
+  if (checks.notIn.isNotEmpty) 'not in ${checks.notIn.join(' / ')}',
+  ?how,
+].join(', ');
+
 /// Where the detail page's similar-titles list came from, so a section can be
 /// named for the source that produced it.
 enum SimilarSource { jellyfin, embx, tmdb }
@@ -2656,17 +2687,31 @@ class ItemDetailViewModel extends ChangeNotifier {
       }
 
       final entries = candidates.entries.toList(growable: false);
+      final foundIn = LabTimer.elapsed('alsoIn');
+      final checks = CollectionChecks();
       final found = await Future.wait([
-        for (final entry in entries) _parentCollection(entry, item),
+        for (final entry in entries) _parentCollection(entry, item, checks),
       ]);
       if (!_isParentCollectionsLoadCurrent(load)) return;
 
       _parentCollections = found.whereType<ParentCollection>().toList();
-      LabTimer.stop(
-        'alsoIn',
-        'Also in: ${_parentCollections.length} '
-            '(${listed != null ? 'server answer, ${entries.length} checked' : scanAll ? 'scanned every collection' : 'server cannot filter'})',
-      );
+      final checkedIn = LabTimer.elapsed('alsoIn');
+      if (foundIn != null && checkedIn != null) {
+        LabTimer.note(
+          alsoInLine(
+            shown: _parentCollections.length,
+            found: entries.length,
+            checks: checks,
+            foundIn: foundIn,
+            checkedIn: checkedIn - foundIn,
+            how: listed != null
+                ? null
+                : scanAll
+                ? 'scanned every collection'
+                : 'server cannot filter',
+          ),
+        );
+      }
       if (_parentCollections.isNotEmpty) notifyListeners();
     } catch (_) {
       LabTimer.stop('alsoIn', 'Also in: request failed');
@@ -2682,6 +2727,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   Future<ParentCollection?> _parentCollection(
     MapEntry<String, Map<String, dynamic>> boxSet,
     AggregatedItem item,
+    CollectionChecks checks,
   ) async {
     try {
       // Not recursive and not filtered, same as the collection grid, so a
@@ -2694,7 +2740,11 @@ class ItemDetailViewModel extends ChangeNotifier {
       );
       final items = (data['Items'] as List?) ?? const [];
       final isMember = items.whereType<Map>().any((e) => e['Id'] == item.id);
-      if (!isMember) return null;
+      checks.largest = math.max(checks.largest, items.length);
+      if (!isMember) {
+        checks.notIn.add(boxSet.value['Name'].toString());
+        return null;
+      }
       return ParentCollection(
         id: boxSet.key,
         name: boxSet.value['Name'].toString(),
@@ -2706,6 +2756,7 @@ class ItemDetailViewModel extends ChangeNotifier {
         items: _sortCollectionByReleaseOrder(_mapItems(items)),
       );
     } catch (_) {
+      checks.failed++;
       return null;
     }
   }

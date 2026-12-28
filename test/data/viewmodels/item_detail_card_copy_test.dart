@@ -229,6 +229,25 @@ void main() {
     expect(itemsApi.ancestorsAskedFor, ['movie-1']);
   });
 
+  test("Also in's Lab line has both steps' times and what didn't match", () {
+    final checks = CollectionChecks()..largest = 40;
+    String line() => alsoInLine(
+      shown: 2,
+      found: 2,
+      checks: checks,
+      foundIn: 3.204,
+      checkedIn: 0.5,
+    );
+    expect(
+      line(),
+      'Also in: 2 of 2, found 3.20s, contents 0.50s, largest 40',
+    );
+    checks
+      ..failed = 1
+      ..notIn.add('Holidays');
+    expect(line(), endsWith('largest 40, 1 failed, not in Holidays'));
+  });
+
   test('a card for another item is ignored', () {
     final vm = vmFor('movie-2', _card({..._movie, 'OfficialRating': 'PG'}));
     unawaited(vm.load());
