@@ -8,6 +8,7 @@ import 'package:server_core/server_core.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/services/ratings_service.dart';
+import '../../data/services/title_handover.dart';
 import '../../data/utils/video_range_label.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
@@ -572,10 +573,19 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     final client =
         factory.getClientIfExists(item.serverId) ?? factory.getActiveClient();
     try {
-      final fields = 'MediaSources,MediaStreams,People,PremiereDate,OfficialRating';
+      // Asked as the title page asks, so the page can open on this answer.
+      final title = client.itemsApi.getItem(item.id).then((raw) {
+        TitleHandover.give(
+          userId: client.userId,
+          serverId: item.serverId,
+          itemId: item.id,
+          raw: raw,
+        );
+        return raw;
+      });
       // A show has no file of its own: its newest episode's stands for it.
       final (page, episode) = await (
-        client.itemsApi.getItem(item.id, fields: fields),
+        title,
         item.type == 'Series'
             ? _newestEpisodeFile(client, item.id)
             : Future<Map<String, dynamic>?>.value(),

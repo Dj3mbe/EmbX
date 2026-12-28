@@ -30,6 +30,7 @@ import '../../util/platform_detection.dart';
 import '../../util/trace.dart';
 import '../services/newest_first_shows.dart';
 import '../services/plugin_sync_service.dart';
+import '../services/title_handover.dart';
 import '../services/user_data_sync.dart';
 import '../models/upcoming_episode_info.dart';
 import '../services/upcoming_episode_service.dart';
@@ -787,6 +788,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// Whether this page was drawn from [_keptPages].
   bool _drawnFromKept = false;
   bool _firstLoadDone = false;
+  int _loadRun = 0;
 
   String get _keptKey =>
       '${_client.userId}|${_serverId ?? _client.baseUrl}|$itemId|'
@@ -872,6 +874,33 @@ class ItemDetailViewModel extends ChangeNotifier {
     _actionsSettled = true;
     _state = ItemDetailState.ready;
     LabTimer.stop('detail', 'Page ready (kept)');
+    return true;
+  }
+
+  /// Opens the page on the item Home's hero just read, complete enough to
+  /// press, while the server is asked again behind it.
+  bool _openOnHandover(BlockedContentGate? gate) {
+    final serverId = _serverId ?? _client.baseUrl;
+    final raw = TitleHandover.take(
+      userId: _client.userId,
+      serverId: serverId,
+      itemId: itemId,
+    );
+    if (raw == null) return false;
+    final read = AggregatedItem(id: itemId, serverId: serverId, rawData: raw);
+    final item = userDataSync.applyOrNull(read) ?? read;
+    if (!_keptTypes.contains(item.type) ||
+        !_cardCopyIsDecided(item) ||
+        (gate != null && gate.isBlockedNow(item))) {
+      return false;
+    }
+    gate?.observe(item);
+    _item = item;
+    _restoreTrackChoices();
+    _isCardCopy = false;
+    _state = ItemDetailState.ready;
+    _refresh = Completer<void>();
+    LabTimer.lap('detail', 'Page: opened on what Home read');
     return true;
   }
 
@@ -1098,6 +1127,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     _playlistHasMore = false;
     _playlistLoadingMore = false;
     _playlistItems = const [];
+    final run = ++_loadRun;
     // Only the first load has a card behind it.
     final firstLoad = !_firstLoadDone;
     _firstLoadDone = true;
@@ -1115,7 +1145,10 @@ class ItemDetailViewModel extends ChangeNotifier {
         ? GetIt.instance<BlockedContentGate>()
         : null;
     final kept = firstLoad && mediaSourceId == null && _restoreKeptPage(gate);
+    final handedOver =
+        !kept && firstLoad && mediaSourceId == null && _openOnHandover(gate);
     if (!kept &&
+        !handedOver &&
         card != null &&
         gate != null &&
         card.type != 'Person' &&
@@ -1136,12 +1169,17 @@ class ItemDetailViewModel extends ChangeNotifier {
       if (_isCardCopy && card?.type == 'Series') _askForShowEarly();
       // So do a person's titles.
       if (card?.type == 'Person') _earlyFilmography = _loadFilmography();
-      final data = await _client.itemsApi.getItem(itemId, mediaSourceId: mediaSourceId);
+      final answer = _client.itemsApi.getItem(itemId, mediaSourceId: mediaSourceId);
+      if (handedOver) traceAsync('mf.detail.loadSecondary', _loadSecondary);
+      final data = await answer;
+      // The page could be pressed meanwhile, and picking a version there asks
+      // for the title again.
+      if (handedOver && run != _loadRun) return;
       LabTimer.lap('detail', 'Page: server answered');
       final candidate = AggregatedItem(
         id: itemId,
         serverId: _serverId ?? _client.baseUrl,
-        rawData: data,
+        rawData: handedOver ? _withProbedSources(data) : data,
       );
       // Checked before the item is published and before the secondary loads
       // fan out, so nothing downstream can read the title and nothing goes
@@ -1157,18 +1195,19 @@ class ItemDetailViewModel extends ChangeNotifier {
       }
       gate?.observe(candidate);
       _item = candidate;
-      _restoreTrackChoices();
+      if (!handedOver) _restoreTrackChoices();
       _isCardCopy = false;
       _state = ItemDetailState.ready;
       // A show also waits for its next episode.
       if (candidate.type != 'Series') _endRefresh();
       notifyListeners();
 
-      traceAsync('mf.detail.loadSecondary', _loadSecondary);
+      if (!handedOver) traceAsync('mf.detail.loadSecondary', _loadSecondary);
       if (_drawnFromKept && _seriesEpisodesLoaded) {
         unawaited(_refreshKeptSeriesEpisodes());
       }
     } catch (e) {
+      if (handedOver && run != _loadRun) return;
       _endRefresh();
       // A page already showing its title stays up when the refresh fails.
       if (_state == ItemDetailState.ready && !_isCardCopy) return;
