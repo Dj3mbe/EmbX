@@ -458,7 +458,10 @@ class RowDataSource {
     required Future<Map<String, dynamic>> Function(int limit) fetch,
     required List<AggregatedItem> Function(List<AggregatedItem> raw, int limit)
     normalize,
+    String? labName,
   }) async {
+    final labKey = 'recent:$labName';
+    if (labName != null) LabTimer.start(labKey);
     final response = await fetch(fetchLimit);
     final raw = _parseItems(response, serverId);
     final items = normalize(raw, wanted);
@@ -484,10 +487,20 @@ class RowDataSource {
         );
       } catch (_) {}
     }
+    final listed = LabTimer.elapsed(labKey);
+    final detailed = await withSeriesDetails(items, (_) => _client.itemsApi);
+    if (listed != null) {
+      final details = LabTimer.elapsed(labKey)! - listed;
+      LabTimer.note(
+        '$labName: list ${listed.toStringAsFixed(1)}s · '
+        'details ${details.toStringAsFixed(1)}s',
+        replacing: '$labName: list',
+      );
+    }
     return (
       response: response,
       raw: raw,
-      items: await withSeriesDetails(items, (_) => _client.itemsApi),
+      items: detailed,
       fetchLimit: fetchLimit,
     );
   }
@@ -595,6 +608,7 @@ class RowDataSource {
         limit: limit,
         hideWatched: hideWatched,
       ),
+      labName: isTvCollectionType(collectionType) ? libraryName : null,
     );
     return HomeRow(
       id: 'latest_$parentId',

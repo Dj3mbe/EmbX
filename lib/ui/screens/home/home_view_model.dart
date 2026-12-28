@@ -588,6 +588,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
         _labLoadClock
           ..reset()
           ..start();
+        LabTimer.lap('home', 'Start: rows asked for');
       }
 
       Future<void> loadConfigItem(HomeSectionConfig cfg) async {

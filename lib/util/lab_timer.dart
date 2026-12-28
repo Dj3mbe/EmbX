@@ -60,7 +60,7 @@ abstract final class LabTimer {
   }
 
   static void _push(String line) {
-    results.value = [line, ...results.value.take(5)];
+    results.value = [line, ...results.value.take(7)];
   }
 }
 
