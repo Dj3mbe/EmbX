@@ -13,6 +13,7 @@ import '../../util/platform_detection.dart';
 import '../models/aggregated_item.dart';
 import '../models/aggregated_library.dart';
 import '../repositories/user_views_repository.dart';
+import 'launcher_rows.dart';
 import 'media_server_client_factory.dart';
 import 'row_data_source.dart';
 import 'watch_next_service.dart';
@@ -58,11 +59,13 @@ class TvChannelsService {
 
   bool get _enabled => PlatformDetection.isAndroid && PlatformDetection.isTV;
 
+  bool get _publishes => _enabled && LauncherRows.enabled;
+
   /// Building the channels asks the server for every row again, which slows
   /// whatever the user opens next. The launcher only shows them once the app
   /// is in the background, so they're published then.
   void update() {
-    if (!_enabled) return;
+    if (!_publishes) return;
     _pending = true;
     _lifecycle ??= AppLifecycleListener(onHide: _publishPending);
     // A load that finishes after the app was hidden has no hide left to wait
@@ -81,7 +84,7 @@ class TvChannelsService {
   }
 
   Future<void> publish() async {
-    if (!_enabled) return;
+    if (!_publishes) return;
     final generation = ++_generation;
     try {
       final client = GetIt.instance<MediaServerClient>();

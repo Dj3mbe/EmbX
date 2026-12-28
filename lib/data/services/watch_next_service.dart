@@ -9,6 +9,7 @@ import '../../util/platform_detection.dart';
 import '../models/aggregated_item.dart';
 import '../models/home_row.dart';
 import 'deep_link_service.dart';
+import 'launcher_rows.dart';
 
 class WatchNextService {
   static const _channel = MethodChannel('com.bingekings.embx.androidtv/watch_next');
@@ -22,8 +23,10 @@ class WatchNextService {
 
   bool get _enabled => PlatformDetection.isAndroid && PlatformDetection.isTV;
 
+  bool get _publishes => _enabled && LauncherRows.enabled;
+
   void update(List<HomeRow> rows) {
-    if (!_enabled) return;
+    if (!_publishes) return;
     _debounce?.cancel();
     _debounce = Timer(_debounceDelay, () => unawaited(_publish(rows)));
   }
@@ -36,7 +39,7 @@ class WatchNextService {
   }
 
   void schedulePeriodicRefresh() {
-    if (!_enabled) return;
+    if (!_publishes) return;
     unawaited(_channel.invokeMethod('schedulePeriodic').catchError((_) {}));
   }
 

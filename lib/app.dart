@@ -30,6 +30,7 @@ import 'data/services/server_messages_service.dart';
 import 'data/services/theme_music_service.dart';
 import 'data/services/deep_link_service.dart';
 import 'data/services/ios_widget_service.dart';
+import 'data/services/launcher_rows.dart';
 import 'data/services/topshelf_service.dart';
 import 'data/services/watch_next_service.dart';
 import 'di/providers.dart';
@@ -146,6 +147,7 @@ class _EmbxAppState extends State<EmbxApp> {
     }
     if (PlatformDetection.isAndroid && PlatformDetection.isTV) {
       WatchNextService().startDeepLinkListener(navigateWhenReady);
+      unawaited(LauncherRows.removeOnce());
     }
     // OS-registered embx:// links. The service no-ops on platforms without
     // an app_links backend.

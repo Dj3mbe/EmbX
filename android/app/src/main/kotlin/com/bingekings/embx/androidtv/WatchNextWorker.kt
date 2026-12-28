@@ -35,6 +35,12 @@ class WatchNextWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // A TV that updated keeps the older version's timetable until EmbX is
+        // opened or this runs, whichever comes first.
+        if (!ENABLED) {
+            cancel(applicationContext)
+            return Result.success()
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return Result.success()
         if (!isTelevision(applicationContext)) return Result.success()
         // While the app is foregrounded, WatchNextService.update() already
@@ -162,6 +168,12 @@ class WatchNextWorker(
         if (runAttemptCount >= MAX_RETRY_ATTEMPTS) Result.failure() else Result.retry()
 
     companion object {
+        /**
+         * Whether EmbX fills the TV's own home screen. Its Dart half is
+         * LauncherRows, which also removes the rows older versions put there.
+         */
+        private const val ENABLED = false
+
         const val CHANNEL = "com.bingekings.embx.androidtv/watch_next"
         private const val UNIQUE_NAME = "watch_next_refresh"
         private const val TIMEOUT_MS = 90_000L
@@ -169,6 +181,10 @@ class WatchNextWorker(
         private const val MAX_RETRY_ATTEMPTS = 3
 
         fun schedule(context: Context) {
+            if (!ENABLED) {
+                cancel(context)
+                return
+            }
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 UNIQUE_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,

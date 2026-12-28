@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/data/services/launcher_rows.dart';
 import 'package:embx/data/services/tv_channels_service.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -47,6 +48,7 @@ void main() {
       moveTo([AppLifecycleState.inactive, AppLifecycleState.resumed]);
 
   setUp(() async {
+    LauncherRows.enabled = true;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
     SharedPreferences.setMockInitialValues({});
@@ -79,6 +81,7 @@ void main() {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
     debugDefaultTargetPlatformOverride = null;
     await GetIt.instance.reset();
+    LauncherRows.enabled = false;
     publishes = 0;
     holdPublish = null;
   });
@@ -105,6 +108,17 @@ void main() {
       expect(publishes, 1);
     },
   );
+
+  test('nothing is published while the rows are switched off', () async {
+    LauncherRows.enabled = false;
+    service.update();
+    hide();
+    addTearDown(show);
+    await service.publish();
+    await pumpEventQueue();
+
+    expect(publishes, 0);
+  });
 
   test(
     'a sign-out during a publish leaves the next sign-in to publish',
