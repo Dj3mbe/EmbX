@@ -31,6 +31,9 @@ Map<String, dynamic> _episode(int season, int number, {bool played = false}) =>
       'UserData': {'Played': played},
     };
 
+/// Pages are kept per user, so each test gets its own.
+int _user = 0;
+
 void main() {
   late _Client client;
   late _ItemsApi itemsApi;
@@ -55,6 +58,7 @@ void main() {
     itemsApi = _ItemsApi();
     when(() => client.itemsApi).thenReturn(itemsApi);
     when(() => client.baseUrl).thenReturn('http://server');
+    when(() => client.userId).thenReturn('user-${++_user}');
     when(
       () => itemsApi.getItem('show', mediaSourceId: any(named: 'mediaSourceId')),
     ).thenAnswer((_) async => {'Id': 'show', 'Type': 'Series'});
