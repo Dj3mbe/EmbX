@@ -93,6 +93,11 @@
       "EmbX no longer adds rows to your TV's own home screen",
       "New shows with specials now start on episode 1, with Version, Audio and Subtitles working",
       "If a library doesn't load, you can now press Retry, plus other small improvements"
+    ],
+    "EmbX Dec 28 v2": [
+      "Titles open faster from Search, even while it's still loading",
+      "Home starts loading sooner when you open the app",
+      "Voice search now asks for the microphone when it needs it, plus other small improvements"
     ]
   }
 }
