@@ -222,6 +222,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   final _bkFirstPillFocus = FocusNode(debugLabel: 'library_bk_first_pill');
   final _letterRailFocus = FocusNode(debugLabel: 'library_letter_rail');
   final _emptyClearFocus = FocusNode(debugLabel: 'library_empty_clear');
+  final _retryFocus = FocusNode(debugLabel: 'library_retry');
   final _dockedPanelScope = FocusScopeNode(debugLabel: 'library_docked_panel');
   Timer? _backdropDebounce;
   bool? _hasSubtitlesCache;
@@ -354,6 +355,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     _bkFirstPillFocus.dispose();
     _letterRailFocus.dispose();
     _emptyClearFocus.dispose();
+    _retryFocus.dispose();
     _tabsFocusNode.dispose();
     _dockedPanelScope.dispose();
     _allLetterFocusNode.dispose();
@@ -412,6 +414,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       _lastGridItemsLength = -1;
       _focusClearIfNothingLeft();
     }
+    if (_lastState == LibraryBrowseState.loading &&
+        _vm.state == LibraryBrowseState.error) {
+      _focusRetryAfterFailure();
+    }
     _lastState = _vm.state;
     _hasSubtitlesCache = null;
     if (widget.previewStyle != null &&
@@ -450,6 +456,24 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           (ModalRoute.of(context)?.isCurrent ?? true) &&
           (_emptyClearFocus.context?.mounted ?? false)) {
         _emptyClearFocus.requestFocus();
+      }
+    });
+  }
+
+  bool get _retryShown => _retryFocus.context?.mounted ?? false;
+
+  /// A list that failed puts focus on the button that asks again, unless the
+  /// viewer has gone on to the letters, the page buttons or the top bar.
+  void _focusRetryAfterFailure() {
+    if (!_usesBkTvLayout) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _retryShown &&
+          (ModalRoute.of(context)?.isCurrent ?? true) &&
+          (_focusLost ||
+              _bkFirstPillFocus.hasFocus ||
+              _gridAreaFocusNode.hasFocus)) {
+        _retryFocus.requestFocus();
       }
     });
   }
@@ -1340,6 +1364,10 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
   /// Right out of the panel goes back to the card focused last, or the first.
   void _focusDockedGrid() {
+    if (_retryShown) {
+      _retryFocus.requestFocus();
+      return;
+    }
     final last = lastFocusedGridIndex;
     final remembered = last == null ? null : gridItemFocusNodes[last];
     final target = remembered?.context != null
@@ -1968,6 +1996,17 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
                 minColumns: _minColumns(MediaQuery.sizeOf(context).width),
                 sidePadding: _usesPhoneLayout ? 16 : null,
               ),
+            LibraryBrowseState.error when _usesBkTvLayout => LibraryLoadFailed(
+              error: _vm.error!,
+              retryFocusNode: _retryFocus,
+              onRetry: () {
+                // The button goes away with the error, so focus moves first.
+                _bkFirstPillFocus.requestFocus();
+                unawaited(_vm.load());
+              },
+              onUp: _bkFirstPillFocus.requestFocus,
+              onRight: _showsLetterRail ? _letterRailFocus.requestFocus : null,
+            ),
             LibraryBrowseState.error => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -2862,10 +2901,14 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
   /// each one used to pull focus back off the pills, the letters or the top
   /// bar.
   void _restoreGridFocusIfLost() {
+    if (_focusLost || _gridAreaFocusNode.hasFocus) restoreGridFocusIfNeeded();
+  }
+
+  bool get _focusLost {
     final primary = FocusManager.instance.primaryFocus;
-    final lost =
-        primary == null || primary is FocusScopeNode || primary.context == null;
-    if (lost || _gridAreaFocusNode.hasFocus) restoreGridFocusIfNeeded();
+    return primary == null ||
+        primary is FocusScopeNode ||
+        primary.context == null;
   }
 }
 

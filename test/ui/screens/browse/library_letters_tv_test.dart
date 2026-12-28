@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,7 @@ class _Plugin extends Mock implements PluginSyncService {}
 /// A library of 40 titles, M's last, that records each list it's asked for.
 class _Library implements ItemsApi {
   String type = 'movies';
+  bool answers = true;
   final asked = <Map<Symbol, dynamic>>[];
 
   @override
@@ -56,6 +58,14 @@ class _Library implements ItemsApi {
       return super.noSuchMethod(invocation);
     }
     asked.add(invocation.namedArguments);
+    if (!answers) {
+      return Future<Map<String, dynamic>>.error(
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: '/Items'),
+          reason: 'refused',
+        ),
+      );
+    }
     final letter = invocation.namedArguments[#nameStartsWith] as String?;
     final count = switch (letter) {
       null => 40,
@@ -198,6 +208,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(library.letter, isNull);
     expect(find.text('Title 3'), findsWidgets);
+    await close(tester);
+  });
+
+  testWidgets('a library that failed can be asked for again', (tester) async {
+    library.answers = false;
+    await open(tester);
+    expect(find.text('Unable to connect to server'), findsOneWidget);
+    expect(focus(), 'library_retry');
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focus(), 'library_bk_first_pill');
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focus(), 'library_retry');
+
+    // Still nothing, so the button is there to press once more.
+    await press(tester, LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(focus(), 'library_retry');
+
+    library.answers = true;
+    await press(tester, LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Title 0'), findsWidgets);
+    expect(focus(), 'library_bk_first_pill');
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focus(), 'grid_item:0');
     await close(tester);
   });
 

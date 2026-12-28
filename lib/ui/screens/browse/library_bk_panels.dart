@@ -13,7 +13,9 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../theme/focus_foreground.dart';
+import '../../util/error_message.dart';
 import '../../widgets/overlay_sheet.dart';
 
 // BK's library Sort and Filter controls on TV (TvLibraryBrowseControls.kt):
@@ -211,6 +213,52 @@ class LibraryPageButtons extends StatelessWidget {
             onDown: onDown,
           ),
       ],
+    );
+  }
+}
+
+/// A library page the server gave nothing for: why, and a pill to ask again.
+class LibraryLoadFailed extends StatelessWidget {
+  const LibraryLoadFailed({
+    super.key,
+    required this.error,
+    required this.retryFocusNode,
+    required this.onRetry,
+    required this.onUp,
+    this.onRight,
+  });
+
+  final Object error;
+  final FocusNode retryFocusNode;
+  final VoidCallback onRetry;
+  final VoidCallback onUp;
+  final VoidCallback? onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            describeError(error, l10n),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: tvPx(44)),
+          ),
+          SizedBox(height: tvPx(40)),
+          LibraryBkPill(
+            focusNode: retryFocusNode,
+            icon: Icons.refresh,
+            label: l10n.retry,
+            onTap: onRetry,
+            onRight: onRight,
+            onUp: onUp,
+            onDown: () {},
+          ),
+          SizedBox(height: tvPx(120)),
+        ],
+      ),
     );
   }
 }

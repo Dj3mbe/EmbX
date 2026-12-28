@@ -13,6 +13,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
+import '../../util/error_message.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/top_toolbar.dart';
@@ -104,6 +105,8 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
   final _prefs = GetIt.instance<UserPreferences>();
   final _rowsKey = GlobalKey<HomeRowListState>();
   final _pageButtonFocus = FocusNode(debugLabel: 'library_recommended');
+  final _retryFocus = FocusNode(debugLabel: 'library_retry');
+  bool _failed = false;
   final _hoverPaused = ValueNotifier(false);
   final _atTop = ValueNotifier(true);
   final _selection = HomeRowSelection();
@@ -126,6 +129,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
       prefs: _prefs,
       client: GetIt.instance<MediaServerClient>(),
     );
+    _viewModel.addListener(_onRowsChanged);
     unawaited(_viewModel.load());
     if (PlatformDetection.useMobileUi) return;
     // Holds focus until the rows have a card to take it.
@@ -159,6 +163,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
     _atTop.dispose();
     _scrolled.dispose();
     _pageButtonFocus.dispose();
+    _retryFocus.dispose();
     super.dispose();
   }
 
@@ -169,6 +174,70 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
   void didPopNext() {
     if (!PlatformDetection.useMobileUi) _claimBelowTopBar();
     unawaited(_refreshWatching());
+  }
+
+  bool get _retryShown => _retryFocus.context?.mounted ?? false;
+
+  /// The retry button stands in for the rows, so it takes the focus the page
+  /// buttons were holding for them, or that went with the rows.
+  void _onRowsChanged() {
+    final failed = _viewModel.error != null;
+    if (failed == _failed) return;
+    _failed = failed;
+    if (!failed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _retryShown &&
+          (_pageButtonFocus.hasFocus ||
+              FocusManager.instance.primaryFocus is FocusScopeNode) &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _retryFocus.requestFocus();
+      }
+    });
+  }
+
+  void _focusBelowPageButtons() {
+    if (_retryShown) {
+      _retryFocus.requestFocus();
+    } else {
+      _rowsKey.currentState?.focusRows();
+    }
+  }
+
+  Widget _buildNoRows(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = _viewModel.error;
+    if (error == null) return Center(child: Text(l10n.noItemsFound));
+    if (!PlatformDetection.useMobileUi) {
+      return LibraryLoadFailed(
+        error: error,
+        retryFocusNode: _retryFocus,
+        onRetry: () {
+          // The button goes away with the error, so focus moves first.
+          _pageButtonFocus.requestFocus();
+          unawaited(_viewModel.retry());
+        },
+        onUp: _pageButtonFocus.requestFocus,
+      );
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          Text(
+            describeError(error, l10n),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: PhoneDetail.soft, fontSize: 16),
+          ),
+          PhonePill(
+            icon: Icons.refresh,
+            label: l10n.retry,
+            onTap: () => unawaited(_viewModel.retry()),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _refreshWatching() async {
@@ -206,8 +275,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
     showRowSubtitles: false,
     focusMemoryPrefix: 'library_${widget.libraryId}_',
     phoneTop: phoneTop,
-    emptyBuilder: (context) =>
-        Center(child: Text(AppLocalizations.of(context).noItemsFound)),
+    emptyBuilder: _buildNoRows,
   );
 
   /// Home's page with the library's buttons under the crown.
@@ -315,7 +383,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
                   openFocusNode: _pageButtonFocus,
                   onOpen: widget.onOpen,
                   onUp: NavigationLayout.focusNavbar,
-                  onDown: () => _rowsKey.currentState?.focusRows(),
+                  onDown: _focusBelowPageButtons,
                 ),
               ),
             ],

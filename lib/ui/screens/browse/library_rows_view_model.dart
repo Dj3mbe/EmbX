@@ -62,6 +62,9 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
   final _byKind = <LibraryPageRow, HomeRow>{};
   final _waiting = <LibraryPageRow>{};
   final _paging = <LibraryPageRow>{};
+
+  /// What the server answered for the rows it didn't give.
+  final _failed = <LibraryPageRow, Object>{};
   final _offsets = <LibraryPageRow, int>{};
   List<HomeRow> _rows = const [];
   bool _isLoading = true;
@@ -72,6 +75,11 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
 
   @override
   bool get isLoading => _isLoading;
+
+  /// Why there is nothing to show, or null when there is or when the library
+  /// just has nothing for these rows.
+  Object? get error =>
+      _isLoading || _rows.isNotEmpty ? null : _failed.values.firstOrNull;
 
   @override
   bool get hasDeferredSections => _waiting.isNotEmpty;
@@ -126,6 +134,13 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
     _save();
   }
 
+  /// Asks for every row again after [error].
+  Future<void> retry() {
+    _failed.clear();
+    _isLoading = true;
+    return load();
+  }
+
   @override
   Future<void> refresh({
     bool preserveExisting = true,
@@ -140,6 +155,7 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
 
   /// Asks again for the rows that playing or marking something changes.
   Future<void> refreshWatching() async {
+    if (error != null) return retry();
     await Future.wait([
       for (final kind in const [LibraryPageRow.resume, LibraryPageRow.nextUp])
         if (_shown.contains(kind) && !_waiting.contains(kind)) _loadRow(kind),
@@ -218,8 +234,11 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
     HomeRow? row;
     try {
       row = _filtered(kind, await _fetch(kind)).copyWith(title: _title(kind));
+      _failed.remove(kind);
     } catch (e) {
       debugPrint('[Library] ${kind.name} failed: $e');
+      // Top Rated starts from TMDB's chart, so it can fail with the server fine.
+      if (kind != LibraryPageRow.topRated) _failed[kind] = e;
       // A failed refresh keeps the cards it has.
       if (!(_byKind[kind]?.isLoading ?? false)) return;
     }
@@ -342,6 +361,7 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
     _shown = _prefs.libraryPage(libraryId).shownFor(collectionType);
     final gone = before.difference(_shown.toSet());
     _byKind.removeWhere((kind, _) => gone.contains(kind));
+    _failed.removeWhere((kind, _) => gone.contains(kind));
     _waiting.removeAll(gone);
     final added = [
       for (final kind in _shown)
@@ -380,6 +400,8 @@ class LibraryRowsViewModel extends ChangeNotifier implements HomeRowSource {
       for (final row in _rows)
         if (!row.isLoading) row,
     ];
+    // Kept as empty, the next visit would open without its placeholders.
+    if (rows.isEmpty && _failed.isNotEmpty) return;
     _recent.remove(_cacheKey);
     if (_recent.length >= _recentLimit) _recent.remove(_recent.keys.first);
     _recent[_cacheKey] = rows;
