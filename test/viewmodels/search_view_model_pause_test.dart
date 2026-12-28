@@ -70,6 +70,7 @@ void main() {
 
   Future<void> titlesIn() async {
     vm.searchImmediate('sherlock');
+    await pumpEventQueue();
     search.titles.last.complete([_item('show', 'Series')]);
     await pumpEventQueue();
   }
@@ -112,12 +113,14 @@ void main() {
 
   test('a search with no titles yet starts over on the way back', () async {
     vm.searchImmediate('sherlock');
+    await pumpEventQueue();
     vm.pause();
     search.titles.single.completeError(Exception('stopped'));
     await pumpEventQueue();
     expect(vm.state, SearchState.loading);
 
     vm.resume();
+    await pumpEventQueue();
     search.titles.last.complete([_item('show', 'Series')]);
     await pumpEventQueue();
     expect(search.titles, hasLength(2));
@@ -156,6 +159,7 @@ void main() {
     vm.resume();
     await pumpEventQueue();
     vm.searchImmediate('watson');
+    await pumpEventQueue();
     search.titles.last.complete([_item('film', 'Movie')]);
     search.rest[1].complete([_item('old', 'Episode')]);
     await pumpEventQueue();
