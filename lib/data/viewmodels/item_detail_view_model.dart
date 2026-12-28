@@ -1874,6 +1874,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   }
 
   Future<AggregatedItem?> _loadFirstUnplayed() async {
+    const limit = 3;
     try {
       final data = await _client.itemsApi.getItems(
         parentId: itemId,
@@ -1882,19 +1883,46 @@ class ItemDetailViewModel extends ChangeNotifier {
         sortBy: 'ParentIndexNumber,IndexNumber',
         sortOrder: 'Ascending',
         filters: const ['IsUnplayed'],
-        limit: 3,
+        limit: limit,
         enableTotalRecordCount: false,
         fields: '$_episodeOverviewFields,MediaSources',
       );
-      final episodes = _mapItems((data['Items'] as List?) ?? const []);
+      final items = (data['Items'] as List?) ?? const [];
       // Specials sort first, and are not where a show starts.
-      return episodes
-              .where((e) => e.parentIndexNumber != 0)
-              .where(isEligibleNextEpisodeCandidate)
-              .firstOrNull;
+      final episodes = _mapItems(items).where((e) => e.parentIndexNumber != 0);
+      if (episodes.isEmpty && items.length == limit) {
+        return await _loadFirstUnplayedPastSpecials();
+      }
+      return episodes.where(isEligibleNextEpisodeCandidate).firstOrNull;
     } catch (_) {
       return null;
     }
+  }
+
+  /// For a show with more unplayed specials than were asked for. One with
+  /// nothing else left to watch is known by its seasons, with no request.
+  Future<AggregatedItem?> _loadFirstUnplayedPastSpecials() async {
+    final seasons = _seasonsLoaded
+        ? _seasons
+        : _mapItems(((await _fetchSeasons())['Items'] as List?) ?? const []);
+    final season = seasons
+        .where((s) => (s.indexNumber ?? 0) > 0 && !s.isPlayed)
+        .fold<AggregatedItem?>(
+          null,
+          (first, s) =>
+              first == null || s.indexNumber! < first.indexNumber! ? s : first,
+        );
+    if (season == null) return null;
+    final data = await _client.itemsApi.getEpisodes(
+      itemId,
+      seasonId: season.id,
+      fields: _episodeOverviewFields,
+    );
+    // Emby lists specials in the season they aired in.
+    return _mapItems((data['Items'] as List?) ?? const [])
+        .where((e) => e.parentIndexNumber == season.indexNumber && !e.isPlayed)
+        .where(isEligibleNextEpisodeCandidate)
+        .firstOrNull;
   }
 
   /// [fallbackRating] is the rating to judge an item by when it carries none of
