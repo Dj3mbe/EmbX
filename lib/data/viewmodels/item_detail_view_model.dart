@@ -326,6 +326,9 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   AggregatedItem? get _baseEpisode => _nextUp ?? _firstUnplayed;
 
+  /// The episode the show's page opened on, whatever is being browsed since.
+  AggregatedItem? get openingEpisode => _baseEpisode;
+
   /// The season Play is on: the one the tabs are on, else the one up next.
   AggregatedItem? get playSeason {
     final number = playEpisode?.parentIndexNumber;

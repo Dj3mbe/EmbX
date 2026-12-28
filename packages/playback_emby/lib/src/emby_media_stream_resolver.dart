@@ -1,11 +1,73 @@
+import 'dart:convert';
 
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
-class EmbyMediaStreamResolver implements MediaStreamResolver {
-  final MediaServerClient _client;
+import 'playback_answers.dart';
 
-  EmbyMediaStreamResolver(this._client);
+class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
+  final MediaServerClient _client;
+  final PlaybackAnswers _answers;
+
+  EmbyMediaStreamResolver(this._client, {PlaybackAnswers? answers})
+    : _answers = answers ?? PlaybackAnswers.shared;
+
+  String _answerKey(String itemId, PlaybackInfoRequest request) =>
+      '${_client.baseUrl}|${_client.userId}|$itemId|'
+      '${jsonEncode(request.toJson())}';
+
+  Future<Map<String, dynamic>> _ask(
+    String itemId,
+    PlaybackInfoRequest request,
+  ) => _client.playbackApi.getPlaybackInfo(
+    itemId,
+    requestBody: request.toJson(),
+    userId: _client.userId,
+    startTimeTicks: request.startTimeTicks,
+  );
+
+  @override
+  Future<void> askAhead(
+    dynamic mediaItem, {
+    Map<String, dynamic>? deviceProfile,
+    int? maxStreamingBitrate,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    int? startTimeTicks,
+    String? mediaSourceId,
+  }) async {
+    final sourceId =
+        MediaStreamResolver.resolveStaticMediaSourceId(mediaItem, mediaSourceId);
+    // Asking for one of these can open a stream on the server.
+    if (MediaStreamResolver.isLiveTvItem(mediaItem) ||
+        MediaStreamResolver.isRecordingInProgress(mediaItem) ||
+        MediaStreamResolver.isStreamlessStaticSource(mediaItem, sourceId)) {
+      return;
+    }
+    final itemId = MediaStreamResolver.extractItemId(mediaItem);
+    final request = PlaybackInfoRequest(
+      itemId: itemId,
+      mediaSourceId: sourceId,
+      deviceProfile: deviceProfile,
+      maxStreamingBitrate: maxStreamingBitrate,
+      audioStreamIndex: audioStreamIndex,
+      subtitleStreamIndex: subtitleStreamIndex,
+      startTimeTicks: startTimeTicks,
+    );
+    _answers.askOnce(_answerKey(itemId, request), () => _ask(itemId, request));
+  }
+
+  /// The answer asked for ahead of this very request, else a new one.
+  Future<Map<String, dynamic>> _playbackInfo(
+    String itemId,
+    PlaybackInfoRequest request,
+  ) async {
+    try {
+      final ahead = await _answers.take(_answerKey(itemId, request));
+      if (ahead != null && ahead['ErrorCode'] == null) return ahead;
+    } catch (_) {}
+    return _ask(itemId, request);
+  }
 
   @override
   Future<StreamResolutionResult> resolve(
@@ -63,12 +125,7 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
         enableDirectStream: enableDirectStream,
         enableTranscoding: enableTranscoding,
       );
-      final rawInfo = await _client.playbackApi.getPlaybackInfo(
-        itemId,
-        requestBody: request.toJson(),
-        userId: _client.userId,
-        startTimeTicks: startTimeTicks,
-      );
+      final rawInfo = await _playbackInfo(itemId, request);
       final parsed = PlaybackInfoResult.fromJson(rawInfo);
       if (parsed.errorCode != null) {
         throw Exception('Playback error: ${parsed.errorCode}');

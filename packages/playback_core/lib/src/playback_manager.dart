@@ -3232,6 +3232,45 @@ class PlaybackManager implements AudioOwnable {
     );
   }
 
+  /// Has [resolver] ask the server how [item] would play if it was started
+  /// now with these picks, exactly as [playItems] asks. Opens nothing: a start
+  /// that asks for anything else just asks again.
+  Future<void> askAhead(
+    dynamic item,
+    AsksAhead resolver, {
+    Duration startPosition = Duration.zero,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    String? mediaSourceId,
+  }) async {
+    final backend = _backend;
+    if (backend == null) return;
+    final adjuster = _startPositionAdjuster;
+    if (adjuster != null && startPosition > Duration.zero) {
+      startPosition = adjuster(item, startPosition);
+    }
+    final profile = backend.getDeviceProfile(useProgressiveTranscode: false);
+    var maxBitrate = profile['MaxStreamingBitrate'] as int?;
+    if (maxBitrate == null && autoBitrateProvider != null) {
+      final saved = await savedAutoBitrateProvider?.call();
+      if (saved != null && saved > 0) {
+        maxBitrate = _autoBitrateCap(saved, _sourceBitrate(item), true);
+        profile['MaxStreamingBitrate'] = maxBitrate;
+      }
+    }
+    await resolver.askAhead(
+      item,
+      deviceProfile: profile,
+      maxStreamingBitrate: maxBitrate,
+      audioStreamIndex: audioStreamIndex,
+      subtitleStreamIndex: subtitleStreamIndex,
+      startTimeTicks: startPosition > Duration.zero
+          ? startPosition.inMicroseconds * 10
+          : null,
+      mediaSourceId: mediaSourceId,
+    );
+  }
+
   Future<void> startQueuedPlayback({
     Duration startPosition = Duration.zero,
     bool enableDirectPlay = true,

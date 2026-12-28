@@ -574,3 +574,17 @@ abstract class MediaStreamResolver {
     bool enableTranscoding = true,
   });
 }
+
+/// A resolver that can ask the server how an item would play before anyone
+/// presses Play, and use that answer for the same request later.
+abstract interface class AsksAhead {
+  Future<void> askAhead(
+    dynamic mediaItem, {
+    Map<String, dynamic>? deviceProfile,
+    int? maxStreamingBitrate,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    int? startTimeTicks,
+    String? mediaSourceId,
+  });
+}

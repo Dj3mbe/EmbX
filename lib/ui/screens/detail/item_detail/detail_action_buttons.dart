@@ -465,6 +465,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   // Static so a page drawing these buttons twice still asks only once.
   static ({String key, Future<List<Map<String, dynamic>>> intros})?
   _earlyIntros;
+  Timer? _askAheadTimer;
+  Object? _askedAhead;
   bool _autoPlayTriggered = false;
   bool _availableOffline = false;
   DownloadService? _downloadService;
@@ -603,6 +605,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     _checkOffline();
     _loadRecordingOwners();
     _maybeStartIntrosLookup();
+    _maybeAskAhead();
     _maybeFindCopies();
     _maybeTriggerAutoPlay();
     if (widget.embxRow) viewModel.playPicked = _playPicked;
@@ -623,6 +626,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   @override
   void dispose() {
     if (viewModel.playPicked == _playPicked) viewModel.playPicked = null;
+    _askAheadTimer?.cancel();
     _downloadService?.removeListener(_onDownloadChanged);
     _recordingOwners?.removeListener(_onOwnersChanged);
     _userSub?.cancel();
@@ -1536,6 +1540,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // Auto play can be asked for again once the first has been used up.
     if (widget.autoPlay && !oldWidget.autoPlay) _autoPlayTriggered = false;
     _maybeStartIntrosLookup();
+    _maybeAskAhead();
     _maybeFindCopies();
     _maybeTriggerAutoPlay();
   }
@@ -3804,6 +3809,68 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // without prerolls.
     intros.ignore();
     _earlyIntros = (key: _itemKey(item), intros: intros);
+  }
+
+  /// Once the page has been still for a moment, asks the server how its film
+  /// or episode would play, so a Play press finds the answer waiting. Asked
+  /// again when what Play would start changes.
+  void _maybeAskAhead() {
+    final item = viewModel.item;
+    if (item == null ||
+        viewModel.isCardCopy ||
+        !viewModel.actionsSettled ||
+        !GetIt.instance.isRegistered<PlaybackManager>()) {
+      return;
+    }
+    // The episode the show opened on, not each one passed in the rail.
+    final target = item.type == 'Series' ? viewModel.openingEpisode : item;
+    if (target == null) return;
+    final streams = _mediaStreamsForCurrentSelection(target);
+    final audioStreams = streams.where((s) => s['Type'] == 'Audio').toList();
+    final subtitleStreams = streams
+        .where((s) => s['Type'] == 'Subtitle')
+        .toList();
+    final start = (
+      item: target.id,
+      server: target.serverId,
+      source: widget.selectedMediaSourceId,
+      audio: _effectiveAudioStreamIndex(audioStreams),
+      subtitle: _effectiveSubtitleStreamIndex(
+        subtitleStreams,
+        audioStreams,
+        item: target,
+      ),
+      position: watchStateOf(target).hasProgress
+          ? (target.playbackPosition ?? Duration.zero)
+          : Duration.zero,
+    );
+    if (start == _askedAhead) return;
+    _askedAhead = start;
+    _askAheadTimer?.cancel();
+    if (_availableOffline ||
+        ExternalPlayerPolicy.coversQueue([target]) ||
+        viewModel.crossCopyForSource(start.source) != null ||
+        !canAskAhead(target, start.source)) {
+      return;
+    }
+    _askAheadTimer = Timer(askAheadDelay, () {
+      if (!mounted || _playLaunchInFlight) return;
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        _askedAhead = null;
+        return;
+      }
+      unawaited(
+        askHowToPlay(
+          GetIt.instance<PlaybackManager>(),
+          _clientForItem(target),
+          target,
+          startPosition: start.position,
+          audioStreamIndex: start.audio,
+          subtitleStreamIndex: start.subtitle,
+          mediaSourceId: start.source,
+        ),
+      );
+    });
   }
 
   Future<List<AggregatedItem>> _prerollsForStart(

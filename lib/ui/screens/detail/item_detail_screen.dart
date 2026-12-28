@@ -83,6 +83,7 @@ import '../../util/error_message.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/detail_reviews.dart';
 import '../../widgets/trailer_picker.dart';
+import '../../../playback/ask_ahead.dart';
 import '../../../playback/quality_caps.dart';
 import '../playback/tv/tv_play_versions.dart';
 import '../playback/tv/tv_player_chrome.dart';
