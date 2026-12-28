@@ -1579,8 +1579,6 @@ class ItemDetailViewModel extends ChangeNotifier {
     }
   }
 
-  /// A kept page's full episode list, asked for again without emptying the
-  /// rail it already shows.
   /// Asks for the season up next alone, beside the whole list of a long show,
   /// once the seasons and the episode up next are in.
   Future<void> _loadSeasonAhead() async {
@@ -1621,6 +1619,8 @@ class ItemDetailViewModel extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// A kept page's full episode list, asked for again without emptying the
+  /// rail it already shows.
   Future<void> _refreshKeptSeriesEpisodes() async {
     final item = _item;
     final seriesId = item?.type == 'Series' ? itemId : item?.seriesId;
