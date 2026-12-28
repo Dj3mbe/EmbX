@@ -2582,10 +2582,12 @@ class RowDataSource {
     }
     if (library.isEmpty) return const [];
 
+    // A list can name a title twice, and one kept on the device can hold it so.
+    final shown = <String>{};
     return [
       for (var i = 0; i < items.length; i++)
         switch (keys[i].map((key) => library[key]).nonNulls.firstOrNull) {
-          final local? => AggregatedItem(
+          final local? when shown.add(local['Id'].toString()) => AggregatedItem(
               id: local['Id'].toString(),
               serverId: serverId,
               rawData: {
@@ -2598,7 +2600,7 @@ class RowDataSource {
                     tmdbPosterKey: path,
               },
             ),
-          null => null,
+          _ => null,
         },
     ].nonNulls.toList();
   }

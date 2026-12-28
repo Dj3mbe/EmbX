@@ -385,6 +385,9 @@ class CustomExternalListsService {
         return loadCustomRowFromCache(config, language: lang);
       }
       final items = <ImdbExternalListItem>[];
+      // The pages are asked for together, so a title moving down the chart
+      // meanwhile can end one and start the next.
+      final seen = <String>{};
       for (final page in pages) {
         for (final raw in page.data?['results'] as List? ?? const []) {
           if (raw is! Map) continue;
@@ -394,6 +397,13 @@ class CustomExternalListsService {
           }
           final id = raw['id']?.toString() ?? '';
           if (id.isEmpty) continue;
+          // TMDB numbers films and shows apart.
+          final type = switch (mediaType) {
+            'tv' => 'Series',
+            'movie' => 'Movie',
+            _ => defaultType,
+          };
+          if (!seen.add('$type:$id')) continue;
           final date =
               (raw['release_date'] ?? raw['first_air_date']) as String? ?? '';
           items.add(ImdbExternalListItem(
@@ -403,11 +413,7 @@ class CustomExternalListsService {
             posterUrl: raw['poster_path'] as String?,
             backdropUrl: raw['backdrop_path'] as String?,
             year: date.length >= 4 ? int.tryParse(date.substring(0, 4)) : null,
-            type: switch (mediaType) {
-              'tv' => 'Series',
-              'movie' => 'Movie',
-              _ => defaultType,
-            },
+            type: type,
             rating: (raw['vote_average'] as num?)?.toDouble(),
             popularity: (raw['popularity'] as num?)?.toDouble(),
             overview: raw['overview'] as String?,
