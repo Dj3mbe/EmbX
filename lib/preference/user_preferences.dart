@@ -2631,6 +2631,8 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: ClockBehavior.always,
     values: ClockBehavior.values,
   );
+  bool get showsClock => get(clockBehavior) != ClockBehavior.never;
+
   static final enableMultiServerLibraries = Preference(
     key: 'enable_multi_server_libraries',
     defaultValue: false,

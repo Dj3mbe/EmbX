@@ -953,11 +953,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         style == MediaBarStyle.off || style == MediaBarStyle.banner
         ? null
         : MediaBar.featuredSlide.value;
-    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
-    final showClock =
-        !_isMobile &&
-        (clockBehavior == ClockBehavior.always ||
-            clockBehavior == ClockBehavior.inMenus);
+    final showClock = !_isMobile && _prefs.showsClock;
     return MosaicNav(
       entries: entries,
       open: _isExpanded,
@@ -1356,10 +1352,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         !kidsMode && _prefs.get(UserPreferences.showLibrariesInToolbar);
     final showLibrariesIndividually =
         _prefs.get(UserPreferences.showLibrariesIndividually);
-    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
-    final showClock =
-        clockBehavior == ClockBehavior.always ||
-        clockBehavior == ClockBehavior.inMenus;
+    final showClock = _prefs.showsClock;
     return Column(
       children: [
         Visibility(

@@ -97,6 +97,7 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/settings/preference_binding.dart';
 import '../../widgets/settings/clean_settings_typography.dart';
+import '../../widgets/settings/clock_display_tile.dart';
 import '../../widgets/settings/button_layout_list.dart';
 import '../../widgets/settings/embx_row_help.dart';
 import '../../widgets/settings/embx_settings_style.dart';

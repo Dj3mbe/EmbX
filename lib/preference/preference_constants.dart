@@ -114,6 +114,8 @@ enum DolbyVisionProfile7DirectPlayBehavior {
   disabled,
 }
 
+/// The clock in the menus. Settings offers [always] as On and [never] as Off;
+/// [inMenus] stays for the ones already saved, and means the same as [always].
 enum ClockBehavior {
   always,
   inMenus,

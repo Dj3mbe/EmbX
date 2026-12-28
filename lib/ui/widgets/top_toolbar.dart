@@ -1111,10 +1111,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         : isMobile
         ? 8.0
         : 10.0;
-    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
-    final showClock =
-        clockBehavior == ClockBehavior.always ||
-        clockBehavior == ClockBehavior.inMenus;
+    final showClock = _prefs.showsClock;
     final hasEndSection = !isMobile && showClock;
     final startReservedWidth = switch ((_showAvatar, _showBackArrow)) {
       (true, true) => 96.0,
@@ -1931,10 +1928,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   }
 
   Widget _buildEnd({double fontSize = 22}) {
-    final clockBehavior = _prefs.get(UserPreferences.clockBehavior);
-    final showClock =
-        clockBehavior == ClockBehavior.always ||
-        clockBehavior == ClockBehavior.inMenus;
+    final showClock = _prefs.showsClock;
     final glow = ThemeRegistry.active.textGlow;
 
     if (!showClock) return const SizedBox.shrink();

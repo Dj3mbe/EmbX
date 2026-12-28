@@ -305,16 +305,7 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
         const _SectionHeader('Clock & Keyboard'),
         adaptiveListSection(
           children: [
-            EnumPreferenceTile<ClockBehavior>(
-              preference: UserPreferences.clockBehavior,
-              title: l10n.clockDisplay,
-              icon: Icons.access_time,
-              labelOf: (v) => switch (v) {
-                ClockBehavior.always => l10n.always,
-                ClockBehavior.inMenus => l10n.inMenus,
-                ClockBehavior.never => l10n.never,
-              },
-            ),
+            const ClockDisplayTile(),
             SwitchPreferenceTile(
               preference: UserPreferences.use24HourClock,
               title: l10n.settingsTwentyFourHourClock,
