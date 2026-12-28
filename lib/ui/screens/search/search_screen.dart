@@ -211,13 +211,19 @@ class _SearchScreenState extends State<SearchScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (widget.remoteSearch != null && route is PageRoute<dynamic>) {
+    if (route is PageRoute<dynamic>) {
       pageRouteLifecycleObserver.subscribe(this, route);
     }
   }
 
   @override
-  void didPushNext() => widget.remoteSearch?.close();
+  void didPushNext() {
+    widget.remoteSearch?.close();
+    _vm.pause();
+  }
+
+  @override
+  void didPopNext() => _vm.resume();
 
   Future<void> _loadTrending() async {
     LabTimer.start('trending');

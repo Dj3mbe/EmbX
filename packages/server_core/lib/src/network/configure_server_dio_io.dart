@@ -169,15 +169,31 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
   ) async {
     final background = isBackgroundRequest;
     final scope = currentRequestScope;
+    DioException closed() => DioException.requestCancelled(
+      requestOptions: options,
+      reason: 'The screen that asked was closed',
+    );
     await _acquire(background);
     try {
-      if (scope != null && scope.isClosed) {
-        throw DioException.requestCancelled(
-          requestOptions: options,
-          reason: 'The screen that asked was closed',
-        );
+      if (scope == null) {
+        return await _inner.fetch(options, requestStream, cancelFuture);
       }
-      return await _inner.fetch(options, requestStream, cancelFuture);
+      if (scope.isClosed) throw closed();
+      if (!scope.stopsRunning) {
+        return await _inner.fetch(options, requestStream, cancelFuture);
+      }
+      try {
+        return await _inner.fetch(
+          options,
+          requestStream,
+          Future.any([scope.whenClosed, ?cancelFuture]),
+        );
+      } catch (_) {
+        // Stopping a request reads as a dead connection, which would be
+        // asked again.
+        if (scope.isClosed) throw closed();
+        rethrow;
+      }
     } finally {
       _release(background);
     }

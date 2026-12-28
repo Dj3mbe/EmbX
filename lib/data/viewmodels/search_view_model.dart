@@ -63,6 +63,16 @@ class SmartSearchResults {
 
 enum SearchState { idle, loading, ready, error }
 
+/// What one search has in so far, so a search that was cut off goes on from
+/// there.
+class _SearchProgress {
+  List<SearchResultGroup>? groups;
+  bool restIn = false;
+  List<AggregatedItem>? people;
+  bool smartIn = false;
+  bool finished = false;
+}
+
 class SearchViewModel extends ChangeNotifier {
   final SearchRepository _searchRepository;
   final MediaServerClient _client;
@@ -133,6 +143,46 @@ class SearchViewModel extends ChangeNotifier {
   // Counts searches, so people that answer late only fill in their own search.
   int _searchRun = 0;
 
+  /// What the current query has in, or null until its search starts.
+  _SearchProgress? _progress;
+  RequestScope _requests = RequestScope(stopsRunning: true);
+  bool _paused = false;
+  // A search was still going when a page opened over it.
+  bool _cutOff = false;
+
+  Future<T> _ask<T>(Future<T> Function() request) =>
+      runInRequestScope(request, _requests);
+
+  /// Stops what is still being searched for while another page is on top, so
+  /// that page doesn't share the server with it. What is in stays on screen.
+  void pause() {
+    if (_paused) return;
+    _paused = true;
+    _cutOff = _query.isNotEmpty && !(_progress?.finished ?? false);
+    if (!_cutOff) return;
+    _searchRun++;
+    _debounceTimer?.cancel();
+    _settleTimer?.cancel();
+    _endWaits();
+    _requests.close();
+    _requests = RequestScope(stopsRunning: true);
+    // A page opens in the middle of a build, where the readout can't change.
+    scheduleMicrotask(
+      () => LabTimer.note('Search: stopped, a page opened'),
+    );
+  }
+
+  /// Searches for what [pause] cut off.
+  void resume() {
+    if (!_paused) return;
+    _paused = false;
+    if (!_cutOff) return;
+    final progress = _progress;
+    _restartSettle();
+    _typingStopped.complete(true);
+    _executeSearch(_query, progress);
+  }
+
   static List<SearchResultGroup> _searchGroups() {
     final l10n = currentAppLocalizations();
     return [
@@ -199,6 +249,8 @@ class SearchViewModel extends ChangeNotifier {
     _endWaits();
     _typingStopped = Completer();
     _extras = Completer();
+    _progress = null;
+    _cutOff = false;
   }
 
   void _endWaits() {
@@ -211,12 +263,16 @@ class SearchViewModel extends ChangeNotifier {
   Future<bool> waitForExtras(String query) =>
       query.trim() == _query ? _extras.future : Future.value(false);
 
-  Future<void> _executeSearch(String query) =>
-      traceAsync('mf.search.run', () => _runSearch(query));
+  Future<void> _executeSearch(String query, [_SearchProgress? progress]) =>
+      traceAsync(
+        'mf.search.run',
+        () => _runSearch(query, progress ?? _SearchProgress()),
+      );
 
-  Future<void> _runSearch(String query) async {
+  Future<void> _runSearch(String query, _SearchProgress progress) async {
     if (query != _query) return;
     final run = ++_searchRun;
+    _progress = progress;
     final typingStopped = _typingStopped.future;
     final extras = _extras;
     bool stale() => run != _searchRun || query != _query;
@@ -224,23 +280,31 @@ class SearchViewModel extends ChangeNotifier {
     LabTimer.start('search');
     try {
       final scoped = _scopedParentId != null;
-      var groups = scoped
-          ? await _searchScoped(query, _searchGroups())
-          : await _searchTitleGroups(query, _searchGroups());
+      final titlesIn = progress.groups != null;
+      final groups =
+          progress.groups ??
+          await _ask(
+            () => scoped
+                ? _searchScoped(query, _searchGroups())
+                : _searchTitleGroups(query, _searchGroups()),
+          );
       if (stale()) return;
+      progress.groups = groups;
 
       if (_smartQuery != query) {
         _smartResults = SmartSearchResults.empty;
         _smartQuery = query;
       }
-      var people = const <AggregatedItem>[];
       void show() {
-        _results = _withPeople(groups, people);
+        _results = _withPeople(
+          progress.groups ?? groups,
+          progress.people ?? const [],
+        );
         _state = SearchState.ready;
         notifyListeners();
       }
 
-      if (groups.any((g) => g.items.isNotEmpty)) {
+      if (!titlesIn && groups.any((g) => g.items.isNotEmpty)) {
         show();
         LabTimer.lap('search', 'Search: titles');
       }
@@ -250,35 +314,44 @@ class SearchViewModel extends ChangeNotifier {
 
       // People and smart results fill in as they answer, but only the library
       // search takes the screen off loading when there were no titles.
-      var libraryIn = scoped;
+      if (scoped) progress.restIn = true;
       await Future.wait([
-        if (!scoped)
-          _searchRest(query, groups).then((all) {
+        if (!progress.restIn)
+          _ask(() => _searchRest(query, groups)).then((all) {
             if (stale()) return;
-            groups = all;
-            libraryIn = true;
-            if (groups.any((g) => g.items.isNotEmpty)) show();
+            progress
+              ..groups = all
+              ..restIn = true;
+            if (all.any((g) => g.items.isNotEmpty)) show();
             LabTimer.stop('search', 'Search: the rest');
           }),
-        if (!scoped)
-          _searchPeople(query).then((found) {
-            if (stale() || found.isEmpty) return;
-            people = found;
-            if (libraryIn || _state == SearchState.ready) show();
+        if (!scoped && progress.people == null)
+          _ask(() => _searchPeople(query)).then((found) {
+            if (stale()) return;
+            progress.people = found;
+            if (found.isEmpty) return;
+            if (progress.restIn || _state == SearchState.ready) show();
           }),
-        _fetchSmartResults(query).then((found) {
-          if (stale() || found.isEmpty) return;
-          _smartResults = found;
-          if (libraryIn || _state == SearchState.ready) show();
-        }),
+        if (!progress.smartIn)
+          _ask(() => _fetchSmartResults(query)).then((found) {
+            if (stale()) return;
+            progress.smartIn = true;
+            if (found.isEmpty) return;
+            _smartResults = found;
+            if (progress.restIn || _state == SearchState.ready) show();
+          }),
       ], eagerError: true);
+      if (stale()) return;
+      progress.finished = true;
       // Nothing at all, or only people or smart results.
-      if (!stale()) show();
+      show();
       if (scoped) LabTimer.stop('search', 'Search: all');
     } catch (e) {
       if (!extras.isCompleted) extras.complete(false);
+      if (stale()) return;
+      progress.finished = true;
       // Titles already on screen stay there if the rest fails.
-      if (stale() || _state == SearchState.ready) return;
+      if (_state == SearchState.ready) return;
       _error = e;
       _state = SearchState.error;
       notifyListeners();
@@ -446,6 +519,7 @@ class SearchViewModel extends ChangeNotifier {
     _endWaits();
     // Keeps searches that answer after the screen closed from landing on it.
     _searchRun++;
+    _requests.close();
     super.dispose();
   }
 }

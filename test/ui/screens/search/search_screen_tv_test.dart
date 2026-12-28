@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +17,7 @@ import 'package:embx/data/services/row_data_source.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
+import 'package:embx/ui/navigation/route_lifecycle_observer.dart';
 import 'package:embx/ui/screens/search/search_key_grid.dart';
 import 'package:embx/ui/screens/search/search_screen.dart';
 import 'package:embx/ui/widgets/overlay_sheet.dart';
@@ -119,10 +122,11 @@ void main() {
     tester.view.devicePixelRatio = kTvTargetScale;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        navigatorObservers: [pageRouteLifecycleObserver],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: SearchScreen(),
+        home: const SearchScreen(),
       ),
     );
     await tester.pump();
@@ -186,6 +190,58 @@ void main() {
     await tester.pump();
     expect(focus()?.debugLabel, 'search_keys');
     expect(InlineBackInterceptor.handleBack(), isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+  });
+
+  testWidgets('a page over the results stops the search until Back', (
+    tester,
+  ) async {
+    var asked = 0;
+    final answers = <Completer<List<AggregatedItem>>>[];
+    when(
+      () => search.searchGroups(
+        any(),
+        any(),
+        perGroup: any(named: 'perGroup'),
+        limit: any(named: 'limit'),
+        except: any(named: 'except'),
+      ),
+    ).thenAnswer((_) {
+      asked++;
+      answers.add(Completer());
+      return answers.last.future;
+    });
+    await open(tester);
+    if (VoiceSearchController.isSupported) {
+      await press(tester, [LogicalKeyboardKey.arrowDown]);
+    }
+    await press(tester, [LogicalKeyboardKey.select]);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text('Star 1'), findsWidgets);
+    expect(asked, 1);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const SizedBox.expand()),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    answers.single.completeError(Exception('stopped'));
+    await tester.pump();
+
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, 2);
+    expect(find.text('Star 1'), findsWidgets);
+
+    answers.last.complete(_titles('Part', 'Episode'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Episodes 9'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 12));

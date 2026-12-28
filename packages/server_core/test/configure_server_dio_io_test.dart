@@ -188,6 +188,38 @@ void main() {
       );
     });
 
+    test('a scope that stops running requests gives them up at once and '
+        'frees their slots', () async {
+      final dio = dioWith(const Duration(seconds: 30));
+      final scope = RequestScope(stopsRunning: true);
+      final work = runInRequestScope(() => fireConcurrently(dio), scope);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final watch = Stopwatch()..start();
+      scope.close();
+      final results = await work;
+      expect(watch.elapsed, lessThan(slowResponse));
+      expect(results, hasLength(moreRequestsThanSlots));
+      expect(
+        results.map((e) => (e as DioException).type).toSet(),
+        {DioExceptionType.cancel},
+      );
+
+      final response = await dio.get<void>('/after');
+      expect(response.statusCode, HttpStatus.ok);
+    });
+
+    test('an answer already in is kept when its scope closes', () async {
+      final dio = dioWith(const Duration(seconds: 30));
+      final scope = RequestScope(stopsRunning: true);
+      final response = await runInRequestScope(
+        () => dio.get<void>('/done'),
+        scope,
+      );
+      scope.close();
+      expect(response.statusCode, HttpStatus.ok);
+      expect((await dio.get<void>('/after')).statusCode, HttpStatus.ok);
+    });
+
     test('hands a slot back when the request fails', () async {
       final dio = dioWith(const Duration(seconds: 30));
       failEveryRequest = true;
