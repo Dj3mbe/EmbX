@@ -291,6 +291,20 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// season/episode order. Empty until [loadAllSeriesEpisodes] completes.
   List<AggregatedItem> get seriesEpisodes => _seriesEpisodes;
 
+  /// The season up next of a long show, there before [seriesEpisodes] is, for
+  /// a page that opens on it. Empty once the whole list is in, and where only
+  /// that list says what to open on.
+  List<AggregatedItem> get seasonAhead =>
+      _seriesEpisodes.isNotEmpty || newestFirst || _arrival != null
+      ? const []
+      : _seasonAhead;
+  List<AggregatedItem> _seasonAhead = const [];
+  bool _wantsSeasonAhead = false;
+  bool _seasonAheadAsked = false;
+
+  /// Shorter shows have their whole list in about as soon as one season.
+  static const _longShowFrom = 60;
+
   /// Compares two episodes by season ([AggregatedItem.parentIndexNumber]),
   /// episode number ([AggregatedItem.indexNumber]), and finally [AggregatedItem.name]
   /// as a tie-breaker.
@@ -990,6 +1004,7 @@ class ItemDetailViewModel extends ChangeNotifier {
 
     _episodes = patchWatched(_episodes);
     _seriesEpisodes = patchWatched(_seriesEpisodes);
+    _seasonAhead = patchWatched(_seasonAhead);
     _seasons = patchWatched(_seasons);
     _similar = patch(_similar);
     _filmography = patch(_filmography);
@@ -1057,6 +1072,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       for (final list in [
         _episodes,
         _seriesEpisodes,
+        _seasonAhead,
         _seasons,
         _similar,
         _filmography,
@@ -1421,6 +1437,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       _seasonsLoaded = true;
       notifyListeners();
     }
+    unawaited(_loadSeasonAhead());
     // A season picked before the seasons arrived has its extras looked up now.
     if (_pickedSeason != null) unawaited(_loadPickedSeasonExtras());
   }
@@ -1521,25 +1538,37 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// Loads every episode of the current Series (all seasons) on demand. Used by
   /// the Modern and Nouveau detail layout's Episodes tab, accurate season counts,
   /// and the Spotlight More Episodes modal. No-op once already loaded.
-  Future<void> loadAllSeriesEpisodes() async {
+  /// With [seasonFirst] a long show also fills [seasonAhead] on the way.
+  Future<void> loadAllSeriesEpisodes({bool seasonFirst = false}) async {
     final item = _item;
     if (item == null) return;
     final seriesId = item.type == 'Series' ? itemId : item.seriesId;
     if (seriesId == null || seriesId.isEmpty) return;
+    if (seasonFirst) {
+      _wantsSeasonAhead = true;
+      unawaited(_loadSeasonAhead());
+    }
     if (_seriesEpisodesRequested) return;
     _seriesEpisodesRequested = true;
     _seriesEpisodesFailed = false;
+    LabTimer.start('episodes');
     try {
       final data = await _client.itemsApi.getEpisodes(
         seriesId,
         fields: _episodeOverviewFields,
       );
       final items = (data['Items'] as List?) ?? [];
-      _seriesEpisodes = _mapItems(
-        items,
-        fallbackRating: _item?.officialRating,
-      );
+      // The season's own answer is the newer one, with any mark made since.
+      final ahead = {for (final e in _seasonAhead) e.id: e};
+      _seriesEpisodes = [
+        for (final e in _mapItems(
+          items,
+          fallbackRating: _item?.officialRating,
+        ))
+          ahead[e.id] ?? e,
+      ];
       _seriesEpisodesLoaded = true;
+      LabTimer.stop('episodes', 'Episodes: all ${_seriesEpisodes.length}');
       notifyListeners();
     } catch (_) {
       // Left unloaded and silent on purpose. The Modern layout calls this from
@@ -1552,6 +1581,46 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   /// A kept page's full episode list, asked for again without emptying the
   /// rail it already shows.
+  /// Asks for the season up next alone, beside the whole list of a long show,
+  /// once the seasons and the episode up next are in.
+  Future<void> _loadSeasonAhead() async {
+    final next = _baseEpisode;
+    final seasonId = next?.seasonId;
+    if (!_wantsSeasonAhead ||
+        _seasonAheadAsked ||
+        _isDisposed ||
+        _seriesEpisodes.isNotEmpty ||
+        _item?.type != 'Series' ||
+        newestFirst ||
+        _arrival != null ||
+        seasonId == null) {
+      return;
+    }
+    final episodes = _seasons.fold(0, (sum, s) => sum + (s.childCount ?? 0));
+    if (_seasons.length < 2 || episodes < _longShowFrom) return;
+    _seasonAheadAsked = true;
+    try {
+      final data = await _client.itemsApi.getEpisodes(
+        itemId,
+        seasonId: seasonId,
+        fields: _episodeOverviewFields,
+      );
+      if (_isDisposed || _seriesEpisodes.isNotEmpty) return;
+      // Emby lists specials in the season they aired in. They have their own.
+      final season = [
+        for (final e in _mapItems(
+          (data['Items'] as List?) ?? [],
+          fallbackRating: _item?.officialRating,
+        ))
+          if (e.parentIndexNumber == next!.parentIndexNumber) e,
+      ];
+      if (!season.any((e) => e.id == next!.id)) return;
+      _seasonAhead = season;
+      LabTimer.lap('episodes', 'Episodes: season up next, ${season.length}');
+      notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> _refreshKeptSeriesEpisodes() async {
     final item = _item;
     final seriesId = item?.type == 'Series' ? itemId : item?.seriesId;
@@ -1644,6 +1713,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (nextUp?.id != _nextUp?.id) _nextUp = nextUp;
     _firstUnplayed = firstUnplayed;
     if (previousId != playEpisode?.id) notifyListeners();
+    unawaited(_loadSeasonAhead());
     // Not awaited, so the page shows once it knows the episode.
     unawaited(_loadNextUpVersions(request, nextUp, firstUnplayed));
   }

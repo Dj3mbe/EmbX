@@ -163,15 +163,52 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     final viewModel = _vm;
     if (viewModel.seriesEpisodes.isNotEmpty) return;
     unawaited(
-      viewModel.loadAllSeriesEpisodes().whenComplete(() {
-        if (!mounted || !identical(_vm, viewModel)) return;
-        setState(() {});
-      }),
+      viewModel
+          .loadAllSeriesEpisodes(seasonFirst: widget.embx && !widget.phone)
+          .whenComplete(() {
+            if (!mounted || !identical(_vm, viewModel)) return;
+            setState(() {});
+          }),
     );
   }
 
-  List<AggregatedItem> get _allEpisodes =>
-      _isSeason ? _vm.episodes : _vm.seriesEpisodes;
+  List<AggregatedItem> get _allEpisodes => _isSeason
+      ? _vm.episodes
+      : _onSeasonAhead
+      ? _vm.seasonAhead
+      : _vm.seriesEpisodes;
+
+  /// A long show's rail is drawn from the season up next alone, while the
+  /// rest of its episodes are on their way.
+  bool get _onSeasonAhead =>
+      widget.embx && !widget.phone && _isSeries && _vm.seasonAhead.isNotEmpty;
+
+  bool _drewSeasonAhead = false;
+
+  /// The tabs under [_onSeasonAhead], from the show's seasons: a season's
+  /// episodes come with the whole list.
+  List<int> get _seasonsAhead => {
+    for (final season in _vm.seasons)
+      if (season.childCount != 0) ?season.indexNumber,
+    ?_vm.seasonAhead.first.parentIndexNumber,
+  }.toList()..sort();
+
+  /// The whole list takes over from the season up next. The rail stays on the
+  /// card it was on, and a season picked meanwhile gets its episodes.
+  void _followWholeList() {
+    final ahead = _onSeasonAhead;
+    final landed = _drewSeasonAhead && !ahead;
+    _drewSeasonAhead = ahead;
+    if (!landed) return;
+    final focused = _focusedKey;
+    if (focused != null) return _holdFocusedCard(focused);
+    final picked = _selectedSeason;
+    if (picked == null) return;
+    _showRememberedEpisode(picked);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selectedSeason == picked) _vm.browseSeason(picked);
+    });
+  }
 
   List<int> _seasonNumbers(List<AggregatedItem> episodes) => episodes
       .map((episode) => episode.parentIndexNumber)
@@ -871,6 +908,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = _allEpisodes;
+    _followWholeList();
     if (all.isEmpty) {
       // The card's copy may already have started the load, so the model, not
       // this widget's own call, says whether it's done.
@@ -908,9 +946,8 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
 
     _followOrder();
     final newestFirst = _newestFirst;
-    final seasons = newestFirst
-        ? _seasonNumbers(all).reversed.toList()
-        : _seasonNumbers(all);
+    final numbers = _onSeasonAhead ? _seasonsAhead : _seasonNumbers(all);
+    final seasons = newestFirst ? numbers.reversed.toList() : numbers;
     // Landing on an episode opens its own season rather than the first one,
     // and a series opens the season of the episode up next, or its newest
     // season when that's the order.

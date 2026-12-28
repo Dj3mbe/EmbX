@@ -63,6 +63,7 @@ void main() {
     );
     when(() => vm.imageApi).thenReturn(_ImageApi());
     when(() => vm.newestFirst).thenReturn(false);
+    when(() => vm.seasonAhead).thenReturn(const []);
     when(() => vm.seriesEpisodes)
         .thenReturn([for (var i = 1; i <= 4; i++) _episode(i)]);
     when(() => vm.playPicked).thenReturn(() => closed.future);
