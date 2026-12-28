@@ -59,6 +59,14 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        // The test font is far wider than the app's, and the buttons are
+        // laid out for that one.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(0.5)),
+          child: child!,
+        ),
         home: Scaffold(
           body: TvUpNextScreen(
             next: _next,
