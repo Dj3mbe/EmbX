@@ -96,9 +96,10 @@ class _NoMatch implements Exception {
 /// Lab readout, since an empty answer has several causes.
 typedef PlayVersionLookup = ({List<PlayVersion> versions, String summary});
 
-/// Finds the copies of the playing title for the Version row. Everything it
-/// learns is kept, so the next episode of a season costs no request, and every
-/// request is small: ids and sources, never the item itself.
+/// Finds the copies of the playing title for the Version row. A list answer can
+/// name one file of an item that has several, so the items it finds are read in
+/// full for their files. A show's libraries and seasons are kept, so the next
+/// episode costs only its own copies.
 class PlayVersionFinder {
   PlayVersionFinder(this._client);
 
@@ -167,19 +168,33 @@ class PlayVersionFinder {
     ];
     // The match can miss the playing copy, when its library holds other ids,
     // so it always counts: one other copy is then enough for the row.
-    final playing = found.any((item) => item.id == movie.id)
-        ? null
-        : movie.mediaSources.isNotEmpty
-        ? movie
-        : _asItem(
-            await _client.itemsApi.getItem(movie.id, fields: 'MediaSources'),
-            movie.serverId,
-          );
-    final copies = [
-      if (playing != null) ..._versionsOf(playing, const []),
-      for (final item in found) ..._versionsOf(item, const []),
+    final items = await _withAllFiles([
+      movie,
+      ...found.where((item) => item.id != movie.id),
+    ]);
+    return _movies[keys.first] = _eachFileOnce([
+      for (final item in items) ..._versionsOf(item, const []),
+    ]);
+  }
+
+  /// [items] read in full. One that can't be read keeps the files it came with.
+  Future<List<AggregatedItem>> _withAllFiles(List<AggregatedItem> items) =>
+      Future.wait([
+        for (final item in items)
+          _client.itemsApi
+              .getItem(item.id, fields: 'MediaSources,MediaStreams')
+              .then((raw) => _asItem(raw, item.serverId))
+              .catchError((Object _) => item),
+      ]);
+
+  /// Items the server has grouped can each list the whole group's files. The
+  /// first to name a file keeps it, so the playing item goes first.
+  static List<PlayVersion> _eachFileOnce(List<PlayVersion> versions) {
+    final seen = <String>{};
+    return [
+      for (final version in versions)
+        if (version.sourceId == null || seen.add(version.sourceId!)) version,
     ];
-    return _movies[keys.first] = copies;
   }
 
   Future<({List<PlayVersion> copies, String scope, List<String> unmatched})>
@@ -194,18 +209,27 @@ class PlayVersionFinder {
     }
 
     final libraries = await _librariesOf(seriesId);
-    final copies = <PlayVersion>[];
+    final seasons = <String, List<AggregatedItem>>{};
+    final matches = <AggregatedItem>[];
     final unmatched = <String>[];
     for (final library in libraries) {
       final episodes = await _seasonOf(library, season, episode.serverId);
-      final matches = episodes.where((e) => e.indexNumber == number);
-      if (matches.isEmpty) unmatched.add(library);
-      for (final match in matches) {
-        copies.addAll(_versionsOf(match, episodes));
+      final here = episodes.where((e) => e.indexNumber == number);
+      if (here.isEmpty) unmatched.add(library);
+      for (final match in here) {
+        seasons[match.id] = episodes;
+        matches.add(match);
       }
     }
+    final items = await _withAllFiles([
+      ...matches.where((match) => match.id == episode.id),
+      ...matches.where((match) => match.id != episode.id),
+    ]);
     return (
-      copies: copies,
+      copies: _eachFileOnce([
+        for (final item in items)
+          ..._versionsOf(item, seasons[item.id] ?? const []),
+      ]),
       scope: '${libraries.length} '
           '${libraries.length == 1 ? 'library' : 'libraries'}',
       unmatched: unmatched,
