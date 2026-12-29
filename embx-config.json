@@ -107,6 +107,12 @@
       "If the next episode doesn't start, you now get Try Again and Back instead of an empty screen",
       "Posters that didn't load now try again by themselves",
       "One short chapter no longer hides all the chapter marks"
+    ],
+    "EmbX Dec 29 v2": [
+      "Search keeps up better when you type quickly",
+      "Leaving a page before it finishes loading no longer holds up the next one",
+      "Home stops waiting on slow requests, so other pages load sooner when the server is busy",
+      "If the server doesn't answer, Play tells you after 3 minutes instead of waiting even longer"
     ]
   }
 }
