@@ -30,8 +30,10 @@ void main() {
       ),
     );
     field.currentState!.openKeyboard();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    // Focus is asked for over two frames and once more after 48 ms.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
     controller.selection = const TextSelection.collapsed(offset: 4);
     await tester.pump();
     return (controller, page);
