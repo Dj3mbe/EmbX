@@ -153,6 +153,38 @@ void main() {
     expect(shown(), ['show']);
   });
 
+  test('other words stop the search for the ones before', () async {
+    vm.searchImmediate('sher');
+    await pumpEventQueue();
+    vm.searchDebounced('sherlock');
+    expect(search.scopes.single!.isClosed, isTrue);
+    search.titles.single.completeError(Exception('stopped'));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(vm.state, SearchState.loading);
+
+    expect(search.titles, hasLength(2));
+    expect(search.scopes.last!.isClosed, isFalse);
+    search.titles.last.complete([_item('show', 'Series')]);
+    await pumpEventQueue();
+    expect(shown(), ['show']);
+  });
+
+  test('a letter typed and taken back shows no error', () async {
+    vm.searchImmediate('sher');
+    await pumpEventQueue();
+    vm.searchDebounced('sherl');
+    vm.searchDebounced('sher');
+    search.titles.single.completeError(Exception('stopped'));
+    await pumpEventQueue();
+    expect(vm.state, SearchState.loading);
+
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    search.titles.last.complete([_item('show', 'Series')]);
+    await pumpEventQueue();
+    expect(search.titles, hasLength(2));
+    expect(shown(), ['show']);
+  });
+
   test('a new search after coming back replaces the one cut off', () async {
     await titlesIn();
     vm.pause();
