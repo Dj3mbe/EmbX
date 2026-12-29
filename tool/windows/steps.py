@@ -5,8 +5,9 @@ STEPS = [
     ('key', 'enter'), ('wait', 4), ('show', 'who'),
     ('key', 'enter'), ('wait', 3), ('show', 'sign in'),
     ('key', 'enter'), ('wait', 1), ('type', 'made-up'), ('wait', 1), ('show', 'password typed'),
-    ('key', 'esc'), ('wait', 1), ('press', 'Sign In'), ('wait', 6), ('show', 'signed in'),
-    ('wait', 6), ('show', 'later'), ('key', 'enter'), ('wait', 3), ('show', 'enter'),
+    ('click', .54, .52), ('wait', 5), ('show', 'signed in'),
+    ('wait', 8), ('show', 'later'), ('key', 'enter'), ('wait', 3), ('show', 'enter'),
     ('key', 'enter'), ('wait', 3), ('show', 'enter 2'),
-    ('key', 'enter'), ('wait', 5), ('show', 'enter 3'),
+    ('key', 'enter'), ('wait', 6), ('show', 'enter 3'),
+    ('key', 'enter'), ('wait', 6), ('show', 'enter 4'),
 ]
