@@ -72,7 +72,12 @@ void main() {
   test('the lighter request is stopped after its own limit', () {
     fakeAsync((async) {
       Object? failure;
-      rows.loadResume('srv').then((_) {}, onError: (Object e) => failure = e);
+      rows.loadResume('srv').then<void>(
+        (_) {},
+        onError: (Object e) {
+          failure = e;
+        },
+      );
       async.elapse(const Duration(seconds: 14));
       expect(failure, isA<TimeoutException>());
       expect(asked, hasLength(2));
