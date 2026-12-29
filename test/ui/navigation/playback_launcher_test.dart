@@ -263,6 +263,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('launch')));
     await tester.pumpAndSettle();
     expect(find.text('video'), findsOneWidget);
+    expect(videoLaunchPending, isFalse);
 
     router.pop();
     await tester.pumpAndSettle();
@@ -314,10 +315,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('launch')));
     await tester.pumpAndSettle();
     expect(find.text('video'), findsOneWidget);
+    expect(videoLaunchPending, isTrue);
 
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
+    expect(videoLaunchPending, isFalse);
 
     await tester.tap(find.byKey(const ValueKey('launch')));
     await tester.pumpAndSettle();

@@ -57,6 +57,10 @@ void ensureLaunchStillWanted(PlaybackLaunchSession? session) {
 
 PlaybackLaunchSession? _activeVideoLaunch;
 
+/// Whether the player is open on a start that hasn't settled. One that fails
+/// closes the player again.
+bool get videoLaunchPending => !(_activeVideoLaunch?._startupFinished ?? true);
+
 /// Opens the appropriate player around [startPlayback]. Video routes paint
 /// before the start callback runs; any other destination opens once playback
 /// has started.

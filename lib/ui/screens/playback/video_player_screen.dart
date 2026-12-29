@@ -111,6 +111,7 @@ import '../../../util/platform_detection.dart';
 import '../../../util/playback_time_label.dart';
 import '../../../util/server_url.dart';
 import '../../navigation/destinations.dart';
+import '../../navigation/playback_launcher.dart';
 import '../home/home_view_model.dart';
 import '../../widgets/adaptive/sf_symbol.dart';
 import '../../screensaver/screensaver_controller.dart';
@@ -1595,6 +1596,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         error.contains('MediaCodecVideoRenderer')) {
       _showThrottledPlaybackError(
         AppLocalizations.of(context).playbackVideoUnsupported,
+      );
+      return;
+    }
+    if (PlatformDetection.isTV && state.canStartAgain && !videoLaunchPending) {
+      // Once a stream was found, the error is a name for the log.
+      final hasWords =
+          state.playMethod == null && error != playbackFailedError;
+      _showStartFailed(
+        message: hasWords ? error : _startFailedMessage,
+        onTryAgain: () => unawaited(_manager.retryFailedStart()),
       );
       return;
     }
@@ -9076,24 +9087,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     ));
   }
 
+  static const _startFailedTitle = "This didn't start";
+  static const _startFailedMessage =
+      "This device may not be able to play the file, or the server isn't answering.";
+
   /// Says a video gave no picture, with another try or the way out.
   void _offerStartAgain() {
-    const title = "This didn't start";
     if (!PlatformDetection.isTV) {
-      _showThrottledPlaybackError(title);
+      _showThrottledPlaybackError(_startFailedTitle);
       return;
     }
-    final l10n = AppLocalizations.of(context);
     final items = _queue.items;
     final index = _queue.currentIndex;
     final position = _manager.currentPlaybackPosition;
-    _showOffer((
-      title: title,
-      message:
-          "This device may not be able to play the file, or the server isn't answering.",
-      keepLabel: l10n.back,
-      acceptLabel: l10n.tryAgain,
-      onAccept: () => unawaited(
+    _showStartFailed(
+      message: _startFailedMessage,
+      onTryAgain: () => unawaited(
         _manager.playItems(
           items,
           startIndex: index,
@@ -9101,6 +9110,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           carryTrackSelections: true,
         ),
       ),
+    );
+  }
+
+  void _showStartFailed({
+    required String message,
+    required VoidCallback onTryAgain,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    _showOffer((
+      title: _startFailedTitle,
+      message: message,
+      keepLabel: l10n.back,
+      acceptLabel: l10n.tryAgain,
+      onAccept: onTryAgain,
       onKeep: () => unawaited(_exitPlayback()),
     ));
   }
@@ -9122,7 +9145,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       message: message,
       keepLabel: l10n.back,
       acceptLabel: l10n.tryAgain,
-      onAccept: () => unawaited(_manager.retryRefusedStart()),
+      onAccept: () => unawaited(_manager.retryFailedStart()),
       onKeep: () => unawaited(_exitPlayback()),
     ));
   }
