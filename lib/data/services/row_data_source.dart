@@ -2100,6 +2100,21 @@ class RowDataSource {
     }
   }
 
+  /// Stops [ask] for the row called [name] after [limit], so what comes next
+  /// doesn't share the server with it.
+  Future<Map<String, dynamic>> _giveUpAfter(
+    String name,
+    Duration limit,
+    Future<Map<String, dynamic>> Function() ask,
+  ) async {
+    try {
+      return await giveUpAfter(limit, ask);
+    } on TimeoutException {
+      LabTimer.note('Gave up: $name after ${limit.inSeconds} s');
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> _getResumeItemsWithFallback({
     String? parentId,
     List<String>? includeItemTypes,
@@ -2112,32 +2127,36 @@ class RowDataSource {
       mediaTypes: mediaTypes,
     );
     try {
-      final response = await _client.itemsApi
-          .getResumeItems(
-            parentId: parentId,
-            includeItemTypes: includeItemTypes,
-            mediaTypes: mediaTypes,
-            startIndex: startIndex,
-            limit: limit,
-            fields: isMusic ? _musicFields : _fields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-          )
-          .timeout(const Duration(seconds: 8));
+      final response = await _giveUpAfter(
+        'Continue Watching',
+        const Duration(seconds: 8),
+        () => _client.itemsApi.getResumeItems(
+          parentId: parentId,
+          includeItemTypes: includeItemTypes,
+          mediaTypes: mediaTypes,
+          startIndex: startIndex,
+          limit: limit,
+          fields: isMusic ? _musicFields : _fields,
+          enableImageTypes: _imageTypes,
+          imageTypeLimit: _imageTypeLimit,
+        ),
+      );
       return response;
     } on TimeoutException {
-      final response = await _client.itemsApi
-          .getResumeItems(
-            parentId: parentId,
-            includeItemTypes: includeItemTypes,
-            mediaTypes: mediaTypes,
-            startIndex: startIndex,
-            limit: limit,
-            fields: isMusic ? _musicFallbackFields : _fallbackFields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-          )
-          .timeout(const Duration(seconds: 6));
+      final response = await _giveUpAfter(
+        'Continue Watching',
+        const Duration(seconds: 6),
+        () => _client.itemsApi.getResumeItems(
+          parentId: parentId,
+          includeItemTypes: includeItemTypes,
+          mediaTypes: mediaTypes,
+          startIndex: startIndex,
+          limit: limit,
+          fields: isMusic ? _musicFallbackFields : _fallbackFields,
+          enableImageTypes: _imageTypes,
+          imageTypeLimit: _imageTypeLimit,
+        ),
+      );
       return response;
     } on DioException catch (e) {
       if (!worthLighterRetry(e)) rethrow;
@@ -2162,32 +2181,36 @@ class RowDataSource {
     bool? enableResumable,
   }) async {
     try {
-      final response = await _client.itemsApi
-          .getNextUp(
-            parentId: parentId,
-            startIndex: startIndex,
-            limit: limit,
-            fields: _fields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-            enableResumable: enableResumable,
-            nextUpDateCutoff: nextUpDateCutoff,
-          )
-          .timeout(const Duration(seconds: 8));
+      final response = await _giveUpAfter(
+        'Next Up',
+        const Duration(seconds: 8),
+        () => _client.itemsApi.getNextUp(
+          parentId: parentId,
+          startIndex: startIndex,
+          limit: limit,
+          fields: _fields,
+          enableImageTypes: _imageTypes,
+          imageTypeLimit: _imageTypeLimit,
+          enableResumable: enableResumable,
+          nextUpDateCutoff: nextUpDateCutoff,
+        ),
+      );
       return response;
     } on TimeoutException {
-      final response = await _client.itemsApi
-          .getNextUp(
-            parentId: parentId,
-            startIndex: startIndex,
-            limit: limit,
-            fields: _fallbackFields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-            enableResumable: enableResumable,
-            nextUpDateCutoff: nextUpDateCutoff,
-          )
-          .timeout(const Duration(seconds: 6));
+      final response = await _giveUpAfter(
+        'Next Up',
+        const Duration(seconds: 6),
+        () => _client.itemsApi.getNextUp(
+          parentId: parentId,
+          startIndex: startIndex,
+          limit: limit,
+          fields: _fallbackFields,
+          enableImageTypes: _imageTypes,
+          imageTypeLimit: _imageTypeLimit,
+          enableResumable: enableResumable,
+          nextUpDateCutoff: nextUpDateCutoff,
+        ),
+      );
       return response;
     } on DioException catch (e) {
       if (!worthLighterRetry(e)) rethrow;

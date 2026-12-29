@@ -222,9 +222,10 @@ Future<Map<String, Map<String, dynamic>>> _seriesDetails(
   List<String> ids,
 ) async {
   try {
-    final response = await api
-        .getItems(ids: ids, fields: 'UserData,ProviderIds')
-        .timeout(const Duration(seconds: 6));
+    final response = await giveUpAfter(
+      const Duration(seconds: 6),
+      () => api.getItems(ids: ids, fields: 'UserData,ProviderIds'),
+    );
     return {
       for (final item in response['Items'] as List? ?? const [])
         if (item is Map && item['Id'] != null)
