@@ -140,6 +140,77 @@ void main() {
     });
   });
 
+  group('EmbyPlaybackApi.getPlaybackInfo without an answer in time', () {
+    /// Asks a server that sends [statuses] in turn, null for no answer, and
+    /// returns how often it was asked and what came of it.
+    Future<(int, Object?)> ask(List<int?> statuses) async {
+      final waits = <Duration?>[];
+      final dio = Dio(BaseOptions(receiveTimeout: const Duration(seconds: 5)))
+        ..interceptors.add(
+          _FakeServer((options, h) {
+            final status = statuses[waits.length];
+            waits.add(options.receiveTimeout);
+            h.reject(
+              status == null
+                  ? DioException.receiveTimeout(
+                      timeout: options.receiveTimeout!,
+                      requestOptions: options,
+                    )
+                  : DioException(
+                      requestOptions: options,
+                      type: DioExceptionType.badResponse,
+                      response: Response(
+                        requestOptions: options,
+                        statusCode: status,
+                      ),
+                    ),
+            );
+          }),
+        );
+      Object? failure;
+      try {
+        await EmbyPlaybackApi(dio, () => 'http://emby.local').getPlaybackInfo(
+          'item-1',
+          requestBody: <String, dynamic>{'DeviceProfile': <String, dynamic>{}},
+        );
+      } catch (e) {
+        failure = e;
+      }
+      expect(waits, everyElement(const Duration(minutes: 3)));
+      return (waits.length, failure);
+    }
+
+    final noAnswer = isA<DioException>().having(
+      (e) => e.type,
+      'type',
+      DioExceptionType.receiveTimeout,
+    );
+
+    test('it is asked once', () async {
+      final (asked, failure) = await ask([null]);
+      expect(asked, 1);
+      expect(failure, noAnswer);
+    });
+
+    test('nor is it asked again after refusing the profile', () async {
+      final (asked, failure) = await ask([500, null]);
+      expect(asked, 2);
+      expect(failure, noAnswer);
+    });
+
+    test('the last ask says so too', () async {
+      final (asked, failure) = await ask([500, 500, null]);
+      expect(asked, 3);
+      expect(failure, noAnswer);
+    });
+
+    test('three refusals end as before', () async {
+      final (asked, failure) = await ask([500, 500, 500]);
+      expect(asked, 3);
+      expect(failure, isNot(isA<DioException>()));
+    });
+  });
+
   group('stopActiveEncodings', () {
     test('issues DELETE /Videos/ActiveEncodings with both params', () async {
       RequestOptions? captured;

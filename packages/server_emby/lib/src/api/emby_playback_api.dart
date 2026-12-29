@@ -74,7 +74,7 @@ class EmbyPlaybackApi implements PlaybackApi {
     Map<String, dynamic>? requestBody,
     String? userId,
     int? startTimeTicks,
-    // Ignored: the Emby client already reads for three minutes on every call.
+    // Ignored: every ask here waits as long as a probe can take.
     bool waitForMediaProbe = false,
   }) async {
     final body = <String, dynamic>{
@@ -95,12 +95,14 @@ class EmbyPlaybackApi implements PlaybackApi {
       'mediaSourceId': ?mediaSourceId,
       'maxStreamingBitrate': ?maxStreamingBitrate?.toString(),
     };
+    final patient = Options(receiveTimeout: playAnswerWait);
 
     try {
       final response = await _dio.post(
         '/Items/$itemId/PlaybackInfo',
         data: body,
         queryParameters: query,
+        options: patient,
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
@@ -118,9 +120,11 @@ class EmbyPlaybackApi implements PlaybackApi {
           '/Items/$itemId/PlaybackInfo',
           data: withoutProfile,
           queryParameters: query,
+          options: patient,
         );
         return retry.data as Map<String, dynamic>;
-      } on DioException catch (_) {
+      } on DioException catch (e) {
+        if (isNoAnswer(e)) rethrow;
         try {
           final minimal = await _dio.post(
             '/Items/$itemId/PlaybackInfo',
@@ -129,9 +133,11 @@ class EmbyPlaybackApi implements PlaybackApi {
               'AutoOpenLiveStream': true,
             },
             queryParameters: query,
+            options: patient,
           );
           return minimal.data as Map<String, dynamic>;
         } on DioException catch (e2) {
+          if (isNoAnswer(e2)) rethrow;
           throw Exception(
             'PlaybackInfo failed for item $itemId: '
             'HTTP ${e2.response?.statusCode} ${e2.response?.data}',
