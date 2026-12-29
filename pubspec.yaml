@@ -47,12 +47,14 @@ dependencies:
   sqlite3_flutter_libs: 0.5.42
   sqlite3: ^2.7.0
 
-  # Android plays through Media3. media_kit stays for its Dart API only; no
-  # libmpv libs package is listed, so libmpv is not bundled.
+  # Android plays through Media3. media_kit stays for its Dart API only, and
+  # Windows plays through it: the libs package below bundles libmpv there and
+  # adds nothing to any other platform.
   # mpv_frame_sampler_native.dart imports media_kit's NativeLibrary and libmpv
   # bindings from src/, so check that file when moving this pin.
   media_kit: 1.2.6
   media_kit_video: 2.0.1
+  media_kit_libs_windows_video: 1.0.12
 
   # Image Loading
   # Vendored fork of cached_network_image 3.4.1 that skips decoding an image
@@ -219,6 +221,13 @@ dependency_overrides:
     git:
       url: https://github.com/RadicalMuffinMan/media-kit.git
       path: media_kit_video
+      ref: cbef4b5fb4bf745450c62ba3fc0db2357eacacad
+  # Carries the libmpv 0.42 build and headers the fork above draws with, so keep
+  # both on one ref.
+  media_kit_libs_windows_video:
+    git:
+      url: https://github.com/RadicalMuffinMan/media-kit.git
+      path: libs/windows/media_kit_libs_windows_video
       ref: cbef4b5fb4bf745450c62ba3fc0db2357eacacad
   synchronized: 3.3.1
   wakelock_plus: 1.5.2
