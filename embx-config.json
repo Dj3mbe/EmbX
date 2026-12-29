@@ -98,6 +98,10 @@
       "Titles open faster from Search, even while it's still loading",
       "Home starts loading sooner when you open the app",
       "Voice search now asks for the microphone when it needs it, plus other small improvements"
+    ],
+    "EmbX Dec 28 v3": [
+      "The \"Also in\" row on show pages comes up sooner",
+      "When all your screens are in use, EmbX now tells you, with a Try Again button"
     ]
   }
 }
