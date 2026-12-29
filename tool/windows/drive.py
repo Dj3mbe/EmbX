@@ -1,14 +1,13 @@
 """Uses the installed Windows app as a person would, against the made-up server
-in tool/pictures, and saves a picture after each step. $1: EmbX.exe, $2: output folder."""
-import ctypes, pathlib, subprocess, sys, time
+in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
+import csv, ctypes, io, itertools, subprocess, sys, time
 from ctypes import wintypes
-from PIL import ImageGrab
+from PIL import ImageChops, ImageGrab, ImageStat
 from steps import STEPS
 
 user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
 KEYS = {'enter': 0x0D, 'esc': 0x1B, 'tab': 0x09, 'space': 0x20, 'back': 0x08, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28, 'f11': 0x7A}
-out = pathlib.Path(sys.argv[2]); out.mkdir(exist_ok=True)
 app = subprocess.Popen([sys.argv[1]])
 
 
@@ -32,6 +31,40 @@ def move(x, y):
     user32.SetCursorPos(int(left + x * width), int(top + y * height)); time.sleep(.2)
 
 
+def grab():
+    left, top, width, height = client()
+    return ImageGrab.grab((left, top, left + width, top + height)).convert('RGB')
+
+
+def words():
+    """Every line of text on the window with its middle, as shares of the window."""
+    picture = grab(); width, height = picture.size
+    picture.resize((width * 2, height * 2)).save('window.png')
+    table = subprocess.run([r'C:\Program Files\Tesseract-OCR\tesseract.exe', 'window.png', '-', '--psm', '11', 'tsv'], capture_output=True, encoding='utf-8').stdout
+    rows = [w for w in csv.DictReader(io.StringIO(table), delimiter='\t', quoting=csv.QUOTE_NONE) if float(w['conf']) > 40 and w['text'].strip()]
+    lines = []
+    for _, line in itertools.groupby(rows, key=lambda w: (w['block_num'], w['par_num'], w['line_num'])):
+        line = list(line); box = [[int(w[k]) for k in ('left', 'top', 'width', 'height')] for w in line]
+        right = max(x + w for x, _, w, _ in box); bottom = max(y + h for _, y, _, h in box)
+        lines.append((' '.join(w['text'] for w in line), (min(b[0] for b in box) + right) / 4 / width, (min(b[1] for b in box) + bottom) / 4 / height))
+    return lines
+
+
+def show(name):
+    picture = grab(); grey = picture.convert('L'); time.sleep(.7)
+    moving = ImageStat.Stat(ImageChops.difference(picture, grab()).convert('L')).mean[0]
+    print(f'== {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}', flush=True)
+    for text, x, y in words(): print(f'   {x:.2f} {y:.2f}  {text}', flush=True)
+
+
+def find(text):
+    for _ in range(10):
+        for line, x, y in words():
+            if text.lower() in line.lower(): return x, y
+        time.sleep(1)
+    show('looking for ' + text); sys.exit(f'"{text}" is not on the window')
+
+
 def do(step):
     match step:
         case ('wait', seconds): time.sleep(seconds)
@@ -40,21 +73,23 @@ def do(step):
         case ('type', text):
             for c in text: code = user32.VkKeyScanW(ord(c)); press(code & 0xFF, bool(code & 0x100))
         case ('move', x, y): move(x, y)
+        case ('press', text): do(('click', *find(text)))
+        case ('see', text): find(text); print(f'sees "{text}"', flush=True)
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
-        case ('shot', name): ImageGrab.grab().save(out / f'{name}.png')
+        case ('show', name): show(name)
 
 
 start = time.time()
 while not (window() and user32.IsWindowVisible(window())):
     if app.poll() is not None: sys.exit(f'EmbX closed itself while starting, code {app.returncode}')
-    if time.time() - start > 60: ImageGrab.grab().save(out / 'no-window.png'); sys.exit('no window after 60 seconds')
+    if time.time() - start > 60: sys.exit('no window after 60 seconds')
     time.sleep(.2)
 print(f'window after {time.time() - start:.1f}s', flush=True)
 user32.SetForegroundWindow(window())
 for n, step in enumerate(STEPS):
-    do((step[0], f'{n:02d}-{step[1]}') if step[0] == 'shot' else step)
+    do(step)
     if app.poll() is not None: sys.exit(f'EmbX closed at step {n} {step}, code {app.returncode}')
     if user32.IsHungAppWindow(window()): print(f'not responding at step {n} {step}', flush=True)
 print('still running at the end', flush=True)

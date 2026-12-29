@@ -24,23 +24,23 @@ jobs:
           gh release download windows-test --pattern EmbX-Windows-Setup.exe
           Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -Wait
           Get-Item "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" | Format-List FullName, Length
+      - uses: actions/cache@v5
+        id: art
+        with:
+          path: art
+          key: art-${{ hashFiles('tool/pictures/make_art.py', 'tool/pictures/titles.py') }}
       - name: Use it
         shell: pwsh
         run: |
           # Keeps this machine's reports out of the real ones.
           Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 embx-reports.dddrumzzz.workers.dev"
           python -m pip install -q pillow numpy
-          python tool/pictures/make_art.py art
+          choco install tesseract -y --no-progress | Out-Null
+          if (-not (Test-Path art)) { python tool/pictures/make_art.py art }
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $server = Start-Process python '-u', 'tool/pictures/server.py', 'art', 'tool/pictures/clip.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
-          python -u tool/windows/drive.py "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" out
+          python -u tool/windows/drive.py "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe"
           $code = $LASTEXITCODE
           Stop-Process $server
           Get-Content server.log -Tail 60
           exit $code
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: windows-check
-          path: out
-          retention-days: 1
