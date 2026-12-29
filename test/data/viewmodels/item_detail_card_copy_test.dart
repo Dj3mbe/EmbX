@@ -260,15 +260,10 @@ void main() {
       'Type': 'Series',
       'OfficialRating': 'PG',
     };
-    final vm = vmFor('show-1', _card(show));
-    unawaited(vm.load());
-    while (!itemsApi.pending.containsKey('show-1')) {
-      await Future<void>.delayed(const Duration(milliseconds: 1));
-    }
+    final vm = vmFor('show-1', null);
+    final loading = vm.load();
     itemsApi.pending['show-1']!.complete(show);
-    while (vm.state != ItemDetailState.ready || vm.isCardCopy) {
-      await Future<void>.delayed(const Duration(milliseconds: 1));
-    }
+    await loading;
 
     await vm.loadParentCollections(seriesContents: false);
     expect(vm.parentCollections.single.name, 'A set');
