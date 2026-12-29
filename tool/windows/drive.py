@@ -9,7 +9,7 @@ user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
 KEYS = {'enter': 0x0D, 'esc': 0x1B, 'tab': 0x09, 'space': 0x20, 'back': 0x08, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28, 'f11': 0x7A}
 missing = []
-app = subprocess.Popen([sys.argv[1]])
+app = None
 
 
 def window():
@@ -93,15 +93,26 @@ def do(step):
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
         case ('show', name): show(name)
+        case ('reopen',): close(); start()
 
 
-start = time.time()
-while not (window() and user32.IsWindowVisible(window())):
-    if app.poll() is not None: sys.exit(f'EmbX closed itself while starting, code {app.returncode}')
-    if time.time() - start > 60: sys.exit('no window after 60 seconds')
-    time.sleep(.2)
-print(f'window after {time.time() - start:.1f}s', flush=True)
-user32.SetForegroundWindow(window())
+def start():
+    global app
+    app = subprocess.Popen([sys.argv[1]]); began = time.time()
+    while not (window() and user32.IsWindowVisible(window())):
+        if app.poll() is not None: sys.exit(f'EmbX closed itself while starting, code {app.returncode}')
+        if time.time() - began > 60: sys.exit('no window after 60 seconds')
+        time.sleep(.2)
+    print(f'window after {time.time() - began:.1f}s', flush=True)
+    user32.SetForegroundWindow(window())
+
+
+def close():
+    began = time.time(); user32.PostMessageW(window(), 0x10, 0, 0)
+    print(f'closed with code {app.wait(30)} after {time.time() - began:.1f}s', flush=True)
+
+
+start()
 for n, step in enumerate(STEPS):
     do(step)
     if app.poll() is not None: sys.exit(f'EmbX closed at step {n} {step}, code {app.returncode}')
