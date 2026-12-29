@@ -2,7 +2,7 @@
 in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
 import csv, ctypes, io, itertools, subprocess, sys, time
 from ctypes import wintypes
-from PIL import ImageChops, ImageGrab, ImageStat
+from PIL import ImageChops, ImageGrab, ImageOps, ImageStat
 from steps import STEPS
 
 user32 = ctypes.windll.user32
@@ -38,8 +38,17 @@ def grab():
 
 def words():
     """Every line of text on the window with its middle, as shares of the window."""
-    picture = grab(); width, height = picture.size
-    picture.resize((width * 2, height * 2)).save('window.png')
+    picture = grab()
+    lines = read(picture)
+    # Dark words on a lit button only show up the other way round.
+    for text, x, y in read(ImageOps.invert(picture)):
+        if not any(abs(x - a) < .04 and abs(y - b) < .02 for _, a, b in lines): lines.append((text, x, y))
+    return sorted(lines, key=lambda line: (round(line[2], 2), line[1]))
+
+
+def read(picture):
+    width, height = picture.size
+    picture.convert('L').resize((width * 2, height * 2)).save('window.png')
     table = subprocess.run([r'C:\Program Files\Tesseract-OCR\tesseract.exe', 'window.png', '-', '--psm', '11', 'tsv'], capture_output=True, encoding='utf-8').stdout
     rows = [w for w in csv.DictReader(io.StringIO(table), delimiter='\t', quoting=csv.QUOTE_NONE) if float(w['conf']) > 40 and w['text'].strip()]
     lines = []
