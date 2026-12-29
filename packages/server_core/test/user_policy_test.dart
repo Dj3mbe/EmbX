@@ -24,6 +24,14 @@ void main() {
     expect(policy.toJson().containsKey('EnableSubtitleDownloading'), isFalse);
   });
 
+  test('a stream limit of 0 is no limit', () {
+    int? limit(Map<String, dynamic> json) =>
+        UserPolicy.fromJson(json).simultaneousStreamLimit;
+    expect(limit({'SimultaneousStreamLimit': 3}), 3);
+    expect(limit({'SimultaneousStreamLimit': 0}), isNull);
+    expect(limit({}), isNull);
+  });
+
   test('a policy built in code still serializes its fields', () {
     final json = const UserPolicy(isDisabled: true).toJson();
     expect(json['IsDisabled'], isTrue);

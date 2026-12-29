@@ -1541,7 +1541,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _showThrottledPlaybackError(String message) {
+  void _showThrottledPlaybackError(
+    String message, {
+    Duration duration = const Duration(seconds: 4),
+  }) {
     final normalized = message.trim();
     if (normalized.isEmpty) {
       return;
@@ -1560,7 +1563,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _lastPlaybackErrorMessage = normalized;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(normalized)));
+    ).showSnackBar(SnackBar(content: Text(normalized), duration: duration));
   }
 
   void _showBringupFailureIfAny(PlaybackBringupState state) {
@@ -1581,6 +1584,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
     if (error == neverStartedError) {
       _offerStartAgain();
+      return;
+    }
+    if (state.refusal == PlaybackRefusedException.tooManyStreamsReason) {
+      _showTooManyScreens(error);
       return;
     }
     // Media3 names its video renderer in the raw text of a decoder failure.
@@ -9094,6 +9101,28 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           carryTrackSelections: true,
         ),
       ),
+      onKeep: () => unawaited(_exitPlayback()),
+    ));
+  }
+
+  /// Says the account plays on as many screens as it may, with another try or
+  /// the way out.
+  void _showTooManyScreens(String message) {
+    const title = 'Too many screens';
+    if (!PlatformDetection.isTV) {
+      _showThrottledPlaybackError(
+        '$title. $message',
+        duration: const Duration(seconds: 10),
+      );
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    _showOffer((
+      title: title,
+      message: message,
+      keepLabel: l10n.back,
+      acceptLabel: l10n.tryAgain,
+      onAccept: () => unawaited(_manager.retryRefusedStart()),
       onKeep: () => unawaited(_exitPlayback()),
     ));
   }

@@ -1633,6 +1633,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
         onNearEnd: () => unawaited(_vm.loadMoreCollectionItems()),
       );
     }
+    unawaited(_vm.loadParentCollectionContents());
     SpotlightModalSection section(ParentCollection collection) {
       final items = [collection.boxSetItem, ...collection.items];
       return SpotlightModalSection(

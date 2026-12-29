@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:playback_core/playback_core.dart';
@@ -8,6 +10,7 @@ import '../../data/models/aggregated_item.dart';
 import '../../data/repositories/offline_repository.dart';
 import '../../data/services/auto_download_service.dart';
 import '../../data/services/connectivity_service.dart';
+import '../../data/services/crash_report_service.dart';
 import '../../data/services/download_service.dart';
 import '../../data/services/log_service.dart';
 import '../../data/services/blocked_content_gate.dart';
@@ -412,6 +415,15 @@ void registerPlaybackModule() {
           ? LogLevel.warning
           : LogLevel.debug,
     );
+    if (state.refusal == PlaybackRefusedException.tooManyStreamsReason &&
+        _getIt.isRegistered<CrashReportService>()) {
+      unawaited(
+        _getIt<CrashReportService>().report(
+          'Playback refused: too many streams',
+          () => log.exportText(maxEntries: 300),
+        ),
+      );
+    }
   });
   final autoBitrate = AutoBitrateService(_getIt<MediaServerClientFactory>());
   _getIt.registerSingleton<AutoBitrateService>(autoBitrate);

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:playback_core/playback_core.dart';
 
 import '../../data/services/log_service.dart';
+import '../../util/platform_detection.dart';
 import 'destinations.dart';
 
 /// Thrown by a start whose viewer chose another copy of the title. The
@@ -180,7 +181,15 @@ Future<bool> launchPlayerWhilePreparing(
   } on _PlaybackLaunchCanceledException {
     manager.cancelPlaybackPreparation();
     return false;
-  } on PlaybackRefusedException {
+  } on PlaybackRefusedException catch (refusal) {
+    // A TV's player stays open on its card, which offers another try.
+    if (PlatformDetection.isTV &&
+        refusal.reason == PlaybackRefusedException.tooManyStreamsReason &&
+        session.isActive) {
+      session._startupFinished = true;
+      await routeFuture;
+      return true;
+    }
     // The server said no and the player showed why (its bringup failed with
     // the server's message), so close it like any start that didn't play.
     // It isn't a crash.

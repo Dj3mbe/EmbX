@@ -21,6 +21,10 @@ class PlaybackRefusedException implements Exception {
   /// start it again.
   static const sessionEndedReason = 'playback_session_ended';
 
+  /// The [reason] of a start refused because the account already plays on as
+  /// many screens as it may. One of them stopping lets it through.
+  static const tooManyStreamsReason = 'RateLimitExceeded';
+
   /// The server's words, for the viewer.
   final String message;
 

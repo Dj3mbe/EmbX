@@ -9,6 +9,7 @@ import 'package:embx/data/services/log_service.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/navigation/destinations.dart';
 import 'package:embx/ui/navigation/playback_launcher.dart';
+import 'package:embx/util/platform_detection.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -230,6 +231,42 @@ void main() {
 
     // Answered, not thrown: the player has shown the server's words.
     expect(await launchFuture, isFalse);
+    expect(find.text('home'), findsOneWidget);
+
+    manager.dispose();
+    router.dispose();
+  });
+
+  testWidgets('too many screens keeps a TV player open until it is left', (
+    tester,
+  ) async {
+    PlatformDetection.setTvMode(true);
+    addTearDown(() => PlatformDetection.setTvMode(false));
+    final manager = PlaybackManager();
+    Future<bool>? launchFuture;
+
+    final router = _router(
+      onLaunch: (context) {
+        launchFuture = launchPlayerWhilePreparing(
+          context,
+          manager: manager,
+          destination: Destinations.videoPlayer,
+          startPlayback: (_) async => throw const PlaybackRefusedException(
+            'All screens are in use.',
+            reason: PlaybackRefusedException.tooManyStreamsReason,
+          ),
+        );
+      },
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await tester.tap(find.byKey(const ValueKey('launch')));
+    await tester.pumpAndSettle();
+    expect(find.text('video'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(await launchFuture, isTrue);
     expect(find.text('home'), findsOneWidget);
 
     manager.dispose();

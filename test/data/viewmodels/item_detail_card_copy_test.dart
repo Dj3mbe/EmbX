@@ -39,6 +39,30 @@ class _ItemsApi extends Fake implements ItemsApi {
     ancestorsAskedFor.add(itemId);
     return const [];
   }
+
+  final contentsAskedFor = <String?>[];
+
+  @override
+  Future<List<Map<String, dynamic>>?> getCollectionsContaining(
+    String itemId, {
+    String? fields,
+  }) async => [
+    {'Id': 'set-1', 'Name': 'A set', 'Type': 'BoxSet'},
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName != #getItems) {
+      return super.noSuchMethod(invocation);
+    }
+    contentsAskedFor.add(invocation.namedArguments[#parentId] as String?);
+    return Future<Map<String, dynamic>>.value({
+      'Items': [
+        for (final id in ['movie-1', 'show-1'])
+          {'Id': id, 'Name': id, 'Type': 'Series', 'OfficialRating': 'PG'},
+      ],
+    });
+  }
 }
 
 AggregatedItem _card(Map<String, dynamic> raw) =>
@@ -229,6 +253,40 @@ void main() {
     expect(itemsApi.ancestorsAskedFor, ['movie-1']);
   });
 
+  test("a show's collections come without their titles until opened", () async {
+    const show = {
+      'Id': 'show-1',
+      'Name': 'A show',
+      'Type': 'Series',
+      'OfficialRating': 'PG',
+    };
+    final vm = vmFor('show-1', _card(show));
+    unawaited(vm.load());
+    itemsApi.pending['show-1']!.complete(show);
+    while (vm.isCardCopy) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+
+    await vm.loadParentCollections(seriesContents: false);
+    expect(vm.parentCollections.single.name, 'A set');
+    expect(vm.parentCollections.single.items, isEmpty);
+    expect(itemsApi.contentsAskedFor, isNot(contains('set-1')));
+
+    await vm.loadParentCollectionContents();
+    expect(vm.parentCollections.single.items, hasLength(2));
+    await vm.loadParentCollectionContents();
+    expect(itemsApi.contentsAskedFor.where((id) => id == 'set-1'), hasLength(1));
+  });
+
+  test("a film's collections still come with their titles", () async {
+    final vm = vmFor('movie-1', _card({..._movie, 'OfficialRating': 'PG'}));
+    final loading = vm.load();
+    itemsApi.pending['movie-1']!.complete({..._movie, 'OfficialRating': 'PG'});
+    await loading;
+    await vm.loadParentCollections(seriesContents: false);
+    expect(vm.parentCollections.single.items, hasLength(2));
+  });
+
   test("Also in's Lab line has both steps' times and what didn't match", () {
     final checks = CollectionChecks()..largest = 40;
     String line() => alsoInLine(
@@ -246,6 +304,10 @@ void main() {
       ..failed = 1
       ..notIn.add('Holidays');
     expect(line(), endsWith('largest 40, 1 failed, not in Holidays'));
+    expect(
+      alsoInLine(shown: 6, found: 6, foundIn: 4.27),
+      'Also in: 6 of 6, found 4.27s',
+    );
   });
 
   test('a card for another item is ignored', () {

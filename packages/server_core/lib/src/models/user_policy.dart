@@ -195,6 +195,12 @@ class UserPolicy {
         'PasswordResetProviderId': passwordResetProviderId,
       };
 
+  /// How many videos the user may play at once (Emby), or null for no limit.
+  int? get simultaneousStreamLimit => switch (_raw['SimultaneousStreamLimit']) {
+        final num limit when limit > 0 => limit.toInt(),
+        _ => null,
+      };
+
   /// The hours the user may use the server, empty for no limit. Read from the
   /// server's own policy, so entries this client can't read are left out.
   List<AccessSchedule> get accessSchedules {

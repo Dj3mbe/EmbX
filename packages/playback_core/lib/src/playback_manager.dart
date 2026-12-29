@@ -3369,6 +3369,20 @@ class PlaybackManager implements AudioOwnable {
     return _isLiveTvItem(queueService.currentItem ?? _lastPlaybackItem);
   }
 
+  /// The start the server refused last, and how to ask for it again.
+  ({dynamic item, Future<void> Function() again})? _refusedStart;
+
+  /// Asks again for the start the server refused, from the same spot with the
+  /// same version and tracks. Does nothing once another item took its place.
+  Future<void> retryRefusedStart() async {
+    final refused = _refusedStart;
+    _refusedStart = null;
+    if (refused == null || !identical(refused.item, queueService.currentItem)) {
+      return;
+    }
+    await refused.again();
+  }
+
   Future<void> _playCurrentItem({
     Duration startPosition = Duration.zero,
     bool enableDirectPlay = true,
@@ -3388,6 +3402,7 @@ class PlaybackManager implements AudioOwnable {
     // re-resolve's teardown as its own.
     bool reopening = false,
   }) async {
+    _refusedStart = null;
     _deferredStartPosition = Duration.zero;
     _deferPlaybackToExternalPlayer = false;
     // A channel started afresh -- a tune, or Retry on the card a spent budget
@@ -3621,7 +3636,12 @@ class PlaybackManager implements AudioOwnable {
               sessionToken: sessionToken,
               itemId: itemId,
               backend: _traceBackendName(_backend),
-              error: e is StateError ? e.message : 'Playback failed.',
+              error: switch (e) {
+                StateError(:final message) => message,
+                PlaybackRefusedException(:final message) => message,
+                _ => 'Playback failed.',
+              },
+              refusal: e is PlaybackRefusedException ? e.reason : null,
             ),
           );
           // A subtitle burned into a transcode needs the video re-encoded, and
@@ -3675,6 +3695,19 @@ class PlaybackManager implements AudioOwnable {
             itemId: itemId,
             backend: _traceBackendName(_backend),
             error: refusal.message,
+            refusal: refusal.reason,
+          ),
+        );
+        _refusedStart = (
+          item: item,
+          again: () => _playCurrentItem(
+            startPosition: startPosition,
+            enableDirectPlay: enableDirectPlay,
+            enableDirectStream: enableDirectStream,
+            enableTranscoding: enableTranscoding,
+            allowStartupRecovery: allowStartupRecovery,
+            autoPlay: autoPlay,
+            withholdExternalPgs: withholdExternalPgs,
           ),
         );
       }
@@ -6590,6 +6623,9 @@ class PlaybackBringupState {
   final String? playMethod;
   final String? error;
 
+  /// Why the server refused, from [PlaybackRefusedException.reason].
+  final String? refusal;
+
   const PlaybackBringupState({
     required this.phase,
     this.sessionToken,
@@ -6597,6 +6633,7 @@ class PlaybackBringupState {
     this.backend,
     this.playMethod,
     this.error,
+    this.refusal,
   });
 
   const PlaybackBringupState.idle()
@@ -6605,7 +6642,8 @@ class PlaybackBringupState {
       itemId = null,
       backend = null,
       playMethod = null,
-      error = null;
+      error = null,
+      refusal = null;
 }
 
 /// Progress of a bounded live recovery in flight, for a screen to show a

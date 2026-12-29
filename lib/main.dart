@@ -179,6 +179,11 @@ void _installCrashHandlers() {
 }
 
 void _captureCrash(Object error, StackTrace? stack) {
+  // The player shows this one and files its own report.
+  if (error is PlaybackRefusedException &&
+      error.reason == PlaybackRefusedException.tooManyStreamsReason) {
+    return;
+  }
   try {
     final errorLine = error.toString().split('\n').first;
     final frameLine = stack?.toString().split('\n').first.trim() ?? '';

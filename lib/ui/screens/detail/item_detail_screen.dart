@@ -751,10 +751,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     if (!widget.quickLook &&
         drawsCollections &&
         _sectionVisibility.shows(section)) {
-      // EmbX's page never asks thousands of collections one by one.
+      // EmbX's page never asks thousands of collections one by one, and shows
+      // a show's collections without their titles until they're opened.
       unawaited(
         _viewModel.loadParentCollections(
           scanAll: _screen != DetailScreen.embx,
+          seriesContents: _screen != DetailScreen.embx,
         ),
       );
     }

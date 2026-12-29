@@ -135,6 +135,43 @@ class _RefusingResolver extends MediaStreamResolver {
   );
 }
 
+/// Refuses the first [refusals] starts as too many streams.
+class _FullResolver extends MediaStreamResolver {
+  _FullResolver(this.refusals);
+
+  int refusals;
+  final asked = <({int? startTimeTicks, String? mediaSourceId})>[];
+
+  @override
+  Future<StreamResolutionResult> resolve(
+    dynamic mediaItem, {
+    Map<String, dynamic>? deviceProfile,
+    int? maxStreamingBitrate,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    int? startTimeTicks,
+    String? mediaSourceId,
+    bool pinMediaSource = false,
+    bool enableDirectPlay = true,
+    bool enableDirectStream = true,
+    bool enableTranscoding = true,
+  }) async {
+    asked.add((startTimeTicks: startTimeTicks, mediaSourceId: mediaSourceId));
+    if (refusals-- > 0) {
+      throw const PlaybackRefusedException(
+        'All screens are in use.',
+        reason: PlaybackRefusedException.tooManyStreamsReason,
+      );
+    }
+    return const StreamResolutionResult(
+      streamUrl: 'http://server/stream',
+      mediaSourceId: 'hd',
+      playMethod: StreamPlayMethod.directPlay,
+      mediaType: 'Video',
+    );
+  }
+}
+
 void main() {
   test('a refusal fails the bringup with the server\'s words', () async {
     final backend = _TestBackend();
@@ -161,5 +198,50 @@ void main() {
       "This file can't be read. Replace it and scan the library again.",
     );
     expect(backend.playStarts, isEmpty);
+  });
+
+  test('a refused start can be asked for again, from the same spot', () async {
+    final backend = _TestBackend();
+    final resolver = _FullResolver(1);
+    final manager = PlaybackManager()
+      ..setBackend(backend)
+      ..setResolver(resolver);
+    addTearDown(manager.dispose);
+    final failures = <PlaybackBringupState>[];
+    final sub = manager.bringupStateStream
+        .where((s) => s.phase == PlaybackBringupPhase.failed)
+        .listen(failures.add);
+    addTearDown(sub.cancel);
+
+    await expectLater(
+      manager.playItems(
+        <dynamic>[
+          <String, dynamic>{'Id': 'movie', 'Type': 'Movie'},
+        ],
+        startPosition: const Duration(minutes: 5),
+        mediaSourceId: 'hd',
+      ),
+      throwsA(isA<PlaybackRefusedException>()),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      failures.map((s) => (s.error, s.refusal)).toSet(),
+      {
+        (
+          'All screens are in use.',
+          PlaybackRefusedException.tooManyStreamsReason,
+        ),
+      },
+    );
+    expect(backend.playStarts, isEmpty);
+
+    await manager.retryRefusedStart();
+    expect(resolver.asked, hasLength(2));
+    expect(resolver.asked.last, resolver.asked.first);
+    expect(resolver.asked.last.mediaSourceId, 'hd');
+    expect(backend.playStarts, [const Duration(minutes: 5)]);
+
+    await manager.retryRefusedStart();
+    expect(resolver.asked, hasLength(2));
   });
 }

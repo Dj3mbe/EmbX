@@ -99,7 +99,9 @@ class ParentCollection {
   /// The collection itself as an item, for a grid cell that opens it.
   final AggregatedItem boxSetItem;
 
-  /// The collection's library members, in release order.
+  /// The collection's library members, in release order. Empty until
+  /// [ItemDetailViewModel.loadParentCollectionContents] when the page asked
+  /// for the collections alone.
   final List<AggregatedItem> items;
 
   ParentCollection({
@@ -131,21 +133,24 @@ class CollectionChecks {
 
 /// EmbX Lab's line on the Also in lookup: how many of the collections found
 /// hold the title, and the seconds finding them and reading their contents
-/// took. [how] says when the server didn't find them itself.
+/// took, each left out when it wasn't part of the wait. [how] says when the
+/// server didn't find them itself.
 String alsoInLine({
   required int shown,
   required int found,
-  required CollectionChecks checks,
-  required double foundIn,
-  required double checkedIn,
+  double? foundIn,
+  CollectionChecks? checks,
+  double? checkedIn,
   String? how,
 }) => [
   'Also in: $shown of $found',
-  'found ${foundIn.toStringAsFixed(2)}s',
-  'contents ${checkedIn.toStringAsFixed(2)}s',
-  'largest ${checks.largest}',
-  if (checks.failed > 0) '${checks.failed} failed',
-  if (checks.notIn.isNotEmpty) 'not in ${checks.notIn.join(' / ')}',
+  if (foundIn != null) 'found ${foundIn.toStringAsFixed(2)}s',
+  if (checkedIn != null) 'contents ${checkedIn.toStringAsFixed(2)}s',
+  if (checks != null) ...[
+    'largest ${checks.largest}',
+    if (checks.failed > 0) '${checks.failed} failed',
+    if (checks.notIn.isNotEmpty) 'not in ${checks.notIn.join(' / ')}',
+  ],
   ?how,
 ].join(', ');
 
@@ -2633,10 +2638,18 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// Usually a few requests, yielding to the page's own. A server that can't
   /// filter collections by member is asked about every one of them, unless
   /// [scanAll] is off: the row then stays out.
-  Future<void> loadParentCollections({bool scanAll = true}) =>
-      _behindThePage(() => _loadParentCollections(scanAll));
+  ///
+  /// Without [seriesContents] a show's collections come as the server lists
+  /// them, and their titles wait for [loadParentCollectionContents].
+  Future<void> loadParentCollections({
+    bool scanAll = true,
+    bool seriesContents = true,
+  }) => _behindThePage(() => _loadParentCollections(scanAll, seriesContents));
 
-  Future<void> _loadParentCollections(bool scanAll) async {
+  Future<void> _loadParentCollections(
+    bool scanAll,
+    bool seriesContents,
+  ) async {
     final item = _item;
     // Waits for the full item, so the card copy doesn't start a scan that
     // competes with getItem.
@@ -2688,6 +2701,23 @@ class ItemDetailViewModel extends ChangeNotifier {
 
       final entries = candidates.entries.toList(growable: false);
       final foundIn = LabTimer.elapsed('alsoIn');
+      if (!seriesContents && item.type == 'Series' && listed != null) {
+        _parentCollections = [
+          for (final entry in entries)
+            _parentCollectionOf(entry, item, const []),
+        ];
+        if (foundIn != null) {
+          LabTimer.note(
+            alsoInLine(
+              shown: entries.length,
+              found: entries.length,
+              foundIn: foundIn,
+            ),
+          );
+        }
+        if (_parentCollections.isNotEmpty) notifyListeners();
+        return;
+      }
       final checks = CollectionChecks();
       final found = await Future.wait([
         for (final entry in entries) _parentCollection(entry, item, checks),
@@ -2745,20 +2775,81 @@ class ItemDetailViewModel extends ChangeNotifier {
         checks.notIn.add(boxSet.value['Name'].toString());
         return null;
       }
-      return ParentCollection(
-        id: boxSet.key,
-        name: boxSet.value['Name'].toString(),
-        boxSetItem: AggregatedItem(
-          id: boxSet.key,
-          serverId: item.serverId,
-          rawData: Map<String, dynamic>.from(boxSet.value),
-        ),
-        items: _sortCollectionByReleaseOrder(_mapItems(items)),
+      return _parentCollectionOf(
+        boxSet,
+        item,
+        _sortCollectionByReleaseOrder(_mapItems(items)),
       );
     } catch (_) {
       checks.failed++;
       return null;
     }
+  }
+
+  ParentCollection _parentCollectionOf(
+    MapEntry<String, Map<String, dynamic>> boxSet,
+    AggregatedItem item,
+    List<AggregatedItem> items,
+  ) => ParentCollection(
+    id: boxSet.key,
+    name: boxSet.value['Name'].toString(),
+    boxSetItem: AggregatedItem(
+      id: boxSet.key,
+      serverId: item.serverId,
+      rawData: Map<String, dynamic>.from(boxSet.value),
+    ),
+    items: items,
+  );
+
+  Future<void>? _parentContentsPass;
+
+  /// Reads the titles of the collections that came without them, each shown
+  /// as it lands.
+  Future<void> loadParentCollectionContents() =>
+      _parentContentsPass ??= _loadParentCollectionContents().whenComplete(
+        () => _parentContentsPass = null,
+      );
+
+  Future<void> _loadParentCollectionContents() async {
+    final item = _item;
+    final load = _parentCollectionsLoad;
+    final waiting = [
+      for (final collection in _parentCollections)
+        if (collection.items.isEmpty) collection,
+    ];
+    if (item == null || waiting.isEmpty) return;
+
+    LabTimer.start('alsoInContents');
+    final checks = CollectionChecks();
+    var read = 0;
+    await Future.wait([
+      for (final collection in waiting)
+        () async {
+          final full = await _parentCollection(
+            MapEntry(collection.id, collection.boxSetItem.rawData),
+            item,
+            checks,
+          );
+          if (full == null || !_isParentCollectionsLoadCurrent(load)) return;
+          read++;
+          _parentCollections = [
+            for (final current in _parentCollections)
+              current.id == full.id ? current.withItems(full.items) : current,
+          ];
+          notifyListeners();
+        }(),
+    ]);
+    if (!_isParentCollectionsLoadCurrent(load)) return;
+    final checkedIn = LabTimer.elapsed('alsoInContents');
+    if (checkedIn == null) return;
+    LabTimer.note(
+      alsoInLine(
+        shown: read,
+        found: waiting.length,
+        checks: checks,
+        checkedIn: checkedIn,
+      ),
+    );
   }
 
   /// Asks every collection whether it lists [itemId]: one request each, so

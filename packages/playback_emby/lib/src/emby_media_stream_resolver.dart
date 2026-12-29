@@ -69,6 +69,29 @@ class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
     return _ask(itemId, request);
   }
 
+  /// What the viewer reads when the account plays on too many screens, with
+  /// its [limit] when the server gives one.
+  static String tooManyStreamsMessage(int? limit) {
+    final inUse = limit != null && limit > 1
+        ? 'This account can play on $limit screens at a time, '
+              "and they're all in use."
+        : 'This account is playing on too many screens.';
+    return '$inUse Stop one and try again. '
+        'If you just stopped a video, wait 30 seconds.';
+  }
+
+  /// Read when it's needed, since an administrator can change it any time.
+  Future<int?> _streamLimit() async {
+    try {
+      final user = await _client.usersApi.getCurrentUser().timeout(
+        const Duration(seconds: 3),
+      );
+      return user.policy?.simultaneousStreamLimit;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<StreamResolutionResult> resolve(
     dynamic mediaItem, {
@@ -127,6 +150,13 @@ class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
       );
       final rawInfo = await _playbackInfo(itemId, request);
       final parsed = PlaybackInfoResult.fromJson(rawInfo);
+      if (parsed.errorCode == PlaybackErrorCode.rateLimitExceeded) {
+        throw PlaybackRefusedException(
+          tooManyStreamsMessage(await _streamLimit()),
+          reason: PlaybackRefusedException.tooManyStreamsReason,
+          retryable: true,
+        );
+      }
       if (parsed.errorCode != null) {
         throw Exception('Playback error: ${parsed.errorCode}');
       }
@@ -141,6 +171,8 @@ class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
     PlaybackInfoResult? info;
     try {
       info = await fetchPlaybackInfo(resolvedMediaSourceId);
+    } on PlaybackRefusedException {
+      rethrow;
     } catch (_) {
       if (!MediaStreamResolver.canRetryWithoutMediaSourceId(
         mediaItem,
