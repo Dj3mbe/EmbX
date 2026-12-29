@@ -49,7 +49,7 @@ def words():
 def read(picture):
     width, height = picture.size
     picture.convert('L').resize((width * 2, height * 2)).save('window.png')
-    table = subprocess.run([r'C:\Program Files\Tesseract-OCR\tesseract.exe', 'window.png', '-', '--psm', '11', 'tsv'], capture_output=True, encoding='utf-8').stdout
+    table = subprocess.run([r'C:\Program Files\Tesseract-OCR\tesseract.exe', 'window.png', '-', '--psm', '11', '-c', 'thresholding_method=2', 'tsv'], capture_output=True, encoding='utf-8').stdout
     rows = [w for w in csv.DictReader(io.StringIO(table), delimiter='\t', quoting=csv.QUOTE_NONE) if float(w['conf']) > 40 and w['text'].strip()]
     lines = []
     for _, line in itertools.groupby(rows, key=lambda w: (w['block_num'], w['par_num'], w['line_num'])):
