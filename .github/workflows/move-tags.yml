@@ -1,0 +1,47 @@
+name: Move tags
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: move-tags
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Move each tag and check the releases
+        run: |
+          set -euo pipefail
+          state() {
+            gh api "repos/$GH_REPO/releases?per_page=100" \
+              --jq 'sort_by(.id)[] | [.id, .tag_name, .name, .draft, .prerelease, (.assets | map(.id) | tostring)] | @tsv'
+            gh api "repos/$GH_REPO/releases/latest" --jq '"latest " + .tag_name'
+          }
+          before=$(state)
+          while read -r tag sha; do
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$sha" -F force=true --silent
+            now=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
+            [ "$now" = "$sha" ] || { echo "::error::$tag did not move"; exit 1; }
+            sleep 5
+            if [ "$(state)" != "$before" ]; then
+              echo "::error::A release changed after $tag moved, stopped"
+              exit 1
+            fi
+            echo "$tag moved"
+          done <<'TAGS'
+          build-181 0c3983b6eaf0b800811ae12b531ee7128906a859
+          build-183 c3f8fa52598ced0070365caec74fab3924ad6da4
+          build-186 9bdde4ffac390dead5009e7079a16d51dde51bec
+          build-189 108c61da8732a4ebaa8d3d26032410acf9ec20e1
+          build-196 1e4afe204bc463014c8a6754276589500bb1ec9c
+          build-198 fc5dae055cd66b89695906c9ea7b4b48b9e5fdd9
+          lab-latest fc5dae055cd66b89695906c9ea7b4b48b9e5fdd9
+          TAGS
