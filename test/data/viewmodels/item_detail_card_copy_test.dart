@@ -262,8 +262,11 @@ void main() {
     };
     final vm = vmFor('show-1', _card(show));
     unawaited(vm.load());
+    while (!itemsApi.pending.containsKey('show-1')) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
     itemsApi.pending['show-1']!.complete(show);
-    while (vm.isCardCopy) {
+    while (vm.state != ItemDetailState.ready || vm.isCardCopy) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
 
