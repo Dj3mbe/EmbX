@@ -8,6 +8,7 @@ from steps import STEPS
 user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
 KEYS = {'enter': 0x0D, 'esc': 0x1B, 'tab': 0x09, 'space': 0x20, 'back': 0x08, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28, 'f11': 0x7A}
+missing = []
 app = subprocess.Popen([sys.argv[1]])
 
 
@@ -67,13 +68,13 @@ def show(name):
 
 
 def find(text):
-    for _ in range(10):
+    for _ in range(4):
         seen = words()
         for match in (lambda line: line.lower() == text.lower(), lambda line: text.lower() in line.lower()):
             for line, x, y in seen:
                 if match(line): return x, y
         time.sleep(1)
-    show('looking for ' + text); sys.exit(f'"{text}" is not on the window')
+    missing.append(text); show(f'MISSING "{text}"')
 
 
 def do(step):
@@ -84,8 +85,10 @@ def do(step):
         case ('type', text):
             for c in text: code = user32.VkKeyScanW(ord(c)); press(code & 0xFF, bool(code & 0x100))
         case ('move', x, y): move(x, y)
-        case ('press', text): do(('click', *find(text)))
-        case ('see', text): find(text); print(f'sees "{text}"', flush=True)
+        case ('press', text):
+            if at := find(text): do(('click', *at))
+        case ('see', text):
+            if find(text): print(f'sees "{text}"', flush=True)
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
@@ -105,3 +108,4 @@ for n, step in enumerate(STEPS):
     if user32.IsHungAppWindow(window()): print(f'not responding at step {n} {step}', flush=True)
 print('still running at the end', flush=True)
 app.kill()
+if missing: sys.exit(f'never seen: {missing}')
