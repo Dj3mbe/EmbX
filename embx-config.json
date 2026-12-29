@@ -113,6 +113,11 @@
       "Leaving a page before it finishes loading no longer holds up the next one",
       "Home stops waiting on slow requests, so other pages load sooner when the server is busy",
       "If the server doesn't answer, Play tells you after 3 minutes instead of waiting even longer"
+    ],
+    "EmbX Dec 29 v3": [
+      "Switch between all versions of a movie or episode while it plays (Playback, then Version)",
+      "Continue Watching updates sooner after you watch something",
+      "Movies open in an external player even if the server has a hiccup"
     ]
   }
 }
