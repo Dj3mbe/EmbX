@@ -102,6 +102,11 @@
     "EmbX Dec 28 v3": [
       "The \"Also in\" row on show pages comes up sooner",
       "When all your screens are in use, EmbX now tells you, with a Try Again button"
+    ],
+    "EmbX Dec 29 v1": [
+      "If the next episode doesn't start, you now get Try Again and Back instead of an empty screen",
+      "Posters that didn't load now try again by themselves",
+      "One short chapter no longer hides all the chapter marks"
     ]
   }
 }
