@@ -59,8 +59,10 @@ def show(name):
 
 def find(text):
     for _ in range(10):
-        for line, x, y in words():
-            if text.lower() in line.lower(): return x, y
+        seen = words()
+        for match in (lambda line: line.lower() == text.lower(), lambda line: text.lower() in line.lower()):
+            for line, x, y in seen:
+                if match(line): return x, y
         time.sleep(1)
     show('looking for ' + text); sys.exit(f'"{text}" is not on the window')
 
