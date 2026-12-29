@@ -1099,6 +1099,14 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     ]);
   }
 
+  /// Refreshes Continue Watching and Next Up while Home is still loading, which
+  /// one row the server is slow to answer can keep it doing for minutes. The
+  /// load can still put an older answer over this one, so
+  /// [refreshResumeAndNextUp] has to follow.
+  Future<void> refreshResumeDuringLoad() async {
+    if (_isLoading) await _refetchResumeRows();
+  }
+
   /// Refetches the programs airing now for the On Now rows: the standalone
   /// section and the row inside the Live TV section, which share one fetch.
   Future<void> _refreshOnNowRows() async {
@@ -1167,7 +1175,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       // That load refreshes the merged row too.
       if (_prefs.effectiveMergeContinueWatchingNextUp) return;
     }
+    await _refetchResumeRows();
+  }
 
+  Future<void> _refetchResumeRows() async {
     if (_prefs.effectiveMergeContinueWatchingNextUp) {
       // The full load starts a merged fetch of its own, so wait for that first.
       await _bgMerge;
