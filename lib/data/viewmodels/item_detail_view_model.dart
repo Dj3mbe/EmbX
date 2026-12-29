@@ -773,6 +773,14 @@ class ItemDetailViewModel extends ChangeNotifier {
   Future<void> _behindThePage(Future<void> Function() load) =>
       runAsBackgroundRequests(load, scope: _pageRequests);
 
+  /// Closed with the page too, for what only this page shows: nobody waits for
+  /// those answers any more, so the ones on their way are stopped as well.
+  final _ownRequests = RequestScope(stopsRunning: true);
+
+  /// Asks for something only this page shows.
+  Future<T> _askForPage<T>(Future<T> Function() request) =>
+      runInRequestScope(request, _ownRequests);
+
   /// Whether everything that adds, removes or relabels an action button, or
   /// adds a line like the ratings to the page, has come back (or
   /// [actionsWaitCap] ran out), so the page can show complete rather than
@@ -1224,7 +1232,9 @@ class ItemDetailViewModel extends ChangeNotifier {
       if (_isCardCopy && card?.type == 'Series') _askForShowEarly();
       // So do a person's titles.
       if (card?.type == 'Person') _earlyFilmography = _loadFilmography();
-      final answer = _client.itemsApi.getItem(itemId, mediaSourceId: mediaSourceId);
+      final answer = _askForPage(
+        () => _client.itemsApi.getItem(itemId, mediaSourceId: mediaSourceId),
+      );
       if (handedOver) traceAsync('mf.detail.loadSecondary', _loadSecondary);
       final data = await answer;
       // The page could be pressed meanwhile, and picking a version there asks
@@ -1450,15 +1460,19 @@ class ItemDetailViewModel extends ChangeNotifier {
     _earlyNextUp = _fetchNextUp()..ignore();
   }
 
-  Future<Map<String, dynamic>> _fetchSeasons() => _client.itemsApi.getSeasons(
-    itemId,
-    fields: 'ChildCount,UserData,SpecialFeatureCount',
+  Future<Map<String, dynamic>> _fetchSeasons() => _askForPage(
+    () => _client.itemsApi.getSeasons(
+      itemId,
+      fields: 'ChildCount,UserData,SpecialFeatureCount',
+    ),
   );
 
-  Future<Map<String, dynamic>> _fetchNextUp() => _client.itemsApi.getNextUp(
-    seriesId: itemId,
-    limit: 1,
-    fields: '$_episodeOverviewFields,MediaSources',
+  Future<Map<String, dynamic>> _fetchNextUp() => _askForPage(
+    () => _client.itemsApi.getNextUp(
+      seriesId: itemId,
+      limit: 1,
+      fields: '$_episodeOverviewFields,MediaSources',
+    ),
   );
 
   Future<void> _loadSeasons() async {
@@ -1535,10 +1549,12 @@ class ItemDetailViewModel extends ChangeNotifier {
         : (contextSeasonId ?? item.seasonId);
     try {
       Future<List<AggregatedItem>> episodesOf(String? seasonId) async {
-        final data = await _client.itemsApi.getEpisodes(
-          seriesId,
-          seasonId: seasonId,
-          fields: _episodeOverviewFields,
+        final data = await _askForPage(
+          () => _client.itemsApi.getEpisodes(
+            seriesId,
+            seasonId: seasonId,
+            fields: _episodeOverviewFields,
+          ),
         );
         return _mapItems(
           (data['Items'] as List?) ?? [],
@@ -1589,9 +1605,11 @@ class ItemDetailViewModel extends ChangeNotifier {
     _seriesEpisodesFailed = false;
     LabTimer.start('episodes');
     try {
-      final data = await _client.itemsApi.getEpisodes(
-        seriesId,
-        fields: _episodeOverviewFields,
+      final data = await _askForPage(
+        () => _client.itemsApi.getEpisodes(
+          seriesId,
+          fields: _episodeOverviewFields,
+        ),
       );
       final items = (data['Items'] as List?) ?? [];
       // The season's own answer is the newer one, with any mark made since.
@@ -1634,10 +1652,12 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (_seasons.length < 2 || episodes < _longShowFrom) return;
     _seasonAheadAsked = true;
     try {
-      final data = await _client.itemsApi.getEpisodes(
-        itemId,
-        seasonId: seasonId,
-        fields: _episodeOverviewFields,
+      final data = await _askForPage(
+        () => _client.itemsApi.getEpisodes(
+          itemId,
+          seasonId: seasonId,
+          fields: _episodeOverviewFields,
+        ),
       );
       if (_isDisposed || _seriesEpisodes.isNotEmpty) return;
       // Emby lists specials in the season they aired in. They have their own.
@@ -1662,9 +1682,11 @@ class ItemDetailViewModel extends ChangeNotifier {
     final seriesId = item?.type == 'Series' ? itemId : item?.seriesId;
     if (seriesId == null || seriesId.isEmpty) return;
     try {
-      final data = await _client.itemsApi.getEpisodes(
-        seriesId,
-        fields: _episodeOverviewFields,
+      final data = await _askForPage(
+        () => _client.itemsApi.getEpisodes(
+          seriesId,
+          fields: _episodeOverviewFields,
+        ),
       );
       if (_isDisposed) return;
       _seriesEpisodes = _mapItems(
@@ -1912,16 +1934,18 @@ class ItemDetailViewModel extends ChangeNotifier {
   Future<AggregatedItem?> _loadFirstUnplayed() async {
     const limit = 3;
     try {
-      final data = await _client.itemsApi.getItems(
-        parentId: itemId,
-        includeItemTypes: const ['Episode'],
-        recursive: true,
-        sortBy: 'ParentIndexNumber,IndexNumber',
-        sortOrder: 'Ascending',
-        filters: const ['IsUnplayed'],
-        limit: limit,
-        enableTotalRecordCount: false,
-        fields: '$_episodeOverviewFields,MediaSources',
+      final data = await _askForPage(
+        () => _client.itemsApi.getItems(
+          parentId: itemId,
+          includeItemTypes: const ['Episode'],
+          recursive: true,
+          sortBy: 'ParentIndexNumber,IndexNumber',
+          sortOrder: 'Ascending',
+          filters: const ['IsUnplayed'],
+          limit: limit,
+          enableTotalRecordCount: false,
+          fields: '$_episodeOverviewFields,MediaSources',
+        ),
       );
       final items = (data['Items'] as List?) ?? const [];
       // Specials sort first, and are not where a show starts.
@@ -1949,10 +1973,12 @@ class ItemDetailViewModel extends ChangeNotifier {
               first == null || s.indexNumber! < first.indexNumber! ? s : first,
         );
     if (season == null) return null;
-    final data = await _client.itemsApi.getEpisodes(
-      itemId,
-      seasonId: season.id,
-      fields: _episodeOverviewFields,
+    final data = await _askForPage(
+      () => _client.itemsApi.getEpisodes(
+        itemId,
+        seasonId: season.id,
+        fields: _episodeOverviewFields,
+      ),
     );
     // Emby lists specials in the season they aired in.
     return _mapItems((data['Items'] as List?) ?? const [])
@@ -3556,6 +3582,7 @@ class ItemDetailViewModel extends ChangeNotifier {
   void dispose() {
     _keepPage();
     _pageRequests.close();
+    _ownRequests.close();
     _browseTimer?.cancel();
     _isDisposed = true;
     userDataSync.removeListener(_onUserDataChanged);
