@@ -70,6 +70,9 @@ class _TestBackend extends Fake implements PlayerBackend {
   bool get canRenderBitmapSubtitles => false;
 
   @override
+  bool get demuxesEmbeddedSubtitles => true;
+
+  @override
   bool get requiresStartupMediaReadyCheck => false;
 
   @override
@@ -110,6 +113,20 @@ class _TestBackend extends Fake implements PlayerBackend {
 
   @override
   Future<void> waitForTracksReady() async {}
+
+  @override
+  Future<void> waitForEmbeddedSubtitleCount(int count) async {}
+
+  @override
+  Future<void> disableSubtitleTrack() async {}
+
+  @override
+  Future<void> addExternalSubtitle(
+    String url, {
+    String? title,
+    String? language,
+    String? codec,
+  }) async {}
 
   @override
   void dispose() {}
