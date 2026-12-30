@@ -1827,10 +1827,10 @@ typedef _TrackTexts = ({
 /// seasons and episodes never moves it, and coming back up from the sections
 /// glides it home. Rows inside still scroll sideways as usual.
 class _FirstScreenScroll extends ScrollController {
-  _FirstScreenScroll(this.firstScreen, this.hold);
+  _FirstScreenScroll(this.firstScreen, this.pageHold);
 
   final GlobalKey firstScreen;
-  final PcPageHold hold;
+  final PcPageHold pageHold;
 
   @override
   ScrollPosition createScrollPosition(
@@ -1840,7 +1840,7 @@ class _FirstScreenScroll extends ScrollController {
   ) => PlatformDetection.isPc
       ? _FirstScreenWheelPosition(
           firstScreen,
-          hold,
+          pageHold,
           physics: physics,
           context: context,
           oldPosition: oldPosition,
@@ -1877,7 +1877,7 @@ class _FirstScreenWheelPosition extends WheelScrollPosition
     with _HoldsFirstScreen {
   _FirstScreenWheelPosition(
     this.firstScreen,
-    this.hold, {
+    this.pageHold, {
     required super.physics,
     required super.context,
     super.oldPosition,
@@ -1885,10 +1885,10 @@ class _FirstScreenWheelPosition extends WheelScrollPosition
 
   @override
   final GlobalKey firstScreen;
-  final PcPageHold hold;
+  final PcPageHold pageHold;
 
   @override
-  bool get _held => hold.holding;
+  bool get _held => pageHold.holding;
 }
 
 mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
