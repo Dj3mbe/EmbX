@@ -64,7 +64,7 @@ SECTIONS = [
     ('press', 'Poster Size'), ('wait', 2), ('show', 'a pick list'), ('marks', .2), ('marks', .15), ('key', 'esc'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('reopen',), ('wait', 12), ('client', 1278, 672), ('wait', 2),
 ]
 CAST = [
-    ('marks', .75), ('marks', .78), ('marks', .89), ('lights', 'the last arrow', .972, .75), ('click', .972, .75), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .75), ('marks', .78), ('marks', .89), ('click', .04, .75), ('wait', 2), ('marks', .78), ('marks', .89), ('click', .85, .75), ('wait', 5), ('show', 'a person by a click'), ('click', .04, .065), ('wait', 4),
+    ('marks', .78), ('marks', .89), ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .89), ('click', .039, .79), ('wait', 2), ('marks', .78), ('marks', .89), ('see', 'Glass'),
 ]
 def louder(text): return ('beside', text, .045), ('wait', 1), ('beside', text, .045), ('wait', 1), ('beside', text, -.045), ('wait', 1)
 DELAYS = [
