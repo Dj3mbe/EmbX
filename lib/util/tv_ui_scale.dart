@@ -68,7 +68,7 @@ double pageSide(double tv) => PlatformDetection.isPc ? pcPageSide : tv;
 const pcPageSide = 28.0;
 
 /// The back arrow of a page with no top bar in a window on Windows: how far
-/// down it sits, and the room under it before anything else.
+/// down it sits, and how much of the page's top is kept for it.
 const pcBackTop = 16.0;
 const pcBackRoom = 66.0;
 
