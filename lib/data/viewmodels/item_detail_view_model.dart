@@ -2777,7 +2777,8 @@ class ItemDetailViewModel extends ChangeNotifier {
   static const _boxSetCardFields =
       'BasicSyncInfo,PrimaryImageAspectRatio,ImageTags,ProviderIds';
 
-  /// The collection's row, or null when [item] isn't one of its own entries.
+  /// The collection's row, or null when neither [item] nor another copy of it
+  /// is one of its own entries.
   /// Membership is a direct-children question: walking the tree would report
   /// an episode as belonging to whatever collection holds its series.
   Future<ParentCollection?> _parentCollection(
@@ -2794,8 +2795,8 @@ class ItemDetailViewModel extends ChangeNotifier {
         sortOrder: 'Ascending',
         fields: 'PrimaryImageAspectRatio,BasicSyncInfo,ProviderIds',
       );
-      final items = (data['Items'] as List?) ?? const [];
-      final isMember = items.whereType<Map>().any((e) => e['Id'] == item.id);
+      final items = _mapItems((data['Items'] as List?) ?? const []);
+      final isMember = items.any((e) => e.id == item.id || item.isCopyOf(e));
       checks.largest = math.max(checks.largest, items.length);
       if (!isMember) {
         checks.notIn.add(boxSet.value['Name'].toString());
@@ -2804,7 +2805,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       return _parentCollectionOf(
         boxSet,
         item,
-        _sortCollectionByReleaseOrder(_mapItems(items)),
+        _sortCollectionByReleaseOrder(items),
       );
     } catch (_) {
       checks.failed++;
