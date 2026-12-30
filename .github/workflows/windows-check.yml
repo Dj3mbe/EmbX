@@ -23,7 +23,12 @@ jobs:
         run: |
           tzutil /s "Eastern Standard Time"
           gh release download windows-test --pattern EmbX-Windows-Setup.exe
-          Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -Wait
+          # A silent install opens EmbX, as an update does, so only the installer is waited for.
+          $setup = Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -PassThru
+          if (-not $setup.WaitForExit(180000)) { Get-Content install.log -Tail 40; throw 'The installer did not finish' }
+          Start-Sleep 5
+          Get-Process EmbX | Format-List Name, StartTime
+          Stop-Process -Name EmbX -Force
           Get-Item "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" | Format-List FullName, Length
       - uses: actions/cache@v5
         id: art
