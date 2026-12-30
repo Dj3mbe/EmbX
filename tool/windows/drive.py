@@ -28,7 +28,9 @@ def film():
     if not video: return 'none'
     rect = wintypes.RECT(); user32.GetWindowRect(video, ctypes.byref(rect))
     left, top, width, height = client()
-    behind = user32.GetWindow(window(), 2) == video
+    under = user32.GetWindow(window(), 2)
+    while under and not user32.IsWindowVisible(under): under = user32.GetWindow(under, 2)
+    behind = under == video
     return f'{rect.right - rect.left}x{rect.bottom - rect.top} off by {rect.left - left},{rect.top - top}, {"right behind" if behind else "NOT right behind"}'
 
 
@@ -74,9 +76,18 @@ def show(name):
     picture = grab(); grey = picture.convert('L'); time.sleep(.7)
     moving = ImageStat.Stat(ImageChops.difference(picture, grab()).convert('L')).mean[0]
     print(f'== {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}, film window {film()}', flush=True)
-    small = list(grey.resize((24, 8)).getdata())
+    small = list(grey.resize((24, 8)).tobytes())
     for row in range(8): print('   ' + ' '.join(f'{v:3d}' for v in small[row * 24:row * 24 + 24]), flush=True)
     for text, x, y in words(): print(f'   {x:.2f} {y:.2f}  {text}', flush=True)
+
+
+def watch(seconds):
+    """How much of the picture changes, twice a second."""
+    changes, last = [], grab()
+    for _ in range(seconds * 2):
+        time.sleep(.5); now = grab()
+        changes.append(f'{ImageStat.Stat(ImageChops.difference(last, now).convert("L")).mean[0]:.2f}'); last = now
+    print('   changes: ' + ' '.join(changes), flush=True)
 
 
 def find(text):
@@ -104,6 +115,7 @@ def do(step):
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
+        case ('watch', seconds): watch(seconds)
         case ('place', x, y): user32.SetWindowPos(window(), None, x, y, 0, 0, 5)
         case ('minimize',): user32.ShowWindow(window(), 6)
         case ('restore',): user32.ShowWindow(window(), 9); user32.SetForegroundWindow(window())
