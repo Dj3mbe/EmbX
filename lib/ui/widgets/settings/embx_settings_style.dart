@@ -8,7 +8,6 @@ import '../../../util/pc_words.dart';
 import '../../../util/platform_detection.dart';
 import '../overlay_sheet.dart';
 import '../pc_pointed.dart';
-import '../pc_scrollbar.dart';
 import 'embx_row_help.dart';
 import 'preference_tiles.dart' show withBackClose;
 import 'settings_preview_scope.dart';
@@ -118,7 +117,7 @@ class EmbxSettingsCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _CanvasPainter(accent ?? AppColorScheme.accent),
-    child: RepaintBoundary(child: PcScrollbar.everywhere(child)),
+    child: RepaintBoundary(child: child),
   );
 }
 

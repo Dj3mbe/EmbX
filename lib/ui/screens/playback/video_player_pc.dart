@@ -45,6 +45,8 @@ extension _PcPlayer on _VideoPlayerScreenState {
   /// The keys a computer's player has. Ignored ones go on to the TV's, which
   /// cover media keys and Back.
   KeyEventResult _onPcKey(KeyEvent event) {
+    // Alt+Enter, which switches full screen for the whole app.
+    if (HardwareKeyboard.instance.isAltPressed) return KeyEventResult.handled;
     final pressed = event is KeyDownEvent;
     final action = _keyBindings.actionFor(
       event.logicalKey,

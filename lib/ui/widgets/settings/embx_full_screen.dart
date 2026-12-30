@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../pc_scrollbar.dart';
 import 'embx_settings_style.dart';
 
 /// Opens [page] over the whole screen in BK's Settings look, as BK opens its
@@ -65,11 +66,13 @@ class _EmbxFullScreenState extends State<_EmbxFullScreen> {
                     constraints: const BoxConstraints(
                       maxWidth: EmbxFullScreenMetrics.maxWidth,
                     ),
-                    child: Navigator(
-                      key: _navigator,
-                      onGenerateRoute: (_) => PageRouteBuilder<void>(
-                        pageBuilder: (_, _, _) => widget.page,
-                        transitionDuration: Duration.zero,
+                    child: PcScrollbar.everywhere(
+                      Navigator(
+                        key: _navigator,
+                        onGenerateRoute: (_) => PageRouteBuilder<void>(
+                          pageBuilder: (_, _, _) => widget.page,
+                          transitionDuration: Duration.zero,
+                        ),
                       ),
                     ),
                   ),
