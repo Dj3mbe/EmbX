@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'language_matching.dart';
 
-List<Map<String, dynamic>> rankSecondarySubtitleStreams(
+/// [streams] with those in [preferredLanguage] in front, each group in its own
+/// order. Unchanged without a language.
+List<Map<String, dynamic>> subtitlesWithLanguageFirst(
   List<Map<String, dynamic>> streams,
   String preferredLanguage,
 ) {

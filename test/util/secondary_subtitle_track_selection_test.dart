@@ -25,7 +25,7 @@ void main() {
   };
 
   test('preferred language ranks matches first and retains duplicates and unknowns', () {
-    final ranked = rankSecondarySubtitleStreams([
+    final ranked = subtitlesWithLanguageFirst([
       english,
       french,
       unknown,
