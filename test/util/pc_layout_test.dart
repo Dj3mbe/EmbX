@@ -25,7 +25,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:playback_core/playback_core.dart';
-import 'package:server_core/server_core.dart';
+import 'package:server_core/server_core.dart' hide PackageInfo;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Client extends Mock implements MediaServerClient {}
