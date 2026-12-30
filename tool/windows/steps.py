@@ -9,9 +9,8 @@ SIGN_IN = [
 LIBRARY = [
     ('client', 1278, 672), ('press', 'Movies'), ('wait', 2), ('press', 'Every Movie There Is'), ('wait', 6), ('show', 'a library'),
     ('press', 'Browse'), ('wait', 5),
-    ('press', 'Sort'), ('wait', 2), ('move', .5, .4), ('wheel', 10), ('wait', 1), ('press', 'Title'), ('wait', 4), ('show', 'sorted by name'), ('key', 'esc'), ('wait', 1),
+    ('press', 'Sort'), ('wait', 2), ('move', .5, .4), ('wheel', 10), ('wait', 1), ('press', 'Title'), ('wait', 4), ('show', 'sorted by name'), ('move', .97, .5), ('wait', 2), ('show', 'the letters'), ('click', .97, .5), ('wait', 4), ('show', 'a letter picked'),
     ('press', 'Filter'), ('wait', 2), ('press', 'Genre'), ('wait', 2), ('show', 'the genres'), ('press', 'Action'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('show', 'action films'),
-    ('move', .975, .6), ('wait', 2), ('show', 'the letters'), ('click', .975, .6), ('wait', 4), ('show', 'a letter picked'),
 ]
 # The Home tab of a page opened from Home.
 HOME = [('click', .33, .07), ('wait', 4)]
@@ -33,7 +32,7 @@ FILM = [
     ('type', 'f'), ('wait', 3), ('title',), ('move', .4, .4), ('wait', 1), ('show', 'full screen by F'), ('type', 'f'), ('wait', 3), ('title',),
     ('double', .5, .4), ('wait', 3), ('title',), ('watch', 1), ('key', 'esc'), ('wait', 3), ('title',), ('watch', 1),
     *on(.88, .91), ('wait', 3), ('title',), ('key', 'f11'), ('wait', 3), ('title',), ('watch', 1),
-    ('client', 1000, 640), ('wait', 3), ('move', .5, .5), ('wait', 1), ('show', 'a small window'), ('client', 1278, 672), ('wait', 2),
+    ('client', 1000, 640), ('wait', 3), *over(.5, .6), ('show', 'a small window'), *on(.68, .91), ('wait', 1), ('show', 'a menu in a small window'), ('key', 'esc'), ('wait', 1), ('client', 1278, 672), ('wait', 2),
     ('key', 'esc'), ('wait', 5), ('title',), ('show', 'back from the film'),
 ]
 SETTINGS = [
@@ -48,4 +47,4 @@ UPDATE = [
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK,
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), ('show', 'after the update'),
 ]
-STEPS = [*SIGN_IN, *LIBRARY, *COLLECTIONS, *HOME, *SEARCH, *FILM]
+STEPS = [*SIGN_IN, *LIBRARY, *HOME, *SEARCH, *FILM]
