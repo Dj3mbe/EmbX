@@ -61,7 +61,7 @@ PILLS = [
 ]
 SECTIONS = [
     ('click', .955, .065), ('wait', 3), ('press', 'Appearance'), ('wait', 2), ('press', 'Home Sections'), ('wait', 3), ('show', 'Home Sections'), ('lights', 'its back arrow', .128, .07), ('click', .128, .07), ('wait', 2), ('see', 'Theme Colors'),
-    ('press', 'Poster Size'), ('wait', 2), ('show', 'a pick list'), ('marks', .2), ('marks', .15), ('key', 'esc'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('key', 'esc'), ('wait', 2), ('key', 'esc'), ('wait', 2),
+    ('press', 'Poster Size'), ('wait', 2), ('show', 'a pick list'), ('marks', .2), ('marks', .15), ('key', 'esc'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('reopen',), ('wait', 12), ('client', 1278, 672), ('wait', 2),
 ]
 DELAYS = [
     ('lights', 'the cast arrow', .972, .75), ('marks', .78), ('click', .972, .75), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78),
@@ -77,8 +77,6 @@ CALENDAR = [
     ('move', .4, .7), ('wheel', -3), ('wait', 2), ('show', 'the calendar by the wheel'), ('click', .97, .6), ('wait', 2), ('show', 'its row by the arrow'), ('click', .4, .23), ('wait', 2), ('show', 'a day picked'), ('click', .2, .6), ('wait', 5), ('show', 'a show opened from it'), ('click', .04, .065), ('wait', 3), ('show', 'back on the calendar'),
 ]
 KIDS = [
-    ('kids', True), ('wait', 12), ('client', 1278, 672), ('wait', 3), ('show', 'Kids Home'), ('lights', 'the card', .3, .5), ('lights', 'a new movie', .72, .45), ('lights', 'a face', .1, .85), ('move', .5, .6), ('wheel', -5), ('wait', 2), ('show', 'Kids Home by the wheel'), ('wheel', 5), ('wait', 1),
-    ('click', .72, .17), ('wait', 4), ('show', 'My Shows'), ('lights', 'a show', .1, .45), ('lights', 'the back arrow', .04, .065), ('press', 'Spell it'), ('wait', 2), ('show', 'the letters'), ('lights', 'a letter', .1, .5), ('press', 'Spell it'), ('wait', 2),
-    ('click', .1, .45), ('wait', 5), ('show', 'a kids title'), ('lights', 'its play card', .3, .45), ('lights', 'an episode', .2, .85), ('kids', False), ('wait', 10),
+    ('kids', True), ('wait', 12), ('client', 1278, 672), ('wait', 3), ('click', .72, .17), ('wait', 4), ('click', .1, .45), ('wait', 6), ('show', 'a kids title'), ('lights', 'its play card', .3, .45), ('lights', 'an episode', .2, .85), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), ('move', .5, .6), ('wheel', -5), ('wait', 2), ('show', 'its end by the wheel'), ('kids', False), ('wait', 12),
 ]
-STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *PILLS, *SECTIONS, *SEARCH, *DELAYS, *CALENDAR, *KIDS]
+STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *SEARCH, *DELAYS, *KIDS, ('client', 1278, 672), ('wait', 3), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date')]
