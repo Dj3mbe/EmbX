@@ -102,7 +102,6 @@ class BottomNavTabCell extends StatelessWidget {
   }
 }
 
-/// The signed in user's picture, falling back to their initial.
 /// The avatar picked on this device, or the account's own picture,
 /// or the one the TV shows for neither.
 class BottomNavAvatar extends StatelessWidget {
