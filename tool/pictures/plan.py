@@ -166,7 +166,8 @@ def previews(device):
         do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
         for label in path:
             for _ in range(5):
-                if find(label, 'text'): break
+                at = find(label, 'text')
+                if at and at[1] < 2000: break
                 swipe(600)
             tap(label, 'text')
         name = f"{device}-preview-{path[-1].split(' ')[0].lower()}"

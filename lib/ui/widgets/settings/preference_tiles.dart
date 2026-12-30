@@ -61,7 +61,7 @@ Widget withBackClose(BuildContext dialogContext, Widget child) {
   );
 }
 
-const TextStyle _kSettingsTitleTextStyle = TextStyle(
+const TextStyle kSettingsTitleTextStyle = TextStyle(
   fontSize: 14,
   fontWeight: FontWeight.w600,
 );
@@ -169,13 +169,13 @@ EdgeInsets _settingsTileOuterPadding(BuildContext context) {
 }
 
 /// Focused settings surfaces invert their content to dark only when
-/// [_settingsTileDecoration] fills with the solid light buttonFocused color.
+/// [settingsTileDecoration] fills with the solid light buttonFocused color.
 /// The Apple and leanback styles use translucent or dark fills, so content
 /// must stay light there.
 bool get settingsTileInvertsOnFocus =>
     !AppUiIdiomResolver.isApple && !AppUiIdiomResolver.appleTvStyle;
 
-BoxDecoration _settingsTileDecoration(
+BoxDecoration settingsTileDecoration(
   BuildContext context, {
   required bool focused,
 }) {
@@ -319,8 +319,8 @@ class SettingsListTypography extends StatelessWidget {
           tileColor: Colors.transparent,
           selectedTileColor: Colors.transparent,
           titleTextStyle:
-              theme.textTheme.bodyMedium?.merge(_kSettingsTitleTextStyle) ??
-              _kSettingsTitleTextStyle,
+              theme.textTheme.bodyMedium?.merge(kSettingsTitleTextStyle) ??
+              kSettingsTitleTextStyle,
           subtitleTextStyle:
               theme.textTheme.bodySmall?.merge(_kSettingsSubtitleTextStyle) ??
               _kSettingsSubtitleTextStyle,
@@ -465,7 +465,7 @@ class _SwitchPreferenceTileState extends State<SwitchPreferenceTile> {
           builder: (context, value, _) => SwitchListTile.adaptive(
             focusNode: widget.focusNode,
             secondary: secondary,
-            title: Text(widget.title, style: _kSettingsTitleTextStyle),
+            title: Text(widget.title, style: kSettingsTitleTextStyle),
             subtitle: widget.subtitle != null
                 ? Text(widget.subtitle!, style: _kSettingsSubtitleTextStyle)
                 : null,
@@ -616,7 +616,7 @@ class _EnumPreferenceTileState<T extends Enum>
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
-            title: Text(widget.title, style: _kSettingsTitleTextStyle),
+            title: Text(widget.title, style: kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
             subtitle: widget.description != null
                 ? Text(
@@ -1041,7 +1041,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 90),
           curve: Curves.easeOut,
-          decoration: _settingsTileDecoration(context, focused: _outerFocused),
+          decoration: settingsTileDecoration(context, focused: _outerFocused),
           child: ListTileTheme.merge(
             textColor: invert
                 ? AppColors.black.withValues(alpha: 0.87)
@@ -1049,7 +1049,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
             iconColor: invert
                 ? AppColors.black.withValues(alpha: 0.54)
                 : AppColorScheme.onSurface.withValues(alpha: 0.7),
-            titleTextStyle: _kSettingsTitleTextStyle,
+            titleTextStyle: kSettingsTitleTextStyle,
             subtitleTextStyle: _kSettingsSubtitleTextStyle,
             child: ValueListenableBuilder<int>(
               valueListenable: _binding,
@@ -1064,7 +1064,7 @@ class _SliderPreferenceTileState extends State<SliderPreferenceTile> {
                             : AppColorScheme.onSurface.withValues(alpha: 0.78),
                       )
                     : null,
-                title: Text(widget.title, style: _kSettingsTitleTextStyle),
+                title: Text(widget.title, style: kSettingsTitleTextStyle),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1240,7 +1240,7 @@ class _StringPickerPreferenceTileState
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
-            title: Text(widget.title, style: _kSettingsTitleTextStyle),
+            title: Text(widget.title, style: kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
             subtitle: widget.description != null
                 ? Text(
@@ -1383,7 +1383,7 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
-            title: Text(widget.title, style: _kSettingsTitleTextStyle),
+            title: Text(widget.title, style: kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
             subtitle: widget.description != null
                 ? Text(
@@ -1525,7 +1525,7 @@ class _IntPickerPreferenceTileState extends State<IntPickerPreferenceTile> {
                         : AppColorScheme.onSurface.withValues(alpha: 0.78),
                   )
                 : null,
-            title: Text(widget.title, style: _kSettingsTitleTextStyle),
+            title: Text(widget.title, style: kSettingsTitleTextStyle),
             trailing: buildSettingsSelectionBubble(context, label, focused),
             subtitle: widget.description != null
                 ? Text(
@@ -1647,7 +1647,7 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
                     color: focusVisible ? AppColorScheme.buttonFocused : null,
                     borderRadius: AppRadius.circular(12),
                   )
-                : _settingsTileDecoration(context, focused: focusVisible),
+                : settingsTileDecoration(context, focused: focusVisible),
             child: ListTileTheme.merge(
               textColor: highlighted
                   ? AppColors.black.withValues(alpha: 0.87)
@@ -1655,7 +1655,7 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
               iconColor: highlighted
                   ? AppColors.black.withValues(alpha: 0.54)
                   : AppColorScheme.onSurface.withValues(alpha: 0.7),
-              titleTextStyle: _kSettingsTitleTextStyle,
+              titleTextStyle: kSettingsTitleTextStyle,
               subtitleTextStyle: _kSettingsSubtitleTextStyle,
               child: CheckboxTheme(
                 data: CheckboxThemeData(

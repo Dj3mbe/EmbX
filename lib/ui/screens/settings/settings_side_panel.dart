@@ -249,15 +249,10 @@ class _SettingsCategory {
   /// The glyph beside the title in EmbX's rail.
   final IconData icon;
 
-  /// Whether a tablet on its side keeps the live preview beside the whole
-  /// category, rather than only beside the pages it can show.
-  final bool preview;
-
   const _SettingsCategory(
     this.title,
     this.subtitle,
     this.screen, {
-    this.preview = true,
     this.icon = Icons.settings_outlined,
   });
 }
@@ -756,7 +751,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               ),
             ],
           ),
-          preview: false,
         ),
       ];
     }
@@ -781,13 +775,11 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               ),
             ],
           ),
-          preview: false,
         ),
       _SettingsCategory(
         l10n.account,
         l10n.settingsAccountSubtitle,
         () => const _AccountScreen(),
-        preview: false,
       ),
       _SettingsCategory(
         l10n.general,
@@ -811,20 +803,17 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           l10n.storage,
           l10n.settingsStorageSubtitle,
           () => const DownloadSettingsScreen(),
-          preview: false,
         ),
       if (_integrationsOffered)
         _SettingsCategory(
           l10n.integrations,
           '${l10n.calendar}, ${l10n.notificationsTitle}',
           () => const _ServicesScreen(),
-          preview: false,
         ),
       _SettingsCategory(
         l10n.aboutTitle,
         l10n.settingsAboutSubtitle,
         () => const _AboutCategoryScreen(),
-        preview: false,
       ),
     ];
   }
@@ -841,23 +830,17 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         _embxCategories(l10n);
     _SettingsCategory section(
       _SettingsCategory tv,
-      Widget Function() screen, {
-      bool preview = true,
-    }) => _SettingsCategory(
+      Widget Function() screen,
+    ) => _SettingsCategory(
       tv.title,
       tv.subtitle,
       screen,
       icon: tv.icon,
-      preview: preview,
     );
     return [
-      section(general, () => const _GeneralScreen(), preview: false),
+      section(general, () => const _GeneralScreen()),
       section(appearance, () => const _AppearanceScreen()),
-      section(
-        playback,
-        () => const _PlaybackCategoryScreen(),
-        preview: false,
-      ),
+      section(playback, () => const _PlaybackCategoryScreen()),
       section(subtitles, () => const SubtitleSettingsScreen()),
       section(
         account,
@@ -869,17 +852,15 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                 }
               : null,
         ),
-        preview: false,
       ),
       if (_integrationsOffered)
         _SettingsCategory(
           l10n.integrations,
           '${l10n.calendar}, ${l10n.notificationsTitle}',
           () => const _ServicesScreen(),
-          preview: false,
           icon: Icons.extension_outlined,
         ),
-      section(about, () => const _AboutCategoryScreen(), preview: false),
+      section(about, () => const _AboutCategoryScreen()),
     ];
   }
 
@@ -1308,7 +1289,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         DeviceHinge.isLaptopPosture(context) ||
         PlatformDetection.hasTabletSizedScreen(size) &&
             size.width > size.height;
-    final beside = roomy && (category.preview || scene != null);
+    final beside = roomy && scene != null;
     // Caption style is nothing but its look, so its preview can't be hidden.
     final canHide =
         !roomy &&
@@ -1371,8 +1352,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
               if (beside || short)
                 Expanded(
                   flex: short ? 2 : 3,
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(0, 4, 16, 16),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      0,
+                      4,
+                      16,
+                      16 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     child: preview,
                   ),
                 ),
@@ -1384,26 +1370,20 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   }
 
   /// What the open phone page changes the look of, null for one whose settings
-  /// can't be seen in a picture.
+  /// can't be seen in the preview. It draws title and library pages as they
+  /// were before the phone got its own, so those have none.
   SettingsPreviewScene? _phoneScene(AppLocalizations l10n) {
-    for (final (depth, title) in _phonePath.indexed.skip(1)) {
+    for (final title in _phonePath.skip(1)) {
       if (title == l10n.homeScreen ||
           title == l10n.navigationBar ||
           title == l10n.seasonalEffects) {
         return SettingsPreviewScene.home;
       }
-      if (title == l10n.detailsPage) return SettingsPreviewScene.details;
       if (title == l10n.subtitleCustomization ||
           title == l10n.osdButtons ||
           title == l10n.playbackTimeDisplay ||
           title == l10n.loadingAnimation) {
         return SettingsPreviewScene.player;
-      }
-      // Its own pages only order and hide libraries.
-      if (title == l10n.libraries &&
-          depth == _phonePath.length - 1 &&
-          settingsPreviewScenes.contains(SettingsPreviewScene.library)) {
-        return SettingsPreviewScene.library;
       }
     }
     return null;
@@ -1412,13 +1392,8 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   void _showPhonePage(List<String> path) {
     if (!mounted) return;
     setState(() => _phonePath = path);
-    final l10n = AppLocalizations.of(context);
-    _preview.openScene(
-      _phoneScene(l10n) ??
-          (_categories[_categoryIndex].title == l10n.subtitles
-              ? SettingsPreviewScene.player
-              : SettingsPreviewScene.home),
-    );
+    final scene = _phoneScene(AppLocalizations.of(context));
+    if (scene != null) _preview.openScene(scene);
   }
 
   Widget _buildSearchResults(
