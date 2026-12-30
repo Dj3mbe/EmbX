@@ -565,13 +565,22 @@ class _HomeShellState extends State<_HomeShell>
         } catch (_) {}
       }
       if (!mounted) return;
-      final resume = _resumeOutdated || !_viewModel.resumeIsRecent;
+      final outdated = _resumeOutdated;
       _resumeOutdated = false;
-      await _viewModel.refreshResumeAndNextUp(resume: resume);
-      if (!mounted) return;
-      _contentRowsKey.currentState?.ensureFocusAfterReturnRefresh(
-        retireAnchor: returnRefresh == _returnRefreshes,
+      void settleFocus() =>
+          _contentRowsKey.currentState?.ensureFocusAfterReturnRefresh(
+            retireAnchor: returnRefresh == _returnRefreshes,
+          );
+      if (outdated && _viewModel.isLoading) {
+        await _viewModel.refreshResumeDuringLoad();
+        if (!mounted) return;
+        settleFocus();
+      }
+      await _viewModel.refreshResumeAndNextUp(
+        resume: outdated || !_viewModel.resumeIsRecent,
       );
+      if (!mounted) return;
+      settleFocus();
     });
   }
 

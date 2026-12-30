@@ -70,6 +70,9 @@ class _TestBackend extends Fake implements PlayerBackend {
   bool get canRenderBitmapSubtitles => false;
 
   @override
+  bool get demuxesEmbeddedSubtitles => true;
+
+  @override
   bool get requiresStartupMediaReadyCheck => false;
 
   @override
@@ -110,6 +113,20 @@ class _TestBackend extends Fake implements PlayerBackend {
 
   @override
   Future<void> waitForTracksReady() async {}
+
+  @override
+  Future<void> waitForEmbeddedSubtitleCount(int count) async {}
+
+  @override
+  Future<void> disableSubtitleTrack() async {}
+
+  @override
+  Future<void> addExternalSubtitle(
+    String url, {
+    String? title,
+    String? language,
+    String? codec,
+  }) async {}
 
   @override
   void dispose() {}
@@ -170,6 +187,63 @@ class _FullResolver extends MediaStreamResolver {
       mediaType: 'Video',
     );
   }
+}
+
+/// Fails the asks numbered in [failing], from 1, with [error].
+class _FailingResolver extends MediaStreamResolver {
+  _FailingResolver(this.failing, this.error);
+
+  final Set<int> failing;
+  final Object error;
+  final asked = <({Object? id, int? subtitle})>[];
+
+  @override
+  Future<StreamResolutionResult> resolve(
+    dynamic mediaItem, {
+    Map<String, dynamic>? deviceProfile,
+    int? maxStreamingBitrate,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    int? startTimeTicks,
+    String? mediaSourceId,
+    bool pinMediaSource = false,
+    bool enableDirectPlay = true,
+    bool enableDirectStream = true,
+    bool enableTranscoding = true,
+  }) async {
+    asked.add((id: (mediaItem as Map)['Id'], subtitle: subtitleStreamIndex));
+    if (failing.contains(asked.length)) throw error;
+    return const StreamResolutionResult(
+      streamUrl: 'http://server/stream',
+      mediaSourceId: 'hd',
+      playMethod: StreamPlayMethod.directPlay,
+      mediaType: 'Video',
+    );
+  }
+}
+
+const _episodes = <dynamic>[
+  <String, dynamic>{'Id': 'one', 'Type': 'Episode'},
+  <String, dynamic>{'Id': 'two', 'Type': 'Episode'},
+];
+
+({
+  PlaybackManager manager,
+  _TestBackend backend,
+  List<PlaybackBringupState> failures,
+})
+_playerWith(MediaStreamResolver resolver) {
+  final backend = _TestBackend();
+  final manager = PlaybackManager()
+    ..setBackend(backend)
+    ..setResolver(resolver);
+  addTearDown(manager.dispose);
+  final failures = <PlaybackBringupState>[];
+  final sub = manager.bringupStateStream
+      .where((s) => s.phase == PlaybackBringupPhase.failed)
+      .listen(failures.add);
+  addTearDown(sub.cancel);
+  return (manager: manager, backend: backend, failures: failures);
 }
 
 void main() {
@@ -235,13 +309,62 @@ void main() {
     );
     expect(backend.playStarts, isEmpty);
 
-    await manager.retryRefusedStart();
+    await manager.retryFailedStart();
     expect(resolver.asked, hasLength(2));
     expect(resolver.asked.last, resolver.asked.first);
     expect(resolver.asked.last.mediaSourceId, 'hd');
     expect(backend.playStarts, [const Duration(minutes: 5)]);
 
-    await manager.retryRefusedStart();
+    await manager.retryFailedStart();
+    expect(resolver.asked, hasLength(2));
+  });
+
+  test('a next episode that fails can be asked for again', () async {
+    final resolver = _FailingResolver({2, 3}, Exception('no route'));
+    final (:manager, :backend, :failures) = _playerWith(resolver);
+    await manager.playItems(_episodes);
+    expect(backend.playStarts, hasLength(1));
+
+    await expectLater(manager.nextInQueue(), throwsException);
+    await Future<void>.delayed(Duration.zero);
+    expect(failures.single.error, playbackFailedError);
+    expect(failures.single.canStartAgain, isTrue);
+
+    // Failing once more leaves another try.
+    await expectLater(manager.retryFailedStart(), throwsException);
+    await Future<void>.delayed(Duration.zero);
+    expect(failures, hasLength(2));
+    expect(failures.last.canStartAgain, isTrue);
+
+    await manager.retryFailedStart();
+    expect(resolver.asked.map((a) => a.id), ['one', 'two', 'two', 'two']);
+    expect(backend.playStarts, hasLength(2));
+  });
+
+  test('a start that goes on without subtitles offers no other try', () async {
+    final resolver = _FailingResolver({1}, StateError('Not allowed'));
+    final (:manager, :backend, :failures) = _playerWith(resolver);
+    await manager.playItems(_episodes, subtitleStreamIndex: 3);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(failures.single.error, 'Not allowed');
+    expect(failures.single.canStartAgain, isFalse);
+    expect(resolver.asked.map((a) => a.subtitle), [3, -1]);
+    expect(backend.playStarts, hasLength(1));
+  });
+
+  test('a video that played has no failed start', () async {
+    final resolver = _FailingResolver({2}, Exception('no route'));
+    final (:manager, backend: _, :failures) = _playerWith(resolver);
+    await manager.playItems(_episodes);
+    try {
+      await manager.changeBitrate(5);
+    } on Exception catch (_) {}
+    await Future<void>.delayed(Duration.zero);
+
+    expect(resolver.asked, hasLength(2));
+    expect(failures.map((s) => s.canStartAgain), everyElement(isFalse));
+    await manager.retryFailedStart();
     expect(resolver.asked, hasLength(2));
   });
 }

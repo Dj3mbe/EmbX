@@ -865,6 +865,9 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
                 : widget.selected
                 ? AppColorScheme.selectedFill
                 : EmbxSettingsMetrics.restingFill,
+            gradient: widget.selected && !_focused
+                ? AppColorScheme.selectedShine
+                : null,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
             border: Border.all(
               color: _focused ? AppColorScheme.accent : Colors.transparent,

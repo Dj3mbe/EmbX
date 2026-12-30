@@ -61,8 +61,34 @@ class AppColorScheme {
 
   static Color get selected => selectedBase ?? accent;
 
-  static Color get selectedFill =>
-      selectedGlass ? selected.withValues(alpha: 0.38) : selected;
+  static Color get selectedFill => selectedGlass ? glassFill(selected) : selected;
+
+  /// The light along the top of a glass pill, over [selectedFill]. Null when
+  /// Selected is drawn solid.
+  static Gradient? get selectedShine =>
+      selectedGlass ? glassShine(selectedFill) : null;
+
+  static final _glassFills = <int, Color>{};
+
+  /// [color] as glass: as strong as white text on it allows over a dark page.
+  static Color glassFill(Color color) =>
+      _glassFills[color.toARGB32()] ??= _strongestGlass(color);
+
+  static Color _strongestGlass(Color color) {
+    const page = Color(0xFF0B0C10);
+    for (var percent = 80; percent > 38; percent--) {
+      final fill = color.withValues(alpha: percent / 100);
+      if (Color.alphaBlend(fill, page).computeLuminance() <= 0.17) return fill;
+    }
+    return color.withValues(alpha: 0.38);
+  }
+
+  static Gradient glassShine(Color fill) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color.alphaBlend(const Color(0x33FFFFFF), fill), fill],
+    stops: const [0, 0.55],
+  );
 
   static Color get selectedStroke => selectedGlass
       ? Colors.white.withValues(alpha: 0.75)

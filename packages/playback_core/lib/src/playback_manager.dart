@@ -56,6 +56,9 @@ const unsupportedVideoError = 'unsupported-video';
 /// picture and no error of its own.
 const neverStartedError = 'never-started';
 
+/// The bringup error of a start that failed without words meant for a viewer.
+const playbackFailedError = 'Playback failed.';
+
 /// The player error kind of a video whose clock stands still with plenty of it
 /// loaded. `timesBroken` says the file's own times are at fault, so opening it
 /// again can't help. `errorFollows` says a generic error comes right after.
@@ -1322,7 +1325,10 @@ class PlaybackManager implements AudioOwnable {
   }
 
   void _setBringupState(PlaybackBringupState state) {
-    if (state.phase == PlaybackBringupPhase.ready) _reconnectSucceeded();
+    if (state.phase == PlaybackBringupPhase.ready) {
+      _reconnectSucceeded();
+      _openStart = null;
+    }
     if (_suppressFailedBringupDuringRecovery &&
         state.phase == PlaybackBringupPhase.failed) {
       _diagnosticLogger?.call(
@@ -3369,18 +3375,22 @@ class PlaybackManager implements AudioOwnable {
     return _isLiveTvItem(queueService.currentItem ?? _lastPlaybackItem);
   }
 
-  /// The start the server refused last, and how to ask for it again.
-  ({dynamic item, Future<void> Function() again})? _refusedStart;
+  /// The start under way, until it is ready. A reopen of a video that played
+  /// has none, so its failures never pass for a start's.
+  ({dynamic item, Future<void> Function() again})? _openStart;
 
-  /// Asks again for the start the server refused, from the same spot with the
-  /// same version and tracks. Does nothing once another item took its place.
-  Future<void> retryRefusedStart() async {
-    final refused = _refusedStart;
-    _refusedStart = null;
-    if (refused == null || !identical(refused.item, queueService.currentItem)) {
+  /// The start that failed last, and how to ask for it again.
+  ({dynamic item, Future<void> Function() again})? _failedStart;
+
+  /// Asks again for the start that failed, from the same spot with the same
+  /// version and tracks. Does nothing once another item took its place.
+  Future<void> retryFailedStart() async {
+    final failed = _failedStart;
+    _failedStart = null;
+    if (failed == null || !identical(failed.item, queueService.currentItem)) {
       return;
     }
-    await refused.again();
+    await failed.again();
   }
 
   Future<void> _playCurrentItem({
@@ -3402,7 +3412,8 @@ class PlaybackManager implements AudioOwnable {
     // re-resolve's teardown as its own.
     bool reopening = false,
   }) async {
-    _refusedStart = null;
+    _failedStart = null;
+    if (!reopening) _openStart = null;
     _deferredStartPosition = Duration.zero;
     _deferPlaybackToExternalPlayer = false;
     // A channel started afresh -- a tune, or Retry on the card a spent budget
@@ -3510,6 +3521,20 @@ class PlaybackManager implements AudioOwnable {
     if (_resolver == null) {
       throw StateError('No MediaStreamResolver configured');
     }
+
+    final startAgain = (
+      item: item,
+      again: () => _playCurrentItem(
+        startPosition: startPosition,
+        enableDirectPlay: enableDirectPlay,
+        enableDirectStream: enableDirectStream,
+        enableTranscoding: enableTranscoding,
+        allowStartupRecovery: allowStartupRecovery,
+        autoPlay: autoPlay,
+        withholdExternalPgs: withholdExternalPgs,
+      ),
+    );
+    if (!reopening) _openStart = startAgain;
 
     final startTicks = startPosition > Duration.zero
         ? startPosition.inMicroseconds * 10
@@ -3630,26 +3655,30 @@ class PlaybackManager implements AudioOwnable {
         // player has to show before it closes. Other errors carry text meant
         // for a log, not a viewer.
         if (sessionToken == _playbackSessionToken) {
+          // A subtitle burned into a transcode needs the video re-encoded, and
+          // a server that won't do that turns the whole stream down. With its
+          // reason on screen, the video starts without subtitles.
+          final startsWithoutSubtitles =
+              e is StateError &&
+              enableDirectStream &&
+              (_subtitleStreamIndex ?? -1) >= 0;
+          if (!startsWithoutSubtitles) _failedStart = _openStart;
           _setBringupState(
             PlaybackBringupState(
               phase: PlaybackBringupPhase.failed,
               sessionToken: sessionToken,
               itemId: itemId,
               backend: _traceBackendName(_backend),
+              canStartAgain: _failedStart != null,
               error: switch (e) {
                 StateError(:final message) => message,
                 PlaybackRefusedException(:final message) => message,
-                _ => 'Playback failed.',
+                _ => playbackFailedError,
               },
               refusal: e is PlaybackRefusedException ? e.reason : null,
             ),
           );
-          // A subtitle burned into a transcode needs the video re-encoded, and
-          // a server that won't do that turns the whole stream down. With its
-          // reason on screen, the video starts without subtitles.
-          if (e is StateError &&
-              enableDirectStream &&
-              (_subtitleStreamIndex ?? -1) >= 0) {
+          if (startsWithoutSubtitles) {
             _subtitleStreamIndex = -1;
             _subtitleSelectionExplicit = true;
             return resolve(cap, originalFile: originalFile);
@@ -3696,20 +3725,10 @@ class PlaybackManager implements AudioOwnable {
             backend: _traceBackendName(_backend),
             error: refusal.message,
             refusal: refusal.reason,
+            canStartAgain: _openStart != null,
           ),
         );
-        _refusedStart = (
-          item: item,
-          again: () => _playCurrentItem(
-            startPosition: startPosition,
-            enableDirectPlay: enableDirectPlay,
-            enableDirectStream: enableDirectStream,
-            enableTranscoding: enableTranscoding,
-            allowStartupRecovery: allowStartupRecovery,
-            autoPlay: autoPlay,
-            withholdExternalPgs: withholdExternalPgs,
-          ),
-        );
+        _failedStart = _openStart ?? startAgain;
       }
       rethrow;
     }
@@ -4290,6 +4309,7 @@ class PlaybackManager implements AudioOwnable {
         return;
       }
 
+      _failedStart = _openStart;
       if (startupError != null && startupStackTrace != null) {
         _setBringupState(
           PlaybackBringupState(
@@ -4299,6 +4319,7 @@ class PlaybackManager implements AudioOwnable {
             backend: _traceBackendName(_backend),
             playMethod: resolution.playMethod.name,
             error: startupError.runtimeType.toString(),
+            canStartAgain: _failedStart != null,
           ),
         );
         Error.throwWithStackTrace(startupError, startupStackTrace);
@@ -4311,6 +4332,7 @@ class PlaybackManager implements AudioOwnable {
           backend: _traceBackendName(_backend),
           playMethod: resolution.playMethod.name,
           error: 'mediaNotReady',
+          canStartAgain: _failedStart != null,
         ),
       );
       // Outside recovery this is a normal return -- the caller reads the
@@ -6626,6 +6648,10 @@ class PlaybackBringupState {
   /// Why the server refused, from [PlaybackRefusedException.reason].
   final String? refusal;
 
+  /// Whether a start failed for good, which
+  /// [PlaybackManager.retryFailedStart] asks for again.
+  final bool canStartAgain;
+
   const PlaybackBringupState({
     required this.phase,
     this.sessionToken,
@@ -6634,6 +6660,7 @@ class PlaybackBringupState {
     this.playMethod,
     this.error,
     this.refusal,
+    this.canStartAgain = false,
   });
 
   const PlaybackBringupState.idle()
@@ -6643,7 +6670,8 @@ class PlaybackBringupState {
       backend = null,
       playMethod = null,
       error = null,
-      refusal = null;
+      refusal = null,
+      canStartAgain = false;
 }
 
 /// Progress of a bounded live recovery in flight, for a screen to show a

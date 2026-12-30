@@ -5,18 +5,23 @@ final _scopeKey = Object();
 
 /// What a screen still has to load. Once it is closed, its requests that
 /// haven't gone out are dropped instead of sent, and with [stopsRunning] the
-/// ones still waiting for an answer are given up too.
+/// ones still waiting for an answer are given up too. One [within] another
+/// closes with it.
 class RequestScope {
-  RequestScope({this.stopsRunning = false});
+  RequestScope({this.stopsRunning = false, RequestScope? within})
+    : _within = within {
+    within?.whenClosed.then((_) => close());
+  }
 
   final bool stopsRunning;
+  final RequestScope? _within;
 
   final _closing = Completer<void>();
-  bool get isClosed => _closing.isCompleted;
+  bool get isClosed => _closing.isCompleted || (_within?.isClosed ?? false);
   Future<void> get whenClosed => _closing.future;
 
   void close() {
-    if (!isClosed) _closing.complete();
+    if (!_closing.isCompleted) _closing.complete();
   }
 }
 

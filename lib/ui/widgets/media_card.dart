@@ -850,6 +850,7 @@ class _CardImage extends StatelessWidget {
       fit: BoxFit.cover,
       fadeInDuration: Duration.zero,
       maxWidth: MediaCard.decodeMaxWidthFor(aspectRatio),
+      retries: true,
       errorBuilder: (_, _, _) => placeholder,
     );
   }
@@ -929,6 +930,7 @@ class _CardImage extends StatelessWidget {
                                 imageSourceAspectRatio ?? aspectRatio,
                               ),
                               sourceAspectRatio: imageSourceAspectRatio,
+                              retries: true,
                               errorBuilder: (_, _, _) => _withoutImage(),
                             ),
                             ...imageUnderlays,

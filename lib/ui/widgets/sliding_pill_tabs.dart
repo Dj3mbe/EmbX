@@ -406,6 +406,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
   /// rest are a faint fill with a thin outline.
   Widget _buildSeparated(int selectedIndex) {
     final selectedFill = AppColorScheme.selectedFill;
+    final selectedShine = AppColorScheme.selectedShine;
     final onSelected = AppColorScheme.selectedContent;
     final ring = AppColorScheme.accent;
     return Focus(
@@ -448,6 +449,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                             : selected
                             ? selectedFill
                             : Colors.white.withValues(alpha: 0.05),
+                        gradient: selected && !focused ? selectedShine : null,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: focused

@@ -42,6 +42,9 @@ class _ItemsApi extends Fake implements ItemsApi {
 
   final contentsAskedFor = <String?>[];
 
+  /// The one title in the collection, or the usual two when null.
+  Map<String, dynamic>? onlyMember;
+
   @override
   Future<List<Map<String, dynamic>>?> getCollectionsContaining(
     String itemId, {
@@ -58,8 +61,11 @@ class _ItemsApi extends Fake implements ItemsApi {
     contentsAskedFor.add(invocation.namedArguments[#parentId] as String?);
     return Future<Map<String, dynamic>>.value({
       'Items': [
-        for (final id in ['movie-1', 'show-1'])
-          {'Id': id, 'Name': id, 'Type': 'Series', 'OfficialRating': 'PG'},
+        if (onlyMember case final member?)
+          member
+        else
+          for (final id in ['movie-1', 'show-1'])
+            {'Id': id, 'Name': id, 'Type': 'Series', 'OfficialRating': 'PG'},
       ],
     });
   }
@@ -284,6 +290,34 @@ void main() {
     await vm.loadParentCollections(seriesContents: false);
     expect(vm.parentCollections.single.items, hasLength(2));
   });
+
+  for (final (name, member, shown) in [
+    ('another copy of the film', {'Type': 'Movie', 'Tmdb': '767'}, true),
+    ('another film', {'Type': 'Movie', 'Tmdb': '768'}, false),
+    ('a show with the same number', {'Type': 'Series', 'Tmdb': '767'}, false),
+  ]) {
+    test('a collection that holds $name is ${shown ? 'shown' : 'left out'}',
+        () async {
+      const film = {
+        ..._movie,
+        'OfficialRating': 'PG',
+        'ProviderIds': {'Tmdb': '767'},
+      };
+      itemsApi.onlyMember = {
+        'Id': 'member-1',
+        'Name': 'A member',
+        'Type': member['Type'],
+        'OfficialRating': 'PG',
+        'ProviderIds': {'Tmdb': member['Tmdb']},
+      };
+      final vm = vmFor('movie-1', _card(film));
+      final loading = vm.load();
+      itemsApi.pending['movie-1']!.complete(film);
+      await loading;
+      await vm.loadParentCollections(seriesContents: false);
+      expect(vm.parentCollections, hasLength(shown ? 1 : 0));
+    });
+  }
 
   test("Also in's Lab line has both steps' times and what didn't match", () {
     final checks = CollectionChecks()..largest = 40;

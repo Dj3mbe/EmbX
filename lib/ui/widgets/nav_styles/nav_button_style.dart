@@ -119,6 +119,7 @@ class TablineTabLabel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
           color: fill,
+          gradient: selected ? AppColorScheme.selectedShine : null,
           borderRadius: BorderRadius.circular(kTablinePillHeight / 2),
         ),
         // Drawn over the tab: in the decoration its width would add to the

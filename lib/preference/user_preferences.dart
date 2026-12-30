@@ -4457,7 +4457,7 @@ class UserPreferences extends ChangeNotifier {
   /// Hides the live preview above the phone's settings list.
   static final settingsPreviewHidden = Preference(
     key: 'pref_settings_preview_hidden',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   static final pluginSyncEnabled = Preference(

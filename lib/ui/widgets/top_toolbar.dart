@@ -2525,6 +2525,9 @@ class _ToolbarLibraryLabelButtonState
                         : InputModeTracker.showFocusVisuals(context, _focused)
                         ? Colors.white.withValues(alpha: 0.08)
                         : Colors.transparent,
+                    gradient: widget.isOpen
+                        ? AppColorScheme.selectedShine
+                        : null,
                     border: Border.all(
                       color: InputModeTracker.showFocusVisuals(context, _focused)
                           ? AppColorScheme.accent

@@ -160,16 +160,22 @@ class SearchViewModel extends ChangeNotifier {
     _paused = true;
     _cutOff = _query.isNotEmpty && !(_progress?.finished ?? false);
     if (!_cutOff) return;
-    _searchRun++;
     _debounceTimer?.cancel();
     _settleTimer?.cancel();
     _endWaits();
-    _requests.close();
-    _requests = RequestScope(stopsRunning: true);
+    _stopRequests();
     // A page opens in the middle of a build, where the readout can't change.
     scheduleMicrotask(
       () => LabTimer.note('Search: stopped, a page opened'),
     );
+  }
+
+  /// Stops what the search so far still asks for. It counts as an older one
+  /// from here, so being stopped can't show as an error.
+  void _stopRequests() {
+    _searchRun++;
+    _requests.close();
+    _requests = RequestScope(stopsRunning: true);
   }
 
   /// Searches for what [pause] cut off.
@@ -247,6 +253,7 @@ class SearchViewModel extends ChangeNotifier {
   void _restartSettle() {
     _settleTimer?.cancel();
     _endWaits();
+    _stopRequests();
     _typingStopped = Completer();
     _extras = Completer();
     _progress = null;
@@ -417,9 +424,10 @@ class SearchViewModel extends ChangeNotifier {
   );
 
   Future<List<AggregatedItem>> _searchPeople(String query) => _searchEachServer(
-    (repository) => repository
-        .searchPeople(query, limit: _resultLimit)
-        .timeout(_peopleTimeout),
+    (repository) => giveUpAfter(
+      _peopleTimeout,
+      () => repository.searchPeople(query, limit: _resultLimit),
+    ),
     label: 'people search',
   ).then(_interleave).catchError((_) => <AggregatedItem>[]);
 

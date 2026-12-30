@@ -4,6 +4,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../../util/image_fetch_priority.dart';
 import '../theme/vibrance.dart';
+import 'artwork_retry.dart';
 import 'baked_blur_image.dart';
 import 'image_source.dart';
 
@@ -53,6 +54,10 @@ class BoundedNetworkImage extends StatelessWidget {
   /// [fadeInDuration] and [onLoadFinished].
   final double blurSigma;
 
+  /// Asks again a few times for a picture that didn't arrive, behind
+  /// [errorBuilder]. See [ArtworkRetry].
+  final bool retries;
+
   const BoundedNetworkImage({
     super.key,
     required this.imageUrl,
@@ -69,6 +74,7 @@ class BoundedNetworkImage extends StatelessWidget {
     this.memCacheWidth,
     this.priority = ImageFetchPriority.normal,
     this.blurSigma = 0,
+    this.retries = false,
   });
 
   /// The decoded pixel width upstream uses for every bounded image: the painted
@@ -194,8 +200,24 @@ class BoundedNetworkImage extends StatelessWidget {
             ? null
             : (context, url, error) {
                 _notifyLoadFinished();
-                return errorBuilder?.call(context, url, error) ??
+                final failed =
+                    errorBuilder?.call(context, url, error) ??
                     const SizedBox.shrink();
+                if (!retries) return failed;
+                return ArtworkRetry(
+                  key: ValueKey(url),
+                  error: error,
+                  image: () => ArtworkDecode.provider(
+                    url,
+                    width: decodeWidth,
+                    height: decodeHeight,
+                    headers: artworkFetchHeaders(url, ImageFetchPriority.low),
+                    cacheManager: cacheManager,
+                  ),
+                  fit: fit,
+                  alignment: alignment,
+                  child: failed,
+                );
               },
       ),
     );

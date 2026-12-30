@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -436,10 +437,48 @@ class SettingsPreviewReporter extends StatelessWidget {
       },
       child: MouseRegion(
         onEnter: (_) => report(),
-        child: Listener(onPointerDown: (_) => report(), child: described),
+        child: _TapListener(onTap: report, child: described),
       ),
     );
   }
+}
+
+/// Calls [onTap] when a finger lifts where it landed, and not for a swipe. It
+/// only listens, so the tile under it still gets the tap.
+class _TapListener extends StatefulWidget {
+  const _TapListener({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_TapListener> createState() => _TapListenerState();
+}
+
+class _TapListenerState extends State<_TapListener> {
+  int? _pointer;
+  Offset _start = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) {
+      _pointer = event.pointer;
+      _start = event.position;
+    },
+    onPointerMove: (event) {
+      if (event.pointer == _pointer &&
+          (event.position - _start).distance > kTouchSlop) {
+        _pointer = null;
+      }
+    },
+    onPointerCancel: (_) => _pointer = null,
+    onPointerUp: (event) {
+      if (event.pointer != _pointer) return;
+      _pointer = null;
+      widget.onTap();
+    },
+    child: widget.child,
+  );
 }
 
 /// The description a [SettingsPreviewReporter] gives for the tile under it,

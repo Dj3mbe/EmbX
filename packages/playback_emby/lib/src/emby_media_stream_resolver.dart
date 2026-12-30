@@ -8,9 +8,14 @@ import 'playback_answers.dart';
 class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
   final MediaServerClient _client;
   final PlaybackAnswers _answers;
+  final DateTime Function() _clock;
 
-  EmbyMediaStreamResolver(this._client, {PlaybackAnswers? answers})
-    : _answers = answers ?? PlaybackAnswers.shared;
+  EmbyMediaStreamResolver(
+    this._client, {
+    PlaybackAnswers? answers,
+    DateTime Function()? clock,
+  }) : _answers = answers ?? PlaybackAnswers.shared,
+       _clock = clock ?? DateTime.now;
 
   String _answerKey(String itemId, PlaybackInfoRequest request) =>
       '${_client.baseUrl}|${_client.userId}|$itemId|'
@@ -57,15 +62,24 @@ class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
     _answers.askOnce(_answerKey(itemId, request), () => _ask(itemId, request));
   }
 
-  /// The answer asked for ahead of this very request, else a new one.
+  /// The answer asked for ahead of this very request, else a new one. One
+  /// asked for ahead can run out soon after Play was pressed, so what is left
+  /// of [playAnswerWait] goes to asking again.
   Future<Map<String, dynamic>> _playbackInfo(
     String itemId,
     PlaybackInfoRequest request,
   ) async {
+    final pressedAt = _clock();
     try {
       final ahead = await _answers.take(_answerKey(itemId, request));
       if (ahead != null && ahead['ErrorCode'] == null) return ahead;
-    } catch (_) {}
+    } catch (error) {
+      if (isNoAnswer(error)) {
+        final left = playAnswerWait - _clock().difference(pressedAt);
+        if (left <= Duration.zero) rethrow;
+        return giveUpAfter(left, () => _ask(itemId, request));
+      }
+    }
     return _ask(itemId, request);
   }
 
@@ -173,11 +187,13 @@ class EmbyMediaStreamResolver implements MediaStreamResolver, AsksAhead {
       info = await fetchPlaybackInfo(resolvedMediaSourceId);
     } on PlaybackRefusedException {
       rethrow;
-    } catch (_) {
-      if (!MediaStreamResolver.canRetryWithoutMediaSourceId(
-        mediaItem,
-        resolvedMediaSourceId,
-      )) {
+    } catch (error) {
+      // A server that said nothing all that time isn't asked again.
+      if (isNoAnswer(error) ||
+          !MediaStreamResolver.canRetryWithoutMediaSourceId(
+            mediaItem,
+            resolvedMediaSourceId,
+          )) {
         rethrow;
       }
     }

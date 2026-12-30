@@ -305,6 +305,14 @@ class AggregatedItem {
   String? get tmdbId => providerIds['Tmdb'] ?? providerIds['tmdb'] ?? providerIds['TMDB'];
   String? get imdbId => providerIds['Imdb'] ?? providerIds['imdb'] ?? providerIds['IMDB'];
 
+  /// Whether [other] is the same title under another id, such as the copy in
+  /// the 4K library. TMDB numbers movies and shows apart, so the type counts.
+  bool isCopyOf(AggregatedItem other) =>
+      tmdbId != null &&
+      tmdbId!.isNotEmpty &&
+      type == other.type &&
+      tmdbId == other.tmdbId;
+
   List<Map<String, dynamic>> get people => _toListOfMaps(rawData['People']);
 
   /// What [personId] plays in this title, like "Bender (voice)". Several

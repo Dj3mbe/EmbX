@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:playback_core/playback_core.dart';
 
 import '../../../data/models/aggregated_item.dart';
+import '../../../data/services/log_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../playback/audio_capability_profile.dart';
 import '../../../playback/device_profile_builder.dart';
@@ -182,13 +183,21 @@ class _ExternalPlayerHostScreenState extends State<ExternalPlayerHostScreen> {
           return;
         }
 
-        await playService.onPlaybackStart(
-          currentItem,
-          resolution,
-          positionTicks: startTicks,
-          audioStreamIndex: _manager.pendingAudioStreamIndex,
-          subtitleStreamIndex: _manager.pendingSubtitleStreamIndex,
-        );
+        // The film opens even when the server doesn't take the report.
+        try {
+          await playService.onPlaybackStart(
+            currentItem,
+            resolution,
+            positionTicks: startTicks,
+            audioStreamIndex: _manager.pendingAudioStreamIndex,
+            subtitleStreamIndex: _manager.pendingSubtitleStreamIndex,
+          );
+        } catch (error) {
+          GetIt.instance<LogService>().log(
+            LogCategory.playback,
+            'External playback start not reported: $error',
+          );
+        }
 
         final request = ExternalPlayerLaunchRequest(
           url: resolution.streamUrl,

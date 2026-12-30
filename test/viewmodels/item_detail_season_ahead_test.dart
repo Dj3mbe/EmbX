@@ -169,4 +169,41 @@ void main() {
     expect(seasonsAsked, isEmpty);
     expect(vm.seasonAhead, isEmpty);
   });
+
+  test('leaving the page stops what it still waits for', () async {
+    final scopes = <RequestScope?>[];
+    when(
+      () => itemsApi.getItem('show', mediaSourceId: any(named: 'mediaSourceId')),
+    ).thenAnswer((_) async {
+      scopes.add(currentRequestScope);
+      return {'Id': 'show', 'Type': 'Series'};
+    });
+    when(
+      () => itemsApi.getEpisodes('show', fields: any(named: 'fields')),
+    ).thenAnswer((_) {
+      scopes.add(currentRequestScope);
+      return whole.future;
+    });
+    final vm = ItemDetailViewModel(
+      itemId: 'show',
+      client: client,
+      mutations: ItemMutationRepository(client),
+      mdbListRepository: MdbListRepository(client, TmdbRepository(client)),
+      tmdbRepository: TmdbRepository(client),
+    );
+    await vm.load();
+    unawaited(vm.loadAllSeriesEpisodes());
+    await settle();
+    expect(scopes, hasLength(2));
+    expect(scopes.every((s) => s!.stopsRunning && !s.isClosed), isTrue);
+
+    var told = 0;
+    vm.addListener(() => told++);
+    vm.dispose();
+    expect(scopes.every((s) => s!.isClosed), isTrue);
+    whole.completeError(Exception('stopped'));
+    await settle();
+    expect(told, 0);
+    expect(vm.state, ItemDetailState.ready);
+  });
 }

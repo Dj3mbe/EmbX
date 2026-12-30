@@ -22,6 +22,7 @@ import '../detail_layout_metrics.dart';
 import '../embx_trailer_player.dart';
 import '../item_detail_screen.dart';
 import '../phone/phone_detail_parts.dart';
+import 'widgets/embx_row_entry.dart';
 
 /// What EmbX's show and movie pages hold below the first screen, in BK's
 /// order: cast, trailers and extras, a movie's franchise, the other
@@ -315,7 +316,7 @@ class _Section extends StatelessWidget {
           else
             _SectionTitle(title),
           const SizedBox(height: 6),
-          _RowEntry(entry: entry, child: child),
+          EmbxRowEntry(entry: entry, child: child),
         ],
       ),
     );
@@ -421,7 +422,11 @@ class _BoxSetSectionState extends State<_BoxSetSection> {
     final watchedBehavior = widget.prefs.get(
       UserPreferences.watchedIndicatorBehavior,
     );
-    final currentIndex = films.indexWhere((f) => f.id == widget.current.id);
+    var currentIndex = films.indexWhere((f) => f.id == widget.current.id);
+    if (currentIndex < 0) {
+      currentIndex = films.indexWhere(widget.current.isCopyOf);
+    }
+    final currentId = currentIndex < 0 ? null : films[currentIndex].id;
 
     return _Section(
       title: widget.collection.name,
@@ -446,7 +451,7 @@ class _BoxSetSectionState extends State<_BoxSetSection> {
                   for (final film in films.skip(start).take(shown)) ...[
                     _film(
                       film,
-                      isCurrent: film.id == widget.current.id,
+                      isCurrent: film.id == currentId,
                       cardWidth: cardWidth,
                       imageHeight: imageHeight,
                       focusColor: focusColor,
@@ -590,67 +595,6 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
       ),
     );
   }
-}
-
-/// Makes a row take focus the way BK's rows do: coming in from another row
-/// lands on the card you last had in this row, or its first card, instead of
-/// whichever card sits nearest on screen.
-class _RowEntry extends StatefulWidget {
-  const _RowEntry({required this.child, this.entry});
-
-  final Widget child;
-  final FocusNode? entry;
-
-  @override
-  State<_RowEntry> createState() => _RowEntryState();
-}
-
-class _RowEntryState extends State<_RowEntry> {
-  final _node = FocusNode(
-    debugLabel: 'embx row',
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-  FocusNode? _last;
-  bool _inside = false;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_onFocusChange);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeListener(_onFocusChange);
-    _node.dispose();
-    super.dispose();
-  }
-
-  void _onFocusChange() {
-    final focused = FocusManager.instance.primaryFocus;
-    final inside = focused != null && focused.ancestors.contains(_node);
-    if (inside && !_inside) {
-      final last = _last;
-      final entry = widget.entry;
-      final target = last != null && last.ancestors.contains(_node)
-          ? last
-          : entry != null && entry.ancestors.contains(_node)
-          ? entry
-          : _node.traversalDescendants.firstOrNull;
-      if (target != null && target != focused) {
-        _inside = true;
-        target.requestFocus();
-        return;
-      }
-    }
-    if (inside) _last = focused;
-    _inside = inside;
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      Focus(focusNode: _node, child: widget.child);
 }
 
 /// The video id in a YouTube link, or null for any other address.
@@ -867,17 +811,19 @@ class _DetailsSectionState extends State<_DetailsSection> {
               padding: const EdgeInsets.only(bottom: 14),
               child: PhoneSynopsis(text: about, maxLines: 6),
             ),
-          Focus(
-            onFocusChange: (focused) => setState(() => _focused = focused),
-            child: ConstrainedBox(
-              // BK's table is at most 700 dp wide.
-              constraints: const BoxConstraints(maxWidth: 840),
-              child: _DetailsTable(
-                rows: rows,
-                labelWidth: widget.phone ? 116 : 190,
-                focused: _focused,
-                focusColor: Color(
-                  widget.prefs.get(UserPreferences.focusColor).colorValue,
+          EmbxRowEntry(
+            child: Focus(
+              onFocusChange: (focused) => setState(() => _focused = focused),
+              child: ConstrainedBox(
+                // BK's table is at most 700 dp wide.
+                constraints: const BoxConstraints(maxWidth: 840),
+                child: _DetailsTable(
+                  rows: rows,
+                  labelWidth: widget.phone ? 116 : 190,
+                  focused: _focused,
+                  focusColor: Color(
+                    widget.prefs.get(UserPreferences.focusColor).colorValue,
+                  ),
                 ),
               ),
             ),

@@ -373,6 +373,22 @@ class TvTimelineBar extends StatelessWidget {
   /// The hold-seek speed, signed; zero hides the chip.
   final int seekRate;
 
+  /// The shortest stretch between two chapter gaps that still reads as a bar.
+  /// The same at every height, so gaps don't go when the bar takes focus.
+  static const minSegment = 12.0;
+
+  /// Where a bar [width] wide splits, its ends included. A chapter too close
+  /// to the split before it or to the end is left out, not the others.
+  @visibleForTesting
+  static List<double> edgesFor(List<double> chapters, double width) {
+    final edges = [0.0];
+    for (final chapter in [...chapters]..sort()) {
+      final x = chapter * width;
+      if (x - edges.last >= minSegment && width - x >= minSegment) edges.add(x);
+    }
+    return edges..add(width);
+  }
+
   @override
   Widget build(BuildContext context) {
     final trackHeight = scrubbing ? 8.4 : (focused ? 6.0 : 4.8);
@@ -506,18 +522,10 @@ class _SegmentedTrackPainter extends CustomPainter {
     final width = size.width;
     final height = size.height;
     final radius = Radius.circular(height / 2);
-    final boundaries =
-        chapters.where((c) => c > 0.001 && c < 0.999).toList()..sort();
-    final edges = [0.0, ...boundaries, 1.0].map((f) => f * width).toList();
-    // Gaps drop out when the chapters are so short the segments would stop
-    // reading as bars.
-    var useGaps = boundaries.isNotEmpty;
-    for (var i = 0; useGaps && i < edges.length - 1; i++) {
-      if (edges[i + 1] - edges[i] < height * 2 + _gap) useGaps = false;
-    }
-    final segments = useGaps
-        ? [for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1])]
-        : [(0.0, width)];
+    final edges = TvTimelineBar.edgesFor(chapters, width);
+    final segments = [
+      for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1]),
+    ];
     final paint = Paint();
     for (var i = 0; i < segments.length; i++) {
       final start = i == 0 ? segments[i].$1 : segments[i].$1 + _gap / 2;

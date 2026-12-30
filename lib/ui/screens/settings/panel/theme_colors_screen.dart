@@ -1,7 +1,8 @@
 part of '../settings_side_panel.dart';
 
-/// BK's Theme Colors panel: ready-made looks and the Glass switch, then two
-/// independent lists, Accent and Selected, with a live preview underneath.
+/// The Theme Colors panel: the Glass switch beside the title, a row of
+/// ready-made looks, then two independent lists, Accent and Selected, with a
+/// live preview underneath.
 /// A pick applies at once and the panel stays open until Back. "Custom…"
 /// opens the named colour grid.
 Future<void> showThemeColorsPanel(BuildContext context) =>
@@ -22,15 +23,122 @@ Color _themeSelected(UserPreferences prefs) =>
       final preset => preset.color!,
     };
 
-class _ThemeColorsPanel extends StatelessWidget {
+class _ThemeColorsPanel extends StatefulWidget {
   const _ThemeColorsPanel();
 
   static const _listHeight = 245.0;
 
-  static List<AccentPreset> get _presets => [
+  @override
+  State<_ThemeColorsPanel> createState() => _ThemeColorsPanelState();
+}
+
+enum _PanelPart { glass, looks, accent, selected }
+
+/// Up and Down between the panel's parts are set by hand: left to Flutter,
+/// they reach for tiles scrolled out of sight in the other parts.
+class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
+  final _nodes = <(_PanelPart, Enum?), FocusNode>{};
+  final _last = <_PanelPart, Enum?>{};
+
+  FocusNode _node(_PanelPart part, Enum? value) =>
+      _nodes[(part, value)] ??= FocusNode(
+        debugLabel: '${part.name} ${value?.name ?? ''}'.trim(),
+      );
+
+  @override
+  void dispose() {
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Back to the tile last used in [part], else the one in use.
+  void _enter(_PanelPart part) {
+    final prefs = GetIt.instance<UserPreferences>();
+    final Enum? inUse = switch (part) {
+      _PanelPart.glass => null,
+      _PanelPart.looks =>
+        ThemeLook.values.where((look) => _inUse(prefs, look)).firstOrNull ??
+            ThemeLook.values.first,
+      _PanelPart.accent => prefs.get(UserPreferences.accentPreset),
+      _PanelPart.selected => prefs.get(UserPreferences.selectedPreset),
+    };
+    final last = _nodes[(part, _last[part])];
+    final node = last?.context != null ? last! : _node(part, inUse);
+    node.requestFocus();
+  }
+
+  bool _glassArrow(LogicalKeyboardKey key) {
+    if (key.isDownKey) _enter(_PanelPart.looks);
+    return key.isDirectional;
+  }
+
+  bool _lookArrow(ThemeLook look, LogicalKeyboardKey key) {
+    if (key.isUpKey) {
+      _enter(_PanelPart.glass);
+      return true;
+    }
+    if (key.isDownKey) {
+      final x = _node(_PanelPart.looks, look).rect.center.dx;
+      _enter(
+        x > MediaQuery.sizeOf(context).width / 2
+            ? _PanelPart.selected
+            : _PanelPart.accent,
+      );
+      return true;
+    }
+    return key.isLeftKey && look == ThemeLook.values.first ||
+        key.isRightKey && look == ThemeLook.values.last;
+  }
+
+  bool _listArrow(
+    _PanelPart part,
+    LogicalKeyboardKey key, {
+    required bool first,
+    required bool last,
+  }) {
+    if (key.isUpKey && first) {
+      _enter(_PanelPart.looks);
+      return true;
+    }
+    return key.isDownKey && last ||
+        key.isLeftKey && part == _PanelPart.accent ||
+        key.isRightKey && part == _PanelPart.selected;
+  }
+
+  static bool _inUse(UserPreferences prefs, ThemeLook look) =>
+      prefs.get(UserPreferences.accentPreset) == look.accent &&
+      prefs.get(UserPreferences.selectedPreset) ==
+          (look.selected ?? AccentPreset.match);
+
+  /// The colors on offer, and [current] while it is one no longer offered.
+  static List<AccentPreset> _presets(AccentPreset current) => [
     for (final preset in AccentPreset.values)
-      if (preset.color != null) preset,
+      if (preset.color != null && (!preset.retired || preset == current)) preset,
   ];
+
+  Widget _list(
+    _PanelPart part, {
+    required String title,
+    required List<_ColorRow> rows,
+    required AccentPreset current,
+    required ValueChanged<AccentPreset> onPick,
+  }) => _ColorList(
+    title: title,
+    autofocus: part == _PanelPart.accent,
+    rows: rows,
+    current: current,
+    onPick: onPick,
+    nodeOf: (preset) => _node(part, preset),
+    onFocused: (preset) => _last[part] = preset,
+    onArrow: (index, key) => _listArrow(
+      part,
+      key,
+      first: index == 0,
+      last: index == rows.length - 1,
+    ),
+  );
 
   Future<void> _pick(
     BuildContext context,
@@ -80,35 +188,55 @@ class _ThemeColorsPanel extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'Theme Colors',
-                        style: TextStyle(
-                          fontSize: 25,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
                       Row(
                         children: [
-                          for (final look in ThemeLook.values) ...[
-                            Expanded(child: _LookTile(look: look, prefs: prefs)),
-                            const SizedBox(width: 7),
-                          ],
-                          Expanded(child: _GlassTile(prefs: prefs)),
+                          const Expanded(
+                            child: Text(
+                              'Theme Colors',
+                              style: TextStyle(
+                                fontSize: 25,
+                                height: 1.2,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          _GlassTile(
+                            prefs: prefs,
+                            focusNode: _node(_PanelPart.glass, null),
+                            onArrow: _glassArrow,
+                          ),
                         ],
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          spacing: 7,
+                          children: [
+                            for (final look in ThemeLook.values)
+                              _LookTile(
+                                look: look,
+                                current: _inUse(prefs, look),
+                                focusNode: _node(_PanelPart.looks, look),
+                                onTap: () =>
+                                    unawaited(prefs.applyThemeLook(look)),
+                                onFocused: () => _last[_PanelPart.looks] = look,
+                                onArrow: (key) => _lookArrow(look, key),
+                              ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 14),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: _ColorList(
+                            child: _list(
+                              _PanelPart.accent,
                               title: 'Accent',
-                              autofocus: true,
                               rows: [
-                                for (final preset in _presets)
+                                for (final preset in _presets(accentChoice))
                                   _ColorRow(preset.label, preset.color, preset),
                                 _ColorRow.custom(
                                   active: accentChoice == AccentPreset.custom,
@@ -130,7 +258,8 @@ class _ThemeColorsPanel extends StatelessWidget {
                           ),
                           const SizedBox(width: 19),
                           Expanded(
-                            child: _ColorList(
+                            child: _list(
+                              _PanelPart.selected,
                               title: 'Selected',
                               rows: [
                                 _ColorRow(
@@ -138,7 +267,7 @@ class _ThemeColorsPanel extends StatelessWidget {
                                   _themeAccent(prefs),
                                   AccentPreset.match,
                                 ),
-                                for (final preset in _presets)
+                                for (final preset in _presets(selectedChoice))
                                   _ColorRow(preset.label, preset.color, preset),
                                 _ColorRow.custom(
                                   active: selectedChoice == AccentPreset.custom,
@@ -184,6 +313,9 @@ class _PanelTile extends StatefulWidget {
     required this.builder,
     this.height = 55,
     this.autofocus = false,
+    this.focusNode,
+    this.onFocused,
+    this.onArrow,
   });
 
   final bool current;
@@ -191,6 +323,12 @@ class _PanelTile extends StatefulWidget {
   final Widget Function(Color foreground) builder;
   final double height;
   final bool autofocus;
+
+  final FocusNode? focusNode;
+  final VoidCallback? onFocused;
+
+  /// Takes an arrow the panel handles itself, and says whether it did.
+  final bool Function(LogicalKeyboardKey key)? onArrow;
 
   @override
   State<_PanelTile> createState() => _PanelTileState();
@@ -202,9 +340,11 @@ class _PanelTileState extends State<_PanelTile> {
   @override
   Widget build(BuildContext context) {
     return Focus(
+      focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: (focused) {
         if (focused) {
+          widget.onFocused?.call();
           Scrollable.ensureVisible(
             context,
             alignment: 0.5,
@@ -218,7 +358,10 @@ class _PanelTileState extends State<_PanelTile> {
           widget.onTap();
           return KeyEventResult.handled;
         }
-        return KeyEventResult.ignored;
+        final taken =
+            event.isActionable &&
+            (widget.onArrow?.call(event.logicalKey) ?? false);
+        return taken ? KeyEventResult.handled : KeyEventResult.ignored;
       },
       child: GestureDetector(
         onTap: widget.onTap,
@@ -254,63 +397,91 @@ Widget _colorDot(Color color, {double size = 22}) => Container(
 );
 
 class _LookTile extends StatelessWidget {
-  const _LookTile({required this.look, required this.prefs});
+  const _LookTile({
+    required this.look,
+    required this.current,
+    required this.focusNode,
+    required this.onTap,
+    required this.onFocused,
+    required this.onArrow,
+  });
 
   final ThemeLook look;
-  final UserPreferences prefs;
-
-  bool get _current =>
-      prefs.get(UserPreferences.accentPreset) == look.accent &&
-      prefs.get(UserPreferences.selectedPreset) ==
-          (look.selected ?? AccentPreset.match);
+  final bool current;
+  final FocusNode focusNode;
+  final VoidCallback onTap;
+  final VoidCallback onFocused;
+  final bool Function(LogicalKeyboardKey key) onArrow;
 
   @override
   Widget build(BuildContext context) {
-    return _PanelTile(
-      current: _current,
-      onTap: () => unawaited(prefs.applyThemeLook(look)),
-      builder: (foreground) => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _colorDot((look.selected ?? look.accent).color!, size: 14),
-              const SizedBox(width: 5),
-              _colorDot(look.accent.color!, size: 14),
-            ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 104),
+      child: IntrinsicWidth(
+        child: _PanelTile(
+          current: current,
+          focusNode: focusNode,
+          onTap: onTap,
+          onFocused: onFocused,
+          onArrow: onArrow,
+          builder: (foreground) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _colorDot((look.selected ?? look.accent).color!, size: 14),
+                    const SizedBox(width: 5),
+                    _colorDot(look.accent.color!, size: 14),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  look.label,
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 17, color: foreground),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          Text(look.label, style: TextStyle(fontSize: 17, color: foreground)),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _GlassTile extends StatelessWidget {
-  const _GlassTile({required this.prefs});
+  const _GlassTile({
+    required this.prefs,
+    required this.focusNode,
+    required this.onArrow,
+  });
 
   final UserPreferences prefs;
+  final FocusNode focusNode;
+  final bool Function(LogicalKeyboardKey key) onArrow;
 
   @override
   Widget build(BuildContext context) {
     final on = prefs.get(UserPreferences.selectedGlass);
     return _PanelTile(
-      current: on,
+      height: 42,
+      current: false,
+      focusNode: focusNode,
+      onArrow: onArrow,
       onTap: () => unawaited(prefs.set(UserPreferences.selectedGlass, !on)),
-      builder: (foreground) => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('Glass', style: TextStyle(fontSize: 17, color: foreground)),
-          Text(
-            on ? 'On' : 'Off',
-            style: TextStyle(
-              fontSize: 17,
-              color: foreground.withValues(alpha: 0.62),
-            ),
-          ),
-        ],
+      builder: (foreground) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            Text('Glass', style: TextStyle(fontSize: 17, color: foreground)),
+            EmbxSwitch(value: on, focused: focusNode.hasFocus),
+          ],
+        ),
       ),
     );
   }
@@ -339,6 +510,9 @@ class _ColorList extends StatelessWidget {
     required this.rows,
     required this.current,
     required this.onPick,
+    required this.nodeOf,
+    required this.onFocused,
+    required this.onArrow,
     this.autofocus = false,
   });
 
@@ -346,6 +520,9 @@ class _ColorList extends StatelessWidget {
   final List<_ColorRow> rows;
   final AccentPreset current;
   final ValueChanged<AccentPreset> onPick;
+  final FocusNode Function(AccentPreset preset) nodeOf;
+  final ValueChanged<AccentPreset> onFocused;
+  final bool Function(int index, LogicalKeyboardKey key) onArrow;
   final bool autofocus;
 
   static const _rainbow = SweepGradient(
@@ -380,73 +557,79 @@ class _ColorList extends StatelessWidget {
         ),
         SizedBox(
           height: _ThemeColorsPanel._listHeight,
-          child: ListView.separated(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(2),
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 4),
-            itemBuilder: (context, index) {
-              final row = rows[index];
-              final isCurrent = index == currentIndex;
-              return _PanelTile(
-                height: 36,
-                current: isCurrent,
-                autofocus: autofocus && isCurrent,
-                onTap: () => onPick(row.preset),
-                builder: (foreground) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      if (row.color case final color?)
-                        _colorDot(color)
-                      else
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: _rainbow,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          row.label,
-                          maxLines: 1,
-                          style: TextStyle(fontSize: 17, color: foreground),
-                        ),
-                      ),
-                      if (row.note case final note?)
-                        Text(
-                          note,
-                          style: TextStyle(
-                            fontSize: 17,
-                            color: foreground.withValues(alpha: 0.62),
-                          ),
-                        ),
-                      if (isCurrent) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: foreground,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            },
+            child: Column(
+              spacing: 4,
+              children: [
+                for (final (index, row) in rows.indexed)
+                  _tile(row, index, isCurrent: index == currentIndex),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
+
+  Widget _tile(_ColorRow row, int index, {required bool isCurrent}) =>
+      _PanelTile(
+        height: 36,
+        current: isCurrent,
+        autofocus: autofocus && isCurrent,
+        focusNode: nodeOf(row.preset),
+        onFocused: () => onFocused(row.preset),
+        onArrow: (key) => onArrow(index, key),
+        onTap: () => onPick(row.preset),
+        builder: (foreground) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              if (row.color case final color?)
+                _colorDot(color)
+              else
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: _rainbow,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  row.label,
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 17, color: foreground),
+                ),
+              ),
+              if (row.note case final note?)
+                Text(
+                  note,
+                  style: TextStyle(
+                    fontSize: 17,
+                    color: foreground.withValues(alpha: 0.62),
+                  ),
+                ),
+              if (isCurrent) ...[
+                const SizedBox(width: 10),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: foreground,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
 }
 
 enum _PreviewTabState { selected, focused, idle }
@@ -486,6 +669,9 @@ class _PreviewTab extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
+        gradient: state == _PreviewTabState.selected
+            ? AppColorScheme.selectedShine
+            : null,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: border,
@@ -511,6 +697,7 @@ class _ThemePreview extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: selected ? AppColorScheme.selectedFill : Colors.transparent,
+      gradient: selected ? AppColorScheme.selectedShine : null,
       borderRadius: BorderRadius.circular(10),
       border: Border.all(
         color: selected
@@ -639,67 +826,57 @@ class _ThemeColorsRowSamples extends StatelessWidget {
   }
 }
 
-/// The custom colour grid: a column per hue and ten tones down, each named
-/// "<tone> <hue>", with the name of the focused swatch beside the title.
+/// The custom colour grid: two rows of bright hues, which suit the outlines, a
+/// row of deep ones, which suit the fills, then white and silver. The name of
+/// the focused swatch is beside the title.
 class _ColorGridDialog extends StatefulWidget {
   const _ColorGridDialog({required this.title, required this.current});
 
   final String title;
   final Color? current;
 
-  static const _hues = <(String, double, double)>[
-    ('Red', 355, 1),
-    ('Orange', 22, 1),
-    ('Gold', 45, 1),
-    ('Yellow', 60, 1),
-    ('Lime', 85, 1),
-    ('Green', 135, 1),
-    ('Teal', 175, 1),
-    ('Sky', 200, 1),
-    ('Blue', 225, 1),
-    ('Purple', 270, 1),
-    ('Pink', 320, 1),
-    ('Slate', 215, 0.35),
-  ];
+  static const columns = 12;
 
-  static const _tones = <(String, double, double)>[
-    ('Pastel', 0.30, 1.00),
-    ('Light', 0.55, 1.00),
-    ('Vivid', 0.95, 1.00),
-    ('Medium', 0.85, 0.80),
-    ('Strong', 0.95, 0.65),
-    ('Dark', 0.90, 0.50),
-    ('Deep', 0.85, 0.38),
-    ('Midnight', 0.80, 0.26),
-    ('Dusty', 0.45, 0.75),
-    ('Muted', 0.30, 0.55),
+  static const palette = <(String, Color)>[
+    ('Red', Color(0xFFFE052C)),
+    ('Orange', Color(0xFFFE7801)),
+    ('Amber', Color(0xFFFEA701)),
+    ('Yellow', Color(0xFFFFDE11)),
+    ('Lime', Color(0xFFC3FF04)),
+    ('Green', Color(0xFF00FD49)),
+    ('Mint', Color(0xFF0EFFB4)),
+    ('Aqua', Color(0xFF1BFFEB)),
+    ('Sky', Color(0xFF00C6FA)),
+    ('Blue', Color(0xFF0083FC)),
+    ('Violet', Color(0xFF8558FE)),
+    ('Magenta', Color(0xFFF007FF)),
+    ('Vermilion', Color(0xFFFD5204)),
+    ('Tangerine', Color(0xFFFF9203)),
+    ('Sunshine', Color(0xFFFCC100)),
+    ('Citron', Color(0xFFEDF400)),
+    ('Spring', Color(0xFF87FE00)),
+    ('Emerald', Color(0xFF06FE8F)),
+    ('Seafoam', Color(0xFF10FED2)),
+    ('Cyan', Color(0xFF00EAFD)),
+    ('Azure', Color(0xFF0EABFF)),
+    ('Indigo', Color(0xFF5D6AFF)),
+    ('Purple', Color(0xFFAD2BFF)),
+    ('Rose', Color(0xFFFF038E)),
+    ('Deep Red', Color(0xFFE40033)),
+    ('Raspberry', Color(0xFFDF0160)),
+    ('Deep Pink', Color(0xFFDA0081)),
+    ('Fuchsia', Color(0xFFD000A7)),
+    ('Orchid', Color(0xFFBF00D7)),
+    ('Deep Purple', Color(0xFFAB01FC)),
+    ('Grape', Color(0xFF913CFF)),
+    ('Deep Violet', Color(0xFF7752FF)),
+    ('Royal Blue', Color(0xFF5163FE)),
+    ('Deep Blue', Color(0xFF0173F5)),
+    ('Petrol', Color(0xFF0584B8)),
+    ('Deep Green', Color(0xFF009342)),
+    ('White', Color(0xFFFFFFFF)),
+    ('Silver', Color(0xFFCDD2DB)),
   ];
-
-  static const _grays = <(String, int)>[
-    ('Snow', 0xFFF5F6F8),
-    ('Fog', 0xFFE0E3E8),
-    ('Silver', 0xFFC6CAD1),
-    ('Ash', 0xFFAEB3BC),
-    ('Light Gray', 0xFF969CA7),
-    ('Gray', 0xFF7F8590),
-    ('Dim Gray', 0xFF686E79),
-    ('Stone', 0xFF525863),
-    ('Charcoal', 0xFF3D424C),
-    ('Coal', 0xFF2A2E36),
-  ];
-
-  static final List<(String, Color)> palette = [
-    for (final (index, (tone, saturation, value)) in _tones.indexed) ...[
-      for (final (hue, degrees, scale) in _hues)
-        (
-          '$tone $hue',
-          HSVColor.fromAHSV(1, degrees, saturation * scale, value).toColor(),
-        ),
-      (_grays[index].$1, Color(_grays[index].$2)),
-    ],
-  ];
-
-  static int get columns => _hues.length + 1;
 
   static String? nameOf(Color color) {
     for (final (name, swatch) in palette) {
@@ -772,18 +949,24 @@ class _ColorGridDialogState extends State<_ColorGridDialog> {
                 autofocus: true,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (var row = 0; row * columns < palette.length; row++)
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (var col = 0; col < columns; col++)
+                          for (
+                            var col = 0;
+                            col < columns && row * columns + col < palette.length;
+                            col++
+                          )
                             _GridSwatch(
                               color: palette[row * columns + col].$2,
                               selected:
                                   palette[row * columns + col].$2.toARGB32() ==
                                   current,
                               autofocus: row * columns + col == _initialIndex,
+                              last: row * columns + col == palette.length - 1,
                               onFocused: () => setState(
                                 () => _focusedName =
                                     palette[row * columns + col].$1,
@@ -811,6 +994,7 @@ class _GridSwatch extends StatefulWidget {
     required this.color,
     required this.selected,
     required this.autofocus,
+    required this.last,
     required this.onFocused,
     required this.onSelect,
   });
@@ -818,6 +1002,9 @@ class _GridSwatch extends StatefulWidget {
   final Color color;
   final bool selected;
   final bool autofocus;
+
+  /// The short last row ends here, and Right would jump to a longer one.
+  final bool last;
   final VoidCallback onFocused;
   final VoidCallback onSelect;
 
@@ -839,6 +1026,9 @@ class _GridSwatchState extends State<_GridSwatch> {
       onKeyEvent: (_, event) {
         if (event is KeyDownEvent && event.logicalKey.isSelectKey) {
           widget.onSelect();
+          return KeyEventResult.handled;
+        }
+        if (widget.last && event.isActionable && event.logicalKey.isRightKey) {
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
