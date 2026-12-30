@@ -1,5 +1,5 @@
 """The made-up server of tool/pictures, printing what the app reports while it plays."""
-import http.server, json, pathlib, ssl, sys, threading, time
+import hashlib, http.server, json, pathlib, ssl, sys, threading, time
 source = pathlib.Path(__file__).parent.parent / 'pictures' / 'server.py'
 sys.path.insert(0, str(source.parent))
 code = source.read_text(encoding='utf-8')
@@ -74,8 +74,20 @@ code = code.replace(stream, """        if p.startswith('/hls_variant/'):
 """ + stream)
 
 
-class YouTube(http.server.BaseHTTPRequestHandler):
+class Outside(http.server.BaseHTTPRequestHandler):
+    """YouTube, and GitHub with the versions that github.json gives its releases."""
     def log_message(self, *a): pass
+
+    def do_GET(self):
+        print(f'   {stamp()} server: GitHub asked for {self.path}', flush=True)
+        tag, installer = self.path.split('/')[-2 if self.path.endswith('.exe') else -1], pathlib.Path('EmbX-Windows-Setup.exe')
+        version = json.loads(pathlib.Path('github.json').read_text()).get(tag)
+        if not version: self.send_response(404); self.send_header('Content-Length', '0'); return self.end_headers()
+        whole = installer.read_bytes() if self.path.endswith('.exe') else json.dumps({
+            'name': f"EmbX {'Windows test' if tag == 'windows-test' else 'for Windows'} {version}", 'html_url': '',
+            'assets': [{'name': installer.name, 'digest': 'sha256:' + hashlib.sha256(installer.read_bytes()).hexdigest(),
+                        'browser_download_url': f'https://github.com/Dj3mbe/EmbX/releases/download/{tag}/{installer.name}'}]}).encode()
+        self.send_response(200); self.send_header('Content-Length', str(len(whole))); self.end_headers(); self.wfile.write(whole)
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get('Content-Length') or 0))
@@ -85,9 +97,9 @@ class YouTube(http.server.BaseHTTPRequestHandler):
 
 
 if pathlib.Path('youtube.pem').exists():
-    youtube = http.server.ThreadingHTTPServer(('127.0.0.1', 443), YouTube)
+    outside = http.server.ThreadingHTTPServer(('127.0.0.1', 443), Outside)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain('youtube.pem')
-    youtube.socket = context.wrap_socket(youtube.socket, server_side=True)
-    threading.Thread(target=youtube.serve_forever, daemon=True).start()
+    outside.socket = context.wrap_socket(outside.socket, server_side=True)
+    threading.Thread(target=outside.serve_forever, daemon=True).start()
 
 exec(compile(code, str(source), 'exec'))

@@ -23,6 +23,14 @@ on:
         description: Run Windows job
         type: boolean
         default: false
+      windows_everyone:
+        description: Make the Windows job's installer the one for everyone. The run keeps it and publishes nothing
+        type: boolean
+        default: false
+      publish_windows_run:
+        description: Publish the Windows installer for everyone from this earlier run ID (no build)
+        type: string
+        default: ''
       windows_arm64:
         description: Run Windows ARM64 job
         type: boolean
@@ -130,6 +138,30 @@ jobs:
             --notes "$label: $branch at ${sha::7} (code $((210000000 + number)))."
           echo "Test link: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/EmbX-tv.apk" >> "$GITHUB_STEP_SUMMARY"
 
+  # Puts an installer that was built for everyone, and tried, on the address
+  # everyone installs it from. A run of the tests keeps none by that name.
+  publish-windows:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/windows' && inputs.publish_windows_run != ''
+    environment: release
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-everyone
+          path: installer
+          run-id: ${{ inputs.publish_windows_run }}
+          github-token: ${{ github.token }}
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.publish_windows_run }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          bash tool/windows/publish.sh installer/EmbX-Windows-Setup.exe "1.0.$(jq -r .run_number <<< "$run")" "$(jq -r .head_sha <<< "$run")"
+
   # Turns the libapp.so addresses of an error report into function names. The
   # names are only in the symbols its own build kept.
   decode:
@@ -171,7 +203,7 @@ jobs:
   # Adding any other label skips plan, and with it every job below, so that
   # run leaves no build check and no results behind.
   plan:
-    if: ${{ !(github.event.action == 'labeled' && !startsWith(github.event.label.name, 'ci:')) }}
+    if: ${{ !(github.event.action == 'labeled' && !startsWith(github.event.label.name, 'ci:')) && !inputs.publish_windows_run }}
     runs-on: ubuntu-26.04
     outputs:
       android: ${{ steps.plan.outputs.android }}
@@ -813,7 +845,8 @@ jobs:
 
   # Windows installer EXE. Per user, unsigned, laid out like the TV app. The
   # windows branch publishes it to the fixed windows-test pre-release, under one
-  # file name, so its download address never changes.
+  # file name, so its download address never changes. One for everyone follows
+  # its own release and waits for publish_windows_run.
   windows:
     needs: plan
     if: needs.plan.outputs.windows == 'true'
@@ -822,6 +855,8 @@ jobs:
     timeout-minutes: 60
     env:
       EMBX_VERSION_NAME: 1.0.${{ github.run_number }}
+      EMBX_WINDOWS_RELEASE: ${{ inputs.windows_everyone && 'embx-windows' || 'windows-test' }}
+      EMBX_LABEL: ${{ inputs.windows_everyone && 'EmbX for Windows' || 'EmbX Windows test' }} 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
 
@@ -848,7 +883,9 @@ jobs:
             --dart-define=DISTRIBUTION_CHANNEL=windows \
             --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
             --dart-define=EMBX_HELPER_KEY="$EMBX_HELPER_KEY" \
-            --dart-define=EMBX_LABEL="EmbX Windows test $EMBX_VERSION_NAME"
+            --dart-define=EMBX_WINDOWS_RELEASE="$EMBX_WINDOWS_RELEASE" \
+            --dart-define=EMBX_LABEL="$EMBX_LABEL"
+          grep -aq "releases/tags/$EMBX_WINDOWS_RELEASE" build/windows/x64/runner/Release/data/app.so
 
       # EmbX.exe and the plugins need the Visual C++ runtime, which not every PC
       # has, so it goes in beside them.
@@ -875,12 +912,12 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: windows-exe
+          name: ${{ inputs.windows_everyone && 'windows-everyone' || 'windows-exe' }}
           path: EmbX-Windows-Setup.exe
           if-no-files-found: error
 
       - name: Publish pre-release
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/windows'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/windows' && !inputs.windows_everyone
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -890,7 +927,7 @@ jobs:
             --prerelease \
             --latest=false \
             --target "$GITHUB_SHA" \
-            --title "EmbX Windows test $EMBX_VERSION_NAME" \
+            --title "$EMBX_LABEL" \
             --notes "EmbX for Windows at ${GITHUB_SHA::7}. Test build, not for everyone."
           echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/windows-test/EmbX-Windows-Setup.exe" >> "$GITHUB_STEP_SUMMARY"
 

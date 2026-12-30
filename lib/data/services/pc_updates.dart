@@ -10,10 +10,17 @@ import 'app_update_service.dart';
 /// Updates for EmbX on Windows. They come from a release of their own, never
 /// from the latest one, which is the TV's.
 abstract final class PcUpdates {
-  static const releasePath = '/repos/Dj3mbe/EmbX/releases/tags/windows-test';
+  /// The release this copy was built for: the tests, or the one for everyone.
+  /// It takes updates from no other, so the two never cross.
+  static const tag = String.fromEnvironment(
+    'EMBX_WINDOWS_RELEASE',
+    defaultValue: 'windows-test',
+  );
+  static const releasePath = '/repos/Dj3mbe/EmbX/releases/tags/$tag';
   static const fileName = 'EmbX-Windows-Setup.exe';
 
-  static const _downloads = 'https://github.com/Dj3mbe/EmbX/releases/download/';
+  static const _downloads =
+      'https://github.com/Dj3mbe/EmbX/releases/download/$tag/';
 
   /// The installer a [release] from GitHub carries, or null when it has none.
   /// Its version is the end of its name, since its tag never changes.

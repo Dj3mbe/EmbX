@@ -677,6 +677,11 @@ void main() {
       expect(PcUpdates.releasePath, isNot(contains('latest')));
     });
 
+    test('a test copy keeps to the tests', () {
+      expect(PcUpdates.releasePath, endsWith('/releases/tags/windows-test'));
+      expect(PcUpdates.read(_release(folder: 'embx-windows')), isNull);
+    });
+
     test('a TV never reads the Windows release', () {
       final updater = File(
         'android/app/src/main/kotlin/com/bingekings/embx/androidtv/'

@@ -124,7 +124,16 @@ BARE = [
     *title('glass'), *down('the page of glass', 5), *KEEPS, *title('nightferry'), *down('the page of nightferry', 4), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), *down('it in a small window', 3), *PLAIN,
     *COLLECTIONS, *down('a collection', 3), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), *PLAIN, ('click', *BACK), ('wait', 4), ('show', 'back from it'),
 ]
-STEPS = [*SIGN_IN, *UPGRADE, *BARE]
+# The copy for everyone: before its release exists, with nothing newer there but
+# a newer test, and with a newer version.
+ABOUT = [('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('show', 'about'), ('move', .5, .6), ('wheel', -10), ('wait', 1)]
+def quiet(name, releases): return ('github', releases), ('reopen',), ('when', 'Update available', 20), *PLAIN, ('show', name), *ABOUT, *CHECK, ('show', f'{name}, asked by hand')
+EVERYONE = [
+    *quiet('no release yet', {'windows-test': '1.0.999'}), *quiet('only a newer test', {'embx-windows': 'now', 'windows-test': '1.0.999'}), ('see', 'Up to date'),
+    ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'a newer version'), ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), *PLAIN, ('show', 'after the update'), *ABOUT, *CHECK, ('see', 'Up to date'), ('github', None),
+]
+STEPS = [*SIGN_IN, *PLAIN, *EVERYONE]
+# From the last test by its own card: STEPS = [*SIGN_IN, *UPGRADE, *BARE]
 # With the card on opening and every copy: STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
 # The pages with no top bar, without the update: STEPS = [*SIGN_IN, *PLAIN, *BARE]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]

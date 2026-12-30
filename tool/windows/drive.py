@@ -189,7 +189,8 @@ def do(step):
         case ('slow', on): pathlib.Path('slow').touch() if on else pathlib.Path('slow').unlink(missing_ok=True)
         case ('when', text, seconds): when(text, seconds)
         case ('youtube', video): youtube(video)
-        case ('stand in', on): stand_in(on)
+        case ('stand in', on): stand_in(on, 'www.youtube.com')
+        case ('github', releases): github(releases)
         case ('browser',): browser()
         case ('steady', x, first, second): steady(x, first, second)
         case ('home',): home()
@@ -239,9 +240,16 @@ def steady(x, first, second):
     print(f'   from {first} to {second} changes down: ' + ' '.join(f'{a / high:.3f}-{b / high:.3f}' for a, b in found), flush=True)
 
 
-def stand_in(on):
-    """Sends what the app asks YouTube to the made-up one, or lets it out."""
-    hosts = pathlib.Path(os.environ['SystemRoot'], 'System32/drivers/etc/hosts'); line = '\n127.0.0.1 www.youtube.com'
+def github(releases):
+    """Stands in for GitHub with these releases, "now" being the installed
+    version, or lets the app out to the real one."""
+    stand_in(releases is not None, 'api.github.com github.com')
+    pathlib.Path('github.json').write_text(json.dumps({tag: version() if name == 'now' else name for tag, name in (releases or {}).items()}))
+
+
+def stand_in(on, site):
+    """Sends what the app asks a site to the made-up one, or lets it out."""
+    hosts = pathlib.Path(os.environ['SystemRoot'], 'System32/drivers/etc/hosts'); line = f'\n127.0.0.1 {site}'
     text = hosts.read_text().replace(line, ''); hosts.write_text(text + line if on else text)
     subprocess.run(['ipconfig', '/flushdns'], capture_output=True)
 
