@@ -30,4 +30,8 @@ code = code.replace(views, """VIEWS = [('5000', 'Collections', 'boxsets'), ('4',
          ('6003', 'Sports (Replay)', 'homevideos'), ('7756', 'TV Shows', 'tvshows'), ('7757', 'TV Shows (Anime)', 'tvshows'), ('7758', 'TV Shows (Kids)', 'tvshows')]
 """)
 
+# A cast that runs past the window.
+assert code.count("'People': CAST") == 2
+code = code.replace("'People': CAST", "'People': [{**p, 'Id': p['Id'] if n < len(CAST) else f'{p[\"Id\"]}{n}'} for n, p in enumerate(CAST * 3)]")
+
 exec(compile(code, str(source), 'exec'))
