@@ -693,9 +693,12 @@ class EmbxSettingsGroupRows extends StatelessWidget {
 /// The arrow that leaves a Settings page by mouse. The keyboard has Esc, so it
 /// takes no focus.
 class EmbxPcBack extends StatelessWidget {
-  const EmbxPcBack({super.key, required this.onPressed});
+  const EmbxPcBack({super.key, required this.onPressed, this.rest});
 
   final VoidCallback onPressed;
+
+  /// Its fill while the mouse is elsewhere.
+  final Color? rest;
 
   static const _size = 38.0;
 
@@ -715,7 +718,7 @@ class EmbxPcBack extends StatelessWidget {
               shape: BoxShape.circle,
               color: lit
                   ? EmbxSettingsMetrics.focusedFill
-                  : EmbxSettingsMetrics.railSelected,
+                  : rest ?? EmbxSettingsMetrics.railSelected,
               border: Border.all(
                 color: lit
                     ? AppColorScheme.accent

@@ -28,6 +28,7 @@ import '../../widgets/playback/track_choices.dart';
 import 'tv/pc_player_controls.dart';
 import 'tv/tv_player_chrome.dart';
 import 'tv/tv_player_info_panel.dart';
+import '../../../playback/pc_auto_version.dart';
 import 'tv/tv_play_versions.dart';
 import 'tv/tv_player_menu.dart';
 import 'tv/tv_player_offer.dart';
@@ -2092,6 +2093,42 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (!stillPlaying()) return;
     LabTimer.note(lookup.summary, replacing: 'Versions');
     setState(() => _playVersions = lookup.versions);
+    if (PcAutoVersion.avoids4k) await _fitNextEpisode(finder);
+  }
+
+  /// Puts the next episode's copy that fits the monitor in the queue, when the
+  /// queued one is 4K. A 4K copy playing beside a smaller one was picked, so
+  /// the episodes after it stay with that pick.
+  Future<void> _fitNextEpisode(PlayVersionFinder finder) async {
+    final sourceId = _manager.currentResolution?.mediaSourceId;
+    final playing = _playVersions
+        .where((v) => v.sourceId == sourceId)
+        .firstOrNull;
+    if (playing != null &&
+        playing.isUhd &&
+        _playVersions.any((v) => v.isHd)) {
+      return;
+    }
+    AggregatedItem? next() {
+      final items = _queue.items;
+      final at = _queue.currentIndex + 1;
+      final item = at > 0 && at < items.length ? items[at] : null;
+      return item is AggregatedItem && item.type == 'Episode' ? item : null;
+    }
+
+    final queued = next();
+    if (queued == null) return;
+    final versions = (await finder.find(queued)).versions;
+    final own = versions.where((v) => v.item.id == queued.id);
+    final fitting = versions.where((v) => v.isHd).firstOrNull;
+    if (!mounted ||
+        fitting == null ||
+        own.isEmpty ||
+        own.any((v) => v.isHd) ||
+        next()?.id != queued.id) {
+      return;
+    }
+    _manager.settleNextItem(next()!, fitting.item);
   }
 
   /// Restarts the title on [version] where it was. The episodes queued behind

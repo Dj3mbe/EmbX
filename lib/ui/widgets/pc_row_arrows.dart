@@ -150,7 +150,8 @@ class _PcRowArrowsState extends State<PcRowArrows> {
         ],
       ).createShader(bounds);
     },
-    child: row,
+    // The mask stops at the row's box, and the row draws past it.
+    child: ClipRect(clipper: _PastEnds(left: !_back), child: row),
   );
 
   @override
@@ -190,4 +191,25 @@ class _PcRowArrowsState extends State<PcRowArrows> {
       ),
     );
   }
+}
+
+/// Leaves a row what it draws past its box, but for its left side once it has
+/// moved.
+class _PastEnds extends CustomClipper<Rect> {
+  const _PastEnds({required this.left});
+
+  final bool left;
+
+  static const _far = 10000.0;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    left ? -_far : 0,
+    -_far,
+    size.width + _far,
+    size.height + _far,
+  );
+
+  @override
+  bool shouldReclip(_PastEnds old) => old.left != left;
 }

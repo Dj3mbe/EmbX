@@ -226,7 +226,13 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
           controller: _scroll,
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(_inset, tvPx(48), _inset, tvPx(54)),
+              padding: EdgeInsets.fromLTRB(
+                _inset,
+                // Clear of the back arrow in a window on Windows.
+                PlatformDetection.isPc ? 68 : tvPx(48),
+                _inset,
+                tvPx(54),
+              ),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

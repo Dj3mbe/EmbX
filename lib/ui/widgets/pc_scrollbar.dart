@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../util/platform_detection.dart';
@@ -7,12 +9,15 @@ import 'top_toolbar.dart';
 /// while the page runs past the window.
 abstract final class PcScrollbar {
   /// [page] with its bar on Windows, and as it is everywhere else. The bar
-  /// starts [top] down, which is under the top bar when left out.
+  /// starts [top] down, which is under the top bar when left out. With [fades],
+  /// what scrolls under the top bar fades out rather than showing between its
+  /// buttons.
   static Widget wrap(
     BuildContext context, {
     required ScrollController controller,
     required Widget page,
     double? top,
+    bool fades = false,
   }) => PlatformDetection.isPc
       ? RawScrollbar(
           controller: controller,
@@ -30,7 +35,13 @@ abstract final class PcScrollbar {
             behavior: ScrollConfiguration.of(
               context,
             ).copyWith(scrollbars: false),
-            child: page,
+            child: fades
+                ? _FadesUnderBar(
+                    scroll: controller,
+                    bar: TopToolbar.heightFor(context),
+                    child: page,
+                  )
+                : page,
           ),
         )
       : page;
@@ -40,6 +51,51 @@ abstract final class PcScrollbar {
   static Widget everywhere(Widget child) => PlatformDetection.isPc
       ? ScrollConfiguration(behavior: const _BarBehavior(), child: child)
       : child;
+}
+
+/// The top bar stays while a page scrolls. Nothing fades until it does, so art
+/// that starts behind the bar stays whole.
+class _FadesUnderBar extends StatelessWidget {
+  const _FadesUnderBar({
+    required this.scroll,
+    required this.bar,
+    required this.child,
+  });
+
+  final ScrollController scroll;
+  final double bar;
+  final Widget child;
+
+  static const _edge = 16.0;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: scroll,
+    builder: (context, child) {
+      final position = scroll.positions.singleOrNull;
+      final moved = position != null && position.hasPixels
+          ? position.pixels
+          : 0.0;
+      final hidden = Colors.white.withValues(
+        alpha: 1 - (moved / _edge).clamp(0.0, 1.0),
+      );
+      return ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [hidden, hidden, Colors.white],
+          stops: [
+            0,
+            (bar - _edge) / math.max(bounds.height, bar),
+            bar / math.max(bounds.height, bar),
+          ],
+        ).createShader(bounds),
+        child: child,
+      );
+    },
+    child: child,
+  );
 }
 
 class _BarBehavior extends MaterialScrollBehavior {

@@ -14,6 +14,7 @@ import 'bottom_nav/home_top_bar.dart';
 import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
 import 'nav_styles/nav_button_style.dart';
+import 'settings/embx_settings_style.dart';
 import 'top_toolbar.dart';
 
 import 'dart:async';
@@ -648,6 +649,12 @@ class _NavigationLayoutState extends State<NavigationLayout>
     );
     final opacity = _prefs.get(UserPreferences.navbarOpacity) / 100.0;
     final solid = overlayColor.withValues(alpha: opacity);
+    if (PlatformDetection.isPc) {
+      return EmbxPcBack(
+        rest: AppColorScheme.navFill(solid),
+        onPressed: () => context.popOrHome(),
+      );
+    }
 
     final button = Container(
       width: 40,

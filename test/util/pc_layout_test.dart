@@ -243,7 +243,18 @@ void main() {
       expect(group('movies'), findsOneWidget);
       expect(group('shows'), findsOneWidget);
       expect(find.byKey(const ValueKey('toolbar_libraries')), findsNothing);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      final arrow = find.descendant(
+        of: find.byType(EmbxPcBack),
+        matching: find.byType(Icon),
+      );
+      Color? ink() => tester.widget<Icon>(arrow).color;
+      final rest = ink();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(600, 500));
+      await mouse.moveTo(tester.getCenter(arrow));
+      await tester.pump();
+      expect(ink(), isNot(rest));
       await tester.pumpWidget(const SizedBox());
     }, variant: _windows);
 
@@ -409,6 +420,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
   }, variant: _windows);
+
+  testWidgets('a cleared row shows nothing past its left arrow', (
+    tester,
+  ) async {
+    _asTv();
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 400,
+            height: 60,
+            child: PcRowArrows.wrap(
+              ListView(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < 10; i++) const SizedBox(width: 100),
+                ],
+              ),
+              clear: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    Rect kept() => tester
+        .widget<ClipRect>(
+          find.descendant(
+            of: find.byType(ShaderMask),
+            matching: find.byType(ClipRect),
+          ),
+        )
+        .clipper!
+        .getClip(const Size(400, 60));
+    await tester.pump();
+    expect(kept().left, lessThan(-100));
+    controller.jumpTo(150);
+    await tester.pumpAndSettle();
+    expect(kept().left, 0);
+    expect(kept().right, greaterThan(500));
+  }, variant: _windows);
+
+  group('a page under the top bar', () {
+    Widget page(ScrollController controller) => Builder(
+      builder: (context) => PcScrollbar.wrap(
+        context,
+        controller: controller,
+        fades: true,
+        page: ListView(
+          controller: controller,
+          children: const [SizedBox(height: 3000)],
+        ),
+      ),
+    );
+
+    testWidgets('is left alone on a TV', (tester) async {
+      _asTv();
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(MaterialApp(home: page(controller)));
+      expect(find.byType(ShaderMask), findsNothing);
+    }, variant: _android);
+
+    testWidgets('fades there on Windows', (tester) async {
+      _asTv();
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(MaterialApp(home: page(controller)));
+      expect(find.byType(ShaderMask), findsOneWidget);
+      controller.jumpTo(300);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }, variant: _windows);
+  });
 
   group('the picture behind Home', () {
     Future<void> pump(WidgetTester tester) => tester.pumpWidget(

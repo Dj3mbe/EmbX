@@ -412,6 +412,44 @@ void main() {
       expect(steps, [1, 1, -1]);
     }, variant: _windows);
 
+    Future<(Offset, Offset)> labelAtRestAndLit(WidgetTester tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await _pump(
+        tester,
+        SizedBox(
+          width: 500,
+          child: TvMenuRow(
+            focusNode: node,
+            label: 'Speed',
+            detail: 'How fast it plays',
+            onSelect: () {},
+          ),
+        ),
+      );
+      final rest = tester.getTopLeft(find.text('Speed'));
+      node.requestFocus();
+      await tester.pump();
+      return (rest, tester.getTopLeft(find.text('Speed')));
+    }
+
+    testWidgets('keeps a menu row still as it lights up on Windows', (
+      tester,
+    ) async {
+      _asTv();
+      final (rest, lit) = await labelAtRestAndLit(tester);
+      expect(lit, rest);
+    }, variant: _windows);
+
+    testWidgets('draws a menu row on a TV as it did', (tester) async {
+      _asTv();
+      final (rest, lit) = await labelAtRestAndLit(tester);
+      expect(
+        lit - rest,
+        const Offset(TvPlayerChrome.focusBorder, TvPlayerChrome.focusBorder),
+      );
+    }, variant: _android);
+
     testWidgets('sets the volume where its bar is pressed', (tester) async {
       _asTv();
       final set = <double>[];

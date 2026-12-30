@@ -181,7 +181,12 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
         _body(width, grid, bottom: tvPx(72)),
       ],
     );
-    return PcScrollbar.wrap(context, controller: _scroll, page: page);
+    return PcScrollbar.wrap(
+      context,
+      controller: _scroll,
+      fades: true,
+      page: page,
+    );
   }
 
   Widget _phonePage(double width) {

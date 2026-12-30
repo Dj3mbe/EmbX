@@ -17,18 +17,24 @@ class PlayOtherVersionException implements Exception {
     required this.startIndex,
     required this.startPosition,
     required this.mediaSourceId,
+    this.audioStreamIndex,
+    this.subtitleStreamIndex,
   });
 
   final List<dynamic> queue;
   final int startIndex;
   final Duration startPosition;
   final String? mediaSourceId;
+  final int? audioStreamIndex;
+  final int? subtitleStreamIndex;
 
   Future<void> play(PlaybackManager manager) => manager.playItems(
     queue,
     startIndex: startIndex,
     startPosition: startPosition,
     mediaSourceId: mediaSourceId,
+    audioStreamIndex: audioStreamIndex,
+    subtitleStreamIndex: subtitleStreamIndex,
     pinMediaSource: true,
   );
 }

@@ -346,6 +346,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           child: PcScrollbar.wrap(
             context,
             controller: _embxScroll,
+            fades: true,
             page: SingleChildScrollView(
             controller: _embxScroll,
             physics: const ClampingScrollPhysics(),
@@ -1129,7 +1130,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   Widget? _lastTrackLine;
 
   Widget _embxTrackLine(AggregatedItem item) {
-    final source = selectedMediaSourceForItem(
+    final source = shownMediaSourceForItem(
+      _vm,
       item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
       widget.selectedMediaSourceId,
     );
@@ -1279,7 +1281,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
     return (
       version: [
-        choice(widget.selectedMediaSourceId != null),
+        choice(
+          PlatformDetection.isPc
+              ? _vm.pickedMediaSourceId != null &&
+                    _vm.pickedMediaSourceId == widget.selectedMediaSourceId
+              : widget.selectedMediaSourceId != null,
+        ),
         ?resolution,
         ?range,
       ].join(' · '),

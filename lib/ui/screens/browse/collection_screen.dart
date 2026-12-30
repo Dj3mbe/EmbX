@@ -383,6 +383,7 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
   Widget _tvPage(CollectionViewModel vm) => PcScrollbar.wrap(
     context,
     controller: _scroll,
+    fades: true,
     page: _tvContent(vm),
   );
 

@@ -38,6 +38,7 @@ import 'nav_styles/nav_button_style.dart';
 import 'overlay_sheet.dart';
 import 'navigation_layout.dart';
 import 'pc_pointed.dart';
+import 'settings/embx_settings_style.dart';
 import 'settings/settings_panel.dart';
 import '../screens/downloads/downloads_panel.dart';
 import '../screens/settings/settings_side_panel.dart';
@@ -1367,30 +1368,36 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           if (_showAvatar && avatar) _buildAvatar(),
           if (_showBackArrow) ...[
             if (_showAvatar && avatar) const SizedBox(width: 8),
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.popOrHome(),
-                child: onNavGlass(
-                  radius: 20,
-                  fallback: _solidSurfaceColor(),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _toolbarSurfaceColor(),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_back,
-                      size: 20,
-                      color: Colors.white.withValues(alpha: 0.9),
+            if (PlatformDetection.isPc)
+              EmbxPcBack(
+                rest: _toolbarSurfaceColor(),
+                onPressed: () => context.popOrHome(),
+              )
+            else
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.popOrHome(),
+                  child: onNavGlass(
+                    radius: 20,
+                    fallback: _solidSurfaceColor(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _toolbarSurfaceColor(),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_back,
+                        size: 20,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ],
       ),

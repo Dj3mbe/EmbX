@@ -49,7 +49,7 @@ abstract final class EmbxWhatsNew {
       return;
     }
     final lines = await _notesFor(release);
-    if (lines == null || !await _homeHasFocus() || !context.mounted) return;
+    if (lines == null || !await homeHasFocus() || !context.mounted) return;
     await showFocusRestoringDialog<void>(
       context: context,
       builder: (_) => WhatsNewDialog(
@@ -63,7 +63,7 @@ abstract final class EmbxWhatsNew {
   /// Waits for Home to put focus on something, so closing the notes hands it
   /// back there. Gives up after a few seconds and leaves the notes for the
   /// next launch.
-  static Future<bool> _homeHasFocus() async {
+  static Future<bool> homeHasFocus() async {
     for (var i = 0; i < 20; i++) {
       final focus = FocusManager.instance.primaryFocus;
       if (focus != null && focus is! FocusScopeNode && focus.context != null) {

@@ -1,5 +1,7 @@
+import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 
+import '../../../widgets/pc_pointed.dart';
 import 'tv_player_chrome.dart';
 
 /// What the TV's player controls gain in a window on Windows: a volume bar, a
@@ -158,9 +160,9 @@ class PcPlayerBack extends StatelessWidget {
         Positioned(
           left: 24,
           top: 18,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+          child: PcPointed.wrap(
+            false,
+            (lit) => GestureDetector(
               onTap: onPressed,
               child: Semantics(
                 button: true,
@@ -170,16 +172,20 @@ class PcPlayerBack extends StatelessWidget {
                   height: _size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: TvPlayerChrome.buttonRest,
+                    color: lit
+                        ? TvPlayerChrome.paper
+                        : TvPlayerChrome.buttonRest,
                     border: Border.all(
-                      color: TvPlayerChrome.buttonRing,
-                      width: 1.2,
+                      color: lit
+                          ? AppColorScheme.accent
+                          : TvPlayerChrome.buttonRing,
+                      width: lit ? 2 : 1.2,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_rounded,
                     size: 22,
-                    color: TvPlayerChrome.paper,
+                    color: lit ? TvPlayerChrome.ink : TvPlayerChrome.paper,
                   ),
                 ),
               ),
