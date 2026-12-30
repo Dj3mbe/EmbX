@@ -41,8 +41,13 @@ Map<String, dynamic> _file(String id, int width, int height, [int? bitrate]) =>
 final _uhd = _file('uhd', 3840, 2076);
 final _hd = _file('hd', 1920, 1036);
 
+var _test = 0;
+
+/// Films of this test's own, since a page seen before opens on what it held.
+String _own(String id) => '$id-$_test';
+
 Map<String, dynamic> _film(String id, List<Map<String, dynamic>> files) => {
-  'Id': id,
+  'Id': _own(id),
   'Type': 'Movie',
   'Name': 'A film',
   'ProviderIds': {'Tmdb': '767'},
@@ -91,6 +96,7 @@ void main() {
   }
 
   setUp(() async {
+    _test++;
     TestWidgetsFlutterBinding.ensureInitialized();
     await GetIt.instance.reset();
     SharedPreferences.setMockInitialValues({});
@@ -229,7 +235,7 @@ void main() {
         from: const Duration(minutes: 9),
       );
       expect(other?.mediaSourceId, 'hd');
-      expect((other?.queue.single as AggregatedItem).id, '1080');
+      expect((other?.queue.single as AggregatedItem).id, _own('1080'));
       expect(other?.startPosition, const Duration(minutes: 9));
       expect(items.searches, 1);
     });

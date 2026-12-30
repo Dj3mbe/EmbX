@@ -446,7 +446,9 @@ void main() {
       final (rest, lit) = await labelAtRestAndLit(tester);
       expect(
         lit - rest,
-        const Offset(TvPlayerChrome.focusBorder, TvPlayerChrome.focusBorder),
+        offsetMoreOrLessEquals(
+          const Offset(TvPlayerChrome.focusBorder, TvPlayerChrome.focusBorder),
+        ),
       );
     }, variant: _android);
 

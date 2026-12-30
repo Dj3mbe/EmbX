@@ -92,7 +92,9 @@ void main() {
     expect(find.byType(EmbxPickerCard), findsNothing);
 
     router.go(Destinations.home);
-    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
     expect(find.byType(EmbxPickerCard), findsOneWidget);
     expect(find.textContaining('2.3.3'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
