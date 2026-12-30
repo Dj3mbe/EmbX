@@ -4,6 +4,7 @@ import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/repositories/item_mutation_repository.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
 import 'package:embx/data/repositories/tmdb_repository.dart';
+import 'package:embx/data/services/media_server_client_factory.dart';
 import 'package:embx/data/services/plugin_sync_service.dart';
 import 'package:embx/data/viewmodels/item_detail_view_model.dart';
 import 'package:embx/playback/pc_auto_version.dart';
