@@ -799,9 +799,13 @@ class _PlayButtonState extends State<_PlayButton> {
           child: Container(
             height: tvPx(76),
             constraints: BoxConstraints(maxWidth: _textWidth),
-            padding: EdgeInsets.symmetric(horizontal: tvPx(30)),
+            padding: EdgeInsets.symmetric(horizontal: tvPx(30) + 1.2),
             decoration: BoxDecoration(
               color: fill,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            // Over the button, so its size stays the same as focus comes and goes.
+            foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: _focused
