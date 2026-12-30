@@ -118,6 +118,14 @@
       "Switch between all versions of a movie or episode while it plays (Playback, then Version)",
       "Continue Watching updates sooner after you watch something",
       "Movies open in an external player even if the server has a hiccup"
+    ],
+    "EmbX Dec 29 v4": [
+      "New theme colors: 26 looks to pick from, holidays included",
+      "Glass is brighter, so tabs and buttons stand out more",
+      "16 new avatars, and your saved one stays in view while you choose",
+      "Moving around film and show pages no longer jumps or skips rows",
+      "\"Also in\" now shows for films with several versions",
+      "Phone settings: the preview starts hidden and only changes when you tap, plus other small improvements"
     ]
   }
 }
