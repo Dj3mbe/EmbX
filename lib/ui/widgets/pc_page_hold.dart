@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -7,10 +8,11 @@ import '../navigation/route_lifecycle_observer.dart';
 /// Keeps a page on Windows where it was while something opens over it and
 /// closes again. A click opens a card without focusing it, so focus comes back
 /// to the button at the top of the page, and the page would scroll up after
-/// it. The next key lets go.
+/// it. The next key or press of the mouse lets go.
 class PcPageHold with RouteAware {
   ModalRoute<dynamic>? _route;
   bool _holding = false;
+  bool _listening = false;
 
   bool get holding => _holding;
 
@@ -26,23 +28,43 @@ class PcPageHold with RouteAware {
 
   @override
   void didPushNext() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
+    _listen(false);
     _holding = true;
   }
 
   @override
-  void didPopNext() => HardwareKeyboard.instance.addHandler(_onKey);
+  void didPopNext() => _listen(true);
+
+  void _listen(bool on) {
+    if (on == _listening) return;
+    _listening = on;
+    final keyboard = HardwareKeyboard.instance;
+    final pointers = GestureBinding.instance.pointerRouter;
+    if (on) {
+      keyboard.addHandler(_onKey);
+      pointers.addGlobalRoute(_onPointer);
+    } else {
+      keyboard.removeHandler(_onKey);
+      pointers.removeGlobalRoute(_onPointer);
+    }
+  }
+
+  void _letGo() {
+    _holding = false;
+    _listen(false);
+  }
 
   bool _onKey(KeyEvent event) {
-    if (event is KeyDownEvent) {
-      _holding = false;
-      HardwareKeyboard.instance.removeHandler(_onKey);
-    }
+    if (event is KeyDownEvent) _letGo();
     return false;
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) _letGo();
   }
 
   void dispose() {
     routeLifecycleObserver.unsubscribe(this);
-    HardwareKeyboard.instance.removeHandler(_onKey);
+    _listen(false);
   }
 }

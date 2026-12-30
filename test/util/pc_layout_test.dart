@@ -19,6 +19,7 @@ import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/util/focus/input_mode_tracker.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
+import 'package:embx/util/wheel_scroll_controller.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -530,12 +531,17 @@ void main() {
     );
   }, variant: _windows);
 
-  group('a page that something opened over', () {
+  group('a page scrolled down when something opens over it', () {
     late PcPageHold hold;
+    late WheelScrollController scroll;
 
+    // Its button at the top takes the page back up with the focus, as Play
+    // does on a title's page.
     Future<void> openAndClose(WidgetTester tester) async {
       hold = PcPageHold();
+      scroll = WheelScrollController(stays: () => hold.holding);
       addTearDown(hold.dispose);
+      addTearDown(scroll.dispose);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
         MaterialApp(
@@ -544,31 +550,60 @@ void main() {
           home: Builder(
             builder: (context) {
               hold.follow(context);
-              return const Focus(autofocus: true, child: Text('Page'));
+              return SingleChildScrollView(
+                controller: scroll,
+                child: SizedBox(
+                  height: 3000,
+                  child: Focus(
+                    autofocus: true,
+                    onFocusChange: (focused) {
+                      if (!focused) return;
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => scroll.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                        ),
+                      );
+                    },
+                    child: const Text('Play'),
+                  ),
+                ),
+              );
             },
           ),
         ),
       );
-      expect(hold.holding, isFalse);
+      await tester.pumpAndSettle();
+      scroll.jumpTo(400);
       navigator.currentState!.push(
-        MaterialPageRoute<void>(builder: (_) => const Text('Trailer')),
+        MaterialPageRoute<void>(
+          builder: (_) => const Focus(autofocus: true, child: Text('Trailer')),
+        ),
       );
       await tester.pumpAndSettle();
       navigator.currentState!.pop();
       await tester.pumpAndSettle();
     }
 
-    testWidgets('scrolls to the focus on a TV', (tester) async {
+    testWidgets('follows the focus on a TV', (tester) async {
       _asTv();
       await openAndClose(tester);
-      expect(hold.holding, isFalse);
+      expect(scroll.offset, 0);
     }, variant: _android);
 
     testWidgets('stays put on Windows until a key is pressed', (tester) async {
       _asTv();
       await openAndClose(tester);
-      expect(hold.holding, isTrue);
+      expect(scroll.offset, 400);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      expect(hold.holding, isFalse);
+    }, variant: _windows);
+
+    testWidgets('or the mouse is', (tester) async {
+      _asTv();
+      await openAndClose(tester);
+      await tester.tapAt(const Offset(300, 300));
       expect(hold.holding, isFalse);
     }, variant: _windows);
   });

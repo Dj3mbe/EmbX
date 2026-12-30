@@ -1840,7 +1840,7 @@ class _FirstScreenScroll extends ScrollController {
   ) => PlatformDetection.isPc
       ? _FirstScreenWheelPosition(
           firstScreen,
-          pageHold,
+          stays: () => pageHold.holding,
           physics: physics,
           context: context,
           oldPosition: oldPosition,
@@ -1876,8 +1876,8 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext
 class _FirstScreenWheelPosition extends WheelScrollPosition
     with _HoldsFirstScreen {
   _FirstScreenWheelPosition(
-    this.firstScreen,
-    this.pageHold, {
+    this.firstScreen, {
+    super.stays,
     required super.physics,
     required super.context,
     super.oldPosition,
@@ -1885,16 +1885,10 @@ class _FirstScreenWheelPosition extends WheelScrollPosition
 
   @override
   final GlobalKey firstScreen;
-  final PcPageHold pageHold;
-
-  @override
-  bool get _held => pageHold.holding;
 }
 
 mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
   GlobalKey get firstScreen;
-
-  bool get _held => false;
 
   @override
   Future<void> ensureVisible(
@@ -1906,7 +1900,6 @@ mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
         ScrollPositionAlignmentPolicy.explicit,
     RenderObject? targetRenderObject,
   }) {
-    if (_held) return Future<void>.value();
     final top = firstScreen.currentContext?.findRenderObject();
     RenderObject? node = object;
     while (node != null && node != top) {

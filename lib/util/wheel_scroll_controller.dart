@@ -12,6 +12,7 @@ import 'scroll_sensitivity_binding.dart';
 class WheelScrollController extends ScrollController {
   WheelScrollController({
     this.landing,
+    this.stays,
     super.initialScrollOffset,
     super.keepScrollOffset,
   });
@@ -19,6 +20,9 @@ class WheelScrollController extends ScrollController {
   /// Where a notch that would go from [from] to [to] stops instead, for a list
   /// that only rests at certain places.
   final double Function(double from, double to)? landing;
+
+  /// Whether the page keeps its place for now, whatever takes the focus.
+  final bool Function()? stays;
 
   /// Where a running glide will stop, or null when there isn't one.
   double? get glideTarget {
@@ -37,6 +41,7 @@ class WheelScrollController extends ScrollController {
           context: context,
           oldPosition: oldPosition,
           landing: landing,
+          stays: stays,
         )
       : super.createScrollPosition(physics, context, oldPosition);
 }
@@ -49,9 +54,22 @@ class WheelScrollPosition extends ScrollPositionWithSingleContext {
     required super.context,
     super.oldPosition,
     this.landing,
+    this.stays,
   });
 
   final double Function(double from, double to)? landing;
+  final bool Function()? stays;
+
+  // The wheel and a dragged bar don't come through here, only what follows
+  // the focus.
+  @override
+  Future<void> animateTo(
+    double to, {
+    required Duration duration,
+    required Curve curve,
+  }) => stays?.call() ?? false
+      ? Future<void>.value()
+      : super.animateTo(to, duration: duration, curve: curve);
 
   /// Trackpoints and high resolution wheels also report as a mouse, in steps
   /// smaller than this. They're already smooth, so a glide would only add lag.
