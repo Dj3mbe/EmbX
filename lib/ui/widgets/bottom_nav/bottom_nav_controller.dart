@@ -77,6 +77,7 @@ class BottomNavController extends ChangeNotifier {
 
   String? get userImageUrl => _userImageUrl;
   String get userName => _userName;
+  bool get isAdmin => _userRepo.currentUser?.isAdministrator ?? false;
 
   /// Name of the server the user is signed in to, when it is known.
   String? get serverName {

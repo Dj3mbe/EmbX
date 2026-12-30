@@ -151,6 +151,7 @@ class SettingsPreviewController extends ChangeNotifier {
     'detailsBackgroundBlurAmount': SettingsPreviewScene.details,
     'pref_detail_show_technical_details': SettingsPreviewScene.details,
     'pref_detail_show_full_date': SettingsPreviewScene.details,
+    'pref_detail_full_descriptions': SettingsPreviewScene.details,
     'pref_detail_expanded_tabs': SettingsPreviewScene.details,
     'detailMetadataOrderTv': SettingsPreviewScene.details,
     'detailMetadataOrderMobile': SettingsPreviewScene.details,

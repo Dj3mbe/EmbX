@@ -729,6 +729,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         l10n.expandedTabs,
         subtitle: l10n.expandedTabsSubtitle,
       ),
+    if (PlatformDetection.useMobileUi)
+      details.leaf(
+        'pref_detail_full_descriptions',
+        l10n.detailFullDescriptions,
+        subtitle: l10n.detailFullDescriptionsSubtitle,
+        keywords: ['synopsis', 'overview', 'more'],
+      ),
     details.leaf(
       'pref_detail_show_technical_details',
       l10n.showTechnicalDetails,

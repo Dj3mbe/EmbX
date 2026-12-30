@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
+import '../screens/detail/phone/phone_detail_parts.dart';
+import '../theme/focus_foreground.dart';
+import 'embx_spinner.dart';
 import 'overlay_sheet.dart';
 import 'settings/embx_settings_style.dart';
 
@@ -47,6 +51,8 @@ class LoginScaffold extends StatelessWidget {
                 Container(
                   decoration: PlatformDetection.isTV
                       ? EmbxPanel.decoration(radius: _kCardRadius)
+                      : PlatformDetection.useMobileUi
+                      ? LoginPhoneCard.decoration()
                       : BoxDecoration(
                           color: cardColor,
                           borderRadius: AppRadius.circular(_kCardRadius),
@@ -81,6 +87,18 @@ class LoginBackdrop extends StatelessWidget {
         body: EmbxSettingsCanvas(child: SafeArea(child: child)),
       );
     }
+    if (PlatformDetection.useMobileUi) {
+      return Scaffold(
+        backgroundColor: LoginPhoneCard.page,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const PhoneGlow(),
+            SafeArea(child: child),
+          ],
+        ),
+      );
+    }
     final isEmbx = ThemeRegistry.active.id == ThemeRegistry.embxId;
     final gradientColors = isEmbx
         ? const [Color(0xFF0a0a0a), Color(0xFF1a1a2e), Color(0xFF16213e)]
@@ -100,6 +118,280 @@ class LoginBackdrop extends StatelessWidget {
         ),
         child: SafeArea(child: child),
       ),
+    );
+  }
+}
+
+/// The TV canvas's glow of the accent from above the top, on a phone.
+class PhoneGlow extends StatelessWidget {
+  const PhoneGlow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColorScheme.accent;
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -1.16),
+            radius: 1.3,
+            colors: [
+              accent.withValues(alpha: 0.22),
+              accent.withValues(alpha: 0.07),
+              accent.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.45, 1],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A sign-in page on a phone: the logo over [child], or beside it when the
+/// phone is on its side.
+class LoginPhonePage extends StatelessWidget {
+  const LoginPhonePage({
+    super.key,
+    required this.child,
+    this.logoHeight = 132,
+    this.onBack,
+    this.footer,
+  });
+
+  final Widget child;
+  final double logoHeight;
+  final VoidCallback? onBack;
+  final Widget? footer;
+
+  static const _contentWidth = 440.0;
+  static const _backHeight = 58.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final back = onBack == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: PhoneRoundButton(
+              icon: Icons.arrow_back,
+              label: AppLocalizations.of(context).back,
+              onTap: onBack!,
+            ),
+          );
+    final logo = Image.asset(
+      'assets/images/logo_and_text.png',
+      height: logoHeight,
+    );
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _contentWidth),
+      child: child,
+    );
+    return LoginBackdrop(
+      child: LayoutBuilder(
+        builder: (context, constraints) => PhoneDetail.isWide(context)
+            ? Stack(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(child: logo),
+                            if (footer case final footer?) ...[
+                              const SizedBox(height: 20),
+                              footer,
+                            ],
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(8, 16, 28, 16),
+                            child: content,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  ?back,
+                ],
+              )
+            : SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            height: _backHeight,
+                            child: back == null
+                                ? null
+                                : Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: back,
+                                  ),
+                          ),
+                          if (onBack == null) const SizedBox(height: 34),
+                          logo,
+                          const SizedBox(height: 40),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: content,
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: footer,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// A server, or Add Server, on a phone's sign-in page.
+class LoginPhoneCard extends StatelessWidget {
+  const LoginPhoneCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.onLongPress,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Edged in the accent, for the likeliest pick.
+  final bool highlighted;
+
+  static const _radius = 16.0;
+
+  static bool get _embx => ThemeRegistry.active.id == ThemeRegistry.embxId;
+  static Color get page => _embx ? Colors.black : AppColorScheme.background;
+  static Color get ink => _embx ? Colors.white : AppColorScheme.onSurface;
+
+  static BoxDecoration decoration() => BoxDecoration(
+    color: ink.withValues(alpha: 0.045),
+    borderRadius: BorderRadius.circular(_radius),
+    border: Border.all(color: ink.withValues(alpha: 0.12)),
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: ink.withValues(alpha: highlighted ? 0.07 : 0.045),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_radius),
+        side: BorderSide(
+          color: highlighted
+              ? AppColorScheme.accent.withValues(alpha: 0.6)
+              : ink.withValues(alpha: 0.12),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, size: 25, color: AppColorScheme.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink.withValues(alpha: 0.6),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right,
+                size: 21,
+                color: ink.withValues(alpha: 0.78),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The pill that sends a phone's sign-in form. Busy, it shows a spinner.
+class LoginPhoneButton extends StatelessWidget {
+  const LoginPhoneButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.focusNode,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final FocusNode? focusNode;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = AppColorScheme.buttonFocused;
+    final text = readableOnFocusFill(fill);
+    return FilledButton(
+      focusNode: focusNode,
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: fill,
+        foregroundColor: text,
+        disabledBackgroundColor: fill.withValues(alpha: 0.5),
+        disabledForegroundColor: text,
+        minimumSize: const Size.fromHeight(50),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      child: busy
+          ? SizedBox.square(
+              dimension: 20,
+              child: EmbxSpinner(strokeWidth: 2, color: text),
+            )
+          : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }

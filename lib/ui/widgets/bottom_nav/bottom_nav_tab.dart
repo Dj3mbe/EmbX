@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../local_avatar_image.dart';
 import '../unread_badge.dart';
 import 'bottom_nav_metrics.dart';
 import '../user_avatar_image.dart';
@@ -102,6 +103,7 @@ class BottomNavTabCell extends StatelessWidget {
 }
 
 /// The signed in user's picture, falling back to their initial.
+/// The avatar picked on this device, or the account's own picture.
 class BottomNavAvatar extends StatelessWidget {
   final String? imageUrl;
   final String name;
@@ -145,7 +147,10 @@ class BottomNavAvatar extends StatelessWidget {
       ),
       child: ClipOval(
         clipBehavior: AppColorScheme.isPixel ? Clip.none : Clip.antiAlias,
-        child: UserAvatarImage(url: url, size: size, fallback: fallback),
+        child: LocalAvatarImage(
+          size: size,
+          fallback: UserAvatarImage(url: url, size: size, fallback: fallback),
+        ),
       ),
     );
   }

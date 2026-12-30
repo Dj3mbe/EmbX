@@ -2317,6 +2317,12 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  /// Phones and tablets: descriptions open in full, without More.
+  static final detailFullDescriptions = Preference(
+    key: 'pref_detail_full_descriptions',
+    defaultValue: false,
+  );
+
   /// When on, the details screen hands remote trailers to the system, the
   /// YouTube app on TV or the browser elsewhere, instead of the in-app
   /// player. Local trailers are server files only this app can stream, so

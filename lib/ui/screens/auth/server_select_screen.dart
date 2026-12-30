@@ -416,6 +416,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   Widget build(BuildContext context) {
     final servers = _serverRepo.servers;
     final l10n = AppLocalizations.of(context);
+    if (PlatformDetection.useMobileUi) return _buildPhone(l10n, servers);
 
     return LoginScaffold(
       header: Padding(
@@ -566,17 +567,94 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     );
   }
 
+  Widget _buildPhone(AppLocalizations l10n, List<Server> servers) {
+    final version = AppBeta.label(_deviceInfo.appVersion);
+    return LoginPhonePage(
+      footer: Text(
+        l10n.appVersionFooter(version),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: _loginForeground(0.5), fontSize: 12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.pickServer,
+                    style: TextStyle(
+                      color: _loginForeground(1),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (_isDiscovering || _isConnecting)
+                  const SizedBox.square(
+                    dimension: 18,
+                    child: EmbxSpinner(strokeWidth: 2),
+                  ),
+              ],
+            ),
+          ),
+          for (final (i, server) in servers.indexed)
+            LoginPhoneCard(
+              icon: Icons.dns_rounded,
+              title: server.name,
+              subtitle: server.displayAddress ?? server.address,
+              highlighted: i == 0,
+              onTap: () => _openServer(server),
+              onLongPress: () => _deleteServer(server),
+            ),
+          for (final (i, server) in _discoveredServers.indexed)
+            LoginPhoneCard(
+              icon: Icons.dns_rounded,
+              title: server.name,
+              subtitle: l10n.serverOnYourNetwork,
+              highlighted: servers.isEmpty && i == 0,
+              onTap: _isConnecting ? null : () => _connectToDiscovered(server),
+            ),
+          LoginPhoneCard(
+            icon: Icons.add,
+            title: l10n.addServer,
+            subtitle: l10n.addServerButtonSubtitle,
+            onTap: _isConnecting ? null : _showAddServerDialog,
+          ),
+          if (_errorMessage case final message?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
+              child: Text(
+                message,
+                style: TextStyle(color: _loginErrorColor, fontSize: 14),
+              ),
+            ),
+          if (_untrustedAddress != null)
+            _buildFooterActionButton(
+              onPressed: _isConnecting ? null : _allowSelfSignedAndRetry,
+              icon: const Icon(Icons.gpp_maybe_outlined, size: 16),
+              label: l10n.settingsAllowSelfSignedCerts,
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openServer(Server server) {
+    // Opening a server while one is being removed could sign in
+    // before the removal's sign-out ends.
+    if (_removingServer) return;
+    context.go('${Destinations.server}?serverId=${server.id}');
+  }
+
   Widget _buildSavedServerTile(Server server, {FocusNode? focusNode}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: _FocusableTile(
         focusNode: focusNode,
-        onTap: () {
-          // Opening a server while one is being removed could sign in
-          // before the removal's sign-out ends.
-          if (_removingServer) return;
-          context.go('${Destinations.server}?serverId=${server.id}');
-        },
+        onTap: () => _openServer(server),
         onLongPress: () => _deleteServer(server),
         child: Row(
           children: [

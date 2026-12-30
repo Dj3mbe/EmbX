@@ -233,6 +233,14 @@ class _DetailsScreenSettingsScreenState
               _SectionHeader(l10n.mediaDetailsAndSpoilers),
               adaptiveListSection(
                 children: [
+                  if (PlatformDetection.useMobileUi)
+                    SwitchPreferenceTile(
+                      key: const ValueKey('pref_detail_full_descriptions'),
+                      preference: UserPreferences.detailFullDescriptions,
+                      title: l10n.detailFullDescriptions,
+                      subtitle: l10n.detailFullDescriptionsSubtitle,
+                      icon: Icons.notes,
+                    ),
                   _TvSettingsListTile(
                     previewKey: detailMetadataLayout.orderPreference.key,
                     leading: const Icon(Icons.view_headline_outlined),
