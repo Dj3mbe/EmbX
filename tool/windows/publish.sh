@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Puts a Windows installer on the release everyone installs it from, so that its
 # address keeps giving a whole installer whatever fails on the way. The version
-# before stays beside it. $1: the installer, $2: its version, $3: its commit.
+# before stays beside it. $1: the installer, $2: its version, $3: its commit,
+# which the release names. The tag can only be on the branch's last commit, since
+# a run may not tag an earlier one whose workflows differ.
 set -euo pipefail
 file=$1 version=$2 commit=$3
 tag=embx-windows
@@ -48,10 +50,11 @@ if gh api "$repo/releases/tags/$tag" > "$work/release" 2> "$work/error"; then
   fi
   # The app reads the version off the title, so it changes after the file has.
   gh api -X PATCH "$repo/releases/$id" -f name="$title" -f body="$notes" -F prerelease=true -f make_latest=false --silent
-  gh api -X PATCH "$repo/git/refs/tags/$tag" -f sha="$commit" -F force=true --silent
+  gh api -X PATCH "$repo/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true --silent ||
+    echo "::warning::The tag stays on the version before. The download is the new one"
 elif grep -q 'HTTP 404' "$work/error"; then
   # A pre-release is never the latest one, which is the TV's.
-  gh release create "$tag" "$file" --prerelease --latest=false --target "$commit" --title "$title" --notes "$notes"
+  gh release create "$tag" "$file" --prerelease --latest=false --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 else
   cat "$work/error"
   exit 1
