@@ -143,6 +143,11 @@
       "Phones: a new Calendar page",
       "Phones: new sign-in pages and a shorter avatar menu",
       "Phones: a new switch, Show Full Descriptions, shows the whole text without tapping More, plus other small improvements"
+    ],
+    "EmbX Dec 30 v3": [
+      "Phones: Settings is tidier, with the preview only where it helps",
+      "Phones: Subtitle Customization always shows how your subtitles will look",
+      "The \"Exit EmbX?\" box now uses the correct font on TVs and phones"
     ]
   }
 }
