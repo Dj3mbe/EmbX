@@ -95,15 +95,6 @@ void main() {
     for (var i = 0; i < 24; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    final banner = tester.state(find.byType(AppUpdateBanner));
-    expect(
-      'pc ${PlatformDetection.isPc}, '
-      'at ${router.routerDelegate.currentConfiguration.uri}, '
-      'focus ${FocusManager.instance.primaryFocus}, '
-      'pills ${find.byType(StatusBannerPill).evaluate().length}, '
-      'banner $banner',
-      '',
-    );
     expect(find.byType(EmbxPickerCard), findsOneWidget);
     expect(find.textContaining('2.3.3'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));

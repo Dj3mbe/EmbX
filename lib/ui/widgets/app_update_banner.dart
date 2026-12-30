@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -93,9 +92,7 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
       setState(() => _update = update);
       _entrance.forward();
       _autoDismissTimer = Timer(_autoDismissDuration, _dismiss);
-    } catch (error) {
-      _step = '$error';
-    }
+    } catch (_) {}
   }
 
   /// A window on Windows gets the card a TV's updater asks with, in the app's
@@ -103,16 +100,15 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
   /// each other and would take the card with them, so it waits for Home. Never
   /// over a video.
   Future<void> _offerPcUpdate(DesktopUpdateInfo update) async {
-    _step = 'offered';
     _onPcPage();
     while (!_canOfferPcUpdate) {
       final moved = _pcPageMoved = Completer<void>();
       await moved.future;
       if (!mounted) return;
     }
-    _step = 'at Home';
+    // Home is named before it's drawn, while the page it replaces is still up.
+    await WidgetsBinding.instance.endOfFrame;
     await EmbxWhatsNew.homeHasFocus();
-    _step = 'focused';
     if (!mounted) return;
     if (!_canOfferPcUpdate) return _offerPcUpdate(update);
     final page = _router.routerDelegate.navigatorKey.currentContext;
@@ -120,16 +116,6 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
     await showPcUpdate(page, update);
   }
 
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(FlagProperty('reachedHome', value: _reachedHome, ifTrue: 'reached Home', ifFalse: 'before Home'))
-      ..add(DiagnosticsProperty('waits', _pcPageMoved))
-      ..add(StringProperty('step', _step));
-  }
-
-  String _step = 'none';
   bool _reachedHome = false;
   Completer<void>? _pcPageMoved;
 
