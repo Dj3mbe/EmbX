@@ -67,7 +67,7 @@ void main() {
     expect(choices.selectedIndex, 4);
   });
 
-  test("without a language the list keeps the file's order", () async {
-    expect(order(await load()), [2, 3, 4, 5]);
+  test("without a language the app's own comes first", () async {
+    expect(order(await load()), [3, 5, 2, 4]);
   });
 }

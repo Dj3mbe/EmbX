@@ -62,11 +62,12 @@ class TrackChoices {
             }).toList(),
             preferredSecondaryLanguage,
           )
-        : subtitlesWithLanguageFirst(
-            sortedSubtitleStreams(streams),
-            GetIt.instance<UserPreferences>().get(
+        : viewerSubtitleOrder(
+            streams,
+            language: GetIt.instance<UserPreferences>().get(
               UserPreferences.defaultSubtitleLanguage,
             ),
+            appLanguage: l10n.localeName,
           );
 
     final int? currentStreamIndex;
