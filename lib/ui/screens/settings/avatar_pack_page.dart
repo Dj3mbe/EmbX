@@ -495,24 +495,23 @@ class _Avatar extends StatelessWidget {
   final double dim;
 
   @override
-  Widget build(BuildContext context) => Image(
-    image: ResizeImage(AssetImage(avatarAsset(id)), width: decodeWidth),
-    width: size,
-    height: size,
-    filterQuality: FilterQuality.medium,
-    excludeFromSemantics: true,
-    // Blended as the picture is painted, which needs no layer of its own.
-    color: dim == 0 ? null : Colors.black.withValues(alpha: dim),
-    colorBlendMode: BlendMode.srcATop,
-    // Its place holds until it's decoded, so running past them stays even.
-    frameBuilder: (context, child, frame, _) => frame == null
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
+  Widget build(BuildContext context) => ClipOval(
+    child: Image(
+      image: ResizeImage(AssetImage(avatarAsset(id)), width: decodeWidth),
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+      // Blended as the picture is painted, which needs no layer of its own.
+      color: dim == 0 ? null : Colors.black.withValues(alpha: dim),
+      colorBlendMode: BlendMode.srcATop,
+      // Its place holds until it's decoded, so running past them stays even.
+      frameBuilder: (context, child, frame, _) => frame == null
+          ? ColoredBox(
               color: AppColorScheme.onSurface.withValues(alpha: 0.08),
-            ),
-            child: child,
-          )
-        : child,
+              child: child,
+            )
+          : child,
+    ),
   );
 }
