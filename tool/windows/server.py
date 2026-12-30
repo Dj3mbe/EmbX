@@ -26,7 +26,7 @@ def asked(what): print(f'   {stamp()} server: film from {what}', flush=True)
 views = "VIEWS = [('4', 'Movies', 'movies'), ('7756', 'TV Shows', 'tvshows'), ('5000', 'Collections', 'boxsets')]\n"
 assert code.count(views) == 1
 code = code.replace(views, """VIEWS = [('5000', 'Collections', 'boxsets'), ('4', 'Movies', 'movies'), ('3342', 'Movies (4K/DV/HDR)', 'movies'), ('4571', 'Movies (Anime)', 'movies'),
-         ('4918', 'Movies (Kids)', 'movies'), ('4920', 'Movies (Remux)', 'movies'), ('6001', 'Playlists', 'playlists'), ('6002', 'Sports (PPV)', 'homevideos'),
+         ('4918', 'Movies (Kids)', 'movies'), ('6', 'Movies (Remux)', 'movies'), ('6001', 'Playlists', 'playlists'), ('6002', 'Sports (PPV)', 'homevideos'),
          ('6003', 'Sports (Replay)', 'homevideos'), ('7756', 'TV Shows', 'tvshows'), ('7757', 'TV Shows (Anime)', 'tvshows'), ('7758', 'TV Shows (Kids)', 'tvshows')]
 """)
 

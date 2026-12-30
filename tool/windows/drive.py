@@ -14,7 +14,8 @@ app = None
 
 
 def window():
-    return user32.FindWindowW(None, 'EmbX')
+    # By its class, since the title names the film while one plays.
+    return user32.FindWindowW('FLUTTER_RUNNER_WIN32_WINDOW', None)
 
 
 def client():
@@ -166,6 +167,14 @@ def do(step):
         case ('set', key, value): close(); keep(key, value); start()
         case ('forget', *keys): close(); forget(keys); start()
         case ('bar',): bar()
+        case ('drag', *points):
+            move(*points[0]); user32.mouse_event(2, 0, 0, 0, 0)
+            for point in points[1:]: move(*point)
+            user32.mouse_event(4, 0, 0, 0, 0)
+        case ('double', x, y): do(('click', x, y)); time.sleep(.08); do(('click', x, y))
+        case ('title',): title()
+        case ('older', version): close(); older(version); start()
+        case ('updated', version): updated(version)
 
 
 def keep(key, value):
@@ -182,6 +191,51 @@ def forget(keys):
         gone = [name for name in saved if any(name.startswith(f'flutter.{key}') for key in keys)]
         for name in gone: del saved[name]
         file.write_text(json.dumps(saved), encoding='utf-8'); print(f'forgot {gone}', flush=True)
+
+
+def title():
+    text = ctypes.create_unicode_buffer(200); user32.GetWindowTextW(window(), text, 200)
+    left, top, width, height = client()
+    full = (width, height) == (user32.GetSystemMetrics(0), user32.GetSystemMetrics(1))
+    print(f'   title "{text.value}", page {width}x{height} at {left},{top}, {"full screen" if full else "a window"}', flush=True)
+
+
+def version():
+    """The version EmbX.exe carries, read off its version block."""
+    data = pathlib.Path(sys.argv[1]).read_bytes(); at = data.index('ProductVersion'.encode('utf-16-le'))
+    return data[at + 30:at + 80].decode('utf-16-le', 'ignore').strip('\0').split('\0')[0].split('+')[0]
+
+
+def older(name):
+    """Makes the installed copy say it is an older version, for its updater."""
+    now = version(); assert len(now) == len(name), now
+    file = pathlib.Path(sys.argv[1])
+    file.write_bytes(file.read_bytes().replace(now.encode('utf-16-le'), name.encode('utf-16-le')))
+    print(f'{now} now says {version()}', flush=True)
+
+
+class Reopened:
+    """The copy an update opened, which this did not start itself."""
+    returncode = None
+    def poll(self): return None if window() else 1
+    def wait(self, seconds): time.sleep(5); return 0
+    def kill(self): subprocess.run(['taskkill', '/f', '/im', 'EmbX.exe'])
+
+
+def updated(older_name):
+    """Waits for an update to replace the app and open it again."""
+    global app
+    began = time.time()
+    while app.poll() is None:
+        if time.time() - began > 120: missing.append('the app closing to update'); return show('NOT UPDATED')
+        time.sleep(.5)
+    print(f'closed to update after {time.time() - began:.0f}s', flush=True)
+    while not window():
+        if time.time() - began > 240: sys.exit('the update did not open EmbX again')
+        time.sleep(.5)
+    print(f'open again after {time.time() - began:.0f}s, version {version()}', flush=True)
+    if version() == older_name: missing.append('a new version')
+    app = Reopened(); user32.SetForegroundWindow(window())
 
 
 def bar():
