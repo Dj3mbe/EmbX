@@ -1,5 +1,5 @@
 """The made-up server of tool/pictures, printing what the app reports while it plays."""
-import json, pathlib, sys, time
+import http.server, json, pathlib, ssl, sys, threading, time
 source = pathlib.Path(__file__).parent.parent / 'pictures' / 'server.py'
 sys.path.insert(0, str(source.parent))
 code = source.read_text(encoding='utf-8')
@@ -64,5 +64,30 @@ code = code.replace(answer, "try: hold(); self.route(method)")
 def hold():
     if pathlib.Path('slow').exists(): time.sleep(1.5)
 
+
+# The trailer's stream, and a stand-in for YouTube that hands it out.
+stream = "        if p == '/System/Ping'"
+assert code.count(stream) == 1
+code = code.replace(stream, """        if p.startswith('/hls_variant/'):
+            print(f'   {stamp()} server: trailer {p}', flush=True)
+            return self.file(ART + p, 'video/mp2t' if p.endswith('.ts') else 'application/vnd.apple.mpegurl')
+""" + stream)
+
+
+class YouTube(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        told = json.dumps({'playabilityStatus': {'status': 'OK'}, 'videoDetails': {'title': 'Trailer', 'lengthSeconds': '40', 'author': 'Sample'},
+                           'streamingData': {'hlsManifestUrl': 'http://127.0.0.1:8096/hls_variant/master.m3u8'}}).encode()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(told))); self.end_headers(); self.wfile.write(told)
+
+
+if pathlib.Path('youtube.pem').exists():
+    youtube = http.server.ThreadingHTTPServer(('127.0.0.1', 443), YouTube)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain('youtube.pem')
+    youtube.socket = context.wrap_socket(youtube.socket, server_side=True)
+    threading.Thread(target=youtube.serve_forever, daemon=True).start()
 
 exec(compile(code, str(source), 'exec'))

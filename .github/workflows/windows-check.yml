@@ -52,10 +52,22 @@ jobs:
             choco install ffmpeg -y --no-progress | Out-Null
             ffmpeg -v error -y -i art/film.mkv -an -c copy art/silent.mkv
           }
+          # A trailer to play where YouTube turns this machine away.
+          if (-not (Test-Path art/hls_variant/trailer.m3u8)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            New-Item art/hls_variant -ItemType Directory -Force | Out-Null
+            ffmpeg -v error -y -i art/film.mkv -t 40 -map 0:v:0 -c copy -f hls -hls_time 4 -hls_list_size 0 art/hls_variant/trailer.m3u8
+            Set-Content art/hls_variant/master.m3u8 "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS=`"avc1.640028`"`ntrailer.m3u8"
+          }
+          $cert = New-SelfSignedCertificate -DnsName www.youtube.com -CertStoreLocation Cert:\LocalMachine\My
+          Export-Certificate $cert -FilePath youtube.cer | Out-Null
+          Import-Certificate youtube.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Export-PfxCertificate $cert -FilePath youtube.pfx -Password (ConvertTo-SecureString made-up -AsPlainText -Force) | Out-Null
+          & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -in youtube.pfx -out youtube.pem -nodes -passin pass:made-up
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $server = Start-Process python '-u', 'tool/windows/server.py', 'art', 'art/silent.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
           python -u tool/windows/drive.py "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe"
           $code = $LASTEXITCODE
           Stop-Process $server
-          Get-Content server.log -Tail 120
+          Get-Content server.log -Tail 160
           exit $code

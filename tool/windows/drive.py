@@ -189,6 +189,9 @@ def do(step):
         case ('slow', on): pathlib.Path('slow').touch() if on else pathlib.Path('slow').unlink(missing_ok=True)
         case ('when', text, seconds): when(text, seconds)
         case ('youtube', video): youtube(video)
+        case ('stand in', on): stand_in(on)
+        case ('browser',): browser()
+        case ('steady', x, first, second): steady(x, first, second)
 
 
 def when(text, seconds):
@@ -212,6 +215,33 @@ def youtube(video):
         play = told.get('playabilityStatus', {}); visitor = told.get('responseContext', {}).get('visitorData')
         print(f"   YouTube: {play.get('status')} {play.get('reason', '')}, a stream: {'hlsManifestUrl' in told.get('streamingData', {})}", flush=True)
         if play.get('status') == 'OK': return
+
+
+def steady(x, first, second):
+    """The stretches down the window that change as the mouse goes from one row
+    to another. Two rows changing is the highlight; more is the list moving."""
+    move(x, first); time.sleep(.6); before = grab()
+    move(x, second); time.sleep(.6); change = numpy.asarray(ImageChops.difference(before, grab()).convert('L')).astype(int)
+    high, found = change.shape[0], []
+    for y in numpy.nonzero((change > 24).sum(axis=1) > 2)[0]:
+        if found and y - found[-1][1] < 5: found[-1][1] = y
+        else: found.append([y, y])
+    print(f'   from {first} to {second} changes down: ' + ' '.join(f'{a / high:.3f}-{b / high:.3f}' for a, b in found), flush=True)
+
+
+def stand_in(on):
+    """Sends what the app asks YouTube to the made-up one, or lets it out."""
+    hosts = pathlib.Path(os.environ['SystemRoot'], 'System32/drivers/etc/hosts'); line = '\n127.0.0.1 www.youtube.com'
+    text = hosts.read_text().replace(line, ''); hosts.write_text(text + line if on else text)
+    subprocess.run(['ipconfig', '/flushdns'], capture_output=True)
+
+
+def browser():
+    """Whether a web browser opened, which is then closed."""
+    names = ['msedge.exe', 'chrome.exe', 'firefox.exe']; running = subprocess.run(['tasklist'], capture_output=True, text=True).stdout.lower()
+    print('   browsers open: ' + (', '.join(name for name in names if name in running) or 'none'), flush=True)
+    for name in names: subprocess.run(['taskkill', '/f', '/im', name], capture_output=True)
+    user32.SetForegroundWindow(window())
 
 
 def keep(key, value):

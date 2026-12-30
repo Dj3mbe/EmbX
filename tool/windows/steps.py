@@ -87,5 +87,10 @@ CARD = [
     ('youtube', 'Way9Dexny3w'),
     *(step for slow in (False, True) for step in (('slow', slow), ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'an older copy opened, slow server ' + str(slow)), ('key', 'esc'), ('wait', 1))), ('slow', False),
 ]
-STEPS = [*SIGN_IN, *CARD]
+STEPS = [
+    *SIGN_IN, ('stand in', True), *PLAIN, *SEARCH, ('marks', .58), *(step for n in range(9) for step in (('move', .16 + n * .04, .58), ('wait', .7), ('read', 0, .54, 1, .66))),
+    ('move', .5, .3), *(step for n in range(1, 6) for step in (('wheel', -1), ('wait', 1), ('show', f'the page {n} down'))), ('wheel', 20), ('wait', 1),
+    ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .82),
+    ('click', .1, .58), ('wait', 10), *on(.8, .91), ('wait', 1), ('show', 'the playback menu'), *(('steady', .8, y, y + .07) for y in (.35, .42, .49, .56, .63, .7)), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 4), ('show', 'back on the page'),
+]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
