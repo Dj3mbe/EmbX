@@ -466,23 +466,21 @@ class _GlassTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = prefs.get(UserPreferences.selectedGlass);
-    return SizedBox(
-      width: 146,
-      child: _PanelTile(
-        height: 42,
-        current: false,
-        focusNode: focusNode,
-        onArrow: onArrow,
-        onTap: () => unawaited(prefs.set(UserPreferences.selectedGlass, !on)),
-        builder: (foreground) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Glass', style: TextStyle(fontSize: 17, color: foreground)),
-              EmbxSwitch(value: on, focused: focusNode.hasFocus),
-            ],
-          ),
+    return _PanelTile(
+      height: 42,
+      current: false,
+      focusNode: focusNode,
+      onArrow: onArrow,
+      onTap: () => unawaited(prefs.set(UserPreferences.selectedGlass, !on)),
+      builder: (foreground) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            Text('Glass', style: TextStyle(fontSize: 17, color: foreground)),
+            EmbxSwitch(value: on, focused: focusNode.hasFocus),
+          ],
         ),
       ),
     );
