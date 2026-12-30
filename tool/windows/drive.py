@@ -154,6 +154,8 @@ def do(step):
         case ('show', name): show(name)
         case ('reopen',): close(); start()
         case ('set', key, value): close(); keep(key, value); start()
+        case ('forget', *keys): close(); forget(keys); start()
+        case ('bar',): bar()
 
 
 def keep(key, value):
@@ -161,6 +163,22 @@ def keep(key, value):
     for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
         saved = json.loads(file.read_text(encoding='utf-8')); saved[f'flutter.{key}'] = value
         file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: {key} = {value}', flush=True)
+
+
+def forget(keys):
+    """Takes saved settings out while the app is closed, as if never saved."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        saved = json.loads(file.read_text(encoding='utf-8'))
+        gone = [name for name in saved if any(name.startswith(f'flutter.{key}') for key in keys)]
+        for name in gone: del saved[name]
+        file.write_text(json.dumps(saved), encoding='utf-8'); print(f'forgot {gone}', flush=True)
+
+
+def bar():
+    """The color of the window's own title bar."""
+    rect = wintypes.RECT(); user32.GetWindowRect(window(), ctypes.byref(rect))
+    middle, top = (rect.left + rect.right) // 2, rect.top + 14
+    print(f'   title bar {ImageGrab.grab((middle, top, middle + 1, top + 1)).convert("RGB").getpixel((0, 0))}', flush=True)
 
 
 def start():
