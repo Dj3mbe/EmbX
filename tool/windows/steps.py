@@ -126,4 +126,5 @@ BARE = [
 ]
 STEPS = [*SIGN_IN, *UPGRADE, *BARE]
 # With the card on opening and every copy: STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
+# The pages with no top bar alone: STEPS = [*SIGN_IN, *PLAIN, *BARE]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
