@@ -42,21 +42,6 @@ def player(device, spots):
     controls()
     if press('Subtitles', 'Upright subtitles'): shot(f'{device}-subtitles-upright')
     sh('input keyevent KEYCODE_BACK'); time.sleep(1)
-if want('phone', 'home'):
-    start('phone')
-    shot('phone-home'); side('phone-home'); exit_box('phone')
-    you(); shot('phone-you'); back()
-    if not tap('Libraries', 'text'): you(); tap('Libraries', 'text')
-    shot('phone-libraries'); back()
-    if tap('For You', 'text'):
-        shot('phone-for-you'); back()
-        tap('Movies', 'text'); shot('phone-movies-tab'); tap('TV Shows', 'text'); tap('Home', 'text')
-    swipe(1200); shot('phone-home-s1')
-    # Turned and back, the same rows are still there
-    side('phone-home-s1'); shot('phone-home-s1-back'); swipe(-2400)
-def by_title(name):
-    """The library in letter order, where the page has a button for it."""
-    if tap('Release Date', 'text', wait=3) and tap('Title', 'text'): shot(name); return True
 def show_filter():
     """On a phone the Filter button starts past the right edge, so the row is pulled along."""
     at = None if find('Filter', 'text') else find('Browse', 'text')
@@ -69,6 +54,21 @@ def exit_box(device):
         if find('Exit', 'text'):
             shot(f'{device}-exit'); sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
             return
+if want('phone', 'home'):
+    start('phone')
+    shot('phone-home'); side('phone-home')
+    you(); shot('phone-you'); back()
+    if not tap('Libraries', 'text'): you(); tap('Libraries', 'text')
+    shot('phone-libraries'); back()
+    if tap('For You', 'text'):
+        shot('phone-for-you'); back()
+        tap('Movies', 'text'); shot('phone-movies-tab'); tap('TV Shows', 'text'); tap('Home', 'text')
+    swipe(1200); shot('phone-home-s1')
+    # Turned and back, the same rows are still there
+    side('phone-home-s1'); shot('phone-home-s1-back'); swipe(-2400)
+def by_title(name):
+    """The library in letter order, where the page has a button for it."""
+    if tap('Release Date', 'text', wait=3) and tap('Title', 'text'): shot(name); return True
 def library(device, letter):
     """[letter] is where N is among the letters down the right side."""
     page('/library/4?name=Movies&kind=movies', f'{device}-library'); side(f'{device}-library')
@@ -114,7 +114,10 @@ def languages(device):
     back()
 if want('phone', 'library'):
     if ONLY: start('phone')
-    library('phone', (1045, 1300)); languages('phone'); search('phone')
+    library('phone', (1045, 1300)); search('phone')
+if want('phone', 'small'):
+    if ONLY: start('phone')
+    exit_box('phone'); languages('phone')
 if want('phone', 'title'):
     if ONLY: start('phone')
     page('/item/101', 'phone-movie-bright')

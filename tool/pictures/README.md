@@ -12,7 +12,7 @@ built for the emulator and thrown away.
   `pictures/`. Never lab or release. They are always kept as downloads on the run.
 - `only`: optional, comma separated, the groups to take besides the TV: `pages`,
   `home`, `library`, `title`,
-  `settings`, `previews`, `kept`, `player`.
+  `settings`, `previews`, `small`, `kept`, `player`.
 
 The run's summary lists every screen that changed. It fails if a TV screen did.
 Player screens move, so only what is on them is compared, not the picture.
