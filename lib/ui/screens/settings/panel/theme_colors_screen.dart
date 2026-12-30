@@ -184,6 +184,7 @@ class _PanelTile extends StatefulWidget {
     required this.builder,
     this.height = 55,
     this.autofocus = false,
+    this.edge,
   });
 
   final bool current;
@@ -191,6 +192,10 @@ class _PanelTile extends StatefulWidget {
   final Widget Function(Color foreground) builder;
   final double height;
   final bool autofocus;
+
+  /// The arrow with nothing past this tile. Left to Flutter, it would reach
+  /// for a color scrolled out of sight in one of the lists.
+  final LogicalKeyboardKey? edge;
 
   @override
   State<_PanelTile> createState() => _PanelTileState();
@@ -218,7 +223,9 @@ class _PanelTileState extends State<_PanelTile> {
           widget.onTap();
           return KeyEventResult.handled;
         }
-        return KeyEventResult.ignored;
+        return event.isActionable && event.logicalKey == widget.edge
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
       },
       child: GestureDetector(
         onTap: widget.onTap,
@@ -268,6 +275,7 @@ class _LookTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return _PanelTile(
       current: _current,
+      edge: LogicalKeyboardKey.arrowUp,
       onTap: () => unawaited(prefs.applyThemeLook(look)),
       builder: (foreground) => Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -298,6 +306,7 @@ class _GlassTile extends StatelessWidget {
     final on = prefs.get(UserPreferences.selectedGlass);
     return _PanelTile(
       current: on,
+      edge: LogicalKeyboardKey.arrowUp,
       onTap: () => unawaited(prefs.set(UserPreferences.selectedGlass, !on)),
       builder: (foreground) => Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -391,6 +400,9 @@ class _ColorList extends StatelessWidget {
                 height: 36,
                 current: isCurrent,
                 autofocus: autofocus && isCurrent,
+                edge: index == rows.length - 1
+                    ? LogicalKeyboardKey.arrowDown
+                    : null,
                 onTap: () => onPick(row.preset),
                 builder: (foreground) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
