@@ -41,10 +41,10 @@ SETTINGS = [
     ('press', 'Playback'), ('wait', 2), ('move', .5, .6), ('wheel', -20), ('wait', 2), ('press', 'Advanced'), ('wait', 2), ('press', 'Player'), ('wait', 2), ('move', .5, .3), ('wait', 1), ('show', 'the player page'),
     ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), ('show', 'about'),
 ]
-CHECK = [('press', 'Check for updates'), ('wait', 1.5), ('read', .3, .7, 1, 1), ('show', 'an update check')]
+CHECK = [('press', 'Check for updates'), ('wait', 3)]
 UPDATE = [
-    ('older', '1.0.001'), ('wait', 4), ('client', 1278, 672), ('wait', 24),
-    ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK,
+    ('older', '1.0.001'), ('wait', 10), ('client', 1278, 672), ('wait', 2), ('show', 'an older copy opens'), ('click', .4, .635), ('wait', 1),
+    ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK, ('show', 'an update'),
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), ('show', 'after the update'),
 ]
-STEPS = [*SIGN_IN, *LIBRARY, *HOME, *SEARCH, *FILM]
+STEPS = [*SIGN_IN, *LIBRARY, *COLLECTIONS, *HOME, *SEARCH, *FILM, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
