@@ -35,7 +35,7 @@ Future<void> showBottomNavbarHub({
       style: style,
       barHeight: barHeight,
       // On its side a phone has no height to leave the bar in view.
-      overBar: _isShort(context),
+      overBar: _isShort,
       builder: (sheetContext) {
         // The sheet outlives nothing it opens, so each action closes it first
         // and then runs against the bar's context.
