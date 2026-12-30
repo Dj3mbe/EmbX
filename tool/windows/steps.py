@@ -63,13 +63,15 @@ SECTIONS = [
     ('click', .955, .065), ('wait', 3), ('press', 'Appearance'), ('wait', 2), ('press', 'Home Sections'), ('wait', 3), ('show', 'Home Sections'), ('lights', 'its back arrow', .128, .07), ('click', .128, .07), ('wait', 2), ('see', 'Theme Colors'),
     ('press', 'Poster Size'), ('wait', 2), ('show', 'a pick list'), ('marks', .2), ('marks', .15), ('key', 'esc'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('reopen',), ('wait', 12), ('client', 1278, 672), ('wait', 2),
 ]
+CAST = [
+    ('client', 1000, 640), ('wait', 3), ('show', 'the cast in a small window'), ('marks', .75), ('lights', 'the cast arrow', .963, .75), ('click', .963, .75), ('wait', 2), ('marks', .75), ('read', 0, .6, 1, 1), ('click', .05, .75), ('wait', 2), ('marks', .75), ('client', 1278, 672), ('wait', 3),
+]
+def louder(text): return ('beside', text, .045), ('wait', 1), ('beside', text, .045), ('wait', 1), ('beside', text, -.045), ('wait', 1)
 DELAYS = [
-    ('lights', 'the cast arrow', .972, .75), ('marks', .78), ('click', .972, .75), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78),
-    ('click', .1, .58), ('wait', 10), *on(.56, .91), ('wait', 1), ('press', 'Audio Delay'), ('wait', 2), ('show', 'the audio delay'),
-    *(step for text in ('100 ms', '10 ms') for step in (('beside', text, .045), ('wait', 1), ('beside', text, .045), ('wait', 1), ('read', .55, .2, 1, 1), ('beside', text, -.045), ('wait', 1), ('read', .55, .2, 1, 1))),
-    ('key', 'right'), ('wait', 1), ('read', .55, .2, 1, 1), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('show', 'the film again'),
-    *on(.68, .91), ('wait', 1), ('press', 'Subtitles'), ('wait', 2), ('show', 'the subtitles'), ('press', 'English'), ('wait', 3), ('show', 'one picked'), ('press', 'Delay'), ('wait', 2), ('show', 'the subtitle delay'), ('beside', '100 ms', .045), ('wait', 1), ('read', .55, .2, 1, 1),
-    ('client', 1000, 640), ('wait', 2), ('show', 'it in a small window'), ('client', 1278, 672), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 4), ('show', 'the title again'),
+    ('click', .1, .58), ('wait', 10), *on(.56, .91), ('wait', 1), ('press', 'Audio Delay'), ('wait', 2), *louder('100'), ('show', 'the audio delay after two up and one down'),
+    ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1),
+    *on(.68, .91), ('wait', 1), ('press', 'Off'), ('wait', 2), ('press', 'English'), ('wait', 3), ('move', .5, .4), ('wait', 1), *on(.68, .91), ('wait', 1), ('show', 'the subtitles on'), ('press', 'Delay'), ('wait', 2), *louder('100'), ('show', 'the subtitle delay after two up and one down'),
+    ('client', 1000, 640), ('wait', 2), ('show', 'it in a small window'), ('client', 1278, 672), ('wait', 2), ('reopen',), ('wait', 12), ('client', 1278, 672), ('wait', 3),
 ]
 CALENDAR = [
     ('calendar',), ('wait', 12), ('client', 1278, 672), ('wait', 2), ('press', 'For You'), ('wait', 2), ('press', 'Calenda'), ('wait', 5), ('show', 'the calendar'), ('marks', .3),
@@ -79,4 +81,4 @@ CALENDAR = [
 KIDS = [
     ('kids', True), ('wait', 12), ('client', 1278, 672), ('wait', 3), ('click', .72, .17), ('wait', 4), ('click', .1, .45), ('wait', 6), ('show', 'a kids title'), ('lights', 'its play card', .3, .45), ('lights', 'an episode', .2, .85), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), ('move', .5, .6), ('wheel', -5), ('wait', 2), ('show', 'its end by the wheel'), ('kids', False), ('wait', 12),
 ]
-STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *SEARCH, *DELAYS, *KIDS, ('client', 1278, 672), ('wait', 3), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date')]
+STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *SEARCH, *CAST, *DELAYS, ('move', .5, .3), ('wait', 1), *LIBRARY, *HOME, *UPDATE]
