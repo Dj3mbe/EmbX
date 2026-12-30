@@ -109,6 +109,7 @@ class _PcTrailerState extends State<PcTrailer> {
     null => const SizedBox.shrink(),
     final controller => Video(
       controller: controller,
+      wakelock: false,
       controls: NoVideoControls,
       fill: Colors.black,
       pauseUponEnteringBackgroundMode: false,
