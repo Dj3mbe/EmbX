@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../theme/focus_foreground.dart';
+import '../../widgets/pc_pointed.dart';
 
 // BK's search extras (TvBkRecentSearches.kt, SearchFeedbackMessage in
 // TvSearchScreen.kt). BK's dp are 1.2 EmbX px.
@@ -383,11 +384,13 @@ class _SearchChipState extends State<SearchChip> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final fill = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final fill = lit
         ? AppColorScheme.buttonFocused
         : Colors.white.withValues(alpha: 0.08);
-    final ink = _focused ? readableOnFocusFill(fill) : Colors.white;
+    final ink = lit ? readableOnFocusFill(fill) : Colors.white;
     return Focus(
       focusNode: widget.focusNode,
       onFocusChange: (focused) => setState(() => _focused = focused),
@@ -395,7 +398,7 @@ class _SearchChipState extends State<SearchChip> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _focused ? 1.04 : 1,
+          scale: lit ? 1.04 : 1,
           duration: const Duration(milliseconds: 120),
           child: Container(
             padding: widget.compact
@@ -412,10 +415,10 @@ class _SearchChipState extends State<SearchChip> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: _focused
+                color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),
-                width: _focused ? 2.4 : 1.2,
+                width: lit ? 2.4 : 1.2,
               ),
             ),
             child: Text(

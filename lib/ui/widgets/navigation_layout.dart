@@ -437,6 +437,11 @@ class _NavigationLayoutState extends State<NavigationLayout>
     );
   }
 
+  /// A page opened from another one in a window on Windows, where a mouse
+  /// needs a way back.
+  bool get _isPcSubpage =>
+      PlatformDetection.isPc && (ModalRoute.of(context)?.canPop ?? false);
+
   /// Scrolls away with the page, as the TV's top bar does, unless the page
   /// pins it.
   Widget _buildHomeTopBar() {
@@ -488,7 +493,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
         excluding: !widget.showNavigationChrome,
         child: TopToolbar(
           activeRoute: widget.activeRoute,
-          showBackButton: widget.showBackButton,
+          showBackButton: widget.showBackButton || _isPcSubpage,
           contentFocusNode: _contentFocusNode,
         ),
       ),

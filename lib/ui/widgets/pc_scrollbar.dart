@@ -6,11 +6,13 @@ import 'top_toolbar.dart';
 /// The bar at the right edge of a page in a window on Windows, always shown
 /// while the page runs past the window.
 abstract final class PcScrollbar {
-  /// [page] with its bar on Windows, and as it is everywhere else.
+  /// [page] with its bar on Windows, and as it is everywhere else. The bar
+  /// starts [top] down, which is under the top bar when left out.
   static Widget wrap(
     BuildContext context, {
     required ScrollController controller,
     required Widget page,
+    double? top,
   }) => PlatformDetection.isPc
       ? RawScrollbar(
           controller: controller,
@@ -21,7 +23,7 @@ abstract final class PcScrollbar {
           crossAxisMargin: 4,
           minThumbLength: 60,
           padding: EdgeInsets.only(
-            top: TopToolbar.heightFor(context),
+            top: top ?? TopToolbar.heightFor(context),
             bottom: 8,
           ),
           child: ScrollConfiguration(

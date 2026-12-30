@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../util/focus/dpad_keys.dart';
 import '../../../../widgets/overlay_sheet.dart';
+import '../../../../widgets/pc_pointed.dart';
 import '../../../../widgets/settings/embx_settings_style.dart';
 
 /// The header's description, as BK's TvExpandableSynopsis: only a clipped
@@ -117,7 +118,8 @@ class _EmbxSynopsisState extends State<EmbxSynopsis> {
         ),
       );
       _report(clipped);
-      final highlighted = clipped && _focused;
+      return PcPointed.wrap(_focused, enabled: clipped, (lit) {
+      final highlighted = clipped && lit;
       return Focus(
         focusNode: widget.focusNode,
         canRequestFocus: clipped,
@@ -150,6 +152,7 @@ class _EmbxSynopsisState extends State<EmbxSynopsis> {
           ),
         ),
       );
+      });
     },
   );
 }
@@ -275,7 +278,9 @@ class _CloseButtonState extends State<_CloseButton> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) => Focus(
     autofocus: true,
     onFocusChange: (focused) => setState(() => _focused = focused),
     onKeyEvent: (_, event) {
@@ -292,7 +297,7 @@ class _CloseButtonState extends State<_CloseButton> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedFill
                 : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(10),
@@ -300,7 +305,7 @@ class _CloseButtonState extends State<_CloseButton> {
           child: Icon(
             Icons.close_rounded,
             size: 22,
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedText
                 : EmbxSettingsMetrics.text,
           ),

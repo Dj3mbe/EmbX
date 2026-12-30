@@ -36,6 +36,7 @@ import '../home/home_row_prefetch.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/focus/grid_focus_node_mixin.dart';
 import '../../../util/focus/grid_section_target.dart';
+import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../../util/wheel_scroll_controller.dart';
@@ -52,6 +53,8 @@ import '../../widgets/media_card.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/rating_display.dart';
 import '../detail/item_detail_screen.dart';
@@ -557,6 +560,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
   void _scrollToGridRow(int index) {
     if (!mounted || !_scrollController.hasClients) return;
+    // A clicked card is on screen already.
+    if (PlatformDetection.isPc && InputModeTracker.pointerInUse) return;
     final geometry = _gridGeometry;
     if (geometry == null) return;
 
@@ -1433,7 +1438,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         if (_showsLetterRail)
           Positioned(
             top: 0,
-            right: tvPx(10),
+            // Beside the scrollbar in a window on Windows.
+            right: PlatformDetection.isPc ? 12 : tvPx(10),
             bottom: tvPx(60),
             width: LibraryLetterRail.width,
             child: LibraryLetterRail(
@@ -2119,9 +2125,14 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     }
 
     if (_vm.scrollDirection == LibraryScrollDirection.horizontal) {
-      return _buildHorizontalGrid();
+      return PcRowArrows.wrap(_buildHorizontalGrid());
     }
-    return _buildVerticalGrid();
+    return PcScrollbar.wrap(
+      context,
+      controller: _scrollController,
+      top: 4,
+      page: _buildVerticalGrid(),
+    );
   }
 
   /// Posters are three across on an upright phone, or as near to it as the

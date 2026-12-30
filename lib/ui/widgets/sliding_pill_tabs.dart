@@ -10,6 +10,8 @@ import '../../util/idiom/glass_capability.dart';
 import '../../util/platform_detection.dart';
 import '../theme/focus_foreground.dart';
 import 'focus/glass_focus_halo.dart';
+import 'pc_pointed.dart';
+import 'pc_row_arrows.dart';
 import 'scroll_edge_arrows.dart';
 
 /// Release velocity, in track widths per second, beyond which the pill flicks
@@ -415,7 +417,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
       onFocusChange: (has) => setState(() => _focused = has),
       child: Align(
         alignment: widget.alignment,
-        child: SingleChildScrollView(
+        child: PcRowArrows.wrap(size: 30, SingleChildScrollView(
           controller: _scroll,
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
@@ -427,8 +429,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                 if (i > 0) const SizedBox(width: 6),
                 () {
                   final selected = i == selectedIndex;
-                  final focused = selected && _focused;
-                  return GestureDetector(
+                  return PcPointed.wrap(selected && _focused, (focused) => GestureDetector(
                     key: _segmentKeys[i],
                     behavior: HitTestBehavior.opaque,
                     onTap: () => widget.onChanged(i),
@@ -476,12 +477,12 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                         ),
                       ),
                     ),
-                  );
+                  ));
                 }(),
               ],
             ],
           ),
-        ),
+        )),
       ),
     );
   }

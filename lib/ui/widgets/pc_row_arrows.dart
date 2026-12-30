@@ -12,6 +12,7 @@ class PcRowArrows extends StatefulWidget {
     this.edge = 0,
     this.below = 0,
     this.outset = 0,
+    this.size = 44,
     required this.child,
   });
 
@@ -21,8 +22,15 @@ class PcRowArrows extends StatefulWidget {
     double edge = 0,
     double below = 0,
     double outset = 0,
+    double size = 44,
   }) => PlatformDetection.isPc
-      ? PcRowArrows(edge: edge, below: below, outset: outset, child: child)
+      ? PcRowArrows(
+          edge: edge,
+          below: below,
+          outset: outset,
+          size: size,
+          child: child,
+        )
       : child;
 
   /// Room between the last button and the right edge.
@@ -35,6 +43,9 @@ class PcRowArrows extends StatefulWidget {
   /// out by.
   final double outset;
 
+  /// How wide and tall each button is.
+  final double size;
+
   final Widget child;
 
   @override
@@ -42,8 +53,6 @@ class PcRowArrows extends StatefulWidget {
 }
 
 class _PcRowArrowsState extends State<PcRowArrows> {
-  static const _size = 44.0;
-
   ScrollPosition? _position;
   bool _back = false;
   bool _forward = false;
@@ -87,8 +96,8 @@ class _PcRowArrowsState extends State<PcRowArrows> {
         behavior: HitTestBehavior.opaque,
         onTap: () => _page(direction),
         child: Container(
-          width: _size,
-          height: _size,
+          width: widget.size,
+          height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: const Color(0xB30B0B0E),
@@ -97,7 +106,7 @@ class _PcRowArrowsState extends State<PcRowArrows> {
               width: 1.5,
             ),
           ),
-          child: Icon(icon, color: Colors.white, size: 28),
+          child: Icon(icon, color: Colors.white, size: widget.size * 0.64),
         ),
       ),
     ),

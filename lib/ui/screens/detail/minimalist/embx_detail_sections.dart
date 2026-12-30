@@ -14,12 +14,12 @@ import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/focus/dpad_keys.dart';
-import '../../../../util/focus/input_mode_tracker.dart';
 import '../../../../util/platform_detection.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/explore_all_art.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_pointed.dart';
 import '../../../widgets/pc_row_arrows.dart';
 import '../detail_layout_metrics.dart';
 import '../embx_trailer_player.dart';
@@ -599,7 +599,7 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
   @override
   Widget build(BuildContext context) {
     final onSurface = AppColorScheme.onSurface;
-    return _PcPointed.wrap(_focused, (ringed) => Focus(
+    return PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: (_, event) {
         if (!isActivateKey(event)) return KeyEventResult.ignored;
@@ -624,36 +624,6 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
       ),
     ));
   }
-}
-
-/// A card whose ring follows the mouse while one is in use on Windows.
-class _PcPointed extends StatefulWidget {
-  const _PcPointed({required this.focused, required this.builder});
-
-  static Widget wrap(bool focused, Widget Function(bool ringed) builder) =>
-      PlatformDetection.isPc
-      ? _PcPointed(focused: focused, builder: builder)
-      : builder(focused);
-
-  final bool focused;
-  final Widget Function(bool ringed) builder;
-
-  @override
-  State<_PcPointed> createState() => _PcPointedState();
-}
-
-class _PcPointedState extends State<_PcPointed> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
-    onEnter: (_) => setState(() => _hovered = true),
-    onExit: (_) => setState(() => _hovered = false),
-    child: widget.builder(
-      InputModeTracker.pointerIsLive(context) ? _hovered : widget.focused,
-    ),
-  );
 }
 
 /// The video id in a YouTube link, or null for any other address.
@@ -750,7 +720,7 @@ class _TrailerCardState extends State<_TrailerCard> {
 
   @override
   Widget build(BuildContext context) {
-    return _PcPointed.wrap(_focused, (ringed) => Focus(
+    return PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) {
         setState(() => _focused = focused);
         if (focused) {

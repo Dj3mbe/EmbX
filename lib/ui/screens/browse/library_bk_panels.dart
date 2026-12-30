@@ -17,6 +17,7 @@ import '../../../util/tv_ui_scale.dart';
 import '../../theme/focus_foreground.dart';
 import '../../util/error_message.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_pointed.dart';
 
 // BK's library Sort and Filter controls on TV (TvLibraryBrowseControls.kt):
 // pills above the grid, a sort panel that flips the direction when the
@@ -330,13 +331,15 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final fill = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final fill = lit
         ? AppColorScheme.buttonFocused
         : widget.selected
         ? AppColorScheme.selected
         : Colors.white.withValues(alpha: widget.active ? 0.22 : 0.08);
-    final ink = _focused
+    final ink = lit
         ? readableOnFocusFill(fill)
         : widget.selected
         ? AppColorScheme.selectedContent
@@ -353,7 +356,7 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _focused ? 1.04 : 1,
+          scale: lit ? 1.04 : 1,
           duration: const Duration(milliseconds: 120),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9.6),
@@ -366,10 +369,10 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: _focused
+                color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),
-                width: _focused ? 2.4 : 1.2,
+                width: lit ? 2.4 : 1.2,
               ),
             ),
             child: Row(
@@ -391,7 +394,7 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
                     maxLines: 1,
                     style: text.copyWith(
                       fontWeight: FontWeight.w500,
-                      color: _focused
+                      color: lit
                           ? ink.withValues(alpha: 0.75)
                           : _secondaryText,
                     ),
@@ -1263,9 +1266,11 @@ class _PanelRowState extends State<_PanelRow> {
           FocusManager.instance.highlightMode != FocusHighlightMode.touch);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final fill = AppColorScheme.buttonFocused;
-    final ink = _focused
+    final ink = lit
         ? readableOnFocusFill(fill)
         : Colors.white.withValues(alpha: widget.dimmed ? 0.45 : 1);
     final children = widget.builder(ink);
@@ -1283,10 +1288,10 @@ class _PanelRowState extends State<_PanelRow> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14.4, vertical: 10.8),
           decoration: BoxDecoration(
-            color: _focused ? fill : Colors.transparent,
+            color: lit ? fill : Colors.transparent,
             borderRadius: BorderRadius.circular(9.6),
             border: Border.all(
-              color: _focused ? AppColorScheme.accent : Colors.transparent,
+              color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2.4,
             ),
           ),

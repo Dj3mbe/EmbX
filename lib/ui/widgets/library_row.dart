@@ -7,6 +7,7 @@ import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import 'horizontal_scroll_section.dart';
 import 'media_card.dart';
+import 'pc_row_arrows.dart';
 import 'skeleton/skeleton_home_row.dart';
 
 class LibraryRow extends StatefulWidget {
@@ -91,7 +92,7 @@ class _LibraryRowState extends State<LibraryRow> {
                 leadingPadding: 20 * desktopScale,
               )
             : hasItems
-                ? ListView.separated(
+                ? PcRowArrows.wrap(below: 56, ListView.separated(
                     controller: scrollController,
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
@@ -105,7 +106,7 @@ class _LibraryRowState extends State<LibraryRow> {
                     separatorBuilder: (_, _) =>
                         SizedBox(width: itemSpacing),
                     itemBuilder: (_, i) => widget.children[i],
-                  )
+                  ))
                 : Center(
                     child: Text(
                       l10n.noItems,

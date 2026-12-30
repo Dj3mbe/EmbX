@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/platform_detection.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../theme/focus_foreground.dart';
 import '../../widgets/alphabet_scrub_rail.dart';
+import '../../widgets/pc_pointed.dart';
 
 /// BK's A to Z rail (TvAlphabetRail.kt) at the right edge of a TV library
 /// sorted by title: a short line of dots until focus comes in, then All, # and
@@ -45,6 +47,10 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
 
   final _scroll = ScrollController();
   bool _focused = false;
+
+  /// Whether the mouse is over the rail in a window on Windows, which opens
+  /// the letters as focus does.
+  bool _pointed = false;
   int _index = 0;
 
   @override
@@ -101,7 +107,15 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
     onKeyEvent: _onKey,
     child: Semantics(
       label: AppLocalizations.of(context).libraryJumpToLetter,
-      child: _focused ? _letters() : _dots(),
+      child: PlatformDetection.isPc
+          ? MouseRegion(
+              onEnter: (_) => setState(() => _pointed = true),
+              onExit: (_) => setState(() => _pointed = false),
+              child: _focused || _pointed ? _letters() : _dots(),
+            )
+          : _focused
+          ? _letters()
+          : _dots(),
     ),
   );
 
@@ -135,12 +149,22 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
     padding: EdgeInsets.zero,
     itemExtent: _extent,
     itemCount: _entries.length,
-    itemBuilder: (context, index) => Center(child: _letter(context, index)),
+    itemBuilder: (context, index) => Center(
+      child: PcPointed.wrap(
+        _focused && index == _index,
+        (lit) => PlatformDetection.isPc
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onSelect(_entries[index]),
+                child: _letter(context, index, lit),
+              )
+            : _letter(context, index, lit),
+      ),
+    ),
   );
 
-  Widget _letter(BuildContext context, int index) {
+  Widget _letter(BuildContext context, int index, bool focused) {
     final entry = _entries[index];
-    final focused = index == _index;
     final selected = entry == widget.selected;
     final fill = focused
         ? AppColorScheme.buttonFocused
