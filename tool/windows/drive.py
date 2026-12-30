@@ -3,7 +3,7 @@ in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
 import csv, ctypes, datetime, io, itertools, json, os, pathlib, subprocess, sys, time
 from ctypes import wintypes
 import numpy
-from PIL import ImageChops, ImageGrab, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageGrab, ImageOps, ImageStat
 from steps import STEPS
 
 user32 = ctypes.windll.user32
@@ -197,22 +197,23 @@ def keep(key, value):
 
 def lights(name, x, y):
     """What changes under the mouse, and whether it turns into a hand there."""
-    move(.5, .997); time.sleep(.6); before = grab()
-    move(x, y); time.sleep(.6); change = ImageChops.difference(before, grab()).convert('L').point(lambda v: 255 if v > 24 else 0)
-    wide, high = change.size; box = change.getbbox()
+    move(.5, .003); time.sleep(.6); before, arrow = grab(), cursor()
+    move(x, y); time.sleep(.6); change = ImageChops.difference(before, grab()).convert('L').point(lambda v: 255 if v > 14 else 0)
+    wide, high = change.size
+    near = Image.new('L', change.size); part = [int(max(0, x - .2) * wide), int(max(0, y - .3) * high), int(min(1, x + .2) * wide), int(min(1, y + .3) * high)]
+    near.paste(change.crop(part), part[:2]); box = near.getbbox()
     where = 'nothing' if box is None else f'{box[0] / wide:.3f}-{box[2] / wide:.3f} across, {box[1] / high:.3f}-{box[3] / high:.3f} down'
     if box is None: missing.append(f'{name} lighting up')
-    print(f'   mouse on {name} at {x:.3f},{y:.3f} lights {where}, {"hand" if hand() else "NO HAND"}', flush=True)
+    print(f'   mouse on {name} at {x:.3f},{y:.3f} lights {where}, pointer {arrow} becomes {cursor()}', flush=True)
 
 
 class Pointer(ctypes.Structure):
     _fields_ = [('size', wintypes.DWORD), ('flags', wintypes.DWORD), ('cursor', wintypes.HANDLE), ('at', wintypes.POINT)]
 
 
-def hand():
+def cursor():
     now = Pointer(); now.size = ctypes.sizeof(now); user32.GetCursorInfo(ctypes.byref(now))
-    user32.LoadCursorW.restype = wintypes.HANDLE
-    return now.cursor == user32.LoadCursorW(None, ctypes.c_void_p(32649))
+    return 'hidden' if not now.flags & 1 else f'{now.cursor:x}'
 
 
 def fill_calendar():
