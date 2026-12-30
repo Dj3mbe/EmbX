@@ -33,6 +33,7 @@ import '../../../platform/web_runtime_config.dart';
 import '../../../playback/apple_player_ui.dart';
 import '../../../playback/display_hdr_probe.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/focus/gamepad/gamepad_navigation_scope.dart';
 import '../../../util/language_codes.dart';
 import '../../../util/live_tv_library.dart';
@@ -40,6 +41,7 @@ import '../../../util/locale_names.dart';
 import '../../../util/original_title.dart';
 import '../../util/home_row_title_localizer.dart';
 import '../../../util/overlay_color_palette.dart';
+import '../../../util/pc_words.dart';
 import '../../../util/trace.dart';
 import '../../../util/device_hinge.dart';
 import '../../../util/platform_detection.dart';
@@ -109,6 +111,7 @@ import 'live_preview/settings_live_preview.dart';
 import '../../widgets/settings/settings_section_header.dart';
 import '../../widgets/bottom_nav/bottom_nav_destinations.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../widgets/pc_pointed.dart';
 import '../../widgets/nav_styles/nav_style_labels.dart';
 import '../../widgets/downloads_nav_slot.dart';
 import '../../widgets/support_dialog.dart';
@@ -670,6 +673,16 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     });
   }
 
+  /// A press in the page takes the keys there too, so a picker it opens
+  /// answers them.
+  void _pointedAtList() {
+    if (!_topBarFocused) return;
+    setState(() => _topBarFocused = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _listScope.requestFocus();
+    });
+  }
+
   void _selectCategory(int index) {
     if (index < 0 || index >= _categories.length) return;
     if (index == _categoryIndex && _shownCategory == _categories[index].title) {
@@ -1045,6 +1058,9 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           child: body,
         ),
       );
+      if (PlatformDetection.isPc) {
+        body = Listener(onPointerDown: (_) => _pointedAtList(), child: body);
+      }
     }
     return body;
   }
@@ -1069,6 +1085,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           _enterList();
         },
         onSignOut: () => unawaited(_confirmSignOut()),
+        onClose: _closeSettingsPanel,
       ),
     );
     return EmbxSettingsScope(

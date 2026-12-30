@@ -7,7 +7,9 @@ import 'package:embx_design/embx_design.dart';
 
 import '../../../data/services/local_avatar.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/pc_words.dart';
 import '../../widgets/image_source.dart';
+import '../../widgets/pc_pointed.dart';
 import '../../widgets/settings/embx_settings_style.dart';
 import 'settings_app_bar.dart';
 
@@ -121,7 +123,7 @@ class _AvatarPackPageState extends State<AvatarPackPage> {
               ValueListenableBuilder<String>(
                 valueListenable: _focused,
                 builder: (context, id, _) => _TopAvatar(
-                  label: id == current ? 'Saved' : 'Press OK to choose',
+                  label: id == current ? 'Saved' : pcWords('Press OK to choose'),
                   child: Container(
                     padding: const EdgeInsets.all(3.6),
                     decoration: BoxDecoration(
@@ -281,7 +283,9 @@ class _AvatarCellState extends State<_AvatarCell> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     return Focus(
       autofocus: widget.autofocus,
       onFocusChange: (focused) {
@@ -298,7 +302,7 @@ class _AvatarCellState extends State<_AvatarCell> {
       child: GestureDetector(
         onTap: widget.onSelect,
         child: AnimatedScale(
-          scale: _focused ? 1.1 : 1,
+          scale: lit ? 1.1 : 1,
           duration: const Duration(milliseconds: 120),
           child: SizedBox.square(
             dimension: widget.size,
@@ -306,7 +310,7 @@ class _AvatarCellState extends State<_AvatarCell> {
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                if (_focused)
+                if (lit)
                   DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,

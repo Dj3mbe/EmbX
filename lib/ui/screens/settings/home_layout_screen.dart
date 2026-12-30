@@ -19,6 +19,7 @@ import '../../../preference/library_page_layout.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/embx_build.dart';
+import '../../../util/pc_words.dart';
 import '../../../util/signed_in_server_features.dart';
 import '../../navigation/home_refresh_bus.dart';
 import '../../widgets/overlay_sheet.dart';
@@ -868,7 +869,9 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     final browse = layout.opensOn == LibraryPageView.browse;
     return _settingCard(
       title: 'Opens on',
-      caption: 'Press OK to switch between Recommended and Browse.',
+      caption: pcWords(
+        'Press OK to switch between Recommended and Browse.',
+      ),
       button: EmbxControlButton(
         focusNode: _opensOnFocus,
         label: browse ? 'Browse' : 'Recommended',

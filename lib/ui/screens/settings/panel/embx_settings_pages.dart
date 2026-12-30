@@ -280,14 +280,16 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
                 subtitle: l10n.showConfirmationBeforeExiting,
                 icon: Icons.exit_to_app,
               ),
-              EmbxSettingsRow(
-                title: const Text('Run setup again'),
-                caption:
-                    'Check picture, sound and speed, then pick colors and '
-                    'poster size.',
-                chevron: true,
-                onTap: () => unawaited(EmbxSetupScreen.runAgain(context)),
-              ),
+              // The setup's checks are a TV's.
+              if (!PlatformDetection.isPc)
+                EmbxSettingsRow(
+                  title: const Text('Run setup again'),
+                  caption:
+                      'Check picture, sound and speed, then pick colors and '
+                      'poster size.',
+                  chevron: true,
+                  onTap: () => unawaited(EmbxSetupScreen.runAgain(context)),
+                ),
             ],
           ),
         ),
@@ -302,7 +304,9 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
             ),
           ],
         ),
-        const _SectionHeader('Clock & Keyboard'),
+        _SectionHeader(
+          PlatformDetection.isPc ? 'Clock' : 'Clock & Keyboard',
+        ),
         adaptiveListSection(
           children: [
             const ClockDisplayTile(),
@@ -323,19 +327,20 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
                 DateFormatSetting.dayMonth => l10n.dateFormatDayMonth,
               },
             ),
-            EnumPreferenceTile<KeyboardStyle>(
-              preference: UserPreferences.keyboardStyle,
-              title: 'Keyboard',
-              description: 'The keyboard for search, sign-in and every '
-                  'other text box. Android TV keyboard uses the system one.',
-              icon: Icons.keyboard_alt_outlined,
-              labelOf: (v) => switch (v) {
-                KeyboardStyle.glass => 'Glass',
-                KeyboardStyle.docked => 'Docked',
-                KeyboardStyle.classic => 'Classic',
-                KeyboardStyle.native => 'Android TV keyboard',
-              },
-            ),
+            if (!PlatformDetection.isPc)
+              EnumPreferenceTile<KeyboardStyle>(
+                preference: UserPreferences.keyboardStyle,
+                title: 'Keyboard',
+                description: 'The keyboard for search, sign-in and every '
+                    'other text box. Android TV keyboard uses the system one.',
+                icon: Icons.keyboard_alt_outlined,
+                labelOf: (v) => switch (v) {
+                  KeyboardStyle.glass => 'Glass',
+                  KeyboardStyle.docked => 'Docked',
+                  KeyboardStyle.classic => 'Classic',
+                  KeyboardStyle.native => 'Android TV keyboard',
+                },
+              ),
           ],
         ),
       ],

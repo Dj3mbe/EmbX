@@ -42,3 +42,5 @@ Name: "{autodesktop}\EmbX"; Filename: "{app}\EmbX.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\EmbX.exe"; Description: "{cm:LaunchProgram,EmbX}"; Flags: nowait postinstall skipifsilent
+; EmbX's own updater installs silently and opens EmbX again.
+Filename: "{app}\EmbX.exe"; Flags: nowait skipifnotsilent

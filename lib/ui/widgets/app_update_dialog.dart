@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/services/app_update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
+import 'pc_update_dialog.dart';
 import 'track_selector_dialog.dart';
 
 /// Checks for an update and shows the dialog or an appropriate snackbar.
@@ -17,7 +18,9 @@ Future<void> checkAndShowUpdateResult(BuildContext context) async {
 
   final update = result.update;
   if (update != null) {
-    await showAppUpdateDialog(context, update);
+    await (PlatformDetection.isPc
+        ? showPcUpdate(context, update)
+        : showAppUpdateDialog(context, update));
     return;
   }
 
