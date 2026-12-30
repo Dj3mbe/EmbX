@@ -60,9 +60,9 @@ jobs:
             Set-Content art/hls_variant/master.m3u8 "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS=`"avc1.640028`"`ntrailer.m3u8"
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com -CertStoreLocation Cert:\LocalMachine\My
-          Export-Certificate $cert -FilePath youtube.cer | Out-Null
-          Import-Certificate youtube.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          Export-PfxCertificate $cert -FilePath youtube.pfx -Password (ConvertTo-SecureString made-up -AsPlainText -Force) | Out-Null
+          Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null
+          Import-Certificate -FilePath youtube.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Export-PfxCertificate -Cert $cert -FilePath youtube.pfx -Password (ConvertTo-SecureString made-up -AsPlainText -Force) | Out-Null
           & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -in youtube.pfx -out youtube.pem -nodes -passin pass:made-up
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $server = Start-Process python '-u', 'tool/windows/server.py', 'art', 'art/silent.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
