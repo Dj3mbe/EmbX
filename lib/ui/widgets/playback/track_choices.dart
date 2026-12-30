@@ -1,6 +1,8 @@
+import 'package:get_it/get_it.dart';
 import 'package:playback_core/playback_core.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../preference/user_preferences.dart';
 import '../../../util/secondary_subtitle_track_selection.dart';
 import '../../../util/subtitle_track_logic.dart';
 import '../track_selector_dialog.dart';
@@ -13,8 +15,8 @@ class TrackChoices {
 
   final List<Map<String, dynamic>> streams;
 
-  /// [streams] in the order the options list them. Subtitles are sorted;
-  /// audio keeps the item's order.
+  /// [streams] in the order the options list them. Subtitles start with the
+  /// viewer's language; audio keeps the item's order.
   final List<Map<String, dynamic>> optionStreams;
 
   /// One per [optionStreams] entry, after an "Off" row for subtitles.
@@ -51,7 +53,7 @@ class TrackChoices {
     final optionStreams = audio
         ? streams
         : secondary
-        ? rankSecondarySubtitleStreams(
+        ? subtitlesWithLanguageFirst(
             sortedSubtitleStreams(streams).where((stream) {
               final index = stream['Index'] as int?;
               return index != null &&
@@ -60,7 +62,12 @@ class TrackChoices {
             }).toList(),
             preferredSecondaryLanguage,
           )
-        : sortedSubtitleStreams(streams);
+        : subtitlesWithLanguageFirst(
+            sortedSubtitleStreams(streams),
+            GetIt.instance<UserPreferences>().get(
+              UserPreferences.defaultSubtitleLanguage,
+            ),
+          );
 
     final int? currentStreamIndex;
     if (audio) {

@@ -35167,6 +35167,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows you watch or add to Favorites appear here.'**
   String get calendarFollowsNothingHint;
+
+  /// Label for the phone setting that opens descriptions in full
+  ///
+  /// In en, this message translates to:
+  /// **'Show Full Descriptions'**
+  String get detailFullDescriptions;
+
+  /// Explanation under the show full descriptions setting
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole description on movie, show, actor and collection pages, without tapping More'**
+  String get detailFullDescriptionsSubtitle;
+
+  /// Avatar menu on a phone: goes to the list of servers
+  ///
+  /// In en, this message translates to:
+  /// **'Change Server'**
+  String get changeServer;
+
+  /// Heading over the list of servers on a phone
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a server'**
+  String get pickServer;
+
+  /// Under a server the app found by itself, on a phone
+  ///
+  /// In en, this message translates to:
+  /// **'Found on your network'**
+  String get serverOnYourNetwork;
+
+  /// Read aloud for the eye in a password box
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// Read aloud for the eye in a password box while the password shows
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// Avatar menu on a phone: the account is not an administrator
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get accountUser;
 }
 
 class _AppLocalizationsDelegate

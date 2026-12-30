@@ -20005,4 +20005,29 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get calendarFollowsNothingHint =>
       'Shows you watch or add to Favorites appear here.';
+
+  @override
+  String get detailFullDescriptions => 'Show Full Descriptions';
+
+  @override
+  String get detailFullDescriptionsSubtitle =>
+      'Show the whole description on movie, show, actor and collection pages, without tapping More';
+
+  @override
+  String get changeServer => 'Change Server';
+
+  @override
+  String get pickServer => 'Pick a server';
+
+  @override
+  String get serverOnYourNetwork => 'Found on your network';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get accountUser => 'User';
 }

@@ -145,6 +145,20 @@ void main() {
     expect(tester.getSize(find.byType(PhoneSynopsis)).height, greaterThan(cut));
   });
 
+  testWidgets('Show Full Descriptions never cuts one', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = PreferenceStore();
+    await store.init();
+    final prefs = UserPreferences(store);
+    GetIt.instance.registerSingleton<UserPreferences>(prefs);
+    addTearDown(GetIt.instance.reset);
+    await prefs.set(UserPreferences.detailFullDescriptions, true);
+    final text = List.filled(80, 'lantern').join(' ');
+    await tester.pumpWidget(_app(PhoneSynopsis(text: text)));
+    expect(find.textContaining('More', findRichText: true), findsNothing);
+    expect(find.text(text, findRichText: true), findsOneWidget);
+  });
+
   testWidgets('a cut description always shows its More', (tester) async {
     final text = List.filled(40, 'lantern').join(' ');
     for (var width = 300.0; width <= 360; width += 5) {

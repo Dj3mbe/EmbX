@@ -10,6 +10,7 @@ import '../../../theme/focus_foreground.dart';
 import '../../../widgets/adaptive/sf_symbol.dart';
 import '../../../widgets/bottom_nav/bottom_nav_sheet.dart';
 import '../../../widgets/overlay_sheet.dart';
+import '../../../widgets/settings/settings_preview_scope.dart';
 import '../detail_backdrop.dart';
 import '../detail_hold.dart';
 
@@ -723,7 +724,7 @@ class _Pressable extends StatelessWidget {
 }
 
 /// A description that opens in place. While it's cut short its last line ends
-/// in More.
+/// in More. With Show Full Descriptions on it is never cut.
 class PhoneSynopsis extends StatefulWidget {
   const PhoneSynopsis({
     super.key,
@@ -785,9 +786,12 @@ class _PhoneSynopsisState extends State<PhoneSynopsis> {
           ),
       ],
     );
+    final whole = span(widget.text);
+    if (previewValue(context, UserPreferences.detailFullDescriptions)) {
+      return Text.rich(whole);
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final whole = span(widget.text);
         final painter = TextPainter(
           text: whole,
           maxLines: widget.maxLines,

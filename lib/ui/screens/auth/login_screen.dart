@@ -543,6 +543,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     final l10n = AppLocalizations.of(context);
+    if (PlatformDetection.useMobileUi) return _buildPhone(l10n, _server!);
 
     return SignInBackScope(
       onBack: _navigateBack,
@@ -579,6 +580,107 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  Widget _buildPhone(AppLocalizations l10n, Server server) {
+    return SignInBackScope(
+      onBack: _navigateBack,
+      child: LoginPhonePage(
+        logoHeight: 96,
+        onBack: _navigateBack,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.signIn,
+                    style: TextStyle(
+                      color: _loginForegroundSolid,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      ?widget.prefillUsername,
+                      server.name,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _loginForeground(0.6),
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!_hasUsername)
+              _PhoneField(
+                controller: _usernameController,
+                focusNode: _usernameFocus,
+                label: l10n.username,
+                enabled: !_isLoading,
+                textInputAction: _hasPassword
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                onSubmitted: (_) =>
+                    _hasPassword ? _passwordFocus.requestFocus() : _login(),
+              ),
+            if (_hasPassword)
+              _PhoneField(
+                controller: _passwordController,
+                focusNode: _passwordFocus,
+                label: l10n.password,
+                enabled: !_isLoading,
+                password: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _login(),
+              ),
+            ..._buildProblem(l10n),
+            const SizedBox(height: 4),
+            LoginPhoneButton(
+              label: l10n.signIn,
+              focusNode: _signInFocus,
+              onPressed: _isLoading ? null : _login,
+              busy: _isLoading,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What went wrong, and the button that puts it right where there is one.
+  List<Widget> _buildProblem(AppLocalizations l10n) => [
+    if (_errorMessage case final message?)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+        child: Text(message, style: TextStyle(color: _loginErrorColor)),
+      ),
+    if (_untrustedCertificate)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _buildActionButton(
+          label: l10n.settingsAllowSelfSignedCerts,
+          focusNode: _allowCertFocus,
+          onPressed: _allowSelfSignedAndRetry,
+        ),
+      ),
+    if (_clientCertificateRequired)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _buildActionButton(
+          label: l10n.clientCertAddButton,
+          focusNode: _clientCertFocus,
+          onPressed: _importClientCertAndLogin,
+        ),
+      ),
+  ];
 
   ButtonStyle _outlinedFocusStyle({required EdgeInsetsGeometry padding}) {
     return OutlinedButton.styleFrom(
@@ -782,6 +884,107 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             )
           : Text(label),
+    );
+  }
+}
+
+/// A labelled box to type in. A password can be shown while typing it.
+class _PhoneField extends StatefulWidget {
+  const _PhoneField({
+    required this.controller,
+    required this.focusNode,
+    required this.label,
+    required this.enabled,
+    required this.textInputAction,
+    required this.onSubmitted,
+    this.password = false,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String label;
+  final bool enabled;
+  final bool password;
+  final TextInputAction textInputAction;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  State<_PhoneField> createState() => _PhoneFieldState();
+}
+
+class _PhoneFieldState extends State<_PhoneField> {
+  late bool _hidden = widget.password;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ink = LoginPhoneCard.ink;
+    OutlineInputBorder edge(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    final resting = edge(ink.withValues(alpha: 0.12));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 7),
+            child: ExcludeSemantics(
+              child: Text(
+                widget.label,
+                style: TextStyle(
+                  color: ink.withValues(alpha: 0.78),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            label: widget.label,
+            child: TextField(
+              controller: widget.controller,
+              focusNode: widget.focusNode,
+              enabled: widget.enabled,
+              obscureText: _hidden,
+              autocorrect: false,
+              enableSuggestions: !widget.password,
+              textInputAction: widget.textInputAction,
+              onSubmitted: widget.onSubmitted,
+              cursorColor: _kAccent,
+              style: TextStyle(color: ink, fontSize: 16),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: ink.withValues(alpha: 0.06),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+                border: resting,
+                enabledBorder: resting,
+                disabledBorder: resting,
+                focusedBorder: edge(_kAccent, 1.5),
+                suffixIcon: widget.password
+                    ? IconButton(
+                        tooltip: _hidden
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
+                        onPressed: () => setState(() => _hidden = !_hidden),
+                        icon: Icon(
+                          _hidden ? Icons.visibility : Icons.visibility_off,
+                          size: 21,
+                          color: ink.withValues(alpha: 0.9),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

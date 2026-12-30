@@ -3,17 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
 import 'package:embx_design/embx_design.dart';
 import 'package:server_core/server_core.dart';
 
-import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/calendar_episode.dart';
 import '../../../data/services/episode_calendar.dart';
 import '../../../data/services/library_scope_service.dart';
-import '../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/clock_format.dart';
@@ -35,6 +31,7 @@ import '../../widgets/settings/embx_settings_style.dart'
     show EmbxSettingsMetrics;
 import '../browse/library_bk_panels.dart';
 import 'calendar_common.dart' show calendarChromeInsets;
+import 'episode_calendar_common.dart';
 
 /// BK's Calendar (TvCalendarScreen.kt), its Following view: a week strip that
 /// stays put over a heading and a row of posters for each day.
@@ -144,20 +141,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
 
   // Weeks
 
-  int get _firstWeekday =>
-      switch (_prefs.get(UserPreferences.calendarWeekStart)) {
-        CalendarWeekStart.sunday => DateTime.sunday,
-        CalendarWeekStart.monday => DateTime.monday,
-        // Material counts Sunday as 0, DateTime as 7.
-        CalendarWeekStart.locale =>
-          switch (MaterialLocalizations.of(context).firstDayOfWeekIndex) {
-            0 => DateTime.sunday,
-            final day => day,
-          },
-      };
-
-  DateTime _weekOf(DateTime day) =>
-      day.subtract(Duration(days: (day.weekday - _firstWeekday + 7) % 7));
+  DateTime _weekOf(DateTime day) => calendarWeekOf(context, _prefs, day);
 
   DateTime _dayAt(int index) => _week.add(Duration(days: index));
 
@@ -287,30 +271,6 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
       if (below != null) _focusDay(below);
     }
     return true;
-  }
-
-  void _open(CalendarCard card) {
-    final serverId = _calendar.serverId;
-    final CalendarCard(:show, :episode) = card;
-    final seriesId = show.seriesId;
-    ItemDetailViewModel.openShowAt(
-      seriesId,
-      season: episode.season,
-      number: episode.number,
-    );
-    context.push(
-      Destinations.item(seriesId, serverId: serverId),
-      extra: AggregatedItem(
-        id: seriesId,
-        serverId: serverId,
-        rawData: {
-          'Id': seriesId,
-          'Name': show.name,
-          'Type': 'Series',
-          'ProviderIds': {'Tmdb': show.tmdbId},
-        },
-      ),
-    );
   }
 
   // Layout
@@ -523,7 +483,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
             onFocused: () => _selected.value = index,
             onLeave: (isUp) => _leaveDay(index, isUp),
             onEmptied: _focusStrip,
-            onOpen: _open,
+            onOpen: (card) => openCalendarCard(context, _calendar, card),
           );
         },
       ),
@@ -1135,11 +1095,7 @@ class _EpisodeCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final radius = ThemeRegistry.active.borders.cardRadius;
     final edge = tvPx(10);
-    final tag = switch (episode.premiere) {
-      CalendarPremiere.series => l10n.premiere,
-      CalendarPremiere.season => l10n.calendarBadgeSeasonPremiere,
-      null => null,
-    };
+    final tag = calendarPremiereLabel(l10n, episode.premiere);
     return Stack(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
@@ -1199,18 +1155,8 @@ class _EpisodeCard extends StatelessWidget {
       _Metrics.posterWidth,
       MediaQuery.devicePixelRatioOf(context),
     );
-    final String url;
-    if (show.poster case final path?) {
-      // TMDB's own sizes.
-      url = 'https://image.tmdb.org/t/p/${width > 342 ? 'w500' : 'w342'}$path';
-    } else {
-      url = GetIt.instance<MediaServerClient>().imageApi.getPrimaryImageUrl(
-        show.seriesId,
-        maxWidth: width,
-      );
-    }
     return BoundedNetworkImage(
-      imageUrl: url,
+      imageUrl: calendarPosterUrl(show, width),
       sourceAspectRatio: 2 / 3,
       errorBuilder: (_, _, _) => blank,
     );

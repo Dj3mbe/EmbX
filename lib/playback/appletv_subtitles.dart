@@ -36,7 +36,7 @@ Map<String, dynamic> appleTvSubtitleMetadata({
       if (stream['Index'] is int)
         stream['Index'] as int: stream['Language'],
   };
-  final ranked = rankSecondarySubtitleStreams(
+  final ranked = subtitlesWithLanguageFirst(
     [
       for (final track in eligible)
         {'Language': languages[track['index']], 'track': track},

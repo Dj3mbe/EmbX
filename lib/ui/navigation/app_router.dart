@@ -31,6 +31,7 @@ import '../screens/browse/all_genres_screen.dart';
 import '../screens/browse/collection_screen.dart';
 import '../screens/browse/favorites_screen.dart';
 import '../screens/calendar/episode_calendar_screen.dart';
+import '../screens/calendar/phone_calendar_screen.dart';
 import '../screens/notifications/kids_ask_screen.dart';
 import '../screens/notifications/notification_history_screen.dart';
 import '../screens/browse/folder_browse_screen.dart';
@@ -356,7 +357,9 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Destinations.calendar,
-      builder: (context, state) => const EpisodeCalendarScreen(),
+      builder: (context, state) => PlatformDetection.useMobileUi
+          ? const PhoneCalendarScreen()
+          : const EpisodeCalendarScreen(),
     ),
     GoRoute(
       path: Destinations.notifications,

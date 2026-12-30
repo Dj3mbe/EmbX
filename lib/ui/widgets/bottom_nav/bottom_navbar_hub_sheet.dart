@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/bottom_nav_tabs.dart';
 import '../../../preference/preference_constants.dart';
+import '../../navigation/destinations.dart';
 import '../../screens/settings/settings_side_panel.dart';
 import '../adaptive/sf_symbol.dart';
+import '../profile_dropdown.dart' show confirmSignOut;
 import '../server_messages_dialog.dart';
+import '../settings/embx_settings_style.dart' show EmbxSettingsMetrics;
 import '../settings/settings_panel.dart';
-import '../user_menu_dialog.dart';
 import 'bottom_nav_controller.dart';
 import 'bottom_nav_destinations.dart';
 import 'bottom_nav_model.dart';
@@ -17,8 +20,8 @@ import 'bottom_nav_tab.dart';
 import 'bottom_nav_theme.dart';
 import 'libraries_sheet.dart';
 
-/// The bottom navbar hub: who is signed in, everything that isn't on the bar,
-/// and the way into settings.
+/// The avatar menu, the TV's: who is signed in, Settings, Change Server,
+/// everything that isn't on the bar, and Sign Out.
 Future<void> showBottomNavbarHub({
   required BuildContext context,
   required BottomNavController controller,
@@ -46,7 +49,6 @@ Future<void> showBottomNavbarHub({
           builder: (_, _) => _BottomNavbarHub(
             controller: controller,
             theme: theme,
-            onAccount: () => then(() => showUserMenu(context)),
             onTile: (tile) => then(() {
               final tab = tile.tab;
               if (tab == BottomNavTab.libraries) {
@@ -67,6 +69,10 @@ Future<void> showBottomNavbarHub({
             onSettings: () => then(
               () => SettingsPanel.open(context, const SettingsSidePanel()),
             ),
+            onChangeServer: () => then(
+              () => GoRouter.of(context).go(Destinations.serverSelect),
+            ),
+            onSignOut: () => then(() => confirmSignOut(context)),
           ),
         );
       },
@@ -79,146 +85,153 @@ Future<void> showBottomNavbarHub({
 class _BottomNavbarHub extends StatelessWidget {
   final BottomNavController controller;
   final BottomNavTheme theme;
-  final VoidCallback onAccount;
   final ValueChanged<BottomNavHubTile> onTile;
   final VoidCallback onMessages;
   final VoidCallback onSettings;
+  final VoidCallback onChangeServer;
+  final VoidCallback onSignOut;
 
   const _BottomNavbarHub({
     required this.controller,
     required this.theme,
-    required this.onAccount,
     required this.onTile,
     required this.onMessages,
     required this.onSettings,
+    required this.onChangeServer,
+    required this.onSignOut,
   });
+
+  static const _iconSize = 23.0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final onBar = theme.onBar;
-    final tiles = controller.hubTiles();
-    final serverName = controller.serverName;
+    final account = [
+      if (controller.serverName case final server? when server.isNotEmpty)
+        server,
+      controller.isAdmin ? l10n.admin : l10n.accountUser,
+    ].join(' · ');
+    // Settings' own rule: leaving the account waits until Kids Mode is off.
+    final kidsMode = controller.kidsMode;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BottomNavSheetGrabber(color: onBar),
-          Row(
-            children: [
-              BottomNavAvatar(
-                imageUrl: controller.userImageUrl,
-                name: controller.userName,
-                size: 52,
-                ring: theme.activeColor(0),
-                fallbackColor: onBar,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      controller.userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.labelStyle.copyWith(
-                        color: onBar,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (serverName != null && serverName.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
+            child: Row(
+              children: [
+                BottomNavAvatar(
+                  imageUrl: controller.userImageUrl,
+                  name: controller.userName,
+                  size: 52,
+                  ring: onBar.withValues(alpha: 0.28),
+                  fallbackColor: onBar,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        serverName,
+                        controller.userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.labelStyle.copyWith(
+                          color: onBar,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        account.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.labelStyle.copyWith(
                           color: onBar.withValues(alpha: 0.6),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.6,
                         ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: onAccount,
-                icon: AdaptiveIcon(
-                  Icons.manage_accounts_rounded,
-                  size: 18,
-                  color: onBar,
-                ),
-                label: Text(l10n.account),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: onBar,
-                  side: BorderSide(color: onBar.withValues(alpha: 0.16)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.circular(18),
                   ),
-                ),
-              ),
-            ],
-          ),
-          if (tiles.isNotEmpty) const SizedBox(height: 16),
-          // A label that wraps to a second line grows its whole row, so the
-          // tiles next to it stay the same height.
-          for (var row = 0; row < tiles.length; row += 3) ...[
-            if (row > 0) const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = row; i < row + 3; i++) ...[
-                    if (i > row) const SizedBox(width: 10),
-                    Expanded(
-                      child: i < tiles.length
-                          ? _HubTile(
-                              tile: tiles[i],
-                              slot: i,
-                              theme: theme,
-                              onTap: () => onTile(tiles[i]),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Material(
-            color: onBar.withValues(alpha: 0.05),
-            borderRadius: AppRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                if (controller.messagesVisible)
-                  _HubRow(
-                    icon: Icons.info_outline_rounded,
-                    label: l10n.serverMessages,
-                    theme: theme,
-                    trailing: _countBadge(controller.unreadMessages),
-                    onTap: onMessages,
-                  ),
-                _HubRow(
-                  icon: Icons.settings_rounded,
-                  label: l10n.settings,
-                  theme: theme,
-                  onTap: onSettings,
                 ),
               ],
             ),
           ),
+          _HubRow(
+            icon: _icon(Icons.settings_rounded),
+            label: l10n.settings,
+            theme: theme,
+            onTap: onSettings,
+          ),
+          if (!kidsMode)
+            _HubRow(
+              icon: _icon(Icons.dns_rounded),
+              label: l10n.changeServer,
+              theme: theme,
+              onTap: onChangeServer,
+            ),
+          for (final tile in controller.hubTiles())
+            _HubRow(
+              icon: _tileIcon(tile),
+              label: switch (tile.tab) {
+                final tab? => bottomNavTabLabel(l10n, tab),
+                null => bottomNavHubActionLabel(l10n, tile.action!),
+              },
+              theme: theme,
+              onTap: () => onTile(tile),
+            ),
+          if (controller.messagesVisible)
+            _HubRow(
+              icon: _icon(Icons.info_outline_rounded),
+              label: l10n.serverMessages,
+              theme: theme,
+              trailing: _countBadge(controller.unreadMessages),
+              onTap: onMessages,
+            ),
+          if (!kidsMode) ...[
+            Divider(
+              height: 13,
+              indent: 8,
+              endIndent: 8,
+              color: onBar.withValues(alpha: 0.12),
+            ),
+            _HubRow(
+              icon: _icon(
+                Icons.logout_rounded,
+                color: EmbxSettingsMetrics.destructive,
+              ),
+              label: l10n.signOut,
+              color: EmbxSettingsMetrics.destructive,
+              theme: theme,
+              onTap: onSignOut,
+            ),
+          ],
         ],
       ),
     );
   }
+
+  Widget _icon(IconData icon, {Color? color}) =>
+      AdaptiveIcon(icon, size: _iconSize, color: color ?? theme.onBar);
+
+  Widget _tileIcon(BottomNavHubTile tile) => switch (tile.tab) {
+    final tab? => bottomNavTabIconWidget(
+      tab,
+      active: true,
+      size: _iconSize,
+      color: theme.onBar,
+    ),
+    null => _icon(bottomNavHubActionIcon(tile.action!)),
+  };
 
   Widget? _countBadge(int unread) {
     if (unread <= 0) return null;
@@ -247,98 +260,11 @@ class _BottomNavbarHub extends StatelessWidget {
   }
 }
 
-class _HubTile extends StatelessWidget {
-  static const double _minHeight = 72;
-  static const double _iconSize = 32;
-
-  final BottomNavHubTile tile;
-  final int slot;
-  final BottomNavTheme theme;
-  final VoidCallback onTap;
-
-  const _HubTile({
-    required this.tile,
-    required this.slot,
-    required this.theme,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final onBar = theme.onBar;
-    final iconColor = theme.activeColor(slot);
-    final tab = tile.tab;
-    final label = tab != null
-        ? bottomNavTabLabel(l10n, tab)
-        : bottomNavHubActionLabel(l10n, tile.action!);
-    final icon = tab != null
-        ? bottomNavTabIconWidget(
-            tab,
-            active: false,
-            size: _iconSize,
-            color: iconColor,
-          )
-        : AdaptiveIcon(
-            bottomNavHubActionIcon(tile.action!),
-            size: _iconSize,
-            color: iconColor,
-          );
-    // Capped so a large text setting can't stretch a two-line label's row
-    // far past the others.
-    final textScaler = MediaQuery.textScalerOf(context).clamp(
-      maxScaleFactor: 1.3,
-    );
-
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.circular(18),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minHeight),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: onBar.withValues(alpha: 0.06),
-                borderRadius: AppRadius.circular(18),
-                border: Border.all(color: onBar.withValues(alpha: 0.06)),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  icon,
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    textScaler: textScaler,
-                    style: theme.labelStyle.copyWith(
-                      color: onBar,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _HubRow extends StatelessWidget {
-  final IconData icon;
+  final Widget icon;
   final String label;
   final BottomNavTheme theme;
+  final Color? color;
   final Widget? trailing;
   final VoidCallback onTap;
 
@@ -347,26 +273,44 @@ class _HubRow extends StatelessWidget {
     required this.label,
     required this.theme,
     required this.onTap,
+    this.color,
     this.trailing,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final onBar = theme.onBar;
-    return ListTile(
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
       onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.circular(18)),
-      leading: AdaptiveIcon(icon, size: 22, color: onBar.withValues(alpha: 0.8)),
-      title: Text(
-        label,
-        style: TextStyle(color: onBar, fontWeight: FontWeight.w600),
-      ),
-      trailing: trailing ??
-          AdaptiveIcon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: onBar.withValues(alpha: 0.4),
+      borderRadius: AppRadius.circular(14),
+      child: ConstrainedBox(
+        // Lower on its side, where a phone has little height.
+        constraints: BoxConstraints(
+          minHeight: MediaQuery.sizeOf(context).height < 500 ? 44 : 52,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              icon,
+              const SizedBox(width: 15),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color ?? theme.onBar,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
           ),
-    );
-  }
+        ),
+      ),
+    ),
+  );
 }

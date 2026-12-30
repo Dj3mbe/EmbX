@@ -20688,5 +20688,37 @@
   "calendarFollowsNothingHint": "Shows you watch or add to Favorites appear here.",
   "@calendarFollowsNothingHint": {
     "description": "Calendar: under Nothing from shows you follow"
+  },
+  "detailFullDescriptions": "Show Full Descriptions",
+  "@detailFullDescriptions": {
+    "description": "Label for the phone setting that opens descriptions in full"
+  },
+  "detailFullDescriptionsSubtitle": "Show the whole description on movie, show, actor and collection pages, without tapping More",
+  "@detailFullDescriptionsSubtitle": {
+    "description": "Explanation under the show full descriptions setting"
+  },
+  "changeServer": "Change Server",
+  "@changeServer": {
+    "description": "Avatar menu on a phone: goes to the list of servers"
+  },
+  "pickServer": "Pick a server",
+  "@pickServer": {
+    "description": "Heading over the list of servers on a phone"
+  },
+  "serverOnYourNetwork": "Found on your network",
+  "@serverOnYourNetwork": {
+    "description": "Under a server the app found by itself, on a phone"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Read aloud for the eye in a password box"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Read aloud for the eye in a password box while the password shows"
+  },
+  "accountUser": "User",
+  "@accountUser": {
+    "description": "Avatar menu on a phone: the account is not an administrator"
   }
 }

@@ -1663,7 +1663,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       underTopBar: _showsNavBar,
       title: named ? '' : title,
       onSearch: _phoneSearching ? _closePhoneSearch : _openPhoneSearch,
-      searchField: _phoneSearching
+      field: _phoneSearching
           ? LocalSearchField(
               key: _phoneSearchKey,
               controller: _searchController,
