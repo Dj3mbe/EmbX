@@ -23,6 +23,15 @@ def client():
     return at.x, at.y, rect.right, rect.bottom
 
 
+def read_part(area):
+    """The words in one part of the window, for a label that comes and goes."""
+    picture = grab(); wide, high = picture.size
+    left, top, right, bottom = area
+    part = picture.crop((int(left * wide), int(top * high), int(right * wide), int(bottom * high)))
+    at = wintypes.POINT(); user32.GetCursorPos(ctypes.byref(at))
+    print(f'   mouse at {at.x - client()[0]},{at.y - client()[1]} reads ' + ' | '.join(text for text, _, _ in read(part)), flush=True)
+
+
 def resize(width, height):
     """Gives the page itself this size, whatever the frame around it takes."""
     rect = wintypes.RECT(); user32.GetWindowRect(window(), ctypes.byref(rect))
@@ -146,6 +155,7 @@ def do(step):
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
         case ('colors', *points): colors(*points)
         case ('specks',): specks()
+        case ('read', *area): read_part(area)
         case ('client', width, height): resize(width, height)
         case ('watch', seconds): watch(seconds)
         case ('place', x, y): user32.SetWindowPos(window(), None, x, y, 0, 0, 5)
