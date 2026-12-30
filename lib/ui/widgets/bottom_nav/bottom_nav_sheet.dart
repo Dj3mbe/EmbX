@@ -10,14 +10,14 @@ import 'bottom_nav_theme.dart';
 ///
 /// A modal route rather than an overlay inside the layout, so back, focus and
 /// screen readers treat it like any other sheet. The bar sits under the scrim,
-/// or with [overBar] under the card, which then has its height too.
+/// or under the card while [overBar] says so, which then has its height too.
 Future<void> showBottomNavSheet({
   required BuildContext context,
   required BottomNavTheme theme,
   required BottomNavbarStyle style,
   required double barHeight,
   required WidgetBuilder builder,
-  bool overBar = false,
+  bool Function(BuildContext context)? overBar,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -31,7 +31,7 @@ Future<void> showBottomNavSheet({
       final side = attached
           ? 0.0
           : BottomNavMetrics.floatingInset + media.padding.left;
-      final below = overBar
+      final below = overBar?.call(sheetContext) ?? false
           ? BottomNavMetrics.floatingBottomGap(media.padding.bottom)
           : barHeight + BottomNavMetrics.capsulePlayerGap;
       final maxHeight = media.size.height - media.padding.top - 24;
