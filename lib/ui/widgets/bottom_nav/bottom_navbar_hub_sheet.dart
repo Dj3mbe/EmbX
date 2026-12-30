@@ -36,6 +36,8 @@ Future<void> showBottomNavbarHub({
       theme: theme,
       style: style,
       barHeight: barHeight,
+      // On its side a phone has no height to leave the bar in view.
+      overBar: _isShort(context),
       builder: (sheetContext) {
         // The sheet outlives nothing it opens, so each action closes it first
         // and then runs against the bar's context.
@@ -82,6 +84,8 @@ Future<void> showBottomNavbarHub({
   }
 }
 
+bool _isShort(BuildContext context) => MediaQuery.sizeOf(context).height < 500;
+
 class _BottomNavbarHub extends StatelessWidget {
   final BottomNavController controller;
   final BottomNavTheme theme;
@@ -114,21 +118,22 @@ class _BottomNavbarHub extends StatelessWidget {
     ].join(' · ');
     // Settings' own rule: leaving the account waits until Kids Mode is off.
     final kidsMode = controller.kidsMode;
+    final short = _isShort(context);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, short ? 6 : 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BottomNavSheetGrabber(color: onBar),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
+            padding: EdgeInsets.fromLTRB(8, 2, 8, short ? 4 : 12),
             child: Row(
               children: [
                 BottomNavAvatar(
                   imageUrl: controller.userImageUrl,
-                  size: 52,
+                  size: short ? 40 : 52,
                   ring: onBar.withValues(alpha: 0.28),
                 ),
                 const SizedBox(width: 14),
@@ -282,10 +287,7 @@ class _HubRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: AppRadius.circular(14),
       child: ConstrainedBox(
-        // Lower on its side, where a phone has little height.
-        constraints: BoxConstraints(
-          minHeight: MediaQuery.sizeOf(context).height < 500 ? 44 : 52,
-        ),
+        constraints: BoxConstraints(minHeight: _isShort(context) ? 40 : 52),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(

@@ -147,7 +147,8 @@ def small_pages(device):
             if find('Show Full Descriptions', 'text'): break
             swipe(700)
         shot(f'{device}-details-settings')
-    back(); back()
+    # Out of Settings, however deep
+    do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
     # Leaves the app on the form
     page('/login?serverId=shotsserver', f'{device}-login'); side(f'{device}-login')
 if want('phone', 'pages'):
