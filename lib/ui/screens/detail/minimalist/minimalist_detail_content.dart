@@ -731,7 +731,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             logoHeight: isMovie
                 ? 96
                 : PlatformDetection.isPc
-                ? (MediaQuery.sizeOf(context).height - 600).clamp(72.0, 130.0)
+                ? (MediaQuery.sizeOf(context).height - 548).clamp(72.0, 130.0)
                 : 130,
             title: title,
             overview: overview,
