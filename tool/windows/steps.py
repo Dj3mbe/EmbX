@@ -88,7 +88,7 @@ CARD = [
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), *PLAIN, ('show', 'after the update'),
 ]
 def title(name): return *HOME, ('click', .08, .065), ('wait', 4), ('type', name), ('wait', 4), ('click', .36, .45), ('wait', 7), ('show', f'the page of {name}')
-# Which copy plays is in the server's own lines at the end.
+# Which copy plays is in the server's own lines, printed at the end.
 def plays(name): return ('click', .1, .58), ('wait', 9), ('title',), ('show', f'{name} playing'), ('key', 'esc'), ('wait', 5)
 COPIES = [
     *title('glass'), *plays('Auto'), ('click', .25, .58), ('wait', 2), ('show', 'the versions'), ('press', '4K'), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K'),
