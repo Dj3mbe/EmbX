@@ -2,6 +2,7 @@
 in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
 import csv, ctypes, io, itertools, json, os, pathlib, subprocess, sys, time
 from ctypes import wintypes
+import numpy
 from PIL import ImageChops, ImageGrab, ImageOps, ImageStat
 from steps import STEPS
 
@@ -20,6 +21,13 @@ def client():
     rect, at = wintypes.RECT(), wintypes.POINT(0, 0)
     user32.GetClientRect(window(), ctypes.byref(rect)); user32.ClientToScreen(window(), ctypes.byref(at))
     return at.x, at.y, rect.right, rect.bottom
+
+
+def resize(width, height):
+    """Gives the page itself this size, whatever the frame around it takes."""
+    rect = wintypes.RECT(); user32.GetWindowRect(window(), ctypes.byref(rect))
+    _, _, wide, high = client()
+    user32.SetWindowPos(window(), None, 10, 10, width + rect.right - rect.left - wide, height + rect.bottom - rect.top - high, 4)
 
 
 def film():
@@ -87,6 +95,19 @@ def colors(*points):
     print('   colors ' + ' '.join(f'{x},{y}={picture.getpixel((int(x * picture.width), int(y * picture.height)))}'.replace(', ', ',') for x, y in points), flush=True)
 
 
+def specks():
+    """Pixels of the one color that comes out white on some screens, and lone
+    white pixels, which is what they look like there."""
+    picture = grab(); wide, high = picture.size
+    data = numpy.asarray(picture).astype(int)
+    odd = int((data == (13, 11, 12)).all(axis=2).sum())
+    near = [int((data == (13 + a, 11 + b, 12 + c)).all(axis=2).sum()) for a, b, c in ((1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 0, 0))]
+    white = (data == 255).all(axis=2)[1:-1, 1:-1]
+    dark = data.max(axis=2) < 90
+    lone = white & dark[:-2, 1:-1] & dark[2:, 1:-1] & dark[1:-1, :-2] & dark[1:-1, 2:]
+    print(f'   specks: {odd} pixels of 13,11,12, its neighbors {near}, {int(lone.sum())} lone white of {wide * high}', flush=True)
+
+
 def watch(seconds):
     """How much of the picture changes, twice a second."""
     changes, last = [], grab()
@@ -124,6 +145,8 @@ def do(step):
         case ('shift wheel', turns): user32.keybd_event(0x10, 0, 0, 0); do(('wheel', turns)); time.sleep(.2); user32.keybd_event(0x10, 0, 2, 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
         case ('colors', *points): colors(*points)
+        case ('specks',): specks()
+        case ('client', width, height): resize(width, height)
         case ('watch', seconds): watch(seconds)
         case ('place', x, y): user32.SetWindowPos(window(), None, x, y, 0, 0, 5)
         case ('minimize',): user32.ShowWindow(window(), 6)
