@@ -26,7 +26,6 @@ import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/pc_scrollbar.dart';
 import '../../../widgets/rating_display.dart';
-import '../../../widgets/top_toolbar.dart';
 import '../detail_backdrop.dart';
 import '../detail_buttons.dart';
 import '../detail_extras.dart';
@@ -367,9 +366,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           alignment: Alignment.bottomLeft,
                           padding: EdgeInsets.fromLTRB(
                             64,
-                            PlatformDetection.isPc
-                                ? TopToolbar.heightFor(context)
-                                : 24,
+                            PlatformDetection.isPc ? _pcBarRoom : 24,
                             64,
                             4,
                           ),
@@ -380,6 +377,36 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                               _embxHeader(item),
                               const SizedBox(height: 16),
                               _embxActions(item),
+                            ],
+                          ),
+                        )
+                      : PlatformDetection.isPc
+                      // Under the top bar, and taller than a short window
+                      // rather than over the bar: the wheel shows the rest.
+                      ? Container(
+                          width: double.infinity,
+                          constraints: BoxConstraints(minHeight: height),
+                          padding: EdgeInsets.fromLTRB(
+                            64,
+                            _pcBarRoom,
+                            64,
+                            bottomGap,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _embxHeader(item),
+                              const SizedBox(height: 16),
+                              _embxActions(item),
+                              const SizedBox(height: 16),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: height * 0.34,
+                                ),
+                                child: episodes,
+                              ),
                             ],
                           ),
                         )
@@ -654,6 +681,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   /// screen: the Cast & Crew title and one whole row of cards.
   static const _castPeek = 262.0;
 
+  /// What the top bar takes on Windows.
+  static const _pcBarRoom = 78.0;
+
   static const _overviewLines = 3;
   static const _overviewFontSize = 15.0;
   static const _overviewLineHeight = 1.35;
@@ -698,7 +728,11 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             item,
             logoUrl: logoUrl,
             // Smaller on a movie, so its cast fits on the first screen.
-            logoHeight: isMovie ? 96 : 130,
+            logoHeight: isMovie
+                ? 96
+                : PlatformDetection.isPc
+                ? (MediaQuery.sizeOf(context).height - 600).clamp(72.0, 130.0)
+                : 130,
             title: title,
             overview: overview,
             synopsisTitle: synopsisTitle ?? item.name,
