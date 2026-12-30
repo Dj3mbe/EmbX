@@ -222,6 +222,7 @@ def steady(x, first, second):
     to another. Two rows changing is the highlight; more is the list moving."""
     move(x, first); time.sleep(.6); before = grab()
     move(x, second); time.sleep(.6); change = numpy.asarray(ImageChops.difference(before, grab()).convert('L')).astype(int)
+    change = change[:, int(change.shape[1] * (x - .1)):int(change.shape[1] * (x + .14))]
     high, found = change.shape[0], []
     for y in numpy.nonzero((change > 24).sum(axis=1) > 2)[0]:
         if found and y - found[-1][1] < 5: found[-1][1] = y

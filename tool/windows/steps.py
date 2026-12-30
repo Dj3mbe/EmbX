@@ -84,13 +84,28 @@ KIDS = [
 PLAIN = [('client', 1278, 672), ('wait', 2)]
 # The card on opening, with a server that answers at once and one that doesn't.
 CARD = [
-    ('youtube', 'Way9Dexny3w'),
-    *(step for slow in (False, True) for step in (('slow', slow), ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'an older copy opened, slow server ' + str(slow)), ('key', 'esc'), ('wait', 1))), ('slow', False),
+    *(step for slow in (False, True) for step in (('slow', slow), ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'an older copy opened, slow server ' + str(slow)))), ('slow', False),
+    ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), *PLAIN, ('show', 'after the update'),
 ]
-STEPS = [
-    *SIGN_IN, ('stand in', True), *PLAIN, *SEARCH, ('marks', .58), *(step for n in range(9) for step in (('move', .16 + n * .04, .58), ('wait', .7), ('read', 0, .54, 1, .66))),
+def title(name): return *HOME, ('click', .08, .065), ('wait', 4), ('type', name), ('wait', 4), ('click', .36, .45), ('wait', 7), ('show', f'the page of {name}')
+# Which copy plays is in the server's own lines at the end.
+def plays(name): return ('click', .1, .58), ('wait', 9), ('title',), ('show', f'{name} playing'), ('key', 'esc'), ('wait', 5)
+COPIES = [
+    *title('glass'), *plays('Auto'), ('click', .25, .58), ('wait', 2), ('show', 'the versions'), ('press', '4K'), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K'),
+    *title('copper'), *plays('a film in 4K alone'), *title('nightferry'), *plays('an episode'),
+]
+MENU = [
+    *title('glass'), ('lights', 'the back arrow', .04, .065), ('click', .1, .58), ('wait', 9), ('type', ' '), ('wait', 1), ('move', .5, .45), ('lights', "the player's back arrow", .035, .057),
+    *on(.8, .91), ('wait', 1), ('show', 'the playback menu'), *(('steady', .8, y, z) for y, z in ((.4, .46), (.46, .52), (.52, .63), (.63, .69), (.69, .74))), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 5),
+]
+PAGE = [
     ('move', .5, .3), *(step for n in range(1, 6) for step in (('wheel', -1), ('wait', 1), ('show', f'the page {n} down'))), ('wheel', 20), ('wait', 1),
-    ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .82),
-    ('click', .1, .58), ('wait', 10), *on(.8, .91), ('wait', 1), ('show', 'the playback menu'), *(('steady', .8, y, y + .07) for y in (.35, .42, .49, .56, .63, .7)), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 4), ('show', 'back on the page'),
+    ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .82), ('click', .3, .79), ('wait', 6), ('show', 'a person'), ('click', .04, .065), ('wait', 5),
 ]
+TRAILER = [
+    ('stand in', True), ('move', .5, .3), ('wheel', -3), ('wait', 2), ('click', .08, .79), ('wait', 7), ('show', 'a trailer'), ('watch', 4), ('wait', 8), ('show', 'still the trailer'), ('key', 'esc'), ('wait', 3), ('show', 'back from it'),
+    ('click', .08, .79), ('wait', 52), ('show', 'after it ended'),
+    ('stand in', False), ('click', .08, .79), ('wait', 22), ('browser',), ('wait', 2), ('show', 'where YouTube says no'),
+]
+STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
