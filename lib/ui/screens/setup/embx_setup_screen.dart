@@ -845,7 +845,9 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
 
   Widget _colorsPage() {
     final current = _currentLook;
-    final first = current ?? ThemeLook.values.first;
+    final first = ThemeLook.setup.contains(current)
+        ? current
+        : ThemeLook.setup.first;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -855,13 +857,13 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _title('Pick a color', 'The preview changes as you move.'),
-              for (var row = 0; row < ThemeLook.values.length; row += 3)
+              for (var row = 0; row < ThemeLook.setup.length; row += 3)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
                     children: [
                       for (final (i, look)
-                          in ThemeLook.values.skip(row).take(3).indexed) ...[
+                          in ThemeLook.setup.skip(row).take(3).indexed) ...[
                         if (i > 0) const SizedBox(width: 10),
                         Expanded(
                           child: _lookTile(
@@ -985,7 +987,7 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
         ? AppColorScheme.selected
         : (look.selected ?? look.accent).color!;
     final fill = _prefs.get(UserPreferences.selectedGlass)
-        ? selected.withValues(alpha: 0.38)
+        ? AppColorScheme.glassFill(selected)
         : selected;
     return _previewFrame(
       height: 340,
