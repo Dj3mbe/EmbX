@@ -50,4 +50,48 @@ void main() {
     await tester.pump();
     expect(_focused, 'cast 0');
   });
+
+  testWidgets('Up and Down take the next row, however short', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmbxRows(
+          child: Column(
+            children: [
+              _row('cast', 30),
+              _row('trailers', 1),
+              _row('nothing', 0),
+              _row('also', 5),
+            ],
+          ),
+        ),
+      ),
+    );
+    FocusManager.instance.rootScope.descendants
+        .firstWhere((node) => node.debugLabel == 'cast 4')
+        .requestFocus();
+    await tester.pump();
+    await tester.pump();
+    final from = _focused;
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(_focused, 'trailers 0');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(_focused, 'also 0');
+    for (var i = 0; i < 4; i++) {
+      await press(LogicalKeyboardKey.arrowRight);
+    }
+    expect(_focused, 'also 4');
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(_focused, 'trailers 0');
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(_focused, from);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(_focused, 'also 4');
+  });
 }

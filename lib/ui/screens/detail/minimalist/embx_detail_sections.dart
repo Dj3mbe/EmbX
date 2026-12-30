@@ -57,9 +57,11 @@ class EmbxDetailSections extends StatelessWidget {
       ),
       padding: const EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
       child: FocusTraversalGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: sections,
+        child: EmbxRows(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: sections,
+          ),
         ),
       ),
     );
