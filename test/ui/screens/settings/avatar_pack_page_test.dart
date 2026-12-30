@@ -59,7 +59,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.dragFrom(
         Offset(size.width / 2, size.height * 0.4),
-        const Offset(-120, 0),
+        const Offset(-200, 0),
       );
       await tester.pumpAndSettle();
       expect(find.text('Use This Avatar'), findsOneWidget);
