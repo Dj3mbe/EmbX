@@ -97,7 +97,7 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final side = 16 + math.max(padding.left, padding.right);
+    final side = 16 + math.max<double>(padding.left, padding.right);
     final week = _weekOf(_picked);
     final days = [for (var i = 0; i < 7; i++) week.add(Duration(days: i))];
     final month = _MonthLine(
