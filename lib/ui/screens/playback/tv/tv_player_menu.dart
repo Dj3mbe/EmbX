@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../../../widgets/embx_spinner.dart';
+import '../../../widgets/pc_pointed.dart';
 import 'tv_player_chrome.dart';
 
 /// The player's menus, after BK's (Silo's TvPlayerMenu): Audio, Subtitles
@@ -523,8 +524,13 @@ class _TvMenuRowState extends State<TvMenuRow> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final focused = widget.focusNode.hasFocus;
+  Widget build(BuildContext context) => PcPointed.wrap(
+    widget.focusNode.hasFocus,
+    _build,
+    enabled: widget.enabled,
+  );
+
+  Widget _build(bool focused) {
     final current = widget.checked && !focused;
     final content = focused
         ? TvPlayerChrome.ink

@@ -25,6 +25,7 @@ import '../../../playback/dolby_vision_notice.dart';
 import '../../../playback/sleep_timer_controller.dart';
 import '../../../playback/subtitle_appearance_options.dart';
 import '../../widgets/playback/track_choices.dart';
+import 'tv/pc_player_controls.dart';
 import 'tv/tv_player_chrome.dart';
 import 'tv/tv_player_info_panel.dart';
 import 'tv/tv_play_versions.dart';
@@ -147,6 +148,7 @@ import 'phone/phone_player_menu.dart';
 import 'trickplay_housing_inset.dart';
 import 'video_queue_panel.dart';
 
+part 'video_player_pc.dart';
 part 'video_player_phone_osd.dart';
 part 'video_player_tv_osd.dart';
 
@@ -586,6 +588,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// Moves the TV timeline during a held seek without rebuilding the player.
   final _tvScrubTick = ValueNotifier<int>(0);
+
+  /// Whether the mouse is on one of the round buttons, in a window on Windows.
+  final _pcOverButton = ValueNotifier(false);
+  final _pcFullscreenFocus = FocusNode(debugLabel: 'video_player_fullscreen');
 
   /// BK's skip chip for a run of Left/Right taps, and where the run began.
   final _tvSkipChip = ValueNotifier<TvSkipChipState?>(null);
@@ -1119,6 +1125,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       setState(() {});
     });
     _syncMedia3VolumeBoostLevel(resetWhenUnavailable: true);
+    _syncPcWindowTitle();
     if (PlatformDetection.isTV) {
       _tvSeekbarFocus.addListener(_onSeekbarFocusChange);
     }
@@ -1178,6 +1185,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         setState(() {});
         return;
       }
+      _syncPcWindowTitle();
       // A quick seek's target belongs to the item it started on.
       _directSeekSettle?.cancel();
       _directSeekTarget = null;
@@ -1272,7 +1280,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
     }
 
-    if (PlatformDetection.useDesktopUi) {
+    if (_usesMouse) {
       unawaited(_syncDesktopFullscreenState());
       unawaited(_syncAlwaysOnTopState());
     }
@@ -1428,6 +1436,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
     _tvMenu.dispose();
     _tvScrubTick.dispose();
+    _pcOverButton.dispose();
+    _pcFullscreenFocus.dispose();
+    _clearPcWindowTitle();
     _tvSkipChip.dispose();
     _tvSkipChipTimer?.cancel();
     _tvSeekTicker?.cancel();
@@ -3711,7 +3722,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (_wasAlwaysOnTopOnEntry == false && _isAlwaysOnTop) {
       await _setAlwaysOnTop(false);
     }
-    if (PlatformDetection.useDesktopUi &&
+    if (_usesMouse &&
         _wasDesktopFullscreenOnEntry == false) {
       final isFullscreen = await FullscreenHelper.isFullscreen();
       if (isFullscreen) {
@@ -3761,7 +3772,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (_wasAlwaysOnTopOnEntry == false && _isAlwaysOnTop) {
       await _setAlwaysOnTop(false);
     }
-    if (PlatformDetection.useDesktopUi &&
+    if (_usesMouse &&
         _wasDesktopFullscreenOnEntry == false) {
       final isFullscreen = await FullscreenHelper.isFullscreen();
       if (isFullscreen) {
@@ -3875,6 +3886,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
 
+  /// Whether a mouse drives the player: on a desktop, and over the TV's
+  /// controls in a window on Windows.
+  bool get _usesMouse =>
+      PlatformDetection.useDesktopUi || PlatformDetection.isPc;
+
   /// A TV menu or a held seek keeps the controls up.
   bool get _tvControlsHeld =>
       (_tvOpenMenu != null && _tvOpenMenu != TvPlayerMenu.info) ||
@@ -3895,6 +3911,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _focusTvPrimaryButton({int attempt = 0}) {
     if (!PlatformDetection.isTV) return;
+    if (PlatformDetection.isPc && !_kidsMode) return _focusPcPlayer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible) return;
       // A retry stays out of the way of a press that already moved focus.
@@ -3923,6 +3940,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _focusTvSeekbar({int attempt = 0}) {
+    if (PlatformDetection.isPc) return _focusPcPlayer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible || _isOsdLocked) return;
       // A retry lands a few frames late, so a press may already have moved
@@ -3995,6 +4013,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // Called on every key while the controls are up, where a rebuild of the
     // whole player would only slow each move down, so only showing rebuilds.
     if (!_controlsVisible) {
+      _pcOverButton.value = false;
       setState(() => _controlsVisible = true);
       _prefetchTrickplayDirectional(_state.position, forward: true);
     }
@@ -4058,7 +4077,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     return dismissed;
   }
 
-  bool _dismissControlsOrOverlays() {
+  /// [controls] off leaves the controls themselves up when nothing sits over
+  /// them.
+  bool _dismissControlsOrOverlays({bool controls = true}) {
     if (_dvNotice != null) {
       _closeDvNotice();
       return true;
@@ -4088,7 +4109,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (_dismissTopOverlayRouteIfAny()) {
       return true;
     }
-    if (_controlsVisible) {
+    if (controls && _controlsVisible) {
       _suppressBackNavigation(duration: const Duration(milliseconds: 500));
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
@@ -4584,8 +4605,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (_routeCovered && _cinemaSkip.enabled) return KeyEventResult.ignored;
       // A desktop keyboard uses the regular Escape and dismiss shortcuts.
       // Remote Back still hides Cinema Skip before leaving playback.
+      if (PlatformDetection.isPc &&
+          event is KeyDownEvent &&
+          event.logicalKey == LogicalKeyboardKey.keyF) {
+        unawaited(_toggleDesktopFullscreen());
+        return KeyEventResult.handled;
+      }
       if (_cinemaSkip.enabled &&
-          PlatformDetection.useDesktopUi &&
+          _usesMouse &&
           event is KeyDownEvent) {
         final desktopAction = _keyBindings.actionFor(
           event.logicalKey,
@@ -4764,6 +4791,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
       _scheduleHide();
       return KeyEventResult.ignored;
+    }
+
+    if (PlatformDetection.isPc && !fromRemote) {
+      final handled = _onPcKey(event);
+      if (handled != KeyEventResult.ignored) return handled;
     }
 
     if (PlatformDetection.isTV || fromRemote) {
@@ -5031,7 +5063,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         _showControls();
         return KeyEventResult.handled;
       case PlayerAction.toggleFullscreen:
-        if (PlatformDetection.useDesktopUi) {
+        if (_usesMouse) {
           unawaited(_toggleDesktopFullscreen());
           return KeyEventResult.handled;
         }
@@ -5066,7 +5098,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         if (event is KeyRepeatEvent) {
           return KeyEventResult.handled;
         }
-        if (PlatformDetection.useDesktopUi) {
+        if (_usesMouse) {
           unawaited(_leaveFullscreenOrPlayback());
           return KeyEventResult.handled;
         }
@@ -5166,7 +5198,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           autofocus: true,
           onKeyEvent: _handleKeyEvent,
           child: GestureDetector(
-            onTapUp: PlatformDetection.isTV ? null : _onSurfaceTapUp,
+            onTapUp: PlatformDetection.isTV && !PlatformDetection.isPc
+                ? null
+                : _onSurfaceTapUp,
             onSecondaryTap: PlatformDetection.isTV
                 ? null
                 : _onSurfaceSecondaryTap,
@@ -5191,17 +5225,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               onPointerCancel: PlatformDetection.useMobileUi
                   ? _surfaceTaps.pointerUp
                   : null,
-              onPointerSignal: PlatformDetection.useDesktopUi
+              onPointerSignal: _usesMouse
                   ? _handleScrollSignal
                   : null,
               child: MouseRegion(
-                cursor: PlatformDetection.useDesktopUi &&
+                cursor: _usesMouse &&
                         !_controlsVisible &&
                         !_isCinemaSkipVisible
                     ? SystemMouseCursors.none
                     : SystemMouseCursors.basic,
                 onHover: (_) {
-                  if (PlatformDetection.useDesktopUi) {
+                  if (_usesMouse) {
                     if (_isHoverControlsSuppressed()) return;
                     if (_isCurrentPreroll && _cinemaSkip.eligible) {
                       if (_cinemaSkipDismissedGeneration !=
@@ -6674,7 +6708,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         final coverActive = _isSeeking && trickplayMode == TrickplayMode.full;
         final hoverActive =
             !_isSeeking &&
-            PlatformDetection.useDesktopUi &&
+            _usesMouse &&
             _hoverPosition != null &&
             trickplayMode != TrickplayMode.disabled &&
             trickplayMode != TrickplayMode.full;
@@ -6685,7 +6719,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             ? _getTrickplayTile(previewPosition)
             : null;
         if (previewTile == null || previewPosition == null) {
-          return const SizedBox.shrink();
+          final pointedAt = _pcPointedAt(duration);
+          if (pointedAt == null) return const SizedBox.shrink();
+          return SizedBox(
+            height: 34,
+            child: PcTimelineTime(
+              time: formatPlaybackDuration(_hoverPosition!),
+              at: pointedAt,
+            ),
+          );
         }
 
         return LayoutBuilder(
@@ -7332,7 +7374,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Future<void> _syncDesktopFullscreenState() async {
-    if (!PlatformDetection.useDesktopUi) return;
+    if (!_usesMouse) return;
     try {
       final full = await FullscreenHelper.isFullscreen();
       _wasDesktopFullscreenOnEntry ??= full;
@@ -7362,7 +7404,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Future<void> _setDesktopFullscreen(bool full) async {
-    if (!PlatformDetection.useDesktopUi) return;
+    if (!_usesMouse) return;
     try {
       await FullscreenHelper.setFullscreen(full);
       if (!mounted) return;
@@ -7372,7 +7414,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Future<void> _toggleDesktopFullscreen() async {
-    if (!PlatformDetection.useDesktopUi) return;
+    if (!_usesMouse) return;
     try {
       final full = await FullscreenHelper.isFullscreen();
       _wasDesktopFullscreenOnEntry ??= full;
@@ -7490,7 +7532,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final backend = _manager.backend;
     if (backend == null) return;
 
-    final next = (_playerVolume + (delta * 100.0)).clamp(0.0, maxPlayerVolume);
+    final next = (_playerVolume + (delta * 100.0)).clamp(0.0, _topVolume);
     _playerVolume = next;
     await backend.setVolume(next);
     _persistPlayerVolume();
@@ -7500,6 +7542,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _handleScrollSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
+    // The wheel is for the list on top.
+    if (_tvMenuOpen || _showNextUp || _episodesOpen) return;
     final dy = event.scrollDelta.dy;
     if (dy == 0) return;
     final action = _prefs.get(UserPreferences.desktopScrollWheelAction);
@@ -7610,7 +7654,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _initDesktopVolume() {
     _playerVolume = _prefs
         .get(UserPreferences.playerVolume)
-        .clamp(0.0, maxPlayerVolume)
+        .clamp(0.0, _topVolume)
         .toDouble();
     unawaited(_manager.backend?.setVolume(_playerVolume));
     _reportVolumeToManager();
@@ -7635,7 +7679,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// controller. Reads [_osdVolume] because a phone's volume is the system one
   /// and a desktop's is the player's.
   void _reportVolumeToManager() {
-    final level = (_osdVolume * 100).clamp(0.0, maxPlayerVolume).toDouble();
+    final level = (_osdVolume * 100).clamp(0.0, _topVolume).toDouble();
     _manager.reportVolumeState(volume: level, isMuted: level <= 0);
   }
 
@@ -7677,7 +7721,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _showVolumeIndicator() {
-    setState(() => _showVolumeOverlay = true);
+    // Not over the bar that a window on Windows has among its controls.
+    setState(() => _showVolumeOverlay = !PlatformDetection.isPc);
     _volumeOverlayTimer?.cancel();
     _volumeOverlayTimer = Timer(const Duration(milliseconds: 800), () {
       if (mounted) setState(() => _showVolumeOverlay = false);
@@ -7719,7 +7764,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   // the double-tap timeout runs out. So the desktop double-click is timed here
   // and the mobile double-tap goes through _surfaceTaps.
   void _onSurfaceTapUp(TapUpDetails details) {
-    if (PlatformDetection.useDesktopUi) {
+    if (_usesMouse) {
       _onDesktopClick();
     } else if (_surfaceDoubleTapSeeks) {
       _surfaceTaps.tapUp(details);
@@ -7729,6 +7774,13 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _onDesktopClick() {
+    if (PlatformDetection.isPc) {
+      if (_showNextUp) return;
+      if (_tvMenuOpen) {
+        _closeTvMenu();
+        return;
+      }
+    }
     final now = clock.now();
     final last = _lastDesktopClickAt;
     _lastDesktopClickAt = now;
@@ -8501,7 +8553,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _useSystemVolume ? _systemVolume : _playerVolume / 100.0;
 
   void _setOsdVolume(double fraction) {
-    final clamped = fraction.clamp(0.0, maxPlayerVolume / 100).toDouble();
+    final clamped = fraction.clamp(0.0, _topVolume / 100).toDouble();
     if (_useSystemVolume) {
       unawaited(_setMobileSystemVolume(clamped, syncFromSystem: true));
     } else {

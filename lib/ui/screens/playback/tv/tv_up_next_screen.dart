@@ -15,6 +15,8 @@ import '../../../../util/calendar_days.dart';
 import '../../../../util/date_format_util.dart';
 import '../../../../util/focus/dpad_keys.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_pointed.dart';
+import '../../../widgets/pc_row_arrows.dart';
 import 'tv_player_chrome.dart';
 
 // BK's full-screen Up Next on TV (TvNextUpOverlay in TvPlayerScreen.kt).
@@ -598,7 +600,7 @@ class _TvUpNextScreenState extends State<TvUpNextScreen>
           ),
         ),
         SizedBox(height: 10 * u),
-        SingleChildScrollView(
+        PcRowArrows.wrap(below: 40 * u, SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: geometry.pad),
           child: Row(
@@ -622,7 +624,7 @@ class _TvUpNextScreenState extends State<TvUpNextScreen>
                 ),
             ],
           ),
-        ),
+        )),
       ],
     );
   }
@@ -761,7 +763,9 @@ class _UpNextPillState extends State<_UpNextPill> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final u = widget.u;
     final height = 40 * u;
     return Focus(
@@ -782,15 +786,15 @@ class _UpNextPillState extends State<_UpNextPill> {
           padding: EdgeInsets.symmetric(horizontal: 24 * u),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? AppColorScheme.accent
                 : AppColorScheme.onSurface.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(height / 2),
             border: Border.all(
-              color: _focused
+              color: lit
                   ? AppColorScheme.accent
                   : AppColorScheme.onSurface.withValues(alpha: 0.24),
-              width: _focused ? TvPlayerChrome.focusBorder : 1,
+              width: lit ? TvPlayerChrome.focusBorder : 1,
             ),
           ),
           child: Text(
@@ -799,7 +803,7 @@ class _UpNextPillState extends State<_UpNextPill> {
             style: TextStyle(
               fontSize: 15 * u,
               fontWeight: FontWeight.w500,
-              color: _focused ? AppColorScheme.onAccent : AppColorScheme.onSurface,
+              color: lit ? AppColorScheme.onAccent : AppColorScheme.onSurface,
             ),
           ),
         ),
@@ -860,7 +864,9 @@ class _OnDeckCardState extends State<_OnDeckCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final u = widget.u;
     final width = widget.width;
     final height = width * 9 / 16;
@@ -893,7 +899,7 @@ class _OnDeckCardState extends State<_OnDeckCard> {
                 height: height,
                 foregroundDecoration: BoxDecoration(
                   borderRadius: radius,
-                  border: _focused
+                  border: lit
                       ? Border.all(
                           color: AppColorScheme.accent,
                           width: TvPlayerChrome.focusBorder,
@@ -990,7 +996,9 @@ class _AutoPlayPillState extends State<_AutoPlayPill> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final l10n = AppLocalizations.of(context);
     final u = widget.u;
     return Focus(
@@ -1008,10 +1016,10 @@ class _AutoPlayPillState extends State<_AutoPlayPill> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 12 * u, vertical: 4 * u),
           decoration: BoxDecoration(
-            color: _focused ? AppColorScheme.accent : Colors.transparent,
+            color: lit ? AppColorScheme.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: _focused ? AppColorScheme.accent : Colors.transparent,
+              color: lit ? AppColorScheme.accent : Colors.transparent,
               width: TvPlayerChrome.focusBorder,
             ),
           ),
@@ -1020,7 +1028,7 @@ class _AutoPlayPillState extends State<_AutoPlayPill> {
             style: TextStyle(
               fontSize: 12 * u,
               fontWeight: FontWeight.w500,
-              color: _focused
+              color: lit
                   ? AppColorScheme.onAccent
                   : AppColorScheme.onSurface.withValues(alpha: 0.54),
             ),

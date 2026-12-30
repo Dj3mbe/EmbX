@@ -9,6 +9,7 @@ class PcPointed extends StatefulWidget {
   const PcPointed._({
     required this.focused,
     required this.enabled,
+    required this.onPointed,
     required this.builder,
   });
 
@@ -18,14 +19,21 @@ class PcPointed extends StatefulWidget {
     bool focused,
     Widget Function(bool lit) builder, {
     bool enabled = true,
+    ValueChanged<bool>? onPointed,
   }) => PlatformDetection.isPc
-      ? PcPointed._(focused: focused, enabled: enabled, builder: builder)
+      ? PcPointed._(
+          focused: focused,
+          enabled: enabled,
+          onPointed: onPointed,
+          builder: builder,
+        )
       : builder(focused);
 
   final bool focused;
 
   /// Off for something a click does nothing on.
   final bool enabled;
+  final ValueChanged<bool>? onPointed;
   final Widget Function(bool lit) builder;
 
   @override
@@ -35,11 +43,16 @@ class PcPointed extends StatefulWidget {
 class _PcPointedState extends State<PcPointed> {
   bool _hovered = false;
 
+  void _set(bool hovered) {
+    setState(() => _hovered = hovered);
+    widget.onPointed?.call(hovered);
+  }
+
   @override
   Widget build(BuildContext context) => MouseRegion(
     cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
-    onEnter: (_) => setState(() => _hovered = true),
-    onExit: (_) => setState(() => _hovered = false),
+    onEnter: (_) => _set(true),
+    onExit: (_) => _set(false),
     child: widget.builder(
       InputModeTracker.pointerIsLive(context)
           ? _hovered && widget.enabled

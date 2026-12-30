@@ -1043,7 +1043,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     final altPressed = keys.contains(LogicalKeyboardKey.altLeft) ||
         keys.contains(LogicalKeyboardKey.altRight);
 
-    if (PlatformDetection.useDesktopUi &&
+    if ((PlatformDetection.useDesktopUi || PlatformDetection.isPc) &&
         (key == LogicalKeyboardKey.f11 || (key == LogicalKeyboardKey.enter && altPressed))) {
       unawaited(FullscreenHelper.toggle());
       return true;
