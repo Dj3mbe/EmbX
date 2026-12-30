@@ -92,7 +92,9 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
       setState(() => _update = update);
       _entrance.forward();
       _autoDismissTimer = Timer(_autoDismissDuration, _dismiss);
-    } catch (_) {}
+    } catch (error, stack) {
+      print('CHECK FAILED $error $stack');
+    }
   }
 
   /// A window on Windows gets the card a TV's updater asks with, in the app's
@@ -101,12 +103,15 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
   /// over a video.
   Future<void> _offerPcUpdate(DesktopUpdateInfo update) async {
     _onPcPage();
+    print('OFFER $_path');
     while (!_canOfferPcUpdate) {
       final moved = _pcPageMoved = Completer<void>();
       await moved.future;
       if (!mounted) return;
     }
+    print('AT HOME $_path');
     await EmbxWhatsNew.homeHasFocus();
+    print('FOCUS $_path $_canOfferPcUpdate');
     if (!mounted) return;
     if (!_canOfferPcUpdate) return _offerPcUpdate(update);
     final page = _router.routerDelegate.navigatorKey.currentContext;
@@ -123,6 +128,7 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
   bool get _canOfferPcUpdate => _reachedHome && !_path.startsWith('/player/');
 
   void _onPcPage() {
+    print('PAGE $_path');
     if (_path == Destinations.home) _reachedHome = true;
     final moved = _pcPageMoved;
     _pcPageMoved = null;
