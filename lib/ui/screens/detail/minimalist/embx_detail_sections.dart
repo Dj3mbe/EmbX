@@ -14,10 +14,13 @@ import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/focus/dpad_keys.dart';
+import '../../../../util/focus/input_mode_tracker.dart';
+import '../../../../util/platform_detection.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/explore_all_art.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_row_arrows.dart';
 import '../detail_layout_metrics.dart';
 import '../embx_trailer_player.dart';
 import '../item_detail_screen.dart';
@@ -55,12 +58,25 @@ class EmbxDetailSections extends StatelessWidget {
         ),
         color: Color(0xE6000000),
       ),
-      padding: const EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
+      // On Windows a row runs to the window's edge, with its arrow there.
+      padding: PlatformDetection.isPc
+          ? const EdgeInsets.fromLTRB(_inset, 8, 0, 64)
+          : const EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
       child: FocusTraversalGroup(
         child: EmbxRows(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: sections,
+            children: PlatformDetection.isPc
+                ? [
+                    for (final section in sections)
+                      section is _DetailsSection
+                          ? Padding(
+                              padding: const EdgeInsets.only(right: _inset),
+                              child: section,
+                            )
+                          : section,
+                  ]
+                : sections,
           ),
         ),
       ),
@@ -318,12 +334,23 @@ class _Section extends StatelessWidget {
           else
             _SectionTitle(title),
           const SizedBox(height: 6),
-          EmbxRowEntry(entry: entry, child: child),
+          EmbxRowEntry(
+            entry: entry,
+            child: child is _TrailersRow ? child : _withArrows(child),
+          ),
         ],
       ),
     );
   }
 }
+
+/// [row] running to the window's edge, with its arrows, on Windows.
+Widget _withArrows(Widget row) => PcRowArrows.wrap(
+  row,
+  edge: 14,
+  below: 52,
+  outset: EmbxDetailSections._inset,
+);
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
@@ -572,7 +599,7 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
   @override
   Widget build(BuildContext context) {
     final onSurface = AppColorScheme.onSurface;
-    return Focus(
+    return _PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: (_, event) {
         if (!isActivateKey(event)) return KeyEventResult.ignored;
@@ -585,18 +612,48 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: onSurface.withValues(alpha: _focused ? 0.16 : 0.08),
+            color: onSurface.withValues(alpha: ringed ? 0.16 : 0.08),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: _focused ? widget.focusColor : Colors.transparent,
+              color: ringed ? widget.focusColor : Colors.transparent,
               width: 3,
             ),
           ),
-          child: ExploreAllArt(label: widget.label, isFocused: _focused),
+          child: ExploreAllArt(label: widget.label, isFocused: ringed),
         ),
       ),
-    );
+    ));
   }
+}
+
+/// A card whose ring follows the mouse while one is in use on Windows.
+class _PcPointed extends StatefulWidget {
+  const _PcPointed({required this.focused, required this.builder});
+
+  static Widget wrap(bool focused, Widget Function(bool ringed) builder) =>
+      PlatformDetection.isPc
+      ? _PcPointed(focused: focused, builder: builder)
+      : builder(focused);
+
+  final bool focused;
+  final Widget Function(bool ringed) builder;
+
+  @override
+  State<_PcPointed> createState() => _PcPointedState();
+}
+
+class _PcPointedState extends State<_PcPointed> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => setState(() => _hovered = true),
+    onExit: (_) => setState(() => _hovered = false),
+    child: widget.builder(
+      InputModeTracker.pointerIsLive(context) ? _hovered : widget.focused,
+    ),
+  );
 }
 
 /// The video id in a YouTube link, or null for any other address.
@@ -631,16 +688,18 @@ class _TrailersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (features.isEmpty) return _remoteList();
+    if (features.isEmpty) return _withArrows(_remoteList());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DetailFeaturesRow(
-          items: features,
-          imageApi: viewModel.imageApi,
-          prefs: prefs,
+        _withArrows(
+          DetailFeaturesRow(
+            items: features,
+            imageApi: viewModel.imageApi,
+            prefs: prefs,
+          ),
         ),
-        if (remote.isNotEmpty) _remoteList(),
+        if (remote.isNotEmpty) _withArrows(_remoteList()),
       ],
     );
   }
@@ -691,7 +750,7 @@ class _TrailerCardState extends State<_TrailerCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Focus(
+    return _PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) {
         setState(() => _focused = focused);
         if (focused) {
@@ -726,7 +785,7 @@ class _TrailerCardState extends State<_TrailerCard> {
                 foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _focused ? widget.focusColor : Colors.transparent,
+                    color: ringed ? widget.focusColor : Colors.transparent,
                     width: 3,
                   ),
                 ),
@@ -764,7 +823,7 @@ class _TrailerCardState extends State<_TrailerCard> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

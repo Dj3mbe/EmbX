@@ -806,14 +806,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // the top area. On mobile they need the back arrow like every other screen.
     final isPlaylist = type == 'Playlist';
     // EmbX's own pages are full screen, as BK's are: no top bar, and Back
-    // leaves.
+    // leaves. A window on Windows keeps the bar on a title's page, and a back
+    // button on both.
     final embxPage =
         _screen == DetailScreen.embx || _screen == DetailScreen.embxPerson;
+    final pc = PlatformDetection.isPc;
     final showNavigationChrome =
-        !embxPage &&
-        _viewModel.state == ItemDetailState.ready &&
-        _showNavbar &&
-        (!isPlaylist || _isCompact(context));
+        (pc && _screen == DetailScreen.embx) ||
+        (!embxPage &&
+            _viewModel.state == ItemDetailState.ready &&
+            _showNavbar &&
+            (!isPlaylist || _isCompact(context)));
     // A Kids Mode page has its own Home pill in place of the back arrow.
     final kidsPage =
         _viewModel.state == ItemDetailState.ready &&
@@ -825,6 +828,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     final showBackButton =
         !kidsPage &&
         !(embxPage &&
+            !pc &&
             (PlatformDetection.isTV ||
                 _viewModel.state == ItemDetailState.ready && !_held)) &&
         (_viewModel.state != ItemDetailState.ready || _showNavbar);

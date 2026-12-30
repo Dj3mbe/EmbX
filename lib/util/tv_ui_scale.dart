@@ -14,7 +14,11 @@
 /// itself through UnscaledPlatformView rather than being sized from here.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import 'platform_detection.dart';
 
 /// The canvas width every TV normalizes to. A 1080p panel lands on 1150x647
 /// at an effective density of about 1.67, which is what the ten foot layouts
@@ -45,6 +49,17 @@ Size tvUiLogicalSize(Size realSize) {
 bool tvUiScaleIsNegligible(double realWidth) =>
     (tvUiScaleFor(realWidth) - 1.0).abs() < 0.005;
 
+/// How much to magnify a window of [size] on Windows. Between a small window
+/// and a very wide one everything keeps its size, so a wider window shows more
+/// titles. The layouts don't fit under 1000 by 640, and past 1920 across they
+/// get too small to read.
+double pcUiScaleFor(Size size) {
+  if (size.isEmpty) return 1;
+  final fits = math.min(size.width / 1000, size.height / 640);
+  final wide = size.width / 1920;
+  return math.max(math.min(1.0, fits), math.min(wide, fits));
+}
+
 /// Lays [child] out on the design canvas and scales it to fill the screen.
 class TvUiScale extends StatelessWidget {
   const TvUiScale({super.key, required this.child});
@@ -55,9 +70,12 @@ class TvUiScale extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final realSize = mq.size;
-    if (tvUiScaleIsNegligible(realSize.width)) return child;
-    final scale = tvUiScaleFor(realSize.width);
-    final logicalSize = tvUiLogicalSize(realSize);
+    // A window changes size as it's dragged, so it never drops the box around
+    // [child]: that would start the whole app over.
+    final pc = PlatformDetection.isPc;
+    if (!pc && tvUiScaleIsNegligible(realSize.width)) return child;
+    final scale = pc ? pcUiScaleFor(realSize) : tvUiScaleFor(realSize.width);
+    final logicalSize = pc ? realSize / scale : tvUiLogicalSize(realSize);
     EdgeInsets scaleInsets(EdgeInsets insets, {bool zeroTop = false}) =>
         EdgeInsets.fromLTRB(
           insets.left / scale,

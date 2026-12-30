@@ -464,7 +464,10 @@ class _NavigationLayoutState extends State<NavigationLayout>
   }
 
   Widget _buildToolbar() {
-    final translateWithScroll = PlatformDetection.isTV && !widget.pinTopToolbar;
+    final translateWithScroll =
+        PlatformDetection.isTV &&
+        !PlatformDetection.isPc &&
+        !widget.pinTopToolbar;
     final content = _content;
     final toolbar = ListenableBuilder(
       listenable: NavigationLayout.trailerChromeListenable,
@@ -548,7 +551,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
                   child: toolbar,
                 ),
               if (widget.showBackButton &&
-                  !PlatformDetection.isTV &&
+                  (!PlatformDetection.isTV || PlatformDetection.isPc) &&
                   !widget.showNavigationChrome)
                 Positioned(
                   top: 16,

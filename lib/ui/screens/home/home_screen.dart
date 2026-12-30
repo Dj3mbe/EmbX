@@ -56,6 +56,8 @@ import '../../widgets/embx_whats_new.dart';
 import '../../widgets/exit_confirmation_dialog.dart';
 import '../../widgets/explore_all_art.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../../util/app_exit.dart';
 import '../../../util/global_shortcut_focus.dart';
@@ -1651,6 +1653,7 @@ class HomeRowListState extends State<HomeRowList>
           _previousFocusContentFromNavbarCallback;
     }
     _scrollIdleTimer?.cancel();
+    if (PlatformDetection.isPc) _mouseRestTimer?.cancel();
     _activeFocusedRowNotifier.removeListener(_updateIsScrolledToTop);
     _mediaBarFocusNode.removeListener(_updateIsScrolledToTop);
     _mediaBarFocusNode.dispose();
@@ -3266,6 +3269,29 @@ class HomeRowListState extends State<HomeRowList>
       );
 
   static const double _loadMoreTriggerDistance = 600.0;
+
+  /// Moves focus to a clicked card before its page opens, so coming back
+  /// lands on it and not on the row the keys were last in.
+  void _focusClicked(int rowIndex, int index) {
+    _mouseRestTimer?.cancel();
+    _rowStateOf(rowIndex)?.requestFocusAt(index);
+    FocusManager.instance.applyFocusChangesIfNeeded();
+  }
+
+  Timer? _mouseRestTimer;
+
+  /// Runs [point] for the card the mouse stops on. On Windows the ones it only
+  /// crosses, or that a wheel moves under it, leave the details alone.
+  void _onceMouseRests(VoidCallback point) {
+    if (!PlatformDetection.isPc) {
+      point();
+      return;
+    }
+    _mouseRestTimer?.cancel();
+    _mouseRestTimer = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) point();
+    });
+  }
 
   Timer? _resizeCheckDebounce;
 
@@ -5537,7 +5563,10 @@ class HomeRowListState extends State<HomeRowList>
             canRequestFocus: false,
             skipTraversal: true,
             onKeyEvent: (_, event) => _handleRowsKeyEvent(event),
-            child: _pullToRefresh(ListView.builder(
+            child: _pullToRefresh(PcScrollbar.wrap(
+              context,
+              controller: _scrollController,
+              page: ListView.builder(
               controller: _scrollController,
               // A Home too short to scroll still has to take the pull.
               physics: PlatformDetection.useMobileUi
@@ -5827,7 +5856,7 @@ class HomeRowListState extends State<HomeRowList>
                     }
                     return keepRow(row, rowIndex, itemWidget);
                   },
-                )),
+                ))),
               ),
             ),
         ValueListenableBuilder<bool>(
@@ -6193,6 +6222,7 @@ class HomeRowListState extends State<HomeRowList>
       rowIndex: rowIndex,
       hasItems: row.items.isNotEmpty,
       height: rowTotalHeight,
+      belowArt: math.max(0, lockedRowHeight - rowPadding * 2 - maxImageHeight),
       child: _withCarouselPanel(
         row: row,
         isCarousel: isCarousel,
@@ -6631,7 +6661,7 @@ class HomeRowListState extends State<HomeRowList>
                     cardFocusExpansion: _modernSpacing(row) ? false : cardExpansion && !showPreviewVideo,
                     externalIsFocused: v2Highlighted,
                     suppressImageFocusBorder: showPreviewVideo,
-                    onHoverStart: () {
+                    onHoverStart: () => _onceMouseRests(() {
                       unawaited(
                         _revealAndScrollToPinnedInfo(fromMouseHover: true),
                       );
@@ -6648,8 +6678,9 @@ class HomeRowListState extends State<HomeRowList>
                       } else {
                         _finishSharedPreview();
                       }
-                    },
+                    }),
                     onHoverEnd: () {
+                      if (PlatformDetection.isPc) _mouseRestTimer?.cancel();
                       if (isRowsV2) {
                         if (_v2Expansion.hoveredKey.value == previewKey) {
                           _v2Expansion.hoveredKey.value = null;
@@ -6681,6 +6712,9 @@ class HomeRowListState extends State<HomeRowList>
                         return;
                       }
 
+                      if (PlatformDetection.isPc) {
+                        _focusClicked(rowIndex, idx);
+                      }
                       if (isRowsV2) _v2Expansion.clearPointer();
                       _finishSharedPreview(releaseResources: true);
                       navigateToItem();
@@ -6985,6 +7019,7 @@ class HomeRowListState extends State<HomeRowList>
     required int rowIndex,
     required bool hasItems,
     required double height,
+    double belowArt = 0,
     required Widget child,
   }) {
     final rows = widget.viewModel.rows;
@@ -7117,7 +7152,7 @@ class HomeRowListState extends State<HomeRowList>
               ],
             ),
           ),
-          child,
+          PcRowArrows.wrap(child, edge: 14, below: belowArt),
         ],
       ),
       ),

@@ -779,7 +779,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   bool get _showAvatar =>
       !PlatformDetection.useMobileUi || _isActive(Destinations.home);
 
-  bool get _showBackArrow => widget.showBackButton && !PlatformDetection.isTV;
+  bool get _showBackArrow =>
+      widget.showBackButton &&
+      (!PlatformDetection.isTV || PlatformDetection.isPc);
 
   TopNavbarStyle get _style =>
       NavigationLayout.sanitizeNavbarPosition(
@@ -1412,7 +1414,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         }
         return KeyEventResult.ignored;
       },
-      child: GestureDetector(
+      child: _clickable(GestureDetector(
         onTap: _showUserMenu,
         child: AnimatedScale(
           scale: avatarFocusVisible && zoomOnFocus ? 1.08 : 1.0,
@@ -1438,7 +1440,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1486,7 +1488,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         ((alwaysExpanded &&
                 (PlatformDetection.isTV || PlatformDetection.useMobileUi)) ||
             ((PlatformDetection.isAndroid || PlatformDetection.isAppleTV) &&
-                PlatformDetection.isTV));
+                PlatformDetection.isTV) ||
+            PlatformDetection.isPc);
 
     int order = 1;
     var navSlot = 0;
@@ -2121,6 +2124,15 @@ class _AndroidTvExpandableLibrariesButtonState
 
   @override
   Widget build(BuildContext context) {
+    if (!PlatformDetection.isPc) return _build(context);
+    return TapRegion(
+      groupId: this,
+      onTapOutside: (_) => _returnToPage(),
+      child: _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final libraries = widget.entries;
     return Focus(
       canRequestFocus: false,
@@ -2140,6 +2152,7 @@ class _AndroidTvExpandableLibrariesButtonState
             child: Align(
               alignment: Alignment.topLeft,
               child: _LibraryPanel(
+                tapGroup: PlatformDetection.isPc ? this : null,
                 children: [
                   for (final entry in libraries.indexed)
                     _ToolbarLibraryLabelButton(
@@ -2182,6 +2195,7 @@ class _AndroidTvExpandableLibrariesButtonState
             alwaysExpanded: widget.alwaysExpanded,
             onMoveDown: _focusOpenLibrary,
             onFocused: () => _setExpanded(true),
+            onTap: PlatformDetection.isPc && _expanded ? _returnToPage : null,
             onPressed: () {
               if (_expanded && libraries.any((entry) => entry.isOpen)) {
                 _returnToPage();
@@ -2201,10 +2215,19 @@ class _AndroidTvExpandableLibrariesButtonState
 class _LibraryPanel extends StatelessWidget {
   final List<Widget> children;
 
-  const _LibraryPanel({required this.children});
+  /// The tab this list belongs to, so a click in it isn't one outside.
+  final Object? tapGroup;
+
+  const _LibraryPanel({required this.children, this.tapGroup});
 
   @override
   Widget build(BuildContext context) {
+    final group = tapGroup;
+    if (group == null) return _build();
+    return TapRegion(groupId: group, child: _build());
+  }
+
+  Widget _build() {
     return FocusTraversalGroup(
       child: Container(
         constraints: const BoxConstraints(minWidth: 220, maxWidth: 380),
@@ -2242,6 +2265,9 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
   final VoidCallback? onFocused;
   final VoidCallback onPressed;
 
+  /// What a click does when it isn't what a key does.
+  final VoidCallback? onTap;
+
   const _ToolbarLibrariesTriggerButton({
     super.key,
     required this.label,
@@ -2254,6 +2280,7 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
     this.onMoveDown,
     this.onFocused,
     required this.onPressed,
+    this.onTap,
   });
 
   @override
@@ -2297,8 +2324,11 @@ class _ToolbarLibrariesTriggerButtonState
       fgColor = active ? focusColor : base;
     }
 
-    final hoverEnabled = !isLeanback;
+    final hoverEnabled = !isLeanback || PlatformDetection.isPc;
     return MouseRegion(
+      cursor: PlatformDetection.isPc
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: hoverEnabled
           ? (_) {
               if (mounted && !_hovered) setState(() => _hovered = true);
@@ -2334,7 +2364,7 @@ class _ToolbarLibrariesTriggerButtonState
           return KeyEventResult.ignored;
         },
         child: GestureDetector(
-          onTap: widget.onPressed,
+          onTap: widget.onTap ?? widget.onPressed,
           child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2453,8 +2483,11 @@ class _ToolbarLibraryLabelButtonState
           : AppColorScheme.onSurface.withValues(alpha: 0.85);
     }
 
-    final hoverEnabled = !isLeanback;
+    final hoverEnabled = !isLeanback || PlatformDetection.isPc;
     return MouseRegion(
+      cursor: PlatformDetection.isPc
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: hoverEnabled
           ? (_) {
               if (mounted && !_hovered) setState(() => _hovered = true);
@@ -2522,7 +2555,8 @@ class _ToolbarLibraryLabelButtonState
                   decoration: BoxDecoration(
                     color: widget.isOpen
                         ? AppColorScheme.selectedFill
-                        : InputModeTracker.showFocusVisuals(context, _focused)
+                        : InputModeTracker.showFocusVisuals(context, _focused) ||
+                              (PlatformDetection.isPc && _hovered)
                         ? Colors.white.withValues(alpha: 0.08)
                         : Colors.transparent,
                     gradient: widget.isOpen
@@ -3123,7 +3157,7 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
           }
           return KeyEventResult.ignored;
         },
-        child: GestureDetector(
+        child: _clickable(GestureDetector(
           onTap: widget.onPressed,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
@@ -3140,9 +3174,14 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
               color: Colors.white,
             ),
           ),
-        ),
+        )),
       ),
     );
   }
 }
+
+/// Shows the hand over [child] in a window on Windows.
+Widget _clickable(Widget child) => PlatformDetection.isPc
+    ? MouseRegion(cursor: SystemMouseCursors.click, child: child)
+    : child;
 

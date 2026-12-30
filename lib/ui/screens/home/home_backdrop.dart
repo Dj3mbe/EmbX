@@ -3,6 +3,7 @@ import 'package:embx_design/embx_design.dart';
 
 import '../../../data/services/background_service.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/fullscreen_backdrop_switcher.dart';
@@ -91,17 +92,47 @@ class HomeBackdrop extends StatelessWidget {
       child: FractionallySizedBox(
         widthFactor: 0.7,
         heightFactor: 0.75,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            backdrop,
-            _fade(Alignment.centerLeft, Alignment.centerRight),
-            _fade(Alignment.bottomCenter, Alignment.topCenter),
-          ],
-        ),
+        child: PlatformDetection.isPc
+            ? _dissolve(
+                Alignment.centerLeft,
+                Alignment.centerRight,
+                _dissolve(
+                  Alignment.bottomCenter,
+                  Alignment.topCenter,
+                  backdrop,
+                ),
+              )
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  backdrop,
+                  _fade(Alignment.centerLeft, Alignment.centerRight),
+                  _fade(Alignment.bottomCenter, Alignment.topCenter),
+                ],
+              ),
       ),
     );
   }
+
+  /// [_fade] taken out of the picture itself. A see-through background colour
+  /// can't cover the picture's edge, and on a monitor that shows as a line.
+  Widget _dissolve(Alignment start, Alignment end, Widget picture) =>
+      ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: LinearGradient(
+          begin: start,
+          end: end,
+          colors: const [
+            Color(0x00000000),
+            Color(0x26000000),
+            Color(0x80000000),
+            Color(0xD9000000),
+            Color(0xFF000000),
+          ],
+          stops: const [0, 0.12, 0.3, 0.48, 0.6],
+        ).createShader,
+        child: picture,
+      );
 
   /// Leaves the picture where the full screen one sits, fades it out toward
   /// the middle and hides the bottom half.

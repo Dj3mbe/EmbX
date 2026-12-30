@@ -448,6 +448,11 @@ class PlatformDetection {
 
   /// Whether to use a 10-foot (lean-back) UI optimized for remote control.
   static bool get useLeanbackUi => isTV;
+
+  /// The TV layout in a window on Windows, driven by a mouse and a keyboard.
+  /// The platform test is a constant in a release build, so no other app
+  /// carries what sits behind it.
+  static bool get isPc => isWindows && isTV;
   static bool get useDesktopUi => !_hasMobileFormFactor && !isTV;
   static bool get useMobileUi => _hasMobileFormFactor && !isTV;
 

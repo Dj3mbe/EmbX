@@ -13,7 +13,7 @@ class WheelScrollController extends ScrollController {
   /// Where a running glide will stop, or null when there isn't one.
   double? get glideTarget {
     final position = positions.singleOrNull;
-    return position is _WheelScrollPosition ? position._glide?.target : null;
+    return position is WheelScrollPosition ? position._glide?.target : null;
   }
 
   @override
@@ -22,7 +22,7 @@ class WheelScrollController extends ScrollController {
     ScrollContext context,
     ScrollPosition? oldPosition,
   ) => PlatformDetection.isDesktop
-      ? _WheelScrollPosition(
+      ? WheelScrollPosition(
           physics: physics,
           context: context,
           oldPosition: oldPosition,
@@ -30,8 +30,10 @@ class WheelScrollController extends ScrollController {
       : super.createScrollPosition(physics, context, oldPosition);
 }
 
-class _WheelScrollPosition extends ScrollPositionWithSingleContext {
-  _WheelScrollPosition({
+/// The position behind [WheelScrollController], for a page whose own
+/// controller needs the same glide.
+class WheelScrollPosition extends ScrollPositionWithSingleContext {
+  WheelScrollPosition({
     required super.physics,
     required super.context,
     super.oldPosition,

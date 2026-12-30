@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../../util/platform_detection.dart';
+import 'pc_row_arrows.dart';
 
 /// Buttons over the ends of a sideways row on desktop, since a mouse wheel
 /// only scrolls up and down. Each one shows while there's more that way, and
@@ -99,6 +100,7 @@ class _ScrollEdgeArrowsState extends State<ScrollEdgeArrows> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformDetection.isPc) return PcRowArrows(child: widget.child);
     if (!PlatformDetection.useDesktopUi) return widget.child;
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {

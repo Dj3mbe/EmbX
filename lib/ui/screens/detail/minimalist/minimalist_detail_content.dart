@@ -24,7 +24,9 @@ import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
 import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_scrollbar.dart';
 import '../../../widgets/rating_display.dart';
+import '../../../widgets/top_toolbar.dart';
 import '../detail_backdrop.dart';
 import '../detail_buttons.dart';
 import '../detail_extras.dart';
@@ -50,6 +52,7 @@ import '../../../../util/platform_detection.dart';
 import '../../../../util/playback_time_label.dart';
 import '../../../../util/advisory_age.dart';
 import '../../../../util/overview_text.dart';
+import '../../../../util/wheel_scroll_controller.dart';
 import '../detail_hold.dart';
 
 /// The smallest detail screen: artwork, the title, one play button and the
@@ -340,7 +343,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           ),
         ),
         DetailHold(
-          child: SingleChildScrollView(
+          child: PcScrollbar.wrap(
+            context,
+            controller: _embxScroll,
+            page: SingleChildScrollView(
             controller: _embxScroll,
             physics: const ClampingScrollPhysics(),
             child: Column(
@@ -359,7 +365,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                             minHeight: height - _castPeek,
                           ),
                           alignment: Alignment.bottomLeft,
-                          padding: const EdgeInsets.fromLTRB(64, 24, 64, 4),
+                          padding: EdgeInsets.fromLTRB(
+                            64,
+                            PlatformDetection.isPc
+                                ? TopToolbar.heightFor(context)
+                                : 24,
+                            64,
+                            4,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -407,7 +420,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                 EmbxDetailSections(viewModel: _vm, prefs: widget.prefs),
               ],
             ),
-          ),
+          )),
         ),
       ],
     );
@@ -1761,18 +1774,26 @@ class _FirstScreenScroll extends ScrollController {
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) => _FirstScreenPosition(
-    firstScreen,
-    physics: physics,
-    context: context,
-    oldPosition: oldPosition,
-    initialPixels: initialScrollOffset,
-    keepScrollOffset: keepScrollOffset,
-    debugLabel: debugLabel,
-  );
+  ) => PlatformDetection.isPc
+      ? _FirstScreenWheelPosition(
+          firstScreen,
+          physics: physics,
+          context: context,
+          oldPosition: oldPosition,
+        )
+      : _FirstScreenPosition(
+          firstScreen,
+          physics: physics,
+          context: context,
+          oldPosition: oldPosition,
+          initialPixels: initialScrollOffset,
+          keepScrollOffset: keepScrollOffset,
+          debugLabel: debugLabel,
+        );
 }
 
-class _FirstScreenPosition extends ScrollPositionWithSingleContext {
+class _FirstScreenPosition extends ScrollPositionWithSingleContext
+    with _HoldsFirstScreen {
   _FirstScreenPosition(
     this.firstScreen, {
     required super.physics,
@@ -1783,7 +1804,26 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext {
     super.debugLabel,
   });
 
+  @override
   final GlobalKey firstScreen;
+}
+
+/// The same with a mouse wheel's glide.
+class _FirstScreenWheelPosition extends WheelScrollPosition
+    with _HoldsFirstScreen {
+  _FirstScreenWheelPosition(
+    this.firstScreen, {
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  @override
+  final GlobalKey firstScreen;
+}
+
+mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
+  GlobalKey get firstScreen;
 
   @override
   Future<void> ensureVisible(

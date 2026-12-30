@@ -43,6 +43,9 @@ class InputModeTracker extends StatefulWidget {
 
   static _InputModeTrackerState? _instance;
 
+  /// [pointerIsLive] for code that runs outside a build.
+  static bool get pointerInUse => _instance?._pointerLive ?? false;
+
   @override
   State<InputModeTracker> createState() => _InputModeTrackerState();
 }
@@ -93,7 +96,11 @@ class _InputModeTrackerState extends State<InputModeTracker> {
   }
 
   void _setMode(InputMode mode) {
-    if (PlatformDetection.isTV && mode == InputMode.pointer) return;
+    if (PlatformDetection.isTV &&
+        !PlatformDetection.isPc &&
+        mode == InputMode.pointer) {
+      return;
+    }
     if (_mode == mode) return;
     setState(() => _mode = mode);
     _applyHighlightStrategy(mode);
