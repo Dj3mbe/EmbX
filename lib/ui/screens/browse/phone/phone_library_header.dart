@@ -20,7 +20,7 @@ class PhoneLibraryHeader extends StatelessWidget {
     this.tabs = const [],
     required this.pills,
     this.onSearch,
-    this.searchField,
+    this.field,
   });
 
   /// Whether [HomeTopBar] is drawn over this header.
@@ -37,8 +37,8 @@ class PhoneLibraryHeader extends StatelessWidget {
   /// avatar.
   final VoidCallback? onSearch;
 
-  /// In place of [pills] while the search is open.
-  final Widget? searchField;
+  /// A line in place of [pills]: the open search, or the calendar's month.
+  final Widget? field;
 
   static const pillLine = 48.0;
 
@@ -60,7 +60,7 @@ class PhoneLibraryHeader extends StatelessWidget {
     final pillPadding = EdgeInsets.symmetric(horizontal: side);
     final l10n = AppLocalizations.of(context);
     final onSearch = this.onSearch;
-    final searchField = this.searchField;
+    final field = this.field;
     return Padding(
       padding: EdgeInsets.only(top: padding.top),
       child: Column(
@@ -97,21 +97,21 @@ class PhoneLibraryHeader extends StatelessWidget {
                   Expanded(
                     child: !short
                         ? _title()
-                        : searchField == null
+                        : field == null
                         ? PhonePillRow(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             children: [...tabs, ...pills],
                           )
                         : Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: searchField,
+                            child: field,
                           ),
                   ),
                   if (onSearch != null && !short) const SizedBox(width: 10),
                   if (onSearch != null)
                     PhoneRoundButton(
-                      icon: searchField == null ? Icons.search : Icons.close,
-                      label: searchField == null
+                      icon: field == null ? Icons.search : Icons.close,
+                      label: field == null
                           ? l10n.searchThisLibrary
                           : l10n.close,
                       onTap: onSearch,
@@ -121,7 +121,7 @@ class PhoneLibraryHeader extends StatelessWidget {
             ),
           ),
           if (!short)
-            for (final line in [tabs, if (searchField == null) pills])
+            for (final line in [tabs, if (field == null) pills])
               if (line.isNotEmpty)
                 SizedBox(
                   height: pillLine,
@@ -130,12 +130,12 @@ class PhoneLibraryHeader extends StatelessWidget {
                     child: PhonePillRow(padding: pillPadding, children: line),
                   ),
                 ),
-          if (!short && searchField != null)
+          if (!short && field != null)
             Container(
               height: pillLine,
               padding: pillPadding,
               alignment: Alignment.center,
-              child: searchField,
+              child: field,
             ),
         ],
       ),
