@@ -22,6 +22,16 @@ def client():
     return at.x, at.y, rect.right, rect.bottom
 
 
+def film():
+    """Where the film's own window is against the app's client area."""
+    video = user32.FindWindowW('EMBX_VIDEO', None)
+    if not video: return 'none'
+    rect = wintypes.RECT(); user32.GetWindowRect(video, ctypes.byref(rect))
+    left, top, width, height = client()
+    behind = user32.GetWindow(window(), 2) == video
+    return f'{rect.right - rect.left}x{rect.bottom - rect.top} off by {rect.left - left},{rect.top - top}, {"right behind" if behind else "NOT right behind"}'
+
+
 def press(vk, shift=False):
     for code, up in ([(0x10, 0)] if shift else []) + [(vk, 0), (vk, 2)] + ([(0x10, 2)] if shift else []):
         user32.keybd_event(code, user32.MapVirtualKeyW(code, 0), up | (1 if 0x25 <= code <= 0x28 else 0), 0); time.sleep(.03)
@@ -63,7 +73,9 @@ def read(picture):
 def show(name):
     picture = grab(); grey = picture.convert('L'); time.sleep(.7)
     moving = ImageStat.Stat(ImageChops.difference(picture, grab()).convert('L')).mean[0]
-    print(f'== {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}', flush=True)
+    print(f'== {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}, film window {film()}', flush=True)
+    small = list(grey.resize((24, 8)).getdata())
+    for row in range(8): print('   ' + ' '.join(f'{v:3d}' for v in small[row * 24:row * 24 + 24]), flush=True)
     for text, x, y in words(): print(f'   {x:.2f} {y:.2f}  {text}', flush=True)
 
 
@@ -92,6 +104,9 @@ def do(step):
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
+        case ('place', x, y): user32.SetWindowPos(window(), None, x, y, 0, 0, 5)
+        case ('minimize',): user32.ShowWindow(window(), 6)
+        case ('restore',): user32.ShowWindow(window(), 9); user32.SetForegroundWindow(window())
         case ('show', name): show(name)
         case ('reopen',): close(); start()
 
