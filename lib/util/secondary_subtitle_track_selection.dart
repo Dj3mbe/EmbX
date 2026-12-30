@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'language_matching.dart';
+import 'subtitle_track_logic.dart';
 
 /// [streams] with those in [preferredLanguage] in front, each group in its own
 /// order. Unchanged without a language.
@@ -22,6 +23,17 @@ List<Map<String, dynamic>> subtitlesWithLanguageFirst(
     ...ranked.where((stream) => !matches(stream)),
   ];
 }
+
+/// A subtitle list as the viewer sees it: the file's own tracks before added
+/// ones, and [language] in front of both, or without one the app's language.
+List<Map<String, dynamic>> viewerSubtitleOrder(
+  List<Map<String, dynamic>> streams, {
+  required String language,
+  required String appLanguage,
+}) => subtitlesWithLanguageFirst(
+  sortedSubtitleStreams(streams),
+  language.trim().isEmpty ? appLanguage : language,
+);
 
 Map<String, dynamic> secondarySubtitleTrackSelection(
   List<Map<String, dynamic>> streams,

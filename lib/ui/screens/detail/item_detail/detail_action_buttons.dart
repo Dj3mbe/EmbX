@@ -5825,7 +5825,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final prefs = GetIt.instance<UserPreferences>();
     _syncSubtitleSelectionFromActivePlayback();
     final canDownloadRemote = _canDownloadRemoteSubtitles(item);
-    final displayStreams = sortedSubtitleStreams(streams);
+    final displayStreams = viewerSubtitleOrder(
+      streams,
+      language: prefs.get(UserPreferences.defaultSubtitleLanguage),
+      appLanguage: AppLocalizations.of(context).localeName,
+    );
     final effectiveSubtitleIndex = _effectiveSubtitleStreamIndex(
       streams,
       audioStreams,
