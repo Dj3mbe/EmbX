@@ -42,9 +42,9 @@ jobs:
             ffmpeg -v error -y -stream_loop 65 -i tool/pictures/clip.mkv -c copy art/film.mkv
           }
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          $server = Start-Process python '-u', 'tool/pictures/server.py', 'art', 'art/film.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
+          $server = Start-Process python '-u', 'tool/windows/server.py', 'art', 'art/film.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
           python -u tool/windows/drive.py "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe"
           $code = $LASTEXITCODE
           Stop-Process $server
-          Get-Content server.log -Tail 60
+          Get-Content server.log -Tail 120
           exit $code

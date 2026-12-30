@@ -1,6 +1,6 @@
 """Uses the installed Windows app as a person would, against the made-up server
 in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
-import csv, ctypes, io, itertools, subprocess, sys, time
+import csv, ctypes, io, itertools, json, os, pathlib, subprocess, sys, time
 from ctypes import wintypes
 from PIL import ImageChops, ImageGrab, ImageOps, ImageStat
 from steps import STEPS
@@ -75,7 +75,7 @@ def read(picture):
 def show(name):
     picture = grab(); grey = picture.convert('L'); time.sleep(.7)
     moving = ImageStat.Stat(ImageChops.difference(picture, grab()).convert('L')).mean[0]
-    print(f'== {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}, film window {film()}', flush=True)
+    print(f'== {time.strftime("%M:%S")} {name}: {picture.width}x{picture.height}, light {ImageStat.Stat(grey).mean[0]:.0f}, moving {moving:.2f}, film window {film()}', flush=True)
     small = list(grey.resize((24, 8)).tobytes())
     for row in range(8): print('   ' + ' '.join(f'{v:3d}' for v in small[row * 24:row * 24 + 24]), flush=True)
     for text, x, y in words(): print(f'   {x:.2f} {y:.2f}  {text}', flush=True)
@@ -87,7 +87,7 @@ def watch(seconds):
     for _ in range(seconds * 2):
         time.sleep(.5); now = grab()
         changes.append(f'{ImageStat.Stat(ImageChops.difference(last, now).convert("L")).mean[0]:.2f}'); last = now
-    print('   changes: ' + ' '.join(changes), flush=True)
+    print(f'   {time.strftime("%M:%S")} changes: ' + ' '.join(changes), flush=True)
 
 
 def find(text):
@@ -104,6 +104,7 @@ def do(step):
     match step:
         case ('wait', seconds): time.sleep(seconds)
         case ('key', name, *times):
+            print(f'   {time.strftime("%M:%S")} key {name}', flush=True)
             for _ in range(times[0] if times else 1): press(KEYS[name]); time.sleep(.25)
         case ('type', text):
             for c in text: code = user32.VkKeyScanW(ord(c)); press(code & 0xFF, bool(code & 0x100))
@@ -121,6 +122,14 @@ def do(step):
         case ('restore',): user32.ShowWindow(window(), 9); user32.SetForegroundWindow(window())
         case ('show', name): show(name)
         case ('reopen',): close(); start()
+        case ('set', key, value): close(); keep(key, value); start()
+
+
+def keep(key, value):
+    """Changes one of the app's saved settings while it is closed."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        saved = json.loads(file.read_text(encoding='utf-8')); saved[f'flutter.{key}'] = value
+        file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: {key} = {value}', flush=True)
 
 
 def start():
