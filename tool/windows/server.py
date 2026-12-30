@@ -16,7 +16,7 @@ def stamp(): return time.strftime('%M:%S')
 
 def report(path, body):
     d = json.loads(body or b'{}')
-    print(f"   {stamp()} server: {path.rsplit('/', 1)[1]} {d.get('EventName', '')} at {(d.get('PositionTicks') or 0) / 1e7:.1f}s paused={d.get('IsPaused')}", flush=True)
+    print(f"   {stamp()} server: {path.rsplit('/', 1)[1]} {d.get('EventName', '')} of {d.get('ItemId')} {d.get('MediaSourceId')} at {(d.get('PositionTicks') or 0) / 1e7:.1f}s paused={d.get('IsPaused')}", flush=True)
 
 
 def asked(what): print(f'   {stamp()} server: film from {what}', flush=True)
@@ -33,5 +33,36 @@ code = code.replace(views, """VIEWS = [('5000', 'Collections', 'boxsets'), ('4',
 # A cast that runs past the window.
 assert code.count("'People': CAST") == 2
 code = code.replace("'People': CAST", "'People': [{**p, 'Id': p['Id'] if n < len(CAST) else f'{p[\"Id\"]}{n}'} for n, p in enumerate(CAST * 3)]")
+
+# A film and a show in 4K with an HD copy each in another library, which only
+# their shared id leads to, a film in 4K alone, and a trailer.
+queue = "RESUME, NEXTUP = "
+assert code.count(queue) == 1
+code = code.replace(queue, """
+def widen(item):
+    item.update(Width=3840, Height=2160)
+    for s in item['MediaSources']: s['Name'] = '4K'; s['MediaStreams'][0].update(Width=3840, Height=2160, DisplayTitle='4K H264')
+for i in ('103', '205'):
+    ITEMS[i]['ProviderIds'] = {'Tvdb': f'9{i}'}
+    for item in [x for x in ITEMS.values() if x['Id'] == i or x['Id'].startswith(i + 's')]:
+        copy = json.loads(json.dumps(item).replace(f'"{i}', f'"hd{i}').replace(f'"ms{i}', f'"mshd{i}')); ITEMS[copy['Id']] = copy
+        if 'MediaSources' in item: widen(item)
+widen(ITEMS['110'])
+ITEMS['103']['RemoteTrailers'] = [{'Url': 'https://www.youtube.com/watch?v=Way9Dexny3w', 'Name': 'Trailer'}]
+""" + queue)
+match = "if g('anyprovideridequals'): l = []"
+assert code.count(match) == 1
+code = code.replace(match, """if g('anyprovideridequals'): return [x for x in ITEMS.values() if x['Type'] in types and {f'{k.lower()}.{v}' for k, v in x['ProviderIds'].items()} & set(g('anyprovideridequals').split(','))]
+    if not parent.startswith('hd'): l = [x for x in l if not x['Id'].startswith('hd')]""")
+
+# A server that takes its time, while the walk asks for one.
+answer = "try: self.route(method)"
+assert code.count(answer) == 1
+code = code.replace(answer, "try: hold(); self.route(method)")
+
+
+def hold():
+    if pathlib.Path('slow').exists(): time.sleep(1.5)
+
 
 exec(compile(code, str(source), 'exec'))

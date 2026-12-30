@@ -1,6 +1,6 @@
 """Uses the installed Windows app as a person would, against the made-up server
 in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
-import csv, ctypes, datetime, io, itertools, json, os, pathlib, subprocess, sys, time
+import csv, ctypes, datetime, io, itertools, json, os, pathlib, subprocess, sys, time, urllib.request
 from ctypes import wintypes
 import numpy
 from PIL import Image, ImageChops, ImageGrab, ImageOps, ImageStat
@@ -186,6 +186,32 @@ def do(step):
         case ('marks', y): marks(y)
         case ('older', version): close(); older(version); start()
         case ('updated', version): updated(version)
+        case ('slow', on): pathlib.Path('slow').touch() if on else pathlib.Path('slow').unlink(missing_ok=True)
+        case ('when', text, seconds): when(text, seconds)
+        case ('youtube', video): youtube(video)
+
+
+def when(text, seconds):
+    """Whether a text is on the window, over and over for a while."""
+    began, seen = time.time(), []
+    while time.time() - began < seconds: seen.append(f'{time.time() - began:.0f}s {"yes" if any(text.lower() in line.lower() for line, _, _ in words()) else "no"}')
+    print(f'   {text}: ' + ', '.join(seen), flush=True)
+
+
+def youtube(video):
+    """What YouTube answers this machine when asked as the app asks it."""
+    visitor = None
+    for _ in range(2):
+        client = {'clientName': 'VISIONOS', 'clientVersion': '1.02', 'hl': 'en', 'gl': 'US', 'deviceMake': 'Apple', 'deviceModel': 'RealityDevice17,1', 'osName': 'visionOS', 'osVersion': '26.5.23O471'}
+        if visitor: client['visitorData'] = visitor
+        asked = urllib.request.Request('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', json.dumps({'videoId': video, 'context': {'client': client}, 'contentCheckOk': True, 'racyCheckOk': True}).encode(),
+            {'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', 'Origin': 'https://www.youtube.com',
+             'X-YouTube-Client-Name': '101', 'X-YouTube-Client-Version': '1.02', **({'X-Goog-Visitor-Id': visitor} if visitor else {})})
+        try: told = json.load(urllib.request.urlopen(asked, timeout=10))
+        except Exception as error: return print(f'   YouTube: {error!r}', flush=True)
+        play = told.get('playabilityStatus', {}); visitor = told.get('responseContext', {}).get('visitorData')
+        print(f"   YouTube: {play.get('status')} {play.get('reason', '')}, a stream: {'hlsManifestUrl' in told.get('streamingData', {})}", flush=True)
+        if play.get('status') == 'OK': return
 
 
 def keep(key, value):

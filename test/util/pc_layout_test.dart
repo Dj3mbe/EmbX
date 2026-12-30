@@ -14,6 +14,7 @@ import 'package:embx/ui/widgets/media_card.dart';
 import 'package:embx/ui/widgets/navigation_layout.dart';
 import 'package:embx/ui/widgets/pc_row_arrows.dart';
 import 'package:embx/ui/widgets/pc_scrollbar.dart';
+import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/util/focus/input_mode_tracker.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
