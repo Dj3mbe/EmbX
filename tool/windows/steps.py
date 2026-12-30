@@ -117,8 +117,8 @@ BACK = (.04, .052)
 def down(name, turns): return ('move', .5, .3), *(step for n in range(1, turns + 1) for step in (('wheel', -1), ('wait', 1), ('show', f'{name}, {n} down'), ('lights', 'the back arrow', *BACK), ('move', .5, .3))), ('wheel', 20), ('wait', 2)
 KEEPS = [
     ('stand in', True), *LOWER, ('show', 'before a trailer'), ('click', .08, .79), ('wait', 8), ('show', 'a trailer'), ('key', 'esc'), ('wait', 3), ('show', 'back by Esc'),
-    ('click', .08, .79), ('wait', 6), ('click', *BACK), ('wait', 3), ('show', 'back by its arrow'), ('click', .08, .79), ('wait', 52), ('show', 'after it ended'), ('key', 'down'), ('wait', 2), ('show', 'after a key'),
-    ('move', .5, .3), ('wheel', 20), ('wait', 1), ('wheel', -1), ('wait', 2), ('show', 'before a face'), ('click', .34, .62), ('wait', 6), ('show', 'what it opened'), *down('it', 3), ('click', *BACK), ('wait', 4), ('show', 'back from it'),
+    ('click', .08, .79), ('wait', 6), ('click', *BACK), ('wait', 3), ('show', 'back by its arrow'), ('move', .5, .3), ('wheel', -1), ('wait', 2), ('show', 'the wheel after that'), ('wheel', 1), ('wait', 2), ('click', .08, .79), ('wait', 52), ('show', 'after it ended'), ('key', 'down'), ('wait', 2), ('show', 'after a key'),
+    ('move', .5, .3), ('wheel', 20), ('wait', 1), ('wheel', -1), ('wait', 2), ('show', 'before a face'), ('press', 'Mara Ellison'), ('wait', 6), ('show', 'what it opened'), *down('it', 3), ('click', *BACK), ('wait', 4), ('show', 'back from it'),
 ]
 BARE = [
     *title('glass'), *down('the page of glass', 5), *KEEPS, *title('nightferry'), *down('the page of nightferry', 4), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), *down('it in a small window', 3), *PLAIN,
