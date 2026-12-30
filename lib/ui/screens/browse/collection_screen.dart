@@ -36,7 +36,6 @@ import '../../widgets/offline_aware_image.dart';
 import '../../widgets/pc_pointed.dart';
 import '../../widgets/pc_row_arrows.dart';
 import '../../widgets/pc_scrollbar.dart';
-import '../../widgets/top_toolbar.dart';
 import '../detail/detail_backdrop.dart';
 import '../detail/detail_layout_metrics.dart';
 import '../detail/minimalist/widgets/embx_synopsis.dart';
@@ -254,13 +253,13 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: NavigationLayout(
-          showNavigationChrome: PlatformDetection.isPc,
-          pinTopToolbar: PlatformDetection.isPc,
+          showNavigationChrome: false,
           // The phone's page brings its own once it's drawn.
           showBackButton:
+              PlatformDetection.isPc ||
               PlatformDetection.useMobileUi &&
-              (vm.state == CollectionPageState.error ||
-                  vm.state == CollectionPageState.ready && !hasFilms),
+                  (vm.state == CollectionPageState.error ||
+                      vm.state == CollectionPageState.ready && !hasFilms),
           child: switch (vm.state) {
             CollectionPageState.error => _message(
               describeError(vm.error!, l10n),
@@ -383,14 +382,13 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
   Widget _tvPage(CollectionViewModel vm) => PcScrollbar.wrap(
     context,
     controller: _scroll,
+    top: pcBackRoom,
     fades: true,
     page: _tvContent(vm),
   );
 
-  /// What sits over the title: nothing on a TV, the top bar in a window.
-  double get _heroTop => PlatformDetection.isPc
-      ? TopToolbar.heightFor(context) + tvPx(20)
-      : tvPx(40);
+  /// The room over the title, with the back arrow in it in a window.
+  double get _heroTop => PlatformDetection.isPc ? pcBackRoom : tvPx(40);
 
   Widget _tvContent(CollectionViewModel vm) => SingleChildScrollView(
     controller: _scroll,
@@ -558,8 +556,6 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
             onFocused: () => _scrollTo(0),
             onUp: _synopsisFocusable
                 ? _synopsisFocus.requestFocus
-                : PlatformDetection.isPc
-                ? NavigationLayout.focusNavbar
                 : null,
             onDown: () => _filmsRow.currentState?.requestFocusFromMemory(),
           ),

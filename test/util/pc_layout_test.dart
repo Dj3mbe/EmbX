@@ -12,6 +12,7 @@ import 'package:embx/ui/screens/home/home_backdrop.dart';
 import 'package:embx/ui/screens/setup/embx_setup_screen.dart';
 import 'package:embx/ui/widgets/media_card.dart';
 import 'package:embx/ui/widgets/navigation_layout.dart';
+import 'package:embx/ui/widgets/pc_page_hold.dart';
 import 'package:embx/ui/widgets/pc_row_arrows.dart';
 import 'package:embx/ui/widgets/pc_scrollbar.dart';
 import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
@@ -20,6 +21,7 @@ import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -496,6 +498,78 @@ void main() {
       controller.jumpTo(300);
       await tester.pump();
       expect(tester.takeException(), isNull);
+    }, variant: _windows);
+  });
+
+  testWidgets('a page with only a back arrow fades under that', (tester) async {
+    _asTv();
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => PcScrollbar.wrap(
+            context,
+            controller: controller,
+            top: pcBackRoom,
+            fades: true,
+            page: ListView(
+              controller: controller,
+              children: const [SizedBox(height: 3000)],
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.jumpTo(300);
+    await tester.pump();
+    expect(find.byType(ShaderMask), findsOneWidget);
+    expect(
+      tester.widget<RawScrollbar>(find.byType(RawScrollbar)).padding,
+      const EdgeInsets.only(top: pcBackRoom, bottom: 8),
+    );
+  }, variant: _windows);
+
+  group('a page that something opened over', () {
+    late PcPageHold hold;
+
+    Future<void> openAndClose(WidgetTester tester) async {
+      hold = PcPageHold();
+      addTearDown(hold.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          navigatorObservers: [routeLifecycleObserver],
+          home: Builder(
+            builder: (context) {
+              hold.follow(context);
+              return const Focus(autofocus: true, child: Text('Page'));
+            },
+          ),
+        ),
+      );
+      expect(hold.holding, isFalse);
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('Trailer')),
+      );
+      await tester.pumpAndSettle();
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('scrolls to the focus on a TV', (tester) async {
+      _asTv();
+      await openAndClose(tester);
+      expect(hold.holding, isFalse);
+    }, variant: _android);
+
+    testWidgets('stays put on Windows until a key is pressed', (tester) async {
+      _asTv();
+      await openAndClose(tester);
+      expect(hold.holding, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      expect(hold.holding, isFalse);
     }, variant: _windows);
   });
 

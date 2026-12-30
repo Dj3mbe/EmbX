@@ -25,6 +25,7 @@ import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
 import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_page_hold.dart';
 import '../../../widgets/pc_scrollbar.dart';
 import '../../../widgets/rating_display.dart';
 import '../detail_backdrop.dart';
@@ -103,7 +104,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   bool _synopsisFocusable = false;
   // EmbX's page: its first screen, and the scroll that keeps it at the top.
   final _firstScreenKey = GlobalKey();
-  late final _embxScroll = _FirstScreenScroll(_firstScreenKey);
+  final _sectionsKey = GlobalKey();
+  final _pageHold = PcPageHold();
+  late final _embxScroll = _FirstScreenScroll(_firstScreenKey, _pageHold);
   final _phoneActions = GlobalKey<DetailActionButtonsState>();
 
   /// EmbX's page on a phone or a tablet, laid out for touch.
@@ -261,12 +264,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pageHold.follow(context);
   }
 
   @override
   void dispose() {
+    _pageHold.dispose();
     _embxScroll.dispose();
     _episodesFocusNode.dispose();
     _synopsisFocusNode.dispose();
@@ -343,9 +348,10 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           ),
         ),
         DetailHold(
-          child: PcScrollbar.wrap(
+          child: _behindSections(PcScrollbar.wrap(
             context,
             controller: _embxScroll,
+            top: pcBackRoom,
             fades: true,
             page: SingleChildScrollView(
             controller: _embxScroll,
@@ -368,7 +374,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           alignment: Alignment.bottomLeft,
                           padding: EdgeInsets.fromLTRB(
                             pageSide(64),
-                            PlatformDetection.isPc ? _pcBarRoom : 24,
+                            PlatformDetection.isPc ? pcBackRoom : 24,
                             pageSide(64),
                             4,
                           ),
@@ -383,14 +389,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           ),
                         )
                       : PlatformDetection.isPc
-                      // Under the top bar, and taller than a short window
-                      // rather than over the bar: the wheel shows the rest.
+                      // Under the back arrow, and taller than a short window
+                      // rather than over it: the wheel shows the rest.
                       ? Container(
                           width: double.infinity,
                           constraints: BoxConstraints(minHeight: height),
                           padding: EdgeInsets.fromLTRB(
                             pcPageSide,
-                            _pcBarRoom,
+                            pcBackRoom,
                             pcPageSide,
                             bottomGap,
                           ),
@@ -446,14 +452,31 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           ),
                         ),
                 ),
-                EmbxDetailSections(viewModel: _vm, prefs: widget.prefs),
+                EmbxDetailSections(
+                  key: _sectionsKey,
+                  viewModel: _vm,
+                  prefs: widget.prefs,
+                ),
               ],
             ),
-          )),
+          ))),
         ),
       ],
     );
   }
+
+  /// On Windows what scrolls fades out under the back arrow, and the dark
+  /// panel of the sections mustn't fade with it, so it's painted behind them.
+  Widget _behindSections(Widget page) => PlatformDetection.isPc
+      ? CustomPaint(
+          painter: _SectionsPanel(
+            scroll: _embxScroll,
+            firstScreen: _firstScreenKey,
+            sections: _sectionsKey,
+          ),
+          child: page,
+        )
+      : page;
 
   /// EmbX's page for a phone: the title and facts over the artwork, Play and
   /// its buttons, the description, a show's episodes, then the TV's sections.
@@ -682,9 +705,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   /// What of the sections shows under a movie's header on the first
   /// screen: the Cast & Crew title and one whole row of cards.
   static const _castPeek = 262.0;
-
-  /// What the top bar takes on Windows.
-  static const _pcBarRoom = 78.0;
 
   static const _overviewLines = 3;
   static const _overviewFontSize = 15.0;
@@ -1807,9 +1827,10 @@ typedef _TrackTexts = ({
 /// seasons and episodes never moves it, and coming back up from the sections
 /// glides it home. Rows inside still scroll sideways as usual.
 class _FirstScreenScroll extends ScrollController {
-  _FirstScreenScroll(this.firstScreen);
+  _FirstScreenScroll(this.firstScreen, this.hold);
 
   final GlobalKey firstScreen;
+  final PcPageHold hold;
 
   @override
   ScrollPosition createScrollPosition(
@@ -1819,6 +1840,7 @@ class _FirstScreenScroll extends ScrollController {
   ) => PlatformDetection.isPc
       ? _FirstScreenWheelPosition(
           firstScreen,
+          hold,
           physics: physics,
           context: context,
           oldPosition: oldPosition,
@@ -1854,7 +1876,8 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext
 class _FirstScreenWheelPosition extends WheelScrollPosition
     with _HoldsFirstScreen {
   _FirstScreenWheelPosition(
-    this.firstScreen, {
+    this.firstScreen,
+    this.hold, {
     required super.physics,
     required super.context,
     super.oldPosition,
@@ -1862,10 +1885,16 @@ class _FirstScreenWheelPosition extends WheelScrollPosition
 
   @override
   final GlobalKey firstScreen;
+  final PcPageHold hold;
+
+  @override
+  bool get _held => hold.holding;
 }
 
 mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
   GlobalKey get firstScreen;
+
+  bool get _held => false;
 
   @override
   Future<void> ensureVisible(
@@ -1877,6 +1906,7 @@ mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
         ScrollPositionAlignmentPolicy.explicit,
     RenderObject? targetRenderObject,
   }) {
+    if (_held) return Future<void>.value();
     final top = firstScreen.currentContext?.findRenderObject();
     RenderObject? node = object;
     while (node != null && node != top) {
@@ -1899,6 +1929,46 @@ mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
       curve: Curves.easeOut,
     );
   }
+}
+
+/// The panel under the sections of a title's page, following them as the page
+/// scrolls.
+class _SectionsPanel extends CustomPainter {
+  _SectionsPanel({
+    required this.scroll,
+    required this.firstScreen,
+    required this.sections,
+  }) : super(repaint: scroll);
+
+  final ScrollController scroll;
+  final GlobalKey firstScreen;
+  final GlobalKey sections;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final above = firstScreen.currentContext?.findRenderObject();
+    final below = sections.currentContext?.findRenderObject();
+    final position = scroll.positions.singleOrNull;
+    if (above is! RenderBox || below is! RenderBox || position == null) return;
+    if (!above.hasSize || !below.hasSize || below.size.height == 0) return;
+    final panel = Rect.fromLTWH(
+      0,
+      above.size.height - position.pixels,
+      size.width,
+      below.size.height,
+    );
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
+      ..drawRect(
+        panel,
+        Paint()..shader = EmbxDetailSections.panel.createShader(panel),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_SectionsPanel old) => true;
 }
 
 /// BK's main button while the rail rests on an episode still to air: its air

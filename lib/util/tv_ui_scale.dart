@@ -67,6 +67,11 @@ double pageSide(double tv) => PlatformDetection.isPc ? pcPageSide : tv;
 
 const pcPageSide = 28.0;
 
+/// The back arrow of a page with no top bar in a window on Windows: how far
+/// down it sits, and the room under it before anything else.
+const pcBackTop = 16.0;
+const pcBackRoom = 66.0;
+
 /// Lays [child] out on the design canvas and scales it to fill the screen.
 class TvUiScale extends StatelessWidget {
   const TvUiScale({super.key, required this.child});

@@ -18,6 +18,7 @@ import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/navigation/destinations.dart';
 import 'package:embx/ui/navigation/route_lifecycle_observer.dart';
 import 'package:embx/ui/screens/browse/collection_screen.dart';
+import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
 import 'package:playback_core/playback_core.dart';
@@ -301,6 +302,29 @@ void main() {
       expect(opened.last, '/item/film2?serverId=srv&autoPlay=true');
       await close(tester);
     });
+
+    testWidgets('a window on Windows has a back arrow and no top bar', (
+      tester,
+    ) async {
+      answer([_film(1), _film(2)]);
+      await open(tester, size: const Size(1278, 672), ratio: 1);
+      final arrow = find.byType(EmbxPcBack).hitTestable();
+      expect(arrow, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('LANTERN KEEP')).dy,
+        greaterThan(tester.getBottomLeft(arrow).dy),
+      );
+      expect(find.text('Home').hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('a TV has neither', (tester) async {
+      answer([_film(1), _film(2)]);
+      await open(tester);
+      expect(find.byType(EmbxPcBack), findsNothing);
+      await close(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('a phone lists the films under Play', (tester) async {
       PlatformDetection.setTvMode(false);

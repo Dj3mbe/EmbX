@@ -10,8 +10,8 @@ import 'top_toolbar.dart';
 abstract final class PcScrollbar {
   /// [page] with its bar on Windows, and as it is everywhere else. The bar
   /// starts [top] down, which is under the top bar when left out. With [fades],
-  /// what scrolls under the top bar fades out rather than showing between its
-  /// buttons.
+  /// what scrolls above there fades out rather than showing behind the top bar
+  /// or the back arrow.
   static Widget wrap(
     BuildContext context, {
     required ScrollController controller,
@@ -38,7 +38,7 @@ abstract final class PcScrollbar {
             child: fades
                 ? _FadesUnderBar(
                     scroll: controller,
-                    bar: TopToolbar.heightFor(context),
+                    bar: top ?? TopToolbar.heightFor(context),
                     child: page,
                   )
                 : page,

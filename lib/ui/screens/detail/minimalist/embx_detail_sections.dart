@@ -44,21 +44,23 @@ class EmbxDetailSections extends StatelessWidget {
 
   static double get _inset => pageSide(64);
 
+  static const panel = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x00000000), Color(0xE6000000)],
+    stops: [0, 0.06],
+  );
+
   @override
   Widget build(BuildContext context) {
     final sections = _detailSections(context, viewModel, prefs);
     if (sections == null) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x00000000), Color(0xE6000000)],
-          stops: [0, 0.06],
-        ),
-        color: Color(0xE6000000),
-      ),
+      // On Windows the page paints it behind everything that scrolls.
+      decoration: PlatformDetection.isPc
+          ? null
+          : const BoxDecoration(gradient: panel, color: Color(0xE6000000)),
       // On Windows a row runs to the window's edge, with its arrow there.
       padding: PlatformDetection.isPc
           ? EdgeInsets.fromLTRB(_inset, 8, 0, 64)

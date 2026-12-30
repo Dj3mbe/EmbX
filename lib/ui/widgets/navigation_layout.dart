@@ -7,6 +7,7 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
+import '../../util/tv_ui_scale.dart';
 import '../../util/overlay_color_palette.dart';
 import 'bottom_nav/bottom_nav_controller.dart';
 import 'bottom_nav/bottom_navbar.dart';
@@ -560,8 +561,8 @@ class _NavigationLayoutState extends State<NavigationLayout>
                   (!PlatformDetection.isTV || PlatformDetection.isPc) &&
                   !widget.showNavigationChrome)
                 Positioned(
-                  top: 16,
-                  left: 16,
+                  top: PlatformDetection.isPc ? pcBackTop : 16,
+                  left: PlatformDetection.isPc ? pcPageSide : 16,
                   child: SafeArea(child: _buildFloatingBackButton()),
                 ),
             ],

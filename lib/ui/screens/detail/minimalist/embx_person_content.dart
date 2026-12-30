@@ -26,6 +26,7 @@ import '../../../widgets/focus/context_menu_sheet.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/merged_copy_picker.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_scrollbar.dart';
 import '../../browse/library_bk_panels.dart';
 import '../detail_layout_metrics.dart';
 import '../item_detail_screen.dart' show filmographyLabels;
@@ -222,14 +223,14 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
         final cardWidth =
             (constraints.maxWidth - _inset * 2 - _columnGap * (_columns - 1)) /
             _columns;
-        return CustomScrollView(
+        final page = CustomScrollView(
           controller: _scroll,
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 _inset,
                 // Clear of the back arrow in a window on Windows.
-                PlatformDetection.isPc ? 68 : tvPx(48),
+                PlatformDetection.isPc ? pcBackRoom : tvPx(48),
                 _inset,
                 tvPx(54),
               ),
@@ -272,6 +273,13 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
                 ),
               ),
           ],
+        );
+        return PcScrollbar.wrap(
+          context,
+          controller: _scroll,
+          top: pcBackRoom,
+          fades: true,
+          page: page,
         );
       },
     );

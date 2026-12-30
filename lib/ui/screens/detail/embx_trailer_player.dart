@@ -8,6 +8,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/detail_trailer.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../widgets/pc_trailer.dart';
 import '../../widgets/playback/loading_animation_widget.dart';
 import '../../widgets/settings/embx_settings_style.dart';
@@ -114,7 +115,11 @@ class _TrailerScreenState extends State<_TrailerScreen> {
               ),
             ),
           if (PlatformDetection.isPc)
-            Positioned(left: 28, top: 24, child: EmbxPcBack(onPressed: _close)),
+            Positioned(
+              left: pcPageSide,
+              top: pcBackTop,
+              child: EmbxPcBack(onPressed: _close),
+            ),
         ],
       ),
     );
