@@ -372,7 +372,7 @@ class _DayList extends StatelessWidget {
   static const _columnGap = 22.0;
 
   /// The narrowest a show's line gets before it takes one column fewer.
-  static const _lineWidth = 240.0;
+  static const _lineWidth = 300.0;
 
   @override
   Widget build(BuildContext context) {

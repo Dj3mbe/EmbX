@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,8 +54,55 @@ Future<void> shotsSeed() async {
   }
 }
 
+/// The calendar as the app keeps it, for the week the pictures are taken in.
+Future<void> _seedCalendar() async {
+  final now = DateTime.now().toIso8601String();
+  Map<String, Object?> show(
+    String id,
+    String name,
+    int? airTime,
+    List<(int season, int number, String title, int day)> episodes,
+  ) => {
+    'tmdb': id,
+    'series': id,
+    'name': name,
+    'airTime': ?airTime,
+    'datesAt': now,
+    'episodes': [
+      for (final (season, number, title, day) in episodes)
+        {
+          's': season,
+          'e': number,
+          't': title,
+          'd': DateTime.utc(2026, 12, day).toIso8601String(),
+        },
+    ],
+  };
+  final folder = await getApplicationSupportDirectory();
+  await File('${folder.path}/episode_calendar.json').writeAsString(
+    jsonEncode({
+      'account': '$_host|shotsuser',
+      'followedAt': now,
+      'shows': [
+        show('201', 'Harbour Nine', 21 * 60, [
+          (2, 5, 'What the Tide Kept', 20),
+          (2, 6, 'The Second Boat', 27),
+        ]),
+        show('204', 'Foxglove Lane', 22 * 60, [(3, 1, 'Slack Water', 20)]),
+        show('203', 'Station Kestrel', null, [(1, 1, 'The Lamp Room', 20)]),
+        show('202', 'The Long Fields', 20 * 60, [(2, 6, 'Low Ground', 23)]),
+        show('205', 'Nightferry', 21 * 60, [
+          (1, 8, 'Landfall', 23),
+          (1, 9, 'The Long Way Round the Lighthouse at the Edge', 25),
+        ]),
+      ],
+    }),
+  );
+}
+
 Future<void> shotsSignIn() async {
   if (_config['signIn'] == false) return;
+  await _seedCalendar();
   final store = GetIt.instance<AuthenticationStore>();
   final auth = GetIt.instance<AuthenticationPreferences>();
   final now = DateTime.now();

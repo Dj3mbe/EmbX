@@ -9,13 +9,15 @@ import 'bottom_nav_theme.dart';
 /// floating above Dock and Split, a panel on the bottom edge for Strip.
 ///
 /// A modal route rather than an overlay inside the layout, so back, focus and
-/// screen readers treat it like any other sheet. The bar sits under the scrim.
+/// screen readers treat it like any other sheet. The bar sits under the scrim,
+/// or with [overBar] under the card, which then has its height too.
 Future<void> showBottomNavSheet({
   required BuildContext context,
   required BottomNavTheme theme,
   required BottomNavbarStyle style,
   required double barHeight,
   required WidgetBuilder builder,
+  bool overBar = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -29,13 +31,16 @@ Future<void> showBottomNavSheet({
       final side = attached
           ? 0.0
           : BottomNavMetrics.floatingInset + media.padding.left;
+      final below = overBar
+          ? BottomNavMetrics.floatingBottomGap(media.padding.bottom)
+          : barHeight + BottomNavMetrics.capsulePlayerGap;
       final maxHeight = media.size.height - media.padding.top - 24;
       final card = ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: BottomNavMetrics.dockMaxWidth,
           maxHeight: attached
               ? maxHeight
-              : maxHeight - barHeight - BottomNavMetrics.capsulePlayerGap,
+              : maxHeight - below,
         ),
         child: BottomNavSurface(
           theme: theme,
@@ -54,7 +59,7 @@ Future<void> showBottomNavSheet({
           side,
           0,
           side,
-          attached ? 0 : barHeight + BottomNavMetrics.capsulePlayerGap,
+          attached ? 0 : below,
         ),
         child: Center(heightFactor: 1, child: card),
       );

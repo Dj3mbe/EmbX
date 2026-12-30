@@ -2328,7 +2328,6 @@ Widget _bottomNavbarPreview(
 }) {
   final l10n = AppLocalizations.of(context);
   final theme = BottomNavTheme.resolve(context, preview: true);
-  final name = _userName;
   final imageUrl = _userImageUrl();
   // The tabs come from the same switches the top bar's buttons do.
   final gates = BottomNavTabGates(
@@ -2353,10 +2352,8 @@ Widget _bottomNavbarPreview(
         l10n,
         avatar: (active, size, color) => BottomNavAvatar(
           imageUrl: imageUrl,
-          name: name,
           size: BottomNavMetrics.avatarSize,
           ring: theme.onBar.withValues(alpha: 0.18),
-          fallbackColor: theme.onBar,
         ),
       ),
   ];

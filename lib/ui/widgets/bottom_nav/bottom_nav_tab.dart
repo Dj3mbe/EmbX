@@ -102,42 +102,22 @@ class BottomNavTabCell extends StatelessWidget {
   }
 }
 
-/// The signed in user's picture, falling back to their initial.
-/// The avatar picked on this device, or the account's own picture.
+/// The avatar picked on this device, or the account's own picture,
+/// or the one the TV shows for neither.
 class BottomNavAvatar extends StatelessWidget {
   final String? imageUrl;
-  final String name;
   final double size;
   final Color ring;
-  final Color fallbackColor;
 
   const BottomNavAvatar({
     super.key,
     required this.imageUrl,
-    required this.name,
     required this.size,
     required this.ring,
-    required this.fallbackColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    final fallback = Container(
-      color: fallbackColor.withValues(alpha: 0.18),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: fallbackColor,
-          fontSize: size * 0.46,
-          fontWeight: FontWeight.w700,
-          height: 1,
-          decoration: TextDecoration.none,
-        ),
-      ),
-    );
-    final url = imageUrl;
     return Container(
       width: size,
       height: size,
@@ -149,7 +129,11 @@ class BottomNavAvatar extends StatelessWidget {
         clipBehavior: AppColorScheme.isPixel ? Clip.none : Clip.antiAlias,
         child: LocalAvatarImage(
           size: size,
-          fallback: UserAvatarImage(url: url, size: size, fallback: fallback),
+          fallback: UserAvatarImage(
+            url: imageUrl,
+            size: size,
+            fallback: DefaultAvatarImage(size: size),
+          ),
         ),
       ),
     );
