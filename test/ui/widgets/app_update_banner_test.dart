@@ -5,7 +5,6 @@ import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/ui/widgets/app_update_banner.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/ui/navigation/destinations.dart';
-import 'package:embx/ui/widgets/pc_update_dialog.dart';
 import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/ui/widgets/status_banner_pill.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -96,23 +95,15 @@ void main() {
     for (var i = 0; i < 24; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    debugPrint(
-      'TESTFAIL now ${PlatformDetection.isPc} '
-      '${router.routerDelegate.currentConfiguration.uri} '
-      '${FocusManager.instance.primaryFocus} '
-      '${find.byType(StatusBannerPill).evaluate().length} '
-      '${find.byType(Dialog).evaluate().length}',
+    final banner = tester.state(find.byType(AppUpdateBanner));
+    expect(
+      'pc ${PlatformDetection.isPc}, '
+      'at ${router.routerDelegate.currentConfiguration.uri}, '
+      'focus ${FocusManager.instance.primaryFocus}, '
+      'pills ${find.byType(StatusBannerPill).evaluate().length}, '
+      'banner $banner',
+      '',
     );
-    try {
-      showPcUpdate(
-        router.routerDelegate.navigatorKey.currentContext!,
-        update,
-      ).then((_) {}, onError: (Object e) => debugPrint('TESTFAIL later $e'));
-      await tester.pump(const Duration(seconds: 1));
-    } catch (e) {
-      debugPrint('TESTFAIL threw $e');
-    }
-    debugPrint('TESTFAIL cards ${find.byType(EmbxPickerCard).evaluate().length}');
     expect(find.byType(EmbxPickerCard), findsOneWidget);
     expect(find.textContaining('2.3.3'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
