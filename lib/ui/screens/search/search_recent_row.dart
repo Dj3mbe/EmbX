@@ -399,10 +399,17 @@ class _SearchChipState extends State<SearchChip> {
           duration: const Duration(milliseconds: 120),
           child: Container(
             padding: widget.compact
-                ? EdgeInsets.symmetric(horizontal: tvPx(24), vertical: tvPx(12))
-                : const EdgeInsets.symmetric(horizontal: 26.4, vertical: 9.6),
+                ? EdgeInsets.symmetric(
+                    horizontal: tvPx(24) + 1.2,
+                    vertical: tvPx(12) + 1.2,
+                  )
+                : const EdgeInsets.symmetric(horizontal: 27.6, vertical: 10.8),
             decoration: BoxDecoration(
               color: fill,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            // Over the chip, so its size stays the same as focus comes and goes.
+            foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: _focused

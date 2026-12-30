@@ -356,9 +356,14 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
           scale: _focused ? 1.04 : 1,
           duration: const Duration(milliseconds: 120),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16.8, vertical: 8.4),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9.6),
             decoration: BoxDecoration(
               color: fill,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            // Over the pill: in the decoration its width would add to the
+            // pill's, moving the grid as focus comes and goes.
+            foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: _focused
