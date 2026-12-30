@@ -20697,10 +20697,6 @@
   "@detailFullDescriptionsSubtitle": {
     "description": "Explanation under the show full descriptions setting"
   },
-  "changeServer": "Change Server",
-  "@changeServer": {
-    "description": "Avatar menu on a phone: goes to the list of servers"
-  },
   "pickServer": "Pick a server",
   "@pickServer": {
     "description": "Heading over the list of servers on a phone"

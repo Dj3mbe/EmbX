@@ -35180,12 +35180,6 @@ abstract class AppLocalizations {
   /// **'Show the whole description on movie, show, actor and collection pages, without tapping More'**
   String get detailFullDescriptionsSubtitle;
 
-  /// Avatar menu on a phone: goes to the list of servers
-  ///
-  /// In en, this message translates to:
-  /// **'Change Server'**
-  String get changeServer;
-
   /// Heading over the list of servers on a phone
   ///
   /// In en, this message translates to:

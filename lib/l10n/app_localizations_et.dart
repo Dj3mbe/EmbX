@@ -20549,9 +20549,6 @@ class AppLocalizationsEt extends AppLocalizations {
       'Show the whole description on movie, show, actor and collection pages, without tapping More';
 
   @override
-  String get changeServer => 'Change Server';
-
-  @override
   String get pickServer => 'Pick a server';
 
   @override

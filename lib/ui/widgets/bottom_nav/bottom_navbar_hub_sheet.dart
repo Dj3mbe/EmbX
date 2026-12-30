@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/bottom_nav_tabs.dart';
 import '../../../preference/preference_constants.dart';
-import '../../navigation/destinations.dart';
 import '../../screens/settings/settings_side_panel.dart';
 import '../adaptive/sf_symbol.dart';
 import '../profile_dropdown.dart' show confirmSignOut;
@@ -20,8 +18,8 @@ import 'bottom_nav_tab.dart';
 import 'bottom_nav_theme.dart';
 import 'libraries_sheet.dart';
 
-/// The avatar menu, the TV's: who is signed in, Settings, Change Server,
-/// everything that isn't on the bar, and Sign Out.
+/// The avatar menu, the TV's: who is signed in, Settings, everything that
+/// isn't on the bar, and Sign Out.
 Future<void> showBottomNavbarHub({
   required BuildContext context,
   required BottomNavController controller,
@@ -71,9 +69,6 @@ Future<void> showBottomNavbarHub({
             onSettings: () => then(
               () => SettingsPanel.open(context, const SettingsSidePanel()),
             ),
-            onChangeServer: () => then(
-              () => GoRouter.of(context).go(Destinations.serverSelect),
-            ),
             onSignOut: () => then(() => confirmSignOut(context)),
           ),
         );
@@ -92,7 +87,6 @@ class _BottomNavbarHub extends StatelessWidget {
   final ValueChanged<BottomNavHubTile> onTile;
   final VoidCallback onMessages;
   final VoidCallback onSettings;
-  final VoidCallback onChangeServer;
   final VoidCallback onSignOut;
 
   const _BottomNavbarHub({
@@ -101,7 +95,6 @@ class _BottomNavbarHub extends StatelessWidget {
     required this.onTile,
     required this.onMessages,
     required this.onSettings,
-    required this.onChangeServer,
     required this.onSignOut,
   });
 
@@ -175,13 +168,6 @@ class _BottomNavbarHub extends StatelessWidget {
             theme: theme,
             onTap: onSettings,
           ),
-          if (!kidsMode)
-            _HubRow(
-              icon: _icon(Icons.dns_rounded),
-              label: l10n.changeServer,
-              theme: theme,
-              onTap: onChangeServer,
-            ),
           for (final tile in controller.hubTiles())
             _HubRow(
               icon: _tileIcon(tile),

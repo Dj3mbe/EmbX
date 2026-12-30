@@ -68,9 +68,10 @@ String heroOverview(AggregatedItem item, UserPreferences prefs) =>
     ? ''
     : cleanOverview(item.overview);
 
-/// "S01E08", "Under and Alone", "42m left", or for a film "2024", "2h 47m",
-/// "IMDb 8.4", "Science Fiction". A library tile shows its counts, [summary],
-/// instead. [narrow] leaves the genre out where the time left needs its room.
+/// "S01E08", "Under and Alone", "58m", or "42m left" once started. For a film
+/// "2024", "2h 47m", "IMDb 8.4", "Science Fiction". A library tile shows its
+/// counts, [summary], instead. [narrow] leaves the genre out where the time
+/// left needs its room.
 List<String> heroFacts(
   AggregatedItem item,
   AppLocalizations l10n, {
@@ -78,17 +79,20 @@ List<String> heroFacts(
   bool narrow = false,
 }) {
   final left = _timeLeft(item);
+  final length = switch (item.runtime) {
+    final runtime? when runtime.inMinutes > 0 => formatRuntimeShort(runtime),
+    _ => null,
+  };
   return [
     if (summary != null && summary.isNotEmpty)
       summary
     else if (item.type == 'Episode') ...[
       ?item.bkEpisodeCode,
       if (item.name.trim().isNotEmpty) item.name.trim(),
+      if (left == null) ?length,
     ] else ...[
       if (item.productionYear case final year?) '$year',
-      if (item.runtime case final runtime?
-          when runtime.inMinutes > 0 && item.type != 'Series')
-        formatRuntimeShort(runtime),
+      if (item.type != 'Series') ?length,
       ?_score(item),
       if (!narrow || left == null) ?item.genres.firstOrNull,
     ],
