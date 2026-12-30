@@ -44,7 +44,7 @@ def player(device, spots):
     sh('input keyevent KEYCODE_BACK'); time.sleep(1)
 if want('phone', 'home'):
     start('phone')
-    shot('phone-home'); side('phone-home')
+    shot('phone-home'); side('phone-home'); exit_box('phone')
     you(); shot('phone-you'); back()
     if not tap('Libraries', 'text'): you(); tap('Libraries', 'text')
     shot('phone-libraries'); back()
@@ -57,6 +57,18 @@ if want('phone', 'home'):
 def by_title(name):
     """The library in letter order, where the page has a button for it."""
     if tap('Release Date', 'text', wait=3) and tap('Title', 'text'): shot(name); return True
+def show_filter():
+    """On a phone the Filter button starts past the right edge, so the row is pulled along."""
+    at = None if find('Filter', 'text') else find('Browse', 'text')
+    if at: sh(f'input swipe {at[0] + 200} {at[1]} {at[0] - 500} {at[1]} 400'); time.sleep(1.5)
+    return bool(at)
+def exit_box(device):
+    """The box asking to leave. On a TV, Back first walks up to the top bar."""
+    for _ in range(3):
+        sh('input keyevent KEYCODE_BACK'); time.sleep(1.5); do('settle', seconds=4)
+        if find('Exit', 'text'):
+            shot(f'{device}-exit'); sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
+            return
 def library(device, letter):
     """[letter] is where N is among the letters down the right side."""
     page('/library/4?name=Movies&kind=movies', f'{device}-library'); side(f'{device}-library')
@@ -64,8 +76,7 @@ def library(device, letter):
         time.sleep(3); shot(f'{device}-library-recommended'); side(f'{device}-library-recommended'); swipe(900)
         shot(f'{device}-library-recommended-s1'); swipe(-1800); tap('Browse', 'text')
     if tap('Release Date', 'text', wait=3): shot(f'{device}-library-sort'); sh('input keyevent KEYCODE_BACK'); time.sleep(1)
-    at = None if find('Filter', 'text') else find('Browse', 'text')
-    if at: sh(f'input swipe {at[0] + 200} {at[1]} {at[0] - 500} {at[1]} 400'); time.sleep(1.5); shot(f'{device}-library-buttons')
+    if show_filter(): shot(f'{device}-library-buttons')
     if tap('Filter', 'text', wait=3):
         shot(f'{device}-library-filter'); side(f'{device}-library-filter'); tap('Decade', 'text', wait=3); tap('1960s', 'text', wait=3)
         shot(f'{device}-library-filter-decade'); tap('All filters', 'text', wait=3); tap('Done', 'text'); shot(f'{device}-library-nothing')
@@ -94,6 +105,7 @@ def search(device):
 def languages(device):
     """The Audio Language filter, in the library made for it."""
     page('/library/7?name=Movies%20(Non-English)&kind=movies', f'{device}-languages-library')
+    tap('Browse', 'text'); show_filter()
     if tap('Filter', 'text', wait=3):
         shot(f'{device}-languages-filter'); tap('Audio Language', 'text', wait=3); tap('Korean', 'text', wait=3)
         shot(f'{device}-languages-picked')
@@ -213,7 +225,7 @@ if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)
     player('phone-tablet', {'Turn': (2149, 1528)}); back()
 start('tv', '1920x1080', 320)
-shot('tv-home')
+shot('tv-home'); exit_box('tv')
 page('/search?query=lan', 'tv-search'); back()
 page('/item/101', 'tv-movie-bright'); back()
 page('/item/201', 'tv-show'); back()
