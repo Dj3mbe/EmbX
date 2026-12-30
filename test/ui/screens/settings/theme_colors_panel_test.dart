@@ -59,6 +59,13 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
+          // The test font is far wider than the app's.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(0.7)),
+            child: child!,
+          ),
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => showThemeColorsPanel(context),
