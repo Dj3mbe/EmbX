@@ -171,7 +171,9 @@ def do(step):
             move(*points[0]); user32.mouse_event(2, 0, 0, 0, 0)
             for point in points[1:]: move(*point)
             user32.mouse_event(4, 0, 0, 0, 0)
-        case ('double', x, y): do(('click', x, y)); time.sleep(.08); do(('click', x, y))
+        case ('double', x, y):
+            move(x, y)
+            for flag in (2, 4, 2, 4): user32.mouse_event(flag, 0, 0, 0, 0); time.sleep(.05)
         case ('title',): title()
         case ('marks', y): marks(y)
         case ('older', version): close(); older(version); start()

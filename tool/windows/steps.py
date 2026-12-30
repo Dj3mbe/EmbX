@@ -17,7 +17,7 @@ LIBRARY = [
 HOME = [('click', .33, .07), ('wait', 4)]
 COLLECTIONS = [*HOME, ('press', 'For You'), ('wait', 2), ('press', 'Collections'), ('wait', 6), ('show', 'collections'), ('click', .1, .48), ('wait', 6), ('show', 'a collection')]
 SEARCH = [
-    *HOME, ('marks', .065), ('click', .1, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
+    ('marks', .065), ('click', .1, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
     ('click', .36, .45), ('wait', 6), ('show', 'the title found'),
 ]
 # The controls go by themselves, so each of these moves the mouse first.
@@ -31,8 +31,8 @@ FILM = [
     *on(.68, .91), ('wait', 1), ('show', 'the subtitles menu'), ('key', 'esc'), ('wait', 1), ('title',),
     *on(.56, .91), ('wait', 1), ('show', 'the audio menu'), ('click', .3, .3), ('wait', 1), ('watch', 1), ('title',),
     ('type', 'f'), ('wait', 3), ('title',), ('move', .4, .4), ('wait', 1), ('show', 'full screen by F'), ('type', 'f'), ('wait', 3), ('title',),
-    ('double', .5, .4), ('wait', 3), ('title',), ('watch', 1), ('key', 'esc'), ('wait', 3), ('title',),
-    *on(.88, .91), ('wait', 3), ('title',), ('key', 'f11'), ('wait', 3), ('title',),
+    ('double', .5, .4), ('wait', 3), ('title',), ('watch', 1), ('key', 'esc'), ('wait', 3), ('title',), ('watch', 1),
+    *on(.88, .91), ('wait', 3), ('title',), ('key', 'f11'), ('wait', 3), ('title',), ('watch', 1),
     ('client', 1000, 640), ('wait', 3), ('move', .5, .5), ('wait', 1), ('show', 'a small window'), ('client', 1278, 672), ('wait', 2),
     ('key', 'esc'), ('wait', 5), ('title',), ('show', 'back from the film'),
 ]
@@ -48,4 +48,4 @@ UPDATE = [
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK,
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), ('show', 'after the update'),
 ]
-STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *SEARCH, *FILM, *SETTINGS, *CHECK, *UPDATE]
+STEPS = [*SIGN_IN, *LIBRARY, *COLLECTIONS, *HOME, *SEARCH, *FILM]

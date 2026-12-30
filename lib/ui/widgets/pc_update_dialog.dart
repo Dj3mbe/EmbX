@@ -41,17 +41,13 @@ Future<void> showPcUpdate(
     ),
   );
   if (accepted != true || !context.mounted) return;
-  await startPcUpdate(context, update);
+  await showFocusRestoringDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) =>
+        withBackClose(dialogContext, PcUpdateCard(update: update)),
+  );
 }
-
-/// Downloads and installs [update], for a press that already asked for it.
-Future<void> startPcUpdate(BuildContext context, DesktopUpdateInfo update) =>
-    showFocusRestoringDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) =>
-          withBackClose(dialogContext, PcUpdateCard(update: update)),
-    );
 
 /// The card that follows the download. Closing it stops the download.
 class PcUpdateCard extends StatefulWidget {

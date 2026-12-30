@@ -249,6 +249,36 @@ class _CheckForUpdatesTile extends StatefulWidget {
 class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
   bool _checking = false;
 
+  /// The last answer, which a window on Windows shows in the row.
+  DesktopUpdateCheckStatus? _answer;
+
+  Future<void> _checkPc() async {
+    setState(() => _checking = true);
+    final result = await GetIt.instance<AppUpdateService>()
+        .checkForUpdateNowDetailed();
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _answer = result.status;
+    });
+    if (result.update case final update?) await showPcUpdate(context, update);
+  }
+
+  Widget _pcRow(AppLocalizations l10n) => EmbxSettingsRow(
+    title: Text(l10n.settingsCheckForUpdates),
+    caption: l10n.settingsCheckForUpdatesSubtitle,
+    value: _checking
+        ? 'Checking…'
+        : switch (_answer) {
+            DesktopUpdateCheckStatus.upToDate => 'Up to date',
+            DesktopUpdateCheckStatus.updateAvailable => 'Update available',
+            null => null,
+            _ => "Couldn't check. Try again.",
+          },
+    chevron: true,
+    onTap: _checking ? null : _checkPc,
+  );
+
   Future<void> _check() async {
     setState(() => _checking = true);
     await checkAndShowUpdateResult(context);
@@ -259,6 +289,7 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (PlatformDetection.isPc) return _pcRow(l10n);
     return _TvSettingsListTile(
       leading: _checking
           ? const SizedBox(

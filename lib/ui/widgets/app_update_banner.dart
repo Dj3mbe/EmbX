@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/services/app_update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
+import '../navigation/app_router.dart';
+import 'pc_update_dialog.dart';
 import 'status_banner_pill.dart';
 
 /// Floating glass pill announcing a newer GitHub release. Mirrors the offline
@@ -71,10 +73,23 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
           GetIt.instance<AppUpdateService>().checkForUpdateIfDue;
       final update = await check();
       if (!mounted || update == null) return;
+      if (PlatformDetection.isPc) {
+        await _offerPcUpdate(update);
+        return;
+      }
       setState(() => _update = update);
       _entrance.forward();
       _autoDismissTimer = Timer(_autoDismissDuration, _dismiss);
     } catch (_) {}
+  }
+
+  /// A window on Windows gets the card a TV's updater asks with, in the app's
+  /// navigator, which this banner is outside of. Never over a video.
+  Future<void> _offerPcUpdate(DesktopUpdateInfo update) async {
+    final page = appRouter.routerDelegate.navigatorKey.currentContext;
+    final path = appRouter.routerDelegate.currentConfiguration.uri.path;
+    if (page == null || path.startsWith('/player/')) return;
+    await showPcUpdate(page, update);
   }
 
   Future<void> _dismiss() async {
