@@ -39,6 +39,13 @@ abstract final class EmbxSetup {
   /// set up.
   static Future<void> prepare(UserPreferences prefs) async {
     if (!PlatformDetection.isTV || prefs.get(UserPreferences.setupDone)) return;
+    // The checks are a TV's, so Windows takes the default Home and colours
+    // and goes straight on.
+    if (PlatformDetection.isPc) {
+      await DefaultHome.followFromNewInstall(prefs);
+      await prefs.set(UserPreferences.setupDone, true);
+      return;
+    }
     if (await isUpdatedInstall()) {
       await prefs.set(UserPreferences.setupDone, true);
       return;
