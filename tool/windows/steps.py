@@ -47,4 +47,11 @@ UPDATE = [
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK, ('show', 'an update'),
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), ('show', 'after the update'),
 ]
-STEPS = [*SIGN_IN, *LIBRARY, *COLLECTIONS, *HOME, *SEARCH, *FILM, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
+TWICE = [
+    ('client', 1278, 672), ('wait', 1), ('saved', 'merge_continue'), ('move', .5, .8), ('show', 'Home'), ('wheel', -1), ('wait', 2), ('show', 'Home one notch down'), ('wheel', -1), ('wait', 2), ('show', 'Home two notches down'), ('wheel', 20), ('wait', 2),
+    ('click', .945, .065), ('wait', 3), ('press', 'Appearance'), ('wait', 2), ('show', 'appearance'),
+    ('twice', 'Home Sections'), ('wait', 3), ('show', 'Home Sections after two clicks'), ('wait', 2), ('saved', 'merge_continue'),
+    ('press', 'Done'), ('wait', 2), ('twice', 'Poster Size'), ('wait', 2), ('show', 'Poster Size after two clicks'), ('key', 'esc'), ('wait', 1),
+    ('press', 'Home Sections'), ('wait', 2), ('press', 'With Continue'), ('wait', 3), ('saved', 'merge_continue'), ('show', 'the button pressed'), ('press', 'Separate'), ('wait', 3), ('saved', 'merge_continue'),
+]
+STEPS = [*SIGN_IN, *TWICE]

@@ -148,6 +148,9 @@ def do(step):
         case ('move', x, y): move(x, y)
         case ('press', text):
             if at := find(text): do(('click', *at))
+        case ('twice', text):
+            if at := find(text): do(('double', *at))
+        case ('saved', key): saved(key)
         case ('see', text):
             if find(text): print(f'sees "{text}"', flush=True)
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
@@ -185,6 +188,13 @@ def keep(key, value):
     for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
         saved = json.loads(file.read_text(encoding='utf-8')); saved[f'flutter.{key}'] = value
         file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: {key} = {value}', flush=True)
+
+
+def saved(key):
+    """What the app has saved under names that hold this."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        held = {k[8:]: v for k, v in json.loads(file.read_text(encoding='utf-8')).items() if key in k}
+        print(f'   saved {held}', flush=True)
 
 
 def forget(keys):
