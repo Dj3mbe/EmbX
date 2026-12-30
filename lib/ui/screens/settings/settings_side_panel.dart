@@ -249,8 +249,8 @@ class _SettingsCategory {
   /// The glyph beside the title in EmbX's rail.
   final IconData icon;
 
-  /// Off for a category whose settings never change the live preview, so the
-  /// phone gives that room to the list.
+  /// Whether a tablet on its side keeps the live preview beside the whole
+  /// category, rather than only beside the pages it can show.
   final bool preview;
 
   const _SettingsCategory(
@@ -327,6 +327,10 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// whether it shows the search.
   bool _sectionOpen = false;
   bool _searchOpen = false;
+
+  /// The path of the page open in a phone's section, empty on its first page.
+  List<String> _phonePath = const [];
+  late final _phonePages = _PhonePageObserver(_showPhonePage);
 
   bool get _tv => PlatformDetection.useLeanbackUi;
   bool get _phone => PlatformDetection.useMobileUi;
@@ -505,6 +509,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       _sectionOpen = true;
       _searchOpen = false;
     });
+    _showPhonePage(const []);
   }
 
   void _openPhoneSearch() {
@@ -846,9 +851,13 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       preview: preview,
     );
     return [
-      section(general, () => const _GeneralScreen()),
+      section(general, () => const _GeneralScreen(), preview: false),
       section(appearance, () => const _AppearanceScreen()),
-      section(playback, () => const _PlaybackCategoryScreen()),
+      section(
+        playback,
+        () => const _PlaybackCategoryScreen(),
+        preview: false,
+      ),
       section(subtitles, () => const SubtitleSettingsScreen()),
       section(
         account,
@@ -1011,6 +1020,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           maintainState: true,
           child: Navigator(
             key: _listNavKey,
+            observers: [if (_phone) _phonePages],
             onGenerateRoute: (_) {
               final category = _categories[_categoryIndex];
               _shownCategory = category.title;
@@ -1198,10 +1208,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   }
 
   /// The live preview with the focused setting's description under it.
-  ///
-  /// [sideBySide] puts the description beside the preview, for a pane too
-  /// short to stack them without shrinking the preview to a thumbnail.
-  Widget _buildPreviewPane(BuildContext context, {bool sideBySide = false}) {
+  Widget _buildPreviewPane(BuildContext context) {
     final preview = SettingsLivePreview(
       sceneFocus: _tv ? _scenesFocus : null,
       onLeaveScenes: _leaveScenes,
@@ -1211,28 +1218,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         return true;
       },
     );
-    Widget inspector({double? height, ScrollPhysics? physics}) => Container(
-      height: height,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      decoration: BoxDecoration(
-        color: AppColorScheme.surface,
-        borderRadius: AppRadius.circular(18),
-      ),
-      child: SingleChildScrollView(
-        physics: physics,
-        child: const SettingsPreviewInspector(),
-      ),
-    );
-    if (sideBySide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 3, child: preview),
-          const SizedBox(width: 16),
-          Expanded(flex: 2, child: inspector()),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1240,11 +1225,19 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         const SizedBox(height: 16),
         // A fixed height, so the preview above doesn't resize as
         // descriptions get longer or shorter.
-        inspector(
+        Container(
           height:
               _inspectorFixedHeight +
               MediaQuery.textScalerOf(context).scale(_inspectorTextHeight),
-          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          decoration: BoxDecoration(
+            color: AppColorScheme.surface,
+            borderRadius: AppRadius.circular(18),
+          ),
+          child: const SingleChildScrollView(
+            physics: NeverScrollableScrollPhysics(),
+            child: SettingsPreviewInspector(),
+          ),
         ),
       ],
     );
@@ -1305,41 +1298,49 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     bool showAdmin,
   ) {
     final prefs = GetIt.instance<UserPreferences>();
-    final previewHidden = prefs.get(UserPreferences.settingsPreviewHidden);
     final category = _categories[_categoryIndex];
     final list = _buildListColumn(context, l10n, showAdmin, false);
+    final scene = _phoneScene(l10n);
+    // An opened folding phone or a tablet on its side has the room to keep the
+    // preview beside the list.
+    final size = MediaQuery.sizeOf(context);
+    final roomy =
+        DeviceHinge.isLaptopPosture(context) ||
+        PlatformDetection.hasTabletSizedScreen(size) &&
+            size.width > size.height;
+    final beside = roomy && (category.preview || scene != null);
+    // Caption style is nothing but its look, so its preview can't be hidden.
+    final canHide =
+        !roomy &&
+        scene != null &&
+        !_phonePath.contains(l10n.subtitleCustomization);
+    final hidden = canHide && prefs.get(UserPreferences.settingsPreviewHidden);
     final header = _PhoneSettingsHeader(
       onBack: _handleBack,
       title: category.title,
+      trailing: canHide
+          ? PhoneRoundButton(
+              icon: hidden
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              label: l10n.settingsLivePreview,
+              onTap: () async {
+                await prefs.set(UserPreferences.settingsPreviewHidden, !hidden);
+                if (mounted) setState(() {});
+              },
+            )
+          : null,
     );
-    final preview = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: _PhoneLivePreview(
-        hidden: previewHidden,
-        onToggle: () async {
-          await prefs.set(
-            UserPreferences.settingsPreviewHidden,
-            !previewHidden,
-          );
-          if (mounted) setState(() {});
-        },
-      ),
-    );
-    // An opened folding phone or a tablet on its side has the room desktop
-    // uses to keep the preview beside the list.
-    final size = MediaQuery.sizeOf(context);
-    final twoPane =
-        PlatformDetection.hasTabletSizedScreen(size) &&
-        size.width > size.height;
+    const preview = Center(child: SettingsLivePreview(showHeader: false));
     // Half open like a laptop, the preview stands on the upper half and the
     // settings lie on the lower one.
-    if (DeviceHinge.isLaptopPosture(context)) {
+    if (beside && DeviceHinge.isLaptopPosture(context)) {
       return DeviceHinge.splitAtFold(
         context,
         topOffset: MediaQuery.paddingOf(context).top,
-        upper: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: _buildPreviewPane(context, sideBySide: true),
+        upper: const Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: preview,
         ),
         lower: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1347,42 +1348,76 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         ),
       );
     }
+    final shown = !roomy && scene != null && !hidden;
+    // Over the list, it would leave a phone on its side no list at all.
+    final short = shown && PhoneDetail.isShort(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         header,
-        if (twoPane)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: list),
-                  const SizedBox(width: 16),
-                  Expanded(child: _buildPreviewPane(context)),
-                ],
-              ),
+        if (shown && !short)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: SizedBox(
+              height: scene == SettingsPreviewScene.player ? 168 : 250,
+              child: preview,
             ),
-          )
-        else if (category.preview &&
-            !previewHidden &&
-            PhoneDetail.isShort(context))
-          // Over the list, it would leave a phone on its side no list at all.
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 3, child: list),
-                Expanded(flex: 2, child: SingleChildScrollView(child: preview)),
-              ],
-            ),
-          )
-        else ...[
-          if (category.preview) preview,
-          Expanded(child: list),
-        ],
+          ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: list),
+              if (beside || short)
+                Expanded(
+                  flex: short ? 2 : 3,
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(0, 4, 16, 16),
+                    child: preview,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  /// What the open phone page changes the look of, null for one whose settings
+  /// can't be seen in a picture.
+  SettingsPreviewScene? _phoneScene(AppLocalizations l10n) {
+    for (final (depth, title) in _phonePath.indexed.skip(1)) {
+      if (title == l10n.homeScreen ||
+          title == l10n.navigationBar ||
+          title == l10n.seasonalEffects) {
+        return SettingsPreviewScene.home;
+      }
+      if (title == l10n.detailsPage) return SettingsPreviewScene.details;
+      if (title == l10n.subtitleCustomization ||
+          title == l10n.osdButtons ||
+          title == l10n.playbackTimeDisplay ||
+          title == l10n.loadingAnimation) {
+        return SettingsPreviewScene.player;
+      }
+      // Its own pages only order and hide libraries.
+      if (title == l10n.libraries &&
+          depth == _phonePath.length - 1 &&
+          settingsPreviewScenes.contains(SettingsPreviewScene.library)) {
+        return SettingsPreviewScene.library;
+      }
+    }
+    return null;
+  }
+
+  void _showPhonePage(List<String> path) {
+    if (!mounted) return;
+    setState(() => _phonePath = path);
+    final l10n = AppLocalizations.of(context);
+    _preview.openScene(
+      _phoneScene(l10n) ??
+          (_categories[_categoryIndex].title == l10n.subtitles
+              ? SettingsPreviewScene.player
+              : SettingsPreviewScene.home),
     );
   }
 
@@ -1456,65 +1491,25 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   }
 }
 
-/// The phone's preview strip: the show/hide toggle ahead of the scenes, the
-/// mock screen at the phone's own proportions, and the touched setting spelled
-/// out beside it. Hidden leaves only the scenes row, so the toggle stays put.
-class _PhoneLivePreview extends StatelessWidget {
-  final bool hidden;
-  final VoidCallback onToggle;
+/// Tells the phone's Settings which page is on top: its path, or an empty one
+/// for a section's first page.
+class _PhonePageObserver extends NavigatorObserver {
+  _PhonePageObserver(this.onPage);
 
-  const _PhoneLivePreview({required this.hidden, required this.onToggle});
+  final ValueChanged<List<String>> onPage;
 
   @override
-  Widget build(BuildContext context) {
-    final controller = context
-        .dependOnInheritedWidgetOfExactType<SettingsPreviewScope>()
-        ?.notifier;
-    if (controller == null) return const SizedBox.shrink();
-    final scenes = SettingsPreviewScenes(
-      controller: controller,
-      onSceneTap: hidden ? onToggle : null,
-      leading: IconButton(
-        tooltip: AppLocalizations.of(context).settingsLivePreview,
-        isSelected: !hidden,
-        visualDensity: VisualDensity.compact,
-        iconSize: 20,
-        icon: const Icon(Icons.visibility_off_outlined),
-        selectedIcon: const Icon(Icons.visibility_outlined),
-        onPressed: onToggle,
-      ),
-    );
-    if (hidden) return scenes;
-    final landscape = controller.scene == SettingsPreviewScene.player;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        scenes,
-        const SizedBox(height: 10),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          child: landscape
-              ? const SizedBox(
-                  height: 168,
-                  child: Center(child: SettingsLivePreview(showHeader: false)),
-                )
-              : SizedBox(
-                  height: 250,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      SettingsLivePreview(showHeader: false),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: SettingsPreviewInspector(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-      ],
-    );
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null && route is PageRoute) _report(route);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute) _report(previousRoute);
+  }
+
+  void _report(Route<dynamic>? page) {
+    final path = page?.settings.arguments;
+    onPage(path is List<String> ? path : const []);
   }
 }

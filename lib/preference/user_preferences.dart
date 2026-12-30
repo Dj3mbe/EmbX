@@ -4460,7 +4460,7 @@ class UserPreferences extends ChangeNotifier {
     key: 'pref_live_direct',
     defaultValue: false,
   );
-  /// Hides the live preview above the phone's settings list.
+  /// Hides the live preview on the phone's settings pages that have one.
   static final settingsPreviewHidden = Preference(
     key: 'pref_settings_preview_hidden',
     defaultValue: true,

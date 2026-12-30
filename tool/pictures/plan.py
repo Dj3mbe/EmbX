@@ -157,6 +157,21 @@ if want('phone', 'settings'):
     if ONLY: start('phone')
     settings('phone', (980, 160))
     page('/calendar', 'phone-calendar'); side('phone-calendar'); back()
+def previews(device):
+    """Settings with the live preview left on: none on plain pages, the right one on the pages that change a look."""
+    for path in (('General',), ('Appearance',), ('Appearance', 'Home Screen'), ('Appearance', 'Details Page'), ('Appearance', 'Libraries'), ('Playback', 'Player'), ('Subtitles', 'Subtitle Customization')):
+        do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+        for label in path:
+            for _ in range(5):
+                if find(label, 'text'): break
+                swipe(600)
+            tap(label, 'text')
+        name = f"{device}-preview-{path[-1].split(' ')[0].lower()}"
+        time.sleep(3); shot(name); side(name)
+        do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
+if want('phone', 'previews'):
+    for name, size in (('phone', ()), ('phone-tablet', ('1600x2560', 320))):
+        start('phone', *size, prefs={'pref_settings_preview_hidden': False}); previews(name)
 def small_pages(device):
     page('/calendar', f'{device}-calendar-shows'); side(f'{device}-calendar-shows')
     if tap('22', 'text'): shot(f'{device}-calendar-empty-day')
