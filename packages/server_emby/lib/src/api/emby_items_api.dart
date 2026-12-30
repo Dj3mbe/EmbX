@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:server_core/server_core.dart';
 
-class EmbyItemsApi implements ItemsApi {
+class EmbyItemsApi implements ItemsApi, AudioLanguageApi {
   final Dio _dio;
   final String Function() _getUserId;
 
@@ -181,6 +181,54 @@ class EmbyItemsApi implements ItemsApi {
     // Current Emby servers list these one by one; the older combined answer
     // fills in whatever they leave out.
     return QueryFilterValues(genres: genres).mergedWith(older);
+  }
+
+  static final _languageCode = RegExp(r'^[a-z]{2,3}(-[a-z0-9]+)*$');
+
+  @override
+  Future<List<String>> audioLanguages({
+    required String itemType,
+    String? parentId,
+  }) async {
+    final response = await _dio.get(
+      '/StreamLanguages',
+      queryParameters: {
+        'UserId': _getUserId(),
+        'ParentId': ?parentId,
+        'Recursive': true,
+        'IncludeItemTypes': itemType,
+        'StreamType': 'Audio',
+      },
+    );
+    // The code can come as the name or as the id.
+    String? codeOf(Map<Object?, Object?> item) => [item['Name'], item['Id']]
+        .whereType<String>()
+        .where((value) => _languageCode.hasMatch(value.toLowerCase()))
+        .firstOrNull;
+    return [
+      for (final item in (response.data as Map)['Items'] as List)
+        if (codeOf(item as Map) case final code?) code,
+    ];
+  }
+
+  @override
+  Future<List<String>> seriesWithAudio(
+    List<String> languages, {
+    String? parentId,
+  }) async {
+    final response = await getItems(
+      parentId: parentId,
+      includeItemTypes: const ['Episode'],
+      recursive: true,
+      audioLanguages: languages,
+      imageTypeLimit: 0,
+      enableTotalRecordCount: false,
+      enableUserData: false,
+    );
+    return {
+      for (final item in response['Items'] as List? ?? const [])
+        if ((item as Map)['SeriesId'] case final Object id) id.toString(),
+    }.toList();
   }
 
   /// The names a list endpoint answers with, or none where the server

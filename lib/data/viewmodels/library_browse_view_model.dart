@@ -13,6 +13,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/accent_folding.dart';
 import '../../util/embx_build.dart';
+import '../../util/language_codes.dart';
+import '../../util/language_matching.dart';
 import '../../util/network_errors.dart';
 import '../../util/platform_detection.dart';
 import '../../util/trace.dart';
@@ -42,6 +44,7 @@ enum LibraryFilterGroup {
   ratings,
   tags,
   years,
+  languages,
 }
 
 /// Every filter of a library page, edited as a whole in the TV Filter panel
@@ -59,6 +62,7 @@ class LibraryFilterDraft {
     required this.ratings,
     required this.tags,
     required this.years,
+    required this.languages,
     required this.minRating,
   });
 
@@ -74,6 +78,7 @@ class LibraryFilterDraft {
       ratings = {},
       tags = {},
       years = {},
+      languages = {},
       minRating = 0;
 
   PlayedStatusFilter played;
@@ -87,6 +92,9 @@ class LibraryFilterDraft {
   final Set<String> ratings;
   final Set<String> tags;
   final Set<String> years;
+
+  /// Audio languages, as three letter codes.
+  final Set<String> languages;
 
   /// The lowest score shown, out of ten; 0 shows everything.
   int minRating;
@@ -103,6 +111,7 @@ class LibraryFilterDraft {
       ratings.isEmpty &&
       tags.isEmpty &&
       years.isEmpty &&
+      languages.isEmpty &&
       minRating == 0;
 
   /// How many kinds of filter are on, for the Filter pill's count.
@@ -118,6 +127,7 @@ class LibraryFilterDraft {
     ratings.isNotEmpty,
     tags.isNotEmpty,
     years.isNotEmpty,
+    languages.isNotEmpty,
     minRating > 0,
   ].where((on) => on).length;
 
@@ -133,6 +143,7 @@ class LibraryFilterDraft {
       setEquals(ratings, other.ratings) &&
       setEquals(tags, other.tags) &&
       setEquals(years, other.years) &&
+      setEquals(languages, other.languages) &&
       minRating == other.minRating;
 }
 
@@ -406,7 +417,30 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   late Set<String> _yearFilters;
   Set<String> get yearFilters => _yearFilters;
 
+  late Set<String> _languageFilters;
 
+  /// The audio languages the library holds: three letter codes, each with the
+  /// spellings the server's files use for it.
+  Map<String, List<String>> _audioLanguages = const {};
+  Future<void>? _audioLanguagesRead;
+
+  /// (code, name) pairs in name order. Empty until they are read, and for
+  /// every library that doesn't filter by language.
+  List<(String, String)> get audioLanguageOptions => [
+    for (final code in _audioLanguages.keys)
+      (code, kIso6392Languages[code] ?? code.toUpperCase()),
+  ]..sort((a, b) => a.$2.compareTo(b.$2));
+
+  /// Only the libraries set aside for other languages, by their name.
+  bool get filtersByLanguage =>
+      isMovieOrSeriesLibrary &&
+      _libraryName.toLowerCase().contains('non-english');
+
+  /// The shows found for each language choice, kept while the page is open.
+  final Map<String, Future<List<String>>> _seriesByLanguage = {};
+
+  /// How many shows a request can name before its address gets too long.
+  static const _maxSeriesIds = 700;
 
   QueryFilterValues _facetValues = QueryFilterValues.empty;
 
@@ -711,6 +745,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
         .toSet();
     _yearFilters = _prefs
         .get(UserPreferences.libraryYearFilters(_prefKey))
+        .toSet();
+    _languageFilters = _prefs
+        .get(UserPreferences.libraryAudioLanguageFilters(_prefKey))
         .toSet();
     _minRating = _prefs.get(UserPreferences.libraryMinRatingFilter(_prefKey));
     if (!_prefs.get(UserPreferences.libraryPreserveBrowse)) _startFresh();
@@ -1783,6 +1820,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _officialRatingsFilter,
       _tagsFilter,
       _yearsFilter,
+      if (filtersByLanguage) ..._languageFilters,
       _videoTypesFilter,
       _minRating,
       _hasSubtitlesFilter,
@@ -2146,6 +2184,10 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _yearFilters,
       UserPreferences.libraryYearFilters(_prefKey),
     ),
+    LibraryFilterGroup.languages => (
+      _languageFilters,
+      UserPreferences.libraryAudioLanguageFilters(_prefKey),
+    ),
   };
 
   Future<void> _resetFilterGroup(LibraryFilterGroup group) {
@@ -2204,6 +2246,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       _officialRatingFilters.isNotEmpty ||
       _tagFilters.isNotEmpty ||
       _yearFilters.isNotEmpty ||
+      _languageFilters.isNotEmpty ||
       _minRating > 0;
 
   /// The filters as they stand, for the Filter panel to edit.
@@ -2219,6 +2262,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     ratings: {..._officialRatingFilters},
     tags: {..._tagFilters},
     years: {..._yearFilters},
+    languages: {..._languageFilters},
     minRating: _minRating,
   );
 
@@ -2240,6 +2284,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     replace(_officialRatingFilters, draft.ratings);
     replace(_tagFilters, draft.tags);
     replace(_yearFilters, draft.years);
+    replace(_languageFilters, draft.languages);
     _minRating = draft.minRating;
     await Future.wait([
       _prefs.set(UserPreferences.libraryPlayedFilter(_prefKey), _playedFilter),
@@ -2343,6 +2388,66 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     }
   }
 
+  /// Reads the languages the library's files are in, once per browse.
+  Future<void> ensureAudioLanguagesLoaded() async {
+    if (filtersByLanguage) {
+      await (_audioLanguagesRead ??= _readAudioLanguages());
+    }
+  }
+
+  Future<void> _readAudioLanguages() async {
+    final itemType = isSeriesLibrary ? 'Episode' : 'Movie';
+    final sources = isMergedBrowse
+        ? [for (final s in _mergedSources) (s.session.client, s.libraryId)]
+        : [(_client, _effectiveParentId)];
+    final answers = await Future.wait([
+      for (final (client, parentId) in sources)
+        if (client.itemsApi case final AudioLanguageApi api)
+          api
+              .audioLanguages(itemType: itemType, parentId: parentId)
+              .catchError((_) => const <String>[]),
+    ]);
+    if (_disposed) return;
+    final spellings = <String, Set<String>>{};
+    for (final language in answers.expand((answer) => answer)) {
+      final code = toIso3Language(normalizeLanguage(language));
+      // Tracks nobody named a language for.
+      if (const {'und', 'zxx', 'mis', 'mul'}.contains(code)) continue;
+      (spellings[code] ??= {}).add(language);
+    }
+    // None at all most likely means the request failed, so the next time the
+    // filters open asks again.
+    if (spellings.isEmpty) _audioLanguagesRead = null;
+    _audioLanguages = {
+      for (final MapEntry(:key, :value) in spellings.entries)
+        key: value.toList(),
+    };
+    notifyListeners();
+  }
+
+  /// The chosen languages in every spelling the files use, or null for none.
+  Future<List<String>?> _languageSpellings() async {
+    if (_languageFilters.isEmpty || !filtersByLanguage) return null;
+    await ensureAudioLanguagesLoaded();
+    return [
+      for (final code in _languageFilters) ...(_audioLanguages[code] ?? [code]),
+    ];
+  }
+
+  Future<List<String>> _seriesWithAudio(
+    AudioLanguageApi api,
+    String? parentId,
+    List<String> languages,
+  ) {
+    final key = '${identityHashCode(api)}|$parentId|${languages.join(',')}';
+    return _seriesByLanguage[key] ??= api
+        .seriesWithAudio(languages, parentId: parentId)
+        .onError<Object>((error, stack) {
+          _seriesByLanguage.remove(key);
+          Error.throwWithStackTrace(error, stack);
+        });
+  }
+
   /// Every items query this browse makes goes through here, so the filter
   /// arguments are stated once instead of at each call.
   Future<Map<String, dynamic>> _getFilteredItems({
@@ -2367,47 +2472,66 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     bool? isFavorite,
     bool? enableTotalRecordCount,
     bool? enableUserData,
-  }) => (client ?? _client).itemsApi.getItems(
-    ids: ids,
-    parentId: parentId,
-    genreIds: genreIds,
-    studios: studios,
-    includeItemTypes: includeItemTypes,
-    excludeItemTypes: excludeItemTypes,
-    collapseBoxSetItems: collapseBoxSetItems,
-    sortBy: sortBy,
-    sortOrder: sortOrder,
-    startIndex: startIndex,
-    limit: limit,
-    recursive: recursive,
-    fields: fields,
-    enableImageTypes: enableImageTypes,
-    imageTypeLimit: imageTypeLimit,
-    filters: filters,
-    seriesStatus: seriesStatus,
-    isFavorite: isFavorite,
-    enableTotalRecordCount: enableTotalRecordCount,
-    enableUserData: enableUserData,
-    // Emby compares these with the sort name, so "The Mummy" is under M.
-    nameStartsWith: _pickedLetter.isEmpty || _pickedLetter == '#'
-        ? null
-        : _pickedLetter,
-    nameLessThan: _pickedLetter == '#' ? 'A' : null,
-    genres: _genreNamesFilter,
-    officialRatings: _officialRatingsFilter,
-    tags: _tagsFilter,
-    years: _yearsFilter,
-    videoTypes: _videoTypesFilter,
-    minCommunityRating: _minRating > 0 ? _minRating.toDouble() : null,
-    hasSubtitles: _hasSubtitlesFilter,
-    hasTrailer: _hasTrailerFilter,
-    hasSpecialFeature: _hasSpecialFeatureFilter,
-    hasThemeSong: _hasThemeSongFilter,
-    hasThemeVideo: _hasThemeVideoFilter,
-    isHd: _isHdFilter,
-    is4K: _is4KFilter,
-    is3D: _is3DFilter,
-  );
+  }) async {
+    final api = (client ?? _client).itemsApi;
+    var languages = await _languageSpellings();
+    if (languages != null && isSeriesLibrary) {
+      if (api case final AudioLanguageApi languageApi) {
+        final shows = await _seriesWithAudio(languageApi, parentId, languages);
+        final asked = ids;
+        final wanted = asked == null
+            ? shows
+            : asked.where(shows.toSet().contains).toList();
+        if (wanted.isEmpty) return {'Items': const [], 'TotalRecordCount': 0};
+        if (wanted.length <= _maxSeriesIds) {
+          ids = wanted;
+          languages = null;
+        }
+      }
+    }
+    return api.getItems(
+      ids: ids,
+      parentId: parentId,
+      genreIds: genreIds,
+      studios: studios,
+      includeItemTypes: includeItemTypes,
+      excludeItemTypes: excludeItemTypes,
+      collapseBoxSetItems: collapseBoxSetItems,
+      sortBy: sortBy,
+      sortOrder: sortOrder,
+      startIndex: startIndex,
+      limit: limit,
+      recursive: recursive,
+      fields: fields,
+      enableImageTypes: enableImageTypes,
+      imageTypeLimit: imageTypeLimit,
+      filters: filters,
+      seriesStatus: seriesStatus,
+      isFavorite: isFavorite,
+      enableTotalRecordCount: enableTotalRecordCount,
+      enableUserData: enableUserData,
+      // Emby compares these with the sort name, so "The Mummy" is under M.
+      nameStartsWith: _pickedLetter.isEmpty || _pickedLetter == '#'
+          ? null
+          : _pickedLetter,
+      nameLessThan: _pickedLetter == '#' ? 'A' : null,
+      genres: _genreNamesFilter,
+      officialRatings: _officialRatingsFilter,
+      tags: _tagsFilter,
+      years: _yearsFilter,
+      audioLanguages: languages,
+      videoTypes: _videoTypesFilter,
+      minCommunityRating: _minRating > 0 ? _minRating.toDouble() : null,
+      hasSubtitles: _hasSubtitlesFilter,
+      hasTrailer: _hasTrailerFilter,
+      hasSpecialFeature: _hasSpecialFeatureFilter,
+      hasThemeSong: _hasThemeSongFilter,
+      hasThemeVideo: _hasThemeVideoFilter,
+      isHd: _isHdFilter,
+      is4K: _is4KFilter,
+      is3D: _is3DFilter,
+    );
+  }
 
   bool? _feature(LibraryFeatureFilter value) =>
       _featureFilters.contains(value) ? true : null;
@@ -2742,6 +2866,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     parts.addAll(_officialRatingFilters);
     parts.addAll(_tagFilters);
     parts.addAll(_yearFilters);
+    parts.addAll(_languageFilters);
     if (_letterFilter.isNotEmpty) parts.add('Starting with $_letterFilter');
     final filterDesc = parts.isEmpty ? 'All items' : parts.join(' ');
     return "Showing $filterDesc from '$_libraryName' sorted by ${_sortBy.displayName}";

@@ -91,9 +91,18 @@ def search(device):
     page('/search?query=the', f'{device}-search-many'); swipe(1200); shot(f'{device}-search-many-s1'); back()
     page('/search?query=zzz', f'{device}-search-none'); back()
     page('/search', f'{device}-search-empty'); side(f'{device}-search-empty'); back()
+def languages(device):
+    """The Audio Language filter, in the library made for it."""
+    page('/library/7?name=Movies%20(Non-English)&kind=movies', f'{device}-languages-library')
+    if tap('Filter', 'text', wait=3):
+        shot(f'{device}-languages-filter'); tap('Audio Language', 'text', wait=3); tap('Korean', 'text', wait=3)
+        shot(f'{device}-languages-picked')
+        for _ in range(2): sh('input keyevent KEYCODE_BACK'); time.sleep(2)
+        time.sleep(3); shot(f'{device}-languages-korean')
+    back()
 if want('phone', 'library'):
     if ONLY: start('phone')
-    library('phone', (1045, 1300)); search('phone')
+    library('phone', (1045, 1300)); languages('phone'); search('phone')
 if want('phone', 'title'):
     if ONLY: start('phone')
     page('/item/101', 'phone-movie-bright')
@@ -209,6 +218,7 @@ page('/search?query=lan', 'tv-search'); back()
 page('/item/101', 'tv-movie-bright'); back()
 page('/item/201', 'tv-show'); back()
 page('/library/4?name=Movies', 'tv-library'); back()
+languages('tv')
 page('/item/301', 'tv-person'); back()
 page('/item/402', 'tv-collection'); back()
 page('/item/501', 'tv-playlist'); back()

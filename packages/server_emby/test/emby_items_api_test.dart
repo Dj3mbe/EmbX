@@ -53,6 +53,48 @@ void main() {
     expect(request()?.queryParameters.containsKey('IncludeItemTypes'), isFalse);
   });
 
+  test('audio languages read the code from the name or the id', () async {
+    final (dio, request) = _recordingDio(
+      data: {
+        'Items': [
+          {'Name': 'kor', 'Id': '12'},
+          {'Name': 'Japanese', 'Id': 'jpn'},
+          {'Name': 'Unknown', 'Id': '7'},
+        ],
+      },
+    );
+
+    final languages = await EmbyItemsApi(
+      dio,
+      () => 'user-1',
+    ).audioLanguages(itemType: 'Movie', parentId: '4');
+
+    expect(languages, ['kor', 'jpn']);
+    expect(request()?.path, '/StreamLanguages');
+    expect(request()?.queryParameters['StreamType'], 'Audio');
+  });
+
+  test('shows in a language come from their episodes, once each', () async {
+    final (dio, request) = _recordingDio(
+      data: {
+        'Items': [
+          {'Id': '1', 'SeriesId': '90'},
+          {'Id': '2', 'SeriesId': '90'},
+          {'Id': '3', 'SeriesId': '91'},
+        ],
+      },
+    );
+
+    final shows = await EmbyItemsApi(
+      dio,
+      () => 'user-1',
+    ).seriesWithAudio(['kor'], parentId: '4');
+
+    expect(shows, ['90', '91']);
+    expect(request()?.queryParameters['AudioLanguages'], 'kor');
+    expect(request()?.queryParameters['IncludeItemTypes'], 'Episode');
+  });
+
   test('studios drop ItemCounts too', () async {
     final (dio, request) = _recordingDio();
 

@@ -4767,6 +4767,13 @@ class UserPreferences extends ChangeNotifier {
         defaultValue: const [],
       );
 
+  static Preference<List<String>> libraryAudioLanguageFilters(
+    String libraryId,
+  ) => Preference(
+    key: 'library_audio_language_filters_$libraryId',
+    defaultValue: const [],
+  );
+
   static Preference<int> libraryMinRatingFilter(String libraryId) => Preference(
     key: 'library_min_rating_filter_$libraryId',
     defaultValue: 0,

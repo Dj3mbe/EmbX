@@ -29,6 +29,10 @@ class _RecordingItemsApi implements ItemsApi {
   bool? collapseBoxSetItems;
   String? collectionType;
 
+  List<String>? askedLanguages;
+  List<String>? ids;
+  String libraryName = 'Media';
+
   QueryFilterValues facets = QueryFilterValues.empty;
   int facetRequests = 0;
 
@@ -88,6 +92,8 @@ class _RecordingItemsApi implements ItemsApi {
     this.tags = tags;
     this.years = years;
     this.videoTypes = videoTypes;
+    askedLanguages = audioLanguages;
+    this.ids = ids;
     this.hasSubtitles = hasSubtitles;
     this.hasTrailer = hasTrailer;
     this.hasSpecialFeature = hasSpecialFeature;
@@ -116,12 +122,41 @@ class _RecordingItemsApi implements ItemsApi {
     String? mediaSourceId,
     String? fields,
   }) async => <String, dynamic>{
-    'Name': 'Media',
+    'Name': libraryName,
     'CollectionType': collectionType ?? 'movies',
   };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A server that lists the languages its files are in.
+class _LanguageItemsApi extends _RecordingItemsApi implements AudioLanguageApi {
+  _LanguageItemsApi(String name) {
+    libraryName = name;
+  }
+
+  final asked = <String>[];
+  List<String> shows = ['s1', 's2'];
+  int showReads = 0;
+
+  @override
+  Future<List<String>> audioLanguages({
+    required String itemType,
+    String? parentId,
+  }) async {
+    asked.add(itemType);
+    return ['kor', 'ger', 'deu', 'und'];
+  }
+
+  @override
+  Future<List<String>> seriesWithAudio(
+    List<String> languages, {
+    String? parentId,
+  }) async {
+    showReads++;
+    return shows;
+  }
 }
 
 class _FakeClient implements MediaServerClient {
@@ -305,6 +340,70 @@ void main() {
 
     expect(api.facetRequests, 1);
     expect(vm.facetValues.years, <int>[1999]);
+  });
+
+  group('audio language', () {
+    test('is offered in the Non-English libraries alone', () async {
+      for (final (name, offered) in [
+        ('Movies (Non-English)', true),
+        ('Movies', false),
+      ]) {
+        final api = _LanguageItemsApi(name);
+        final vm = await _viewModel(api);
+        await vm.load();
+        await vm.ensureAudioLanguagesLoaded();
+
+        expect(vm.audioLanguageOptions.isNotEmpty, offered, reason: name);
+        expect(api.asked, offered ? ['Movie'] : isEmpty, reason: name);
+        vm.dispose();
+      }
+    });
+
+    test('lists each language once, by name, and asks for every spelling',
+        () async {
+      final api = _LanguageItemsApi('Movies (Non-English)');
+      final vm = await _viewModel(api);
+      addTearDown(vm.dispose);
+      await vm.load();
+      await vm.ensureAudioLanguagesLoaded();
+      expect(vm.audioLanguageOptions, [('deu', 'German'), ('kor', 'Korean')]);
+
+      await vm.applyFilterDraft(vm.filterDraft..languages.add('deu'));
+      expect(api.askedLanguages, ['ger', 'deu']);
+      expect(vm.hasActiveFilters, isTrue);
+
+      await vm.clearFilters();
+      expect(api.askedLanguages, isNull);
+    });
+
+    test('finds shows through their episodes', () async {
+      final api = _LanguageItemsApi('TV Shows (Non-English)')
+        ..collectionType = 'tvshows';
+      final vm = await _viewModel(api, libraryId: 'shows');
+      addTearDown(vm.dispose);
+      await vm.load();
+      await vm.applyFilterDraft(vm.filterDraft..languages.add('kor'));
+
+      expect(api.asked, ['Episode']);
+      expect(api.ids, ['s1', 's2']);
+      expect(api.askedLanguages, isNull);
+
+      await vm.load();
+      expect(api.showReads, 1);
+    });
+
+    test('a language with no shows leaves the page empty', () async {
+      final api = _LanguageItemsApi('TV Shows (Non-English)')
+        ..collectionType = 'tvshows'
+        ..shows = [];
+      final vm = await _viewModel(api, libraryId: 'shows');
+      addTearDown(vm.dispose);
+      await vm.load();
+      await vm.applyFilterDraft(vm.filterDraft..languages.add('kor'));
+
+      expect(vm.state, LibraryBrowseState.ready);
+      expect(vm.items, isEmpty);
+    });
   });
 
   test('Emby hides the two options its items query has no answer for', () async {

@@ -78,6 +78,9 @@ for i, n, c in VIEWS:
     add({'Id': i, 'Name': n, 'Type': 'CollectionFolder', 'CollectionType': c, 'IsFolder': True, 'ImageTags': {'Primary': f'v{i}'}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778, 'ChildCount': 12})
 # A library as big as a real one, reached by its address alone so that no other page changes.
 add({'Id': '6', 'Name': 'Every Movie There Is', 'Type': 'CollectionFolder', 'CollectionType': 'movies', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
+# The one library that filters by language, over the same films as Movies.
+add({'Id': '7', 'Name': 'Movies (Non-English)', 'Type': 'CollectionFolder', 'CollectionType': 'movies', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
+LANGUAGES = ['fre', 'jpn', 'kor', 'spa']
 BIG = {}
 for n in range(3000):
     art = MOVIES[n * 7 % 12]; first = chr(65 + n * 26 // 3000)
@@ -100,7 +103,7 @@ def page(l, start=0, limit=None): return {'Items': l[start:start + limit] if lim
 def query(q):
     g = lambda k: q.get(k.lower(), [''])[0]
     if g('ids'): return [ITEMS[i] for i in g('ids').split(',') if i in ITEMS]
-    parent, types = g('parentid'), [t for t in g('includeitemtypes').split(',') if t]
+    parent, types = '4' if g('parentid') == '7' else g('parentid'), [t for t in g('includeitemtypes').split(',') if t]
     l = list((BIG if parent == '6' else ITEMS).values())
     if parent in MEMBERS: l = [ITEMS[i] for i in MEMBERS[parent]]
     elif parent:
@@ -116,6 +119,7 @@ def query(q):
     if g('listitemids'): l = [x for x in l if g('listitemids') in MEMBERS.get(x['Id'], [])]
     if g('personids'): l = [x for x in l if any(p['Id'] in g('personids').split(',') for p in x.get('People', []))]
     if g('years'): l = [x for x in l if str(x.get('ProductionYear')) in g('years').split(',')]
+    if g('audiolanguages'): l = [x for x in l if x['Id'].isdigit() and LANGUAGES[int(x['Id']) % 4] in g('audiolanguages').split(',')]
     if g('searchterm'): l = [x for x in l if g('searchterm').lower() in x['Name'].lower()]
     if g('genres'): l = [x for x in l if set(g('genres').split('|')) & set(x.get('Genres', []))]
     if g('genreids'): l = [x for x in l if set(g('genreids').split(',')) & {'g' + y for y in x.get('Genres', [])}]
@@ -226,6 +230,7 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r'/Items/([^/]+)/Similar$', p)
         if m: t = ITEMS.get(m[1], {}).get('Type', 'Movie'); return self.out(page([x for x in ITEMS.values() if x['Type'] == t and x['Id'] != m[1]], 0, limit or 12))
         if p == '/Genres': return self.out(page([{'Name': g, 'Id': 'g' + g, 'Type': 'Genre', 'ImageTags': {}, 'BackdropImageTags': []} for g in sorted({g for x in ITEMS.values() for g in x.get('Genres', [])})], start, limit))
+        if p == '/StreamLanguages': return self.out(page([{'Name': c, 'Id': c} for c in LANGUAGES]))
         if p == '/Persons': t = q.get('searchterm', [''])[0].lower(); return self.out(page([x for x in ITEMS.values() if x['Type'] == 'Person' and t in x['Name'].lower()], start, limit))
         if p.startswith('/DisplayPreferences/'): return self.out({'Id': 'usersettings', 'CustomPrefs': {}, 'Client': 'emby'})
         if p == '/Sessions': return self.out([])
