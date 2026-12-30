@@ -9,6 +9,10 @@ namespace {
 // Posted after a nested WM_SIZE.
 constexpr UINT kResyncViewMessage = WM_APP + 2;
 
+// Puts the video window back in place should a position message get lost.
+constexpr UINT_PTR kVideoTimerId = 0x4558;
+constexpr UINT kVideoTimerMs = 500;
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -35,6 +39,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  video_window_ = std::make_unique<VideoWindow>(
+      flutter_controller_->engine()->messenger(), GetHandle(),
+      [this]() { UpdateVideoTimer(); });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -49,7 +56,16 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::UpdateVideoTimer() {
+  if (video_window_ != nullptr && video_window_->exists()) {
+    SetTimer(GetHandle(), kVideoTimerId, kVideoTimerMs, nullptr);
+  } else {
+    KillTimer(GetHandle(), kVideoTimerId);
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  video_window_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -104,6 +120,14 @@ LRESULT
 FlutterWindow::RouteMessage(HWND hwnd, UINT const message,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
+  // Ahead of the plugins, because the first one to claim a message ends its
+  // round and window_manager claims this one.
+  if (video_window_ != nullptr &&
+      (message == WM_WINDOWPOSCHANGED ||
+       (message == WM_TIMER && wparam == kVideoTimerId))) {
+    video_window_->SyncPosition();
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
