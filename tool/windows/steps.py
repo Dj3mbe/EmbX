@@ -91,7 +91,7 @@ def title(name): return *HOME, ('click', .08, .065), ('wait', 4), ('type', name)
 # Which copy plays is in the server's own lines, printed at the end.
 def plays(name): return ('click', .1, .58), ('wait', 9), ('title',), ('show', f'{name} playing'), ('key', 'esc'), ('wait', 5)
 COPIES = [
-    *title('glass'), *plays('Auto'), ('click', .25, .58), ('wait', 2), ('show', 'the versions'), ('press', '4K'), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K'),
+    *title('glass'), *plays('Auto'), ('click', .174, .58), ('wait', 2), ('show', 'the versions'), ('press', '4K'), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K'),
     *title('copper'), *plays('a film in 4K alone'), *title('nightferry'), *plays('an episode'),
 ]
 MENU = [
@@ -100,12 +100,14 @@ MENU = [
 ]
 PAGE = [
     ('move', .5, .3), *(step for n in range(1, 6) for step in (('wheel', -1), ('wait', 1), ('show', f'the page {n} down'))), ('wheel', 20), ('wait', 1),
-    ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .82), ('click', .3, .79), ('wait', 6), ('show', 'a person'), ('click', .04, .065), ('wait', 5),
+    ('click', .972, .79), ('wait', 2), ('show', 'the cast by its arrow'), ('marks', .78), ('marks', .82), ('click', .34, .79), ('wait', 6), ('show', 'a person'), ('click', .04, .065), ('wait', 5),
 ]
 TRAILER = [
     ('stand in', True), ('move', .5, .3), ('wheel', -3), ('wait', 2), ('click', .08, .79), ('wait', 7), ('show', 'a trailer'), ('watch', 4), ('wait', 8), ('show', 'still the trailer'), ('key', 'esc'), ('wait', 3), ('show', 'back from it'),
     ('click', .08, .79), ('wait', 52), ('show', 'after it ended'),
     ('stand in', False), ('click', .08, .79), ('wait', 22), ('browser',), ('wait', 2), ('show', 'where YouTube says no'),
 ]
-STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
+PICK = [*title('glass'), ('click', .174, .58), ('wait', 2), ('show', 'the versions'), ('press', '4K'), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K')]
+STEPS = [*SIGN_IN, *PLAIN, *PICK, *title('glass'), *TRAILER, *title('glass'), *PAGE]
+# With the card on opening and every copy: STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
