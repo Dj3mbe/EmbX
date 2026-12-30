@@ -11,8 +11,8 @@ import '../../widgets/image_source.dart';
 import '../../widgets/settings/embx_settings_style.dart';
 import 'settings_app_bar.dart';
 
-/// BK's avatar picker as a Settings page: the focused avatar large on top,
-/// the pack in a grid of circles below. OK makes the focused avatar this
+/// BK's avatar picker as a Settings page: the saved avatar and the focused one,
+/// larger, on top, the pack in a grid of circles below. OK makes the focused avatar this
 /// device's profile picture. It is stored on the device only, never sent to
 /// Emby, so people sharing one login can each pick their own.
 ///
@@ -30,6 +30,7 @@ class _AvatarPackPageState extends State<AvatarPackPage> {
   static const _cell = 72.0;
   static const _gap = 12.0;
   static const _preview = 115.2;
+  static const _savedPreview = 86.4;
 
   late final String? _picked = LocalAvatar.current.value;
   late final _focused = ValueNotifier<String>(_picked ?? bkAvatars.first);
@@ -89,35 +90,53 @@ class _AvatarPackPageState extends State<AvatarPackPage> {
     unawaited(LocalAvatar.save(id));
   }
 
-  String get _statusText => _saved == null ? 'Press OK to choose' : 'Saved';
+  /// The avatar in use, or null until one is picked.
+  String? get _current => _saved ?? _picked;
 
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cellPx = _decodeWidth(_AvatarCell.innerSize(_cell), dpr);
     final previewPx = _decodeWidth(_preview, dpr);
+    final current = _current;
     return Scaffold(
       appBar: buildSettingsAppBar(context, const Text('Avatar')),
       body: ListView(
         controller: _scroll,
         padding: const EdgeInsets.only(bottom: _gap),
         children: [
-          ValueListenableBuilder<String>(
-            valueListenable: _focused,
-            builder: (context, id, _) => _AvatarCircle(
-              id: id,
-              size: _preview,
-              decodeWidth: previewPx,
-            ),
-          ),
-          const SizedBox(height: 9.6),
-          Text(
-            _statusText,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16.8,
-              color: EmbxSettingsMetrics.secondaryText,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 36,
+            children: [
+              if (current != null)
+                _TopAvatar(
+                  label: 'Saved',
+                  child: _AvatarCircle(
+                    id: current,
+                    size: _savedPreview,
+                    decodeWidth: previewPx,
+                  ),
+                ),
+              ValueListenableBuilder<String>(
+                valueListenable: _focused,
+                builder: (context, id, _) => _TopAvatar(
+                  label: id == current ? 'Saved' : 'Press OK to choose',
+                  child: Container(
+                    padding: const EdgeInsets.all(3.6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColorScheme.accent, width: 2.4),
+                    ),
+                    child: _AvatarCircle(
+                      id: id,
+                      size: _preview - 12,
+                      decodeWidth: previewPx,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 19.2),
           Center(
@@ -145,7 +164,7 @@ class _AvatarPackPageState extends State<AvatarPackPage> {
                                 size: _cell,
                                 decodeWidth: cellPx,
                                 autofocus: bkAvatars[i] == (_picked ?? bkAvatars.first),
-                                saved: bkAvatars[i] == (_saved ?? _picked),
+                                saved: bkAvatars[i] == current,
                                 onFocused: (cell) {
                                   _focused.value = bkAvatars[i];
                                   _reveal(cell);
@@ -168,6 +187,38 @@ class _AvatarPackPageState extends State<AvatarPackPage> {
   /// The pack's files are 512 px; nothing is decoded larger.
   static int _decodeWidth(double size, double dpr) =>
       ArtworkDecode.stepUp((size * dpr).ceil()).clamp(1, 512);
+}
+
+/// One of the avatars at the top, over its label. The width is fixed, so
+/// neither moves when the label changes.
+class _TopAvatar extends StatelessWidget {
+  const _TopAvatar({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 168,
+    child: Column(
+      children: [
+        SizedBox(
+          height: _AvatarPackPageState._preview,
+          child: Center(child: child),
+        ),
+        const SizedBox(height: 9.6),
+        Text(
+          label,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16.8,
+            color: EmbxSettingsMetrics.secondaryText,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _AvatarCircle extends StatelessWidget {
