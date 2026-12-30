@@ -8,15 +8,16 @@ SIGN_IN = [
 ]
 LIBRARY = [
     ('client', 1278, 672), ('press', 'Movies'), ('wait', 2), ('press', 'Every Movie There Is'), ('wait', 6), ('show', 'a library'),
-    ('press', 'Browse'), ('wait', 5), ('show', 'its Browse page'),
-    ('press', 'Sort'), ('wait', 2), ('show', 'the sort panel'), ('key', 'esc'), ('wait', 1),
-    ('press', 'Filter'), ('wait', 2), ('show', 'the filter panel'), ('key', 'esc'), ('wait', 1),
-    ('move', .5, .7), ('wheel', -10), ('wait', 2), ('show', 'further down'),
+    ('press', 'Browse'), ('wait', 5),
+    ('press', 'Sort'), ('wait', 2), ('press', 'Name'), ('wait', 4), ('show', 'sorted by name'), ('key', 'esc'), ('wait', 1),
+    ('press', 'Filter'), ('wait', 2), ('press', 'Genre'), ('wait', 2), ('show', 'the genres'), ('press', 'Action'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('show', 'action films'),
     ('move', .975, .6), ('wait', 2), ('show', 'the letters'), ('click', .975, .6), ('wait', 4), ('show', 'a letter picked'),
 ]
-COLLECTIONS = [('press', 'More'), ('wait', 2), ('press', 'Collections'), ('wait', 6), ('show', 'collections'), ('click', .15, .55), ('wait', 6), ('show', 'a collection')]
+# The Home tab of a page opened from Home.
+HOME = [('click', .33, .07), ('wait', 4)]
+COLLECTIONS = [*HOME, ('press', 'For You'), ('wait', 2), ('press', 'Collections'), ('wait', 6), ('show', 'collections'), ('click', .15, .55), ('wait', 6), ('show', 'a collection')]
 SEARCH = [
-    ('click', .118, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
+    *HOME, ('click', .118, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
     ('click', .12, .55), ('wait', 6), ('show', 'the title found'),
 ]
 # The controls go by themselves, so each of these moves the mouse first.
@@ -36,15 +37,15 @@ FILM = [
     ('key', 'esc'), ('wait', 5), ('title',), ('show', 'back from the film'),
 ]
 SETTINGS = [
-    ('press', 'Home'), ('wait', 4), ('click', .963, .065), ('wait', 2), ('show', 'the avatar menu'), ('press', 'Settings'), ('wait', 4), ('show', 'settings'),
+    *HOME, ('show', 'Home again'), ('click', .958, .065), ('wait', 2), ('show', 'the avatar menu'), ('press', 'Settings'), ('wait', 4), ('show', 'settings'),
     ('press', 'Appearance'), ('wait', 2), ('press', 'Poster Size'), ('wait', 2), ('show', 'the size picker'), ('press', 'Extra Large'), ('wait', 2), ('show', 'a bigger size'),
     ('press', 'Playback'), ('wait', 2), ('move', .5, .6), ('wheel', -20), ('wait', 2), ('press', 'Advanced'), ('wait', 2), ('press', 'Player'), ('wait', 2), ('move', .5, .3), ('wait', 1), ('show', 'the player page'),
     ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), ('show', 'about'),
 ]
 CHECK = [('press', 'Check for updates'), ('wait', 4), ('show', 'an update check')]
 UPDATE = [
-    ('older', '1.0.001'), ('wait', 6), ('read', .2, 0, .8, .14), ('colors', *[(x / 100, .05) for x in range(26, 76, 4)]), ('wait', 20),
-    ('click', .963, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK,
+    ('older', '1.0.001'), ('wait', 4), ('client', 1278, 672), ('wait', 24),
+    ('click', .958, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Support & About'), ('wait', 2), ('move', .5, .6), ('wheel', -10), ('wait', 1), *CHECK,
     ('press', 'Update'), ('wait', 1), ('show', 'updating'), ('updated', '1.0.001'), ('wait', 12), ('show', 'after the update'),
 ]
 STEPS = [*SIGN_IN, *LIBRARY, *COLLECTIONS, *SEARCH, *FILM, *SETTINGS, *CHECK, *UPDATE]
