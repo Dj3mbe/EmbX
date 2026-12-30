@@ -355,7 +355,7 @@ class LoginPhoneCard extends StatelessWidget {
   );
 }
 
-/// The pill that sends a phone's sign-in form. Busy, it shows a spinner.
+/// A phone's main pill: sends the sign-in form, or takes the avatar. Busy, it shows a spinner.
 class LoginPhoneButton extends StatelessWidget {
   const LoginPhoneButton({
     super.key,
@@ -370,6 +370,8 @@ class LoginPhoneButton extends StatelessWidget {
   final FocusNode? focusNode;
   final bool busy;
 
+  static const height = 50.0;
+
   @override
   Widget build(BuildContext context) {
     final fill = AppColorScheme.buttonFocused;
@@ -382,7 +384,7 @@ class LoginPhoneButton extends StatelessWidget {
         foregroundColor: text,
         disabledBackgroundColor: fill.withValues(alpha: 0.5),
         disabledForegroundColor: text,
-        minimumSize: const Size.fromHeight(50),
+        minimumSize: const Size.fromHeight(height),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),

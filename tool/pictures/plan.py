@@ -147,6 +147,10 @@ def small_pages(device):
             if find('Show Full Descriptions', 'text'): break
             swipe(700)
         shot(f'{device}-details-settings')
+    do('go', route='/home'); time.sleep(1); do('push', route='/settings'); time.sleep(1); do('settle', seconds=6)
+    if tap('Account & Server', 'text') and tap('Change Avatar', 'text'):
+        time.sleep(2); shot(f'{device}-avatars')
+        sh('input swipe 800 900 250 900 150'); time.sleep(2); shot(f'{device}-avatars-swiped'); side(f'{device}-avatars')
     # Out of Settings, however deep
     do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
     # Leaves the app on the form
@@ -208,7 +212,12 @@ page('/library/4?name=Movies', 'tv-library'); back()
 page('/item/301', 'tv-person'); back()
 page('/item/402', 'tv-collection'); back()
 page('/item/501', 'tv-playlist'); back()
-page('/settings', 'tv-settings'); back()
+page('/settings', 'tv-settings')
+if tap('Appearance', 'text') and tap('Change Avatar', 'text'):
+    time.sleep(2); shot('tv-avatars')
+    for _ in range(3): sh('input keyevent KEYCODE_DPAD_RIGHT'); time.sleep(.3)
+    time.sleep(1); shot('tv-avatars-turned')
+do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
 page('/calendar', 'tv-calendar'); back()
 page('/item/201s1e4', 'tv-episode')
 tap('Resume', 'text', exact=False); time.sleep(24)
