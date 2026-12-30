@@ -81,6 +81,12 @@ def show(name):
     for text, x, y in words(): print(f'   {x:.2f} {y:.2f}  {text}', flush=True)
 
 
+def colors(*points):
+    """The exact color at each point, as shares of the window."""
+    picture = grab()
+    print('   colors ' + ' '.join(f'{x},{y}={picture.getpixel((int(x * picture.width), int(y * picture.height)))}'.replace(', ', ',') for x, y in points), flush=True)
+
+
 def watch(seconds):
     """How much of the picture changes, twice a second."""
     changes, last = [], grab()
@@ -115,7 +121,9 @@ def do(step):
             if find(text): print(f'sees "{text}"', flush=True)
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
         case ('wheel', turns): user32.mouse_event(0x800, 0, 0, ctypes.c_ulong(turns * 120), 0)
+        case ('shift wheel', turns): user32.keybd_event(0x10, 0, 0, 0); do(('wheel', turns)); time.sleep(.2); user32.keybd_event(0x10, 0, 2, 0)
         case ('size', width, height): user32.SetWindowPos(window(), None, 20, 20, width, height, 4)
+        case ('colors', *points): colors(*points)
         case ('watch', seconds): watch(seconds)
         case ('place', x, y): user32.SetWindowPos(window(), None, x, y, 0, 0, 5)
         case ('minimize',): user32.ShowWindow(window(), 6)

@@ -21,6 +21,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tzutil /s "Eastern Standard Time"
           gh release download windows-test --pattern EmbX-Windows-Setup.exe
           Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -Wait
           Get-Item "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" | Format-List FullName, Length
