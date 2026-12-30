@@ -126,6 +126,14 @@
       "Moving around film and show pages no longer jumps or skips rows",
       "\"Also in\" now shows for films with several versions",
       "Phone settings: the preview starts hidden and only changes when you tap, plus other small improvements"
+    ],
+    "EmbX Dec 30 v1": [
+      "Pick your avatar from a carousel of large pictures",
+      "Subtitle lists now start with your language, on movie and show pages and in the player",
+      "Episodes you haven't started now show their length on Home",
+      "Phones: a new Calendar page",
+      "Phones: new sign-in pages and a shorter avatar menu",
+      "Phones: a new switch, Show Full Descriptions, shows the whole text without tapping More, plus other small improvements"
     ]
   }
 }
