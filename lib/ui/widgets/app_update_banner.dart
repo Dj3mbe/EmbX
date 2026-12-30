@@ -8,8 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/services/app_update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
-import '../navigation/app_router.dart';
-import 'pc_update_dialog.dart';
 import 'status_banner_pill.dart';
 
 /// Floating glass pill announcing a newer GitHub release. Mirrors the offline
@@ -29,9 +27,6 @@ class AppUpdateBanner extends StatefulWidget {
 class _AppUpdateBannerState extends State<AppUpdateBanner>
     with SingleTickerProviderStateMixin {
   static const _autoDismissDuration = Duration(seconds: 7);
-
-  /// Longer with a mouse, which has to get there.
-  static const _pcAutoDismissDuration = Duration(seconds: 20);
 
   // Built in initState, not as field initializers: a banner that never becomes
   // visible would otherwise run them from dispose, and creating a ticker on a
@@ -78,18 +73,8 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
       if (!mounted || update == null) return;
       setState(() => _update = update);
       _entrance.forward();
-      _autoDismissTimer = Timer(
-        PlatformDetection.isPc ? _pcAutoDismissDuration : _autoDismissDuration,
-        _dismiss,
-      );
+      _autoDismissTimer = Timer(_autoDismissDuration, _dismiss);
     } catch (_) {}
-  }
-
-  /// The banner is outside the app's navigator, which the card needs.
-  void _updatePc(DesktopUpdateInfo update) {
-    final page = appRouter.routerDelegate.navigatorKey.currentContext;
-    unawaited(_dismiss());
-    if (page != null) unawaited(startPcUpdate(page, update));
   }
 
   Future<void> _dismiss() async {
@@ -107,8 +92,7 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
     }
 
     final l10n = AppLocalizations.of(context);
-    final pc = PlatformDetection.isPc;
-    final isTv = PlatformDetection.useLeanbackUi && !pc;
+    final isTv = PlatformDetection.useLeanbackUi;
     final tint = AppColorScheme.statusAvailable;
 
     final pill = StatusBannerPill(
@@ -120,13 +104,9 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
           BannerCountdownBar(duration: _autoDismissDuration, color: tint)
         else ...[
           BannerActionCapsule(
-            label: pc ? 'Update' : l10n.download,
+            label: l10n.download,
             tint: tint,
             onTap: () {
-              if (pc) {
-                _updatePc(update);
-                return;
-              }
               unawaited(
                 launchUrl(
                   update.downloadUri,

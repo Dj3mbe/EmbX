@@ -173,6 +173,12 @@ def do(step):
             user32.mouse_event(4, 0, 0, 0, 0)
         case ('double', x, y): do(('click', x, y)); time.sleep(.08); do(('click', x, y))
         case ('title',): title()
+        case ('hands', *line): hands(*line)
+        case ('hand', which, *line):
+            found = hands(*line)
+            try: at = sum(found[which]) / 2
+            except IndexError: missing.append(f'hand {which} at {line}')
+            else: do(('click', at, line[0]))
         case ('older', version): close(); older(version); start()
         case ('updated', version): updated(version)
 
@@ -236,6 +242,26 @@ def updated(older_name):
     print(f'open again after {time.time() - began:.0f}s, version {version()}', flush=True)
     if version() == older_name: missing.append('a new version')
     app = Reopened(); user32.SetForegroundWindow(window())
+
+
+class Cursor(ctypes.Structure):
+    _fields_ = [('size', wintypes.DWORD), ('flags', wintypes.DWORD), ('shape', wintypes.HANDLE), ('at', wintypes.POINT)]
+
+
+def hands(y, left=0.0, right=1.0):
+    """The stretches along a line where the mouse turns into a hand."""
+    user32.LoadCursorW.restype = wintypes.HANDLE
+    hand, found, x = user32.LoadCursorW(None, ctypes.c_void_p(32649)), [], left
+    a, top, wide, high = client()
+    while x < right:
+        user32.SetCursorPos(int(a + x * wide), int(top + y * high)); time.sleep(.045)
+        now = Cursor(ctypes.sizeof(Cursor)); user32.GetCursorInfo(ctypes.byref(now))
+        if now.shape == hand:
+            if found and x - found[-1][1] < .008: found[-1][1] = x
+            else: found.append([x, x])
+        x += .005
+    print(f'   clickable at {y}: ' + ' '.join(f'{p:.3f}-{q:.3f}' for p, q in found), flush=True)
+    return found
 
 
 def bar():
