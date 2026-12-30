@@ -81,4 +81,4 @@ CALENDAR = [
 KIDS = [
     ('kids', True), ('wait', 12), ('client', 1278, 672), ('wait', 3), ('click', .72, .17), ('wait', 4), ('click', .1, .45), ('wait', 6), ('show', 'a kids title'), ('lights', 'its play card', .3, .45), ('lights', 'an episode', .2, .85), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), ('move', .5, .6), ('wheel', -5), ('wait', 2), ('show', 'its end by the wheel'), ('kids', False), ('wait', 12),
 ]
-STEPS = [*SIGN_IN, ('client', 1278, 672), ('wait', 2), *SEARCH, *CAST, *DELAYS]
+STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]
