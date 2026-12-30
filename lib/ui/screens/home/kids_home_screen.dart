@@ -16,6 +16,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../util/app_exit.dart';
 import '../../../util/item_watch_state.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/app_router.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
@@ -28,6 +29,7 @@ import '../../widgets/kids/kids_pieces.dart';
 import '../../widgets/logo_view.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/offline_aware_image.dart';
+import '../../widgets/pc_scrollbar.dart';
 
 typedef _KidsHome = ({
   AggregatedItem? keep,
@@ -64,6 +66,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
     _faceCount,
     (i) => FocusNode(debugLabel: 'kids-home-face-$i'),
   );
+  final _pageScroll = WheelScrollController();
   _KidsHome? _data;
   ModalRoute<dynamic>? _route;
   VoidCallback? _previousFocusContent;
@@ -98,6 +101,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
       NavigationLayout.focusContentFromNavbarNotifier.value =
           _previousFocusContent;
     }
+    _pageScroll.dispose();
     _showsPill.dispose();
     _card.dispose();
     for (final node in [..._posters, ..._faces]) {
@@ -352,7 +356,8 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
       ]);
     }
 
-    return SingleChildScrollView(
+    final page = SingleChildScrollView(
+      controller: PlatformDetection.isPc ? _pageScroll : null,
       padding: EdgeInsets.fromLTRB(
         room.left + side,
         room.top,
@@ -364,6 +369,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
         children: children,
       ),
     );
+    return PcScrollbar.wrap(context, controller: _pageScroll, page: page);
   }
 
   /// "Hi, name!". The toolbar, sidebar or bottom bar already shows the

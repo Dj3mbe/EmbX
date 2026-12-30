@@ -202,6 +202,7 @@ class _EmbyConnectScreenState extends State<EmbyConnectScreen> {
         _phase == _EmbyConnectPhase.authenticating;
     return SignInBackScope(
       onBack: _goBack,
+      pcArrow: false,
       child: RequestInitialFocus(
         targetNode: showingCredentials ? _usernameFocus : null,
         child: _buildContent(context),

@@ -20,6 +20,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/embx_build.dart';
 import '../../../util/pc_words.dart';
+import '../../../util/platform_detection.dart';
 import '../../../util/signed_in_server_features.dart';
 import '../../navigation/home_refresh_bus.dart';
 import '../../widgets/overlay_sheet.dart';
@@ -689,14 +690,25 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Home Sections',
-            style: TextStyle(
-              fontSize: 29,
-              height: 1.2,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
+          Row(
+            children: [
+              if (PlatformDetection.isPc) ...[
+                EmbxPcBack(
+                  onPressed: () =>
+                      Navigator.of(context, rootNavigator: true).maybePop(),
+                ),
+                const SizedBox(width: 14),
+              ],
+              const Text(
+                'Home Sections',
+                style: TextStyle(
+                  fontSize: 29,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 19),
           Expanded(

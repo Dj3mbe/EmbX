@@ -57,7 +57,7 @@ class EmbxPersonContent extends StatefulWidget {
 }
 
 // BK's measures, in px on a 1920 wide panel.
-final _inset = tvPx(80);
+double get _inset => pageSide(tvPx(80));
 final _columnGap = tvPx(40);
 final _rowGap = tvPx(48);
 const _columns = 6;

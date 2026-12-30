@@ -7,7 +7,10 @@ import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/ui/screens/browse/library_letter_rail.dart';
 import 'package:embx/ui/screens/playback/tv/pc_player_controls.dart';
 import 'package:embx/ui/screens/playback/tv/tv_player_chrome.dart';
+import 'package:embx/ui/screens/playback/tv/tv_player_menu.dart';
 import 'package:embx/ui/screens/settings/settings_app_bar.dart';
+import 'package:embx/ui/widgets/focus/focusable_wrapper.dart';
+import 'package:embx/ui/widgets/login_scaffold.dart';
 import 'package:embx/ui/widgets/pc_pointed.dart';
 import 'package:embx/ui/widgets/pc_scrollbar.dart';
 import 'package:embx/ui/widgets/pc_update_dialog.dart';
@@ -16,6 +19,8 @@ import 'package:embx/util/app_distribution.dart';
 import 'package:embx/util/focus/input_mode_tracker.dart';
 import 'package:embx/util/pc_words.dart';
 import 'package:embx/util/platform_detection.dart';
+import 'package:embx/util/tv_ui_scale.dart';
+import 'package:embx/util/wheel_scroll_controller.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -134,6 +139,179 @@ void main() {
     }, variant: _windows);
   });
 
+  group('a focusable button', () {
+    Future<List<String>> open(WidgetTester tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      final picked = <String>[];
+      await _pump(
+        tester,
+        Column(
+          children: [
+            FocusableWrapper(
+              focusNode: node,
+              onSelect: () => picked.add('one'),
+              child: const SizedBox(width: 200, height: 40, child: Text('one')),
+            ),
+            FocusableWrapper(
+              onSelect: () => picked.add('two'),
+              child: const SizedBox(width: 200, height: 40, child: Text('two')),
+            ),
+          ],
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      return picked;
+    }
+
+    bool ringed(String name) => find
+        .descendant(
+          of: find.ancestor(
+            of: find.text(name),
+            matching: find.byType(FocusableWrapper),
+          ),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).border != null,
+          ),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    testWidgets('on a TV keeps its ring whatever a mouse does', (tester) async {
+      _asTv();
+      await open(tester);
+      await _pointAt(tester, find.text('two'));
+      expect(ringed('one'), isTrue);
+      expect(ringed('two'), isFalse);
+    }, variant: _android);
+
+    testWidgets('on Windows takes its ring from the mouse and a click', (
+      tester,
+    ) async {
+      _asTv();
+      final picked = await open(tester);
+      expect(ringed('one'), isTrue);
+      await _pointAt(tester, find.text('two'));
+      expect(ringed('one'), isFalse);
+      expect(ringed('two'), isTrue);
+      await tester.tap(find.text('two'), kind: PointerDeviceKind.mouse);
+      expect(picked, ['two']);
+    }, variant: _windows);
+  });
+
+  group('the room at the sides', () {
+    testWidgets('stays as it is on a TV and a phone', (tester) async {
+      for (final layout in [_asTv, _asPhone]) {
+        layout();
+        expect(pageSide(48), 48);
+        expect(pageSide(64), 64);
+      }
+    }, variant: _android);
+
+    testWidgets('is one size on Windows', (tester) async {
+      _asTv();
+      expect(pageSide(48), pcPageSide);
+      expect(pageSide(64), pcPageSide);
+    }, variant: _windows);
+  });
+
+  testWidgets('a wheel stops only where a list may rest', (tester) async {
+    _asTv();
+    final asked = <(double, double)>[];
+    final controller = WheelScrollController(
+      landing: (from, to) {
+        asked.add((from, to));
+        return to > from ? 300 : 0;
+      },
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      ListView(
+        controller: controller,
+        children: [for (var i = 0; i < 40; i++) const SizedBox(height: 100)],
+      ),
+    );
+    final wheel = TestPointer(1, PointerDeviceKind.mouse);
+    wheel.hover(tester.getCenter(find.byType(ListView)));
+    await tester.sendEventToBinding(wheel.scroll(const Offset(0, 100)));
+    await tester.pumpAndSettle();
+    expect(asked, hasLength(1));
+    expect(controller.offset, 300);
+    await tester.sendEventToBinding(wheel.scroll(const Offset(0, -100)));
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  }, variant: _windows);
+
+  group('a sign-in page', () {
+    Future<int> open(WidgetTester tester) async {
+      var backs = 0;
+      await _pump(
+        tester,
+        SignInBackScope(onBack: () => backs++, child: const Text('Sign in')),
+      );
+      final arrow = find.byType(EmbxPcBack);
+      if (PlatformDetection.isPc) {
+        await tester.tap(arrow);
+      } else {
+        expect(arrow, findsNothing);
+      }
+      return backs;
+    }
+
+    testWidgets('has no arrow on a TV', (tester) async {
+      _asTv();
+      expect(await open(tester), 0);
+    }, variant: _android);
+
+    testWidgets('goes back by its arrow on Windows', (tester) async {
+      _asTv();
+      expect(await open(tester), 1);
+    }, variant: _windows);
+  });
+
+  group('a pick list', () {
+    Future<void> open(WidgetTester tester) async {
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const EmbxPickerCard(
+                title: 'Quality',
+                subtitle: 'Pick one',
+                children: [SizedBox(height: 40)],
+              ),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quality'), findsOneWidget);
+    }
+
+    testWidgets('has no arrow on a TV', (tester) async {
+      _asTv();
+      await open(tester);
+      expect(find.byType(EmbxPcBack), findsNothing);
+    }, variant: _android);
+
+    testWidgets('closes by its arrow on Windows', (tester) async {
+      _asTv();
+      await open(tester);
+      await tester.tap(find.byType(EmbxPcBack));
+      await tester.pumpAndSettle();
+      expect(find.text('Quality'), findsNothing);
+    }, variant: _windows);
+  });
+
   group('the letters beside a library', () {
     Future<List<String>> open(WidgetTester tester) async {
       final picked = <String>[];
@@ -197,6 +375,42 @@ void main() {
       await _pump(tester, bar(byMouse: true));
       expect(puck(), findsOneWidget);
     }, variant: _android);
+
+    Future<List<int>> delay(WidgetTester tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      final steps = <int>[];
+      await _pump(
+        tester,
+        SizedBox(
+          width: 500,
+          child: TvMenuRow(
+            focusNode: node,
+            label: 'Coarse',
+            value: '100 ms',
+            onSelect: () {},
+            onStep: steps.add,
+          ),
+        ),
+      );
+      return steps;
+    }
+
+    testWidgets('has no delay buttons on a TV', (tester) async {
+      _asTv();
+      await delay(tester);
+      expect(find.byIcon(Icons.remove_rounded), findsNothing);
+      expect(find.byIcon(Icons.add_rounded), findsNothing);
+    }, variant: _android);
+
+    testWidgets('steps a delay by its buttons on Windows', (tester) async {
+      _asTv();
+      final steps = await delay(tester);
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.byIcon(Icons.remove_rounded));
+      expect(steps, [1, 1, -1]);
+    }, variant: _windows);
 
     testWidgets('sets the volume where its bar is pressed', (tester) async {
       _asTv();

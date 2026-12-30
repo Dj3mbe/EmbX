@@ -60,6 +60,13 @@ double pcUiScaleFor(Size size) {
   return math.max(math.min(1.0, fits), math.min(wide, fits));
 }
 
+/// A page's room at its left and right edges: [tv], which keeps clear of the
+/// edges some TVs cut off, or the one narrower margin every page has in a
+/// window on Windows.
+double pageSide(double tv) => PlatformDetection.isPc ? pcPageSide : tv;
+
+const pcPageSide = 28.0;
+
 /// Lays [child] out on the design canvas and scales it to fill the screen.
 class TvUiScale extends StatelessWidget {
   const TvUiScale({super.key, required this.child});

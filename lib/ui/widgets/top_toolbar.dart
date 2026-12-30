@@ -24,6 +24,7 @@ import '../../util/clock_format.dart';
 import '../../util/live_tv_library.dart';
 import '../../util/overlay_color_palette.dart';
 import '../../util/platform_detection.dart';
+import '../../util/tv_ui_scale.dart';
 import '../../util/user_image_url.dart';
 import '../navigation/destinations.dart';
 import '../navigation/library_route.dart';
@@ -36,6 +37,7 @@ import 'nav_styles/nav_back_guard.dart';
 import 'nav_styles/nav_button_style.dart';
 import 'overlay_sheet.dart';
 import 'navigation_layout.dart';
+import 'pc_pointed.dart';
 import 'settings/settings_panel.dart';
 import '../screens/downloads/downloads_panel.dart';
 import '../screens/settings/settings_side_panel.dart';
@@ -973,8 +975,14 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   /// Tabline's start: the crown and search, in one pill.
   Widget _buildTablineStart() {
     final l10n = AppLocalizations.of(context);
+    void search() {
+      if (_isActive(Destinations.search)) return;
+      context.navigateTopLevel(Destinations.search);
+    }
+
     return _TablinePill(
       highlightOnFocus: true,
+      onPressed: search,
       builder: (context, lit) => NavButtonStyle(
         style: TopNavbarStyle.classic,
         child: Row(
@@ -992,10 +1000,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 key: const ValueKey('toolbar_search'),
                 icon: Icons.search_rounded,
                 tooltip: l10n.search,
-                onPressed: () {
-                  if (_isActive(Destinations.search)) return;
-                  context.navigateTopLevel(Destinations.search);
-                },
+                onPressed: search,
               ),
             ),
           ],
@@ -1010,6 +1015,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     if (!clock && !_showAvatar) return const SizedBox.shrink();
     return _TablinePill(
       highlightOnFocus: true,
+      onPressed: _showAvatar ? _showUserMenu : null,
       builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1104,7 +1110,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
     final hPad = isTV
-        ? _kOverscanH
+        ? pageSide(_kOverscanH)
         : isMobile
         ? 12.0
         : 32.0;
@@ -3058,12 +3064,19 @@ typedef _LibraryGroup = ({
 
 /// The rounded glass pill Tabline's start and end sit in.
 class _TablinePill extends StatefulWidget {
-  const _TablinePill({required this.builder, this.highlightOnFocus = false});
+  const _TablinePill({
+    required this.builder,
+    this.highlightOnFocus = false,
+    this.onPressed,
+  });
 
   final Widget Function(BuildContext context, bool lit) builder;
 
   /// Outlines the whole pill in the accent while anything inside it has focus.
   final bool highlightOnFocus;
+
+  /// What a click anywhere on the pill does in a window on Windows.
+  final VoidCallback? onPressed;
 
   @override
   State<_TablinePill> createState() => _TablinePillState();
@@ -3074,9 +3087,22 @@ class _TablinePillState extends State<_TablinePill> {
 
   @override
   Widget build(BuildContext context) {
-    final lit =
-        widget.highlightOnFocus &&
-        InputModeTracker.showFocusVisuals(context, _focused);
+    final onPressed = widget.onPressed;
+    return PcPointed.wrap(
+      widget.highlightOnFocus &&
+          InputModeTracker.showFocusVisuals(context, _focused),
+      (lit) => PlatformDetection.isPc
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPressed,
+              child: _pill(context, lit),
+            )
+          : _pill(context, lit),
+      enabled: onPressed != null,
+    );
+  }
+
+  Widget _pill(BuildContext context, bool lit) {
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,

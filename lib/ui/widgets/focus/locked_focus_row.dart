@@ -261,6 +261,24 @@ class LockedFocusRowState<T> extends State<LockedFocusRow<T>>
     requestFocusAt(idx);
   }
 
+  /// Takes focus on the card the row last had, or the first whole one on
+  /// screen where the mouse scrolled past that, so the row stays put.
+  void requestFocusInView() {
+    final remembered = HubFocusMemory.getForHub(
+      widget.hubKey,
+      widget.items.length,
+    );
+    var index = remembered;
+    if (!_restsUnderMouse(remembered)) {
+      final inView = [
+        for (var i = 0; i < widget.items.length; i++)
+          if (_restsUnderMouse(i)) i,
+      ].firstOrNull;
+      index = inView ?? remembered;
+    }
+    requestFocusAt(index);
+  }
+
   void _onRowFocusChange() {
     if (!mounted) return;
     final has = _focusNode.hasFocus;

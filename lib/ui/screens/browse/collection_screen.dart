@@ -69,7 +69,7 @@ class CollectionScreen extends StatefulWidget {
 
 // BK's measures, in px on a 1920 wide panel; the hero is shorter so the
 // films' titles and years fit under it.
-final _inset = tvPx(100);
+double get _inset => pageSide(tvPx(100));
 final _textWidth = tvPx(1000);
 final _heroHeight = tvPx(500);
 final _cardWidth = tvPx(260);

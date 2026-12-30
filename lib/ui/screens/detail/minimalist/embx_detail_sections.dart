@@ -15,6 +15,7 @@ import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/focus/dpad_keys.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/explore_all_art.dart';
 import '../../../widgets/media_card.dart';
@@ -41,7 +42,7 @@ class EmbxDetailSections extends StatelessWidget {
   final ItemDetailViewModel viewModel;
   final UserPreferences prefs;
 
-  static const _inset = 64.0;
+  static double get _inset => pageSide(64);
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +61,8 @@ class EmbxDetailSections extends StatelessWidget {
       ),
       // On Windows a row runs to the window's edge, with its arrow there.
       padding: PlatformDetection.isPc
-          ? const EdgeInsets.fromLTRB(_inset, 8, 0, 64)
-          : const EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
+          ? EdgeInsets.fromLTRB(_inset, 8, 0, 64)
+          : EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
       child: FocusTraversalGroup(
         child: EmbxRows(
           child: Column(
@@ -71,7 +72,7 @@ class EmbxDetailSections extends StatelessWidget {
                     for (final section in sections)
                       section is _DetailsSection
                           ? Padding(
-                              padding: const EdgeInsets.only(right: _inset),
+                              padding: EdgeInsets.only(right: _inset),
                               child: section,
                             )
                           : section,
@@ -336,7 +337,9 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 6),
           EmbxRowEntry(
             entry: entry,
-            child: child is _TrailersRow ? child : _withArrows(child),
+            child: child is _TrailersRow
+                ? child
+                : _withArrows(child, clear: child is DetailCastRow),
           ),
         ],
       ),
@@ -345,8 +348,9 @@ class _Section extends StatelessWidget {
 }
 
 /// [row] running to the window's edge, with its arrows, on Windows.
-Widget _withArrows(Widget row) => PcRowArrows.wrap(
+Widget _withArrows(Widget row, {bool clear = false}) => PcRowArrows.wrap(
   row,
+  clear: clear,
   edge: 14,
   below: 52,
   outset: EmbxDetailSections._inset,

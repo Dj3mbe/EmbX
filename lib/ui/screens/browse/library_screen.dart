@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../preference/library_page_layout.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../util/error_message.dart';
@@ -376,7 +377,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
                 ),
               ),
               Positioned(
-                left: libraryPageInset,
+                left: pageSide(libraryPageInset),
                 top: TopToolbar.heightFor(context) + 6,
                 child: LibraryPageButtons(
                   open: LibraryPageView.recommended,

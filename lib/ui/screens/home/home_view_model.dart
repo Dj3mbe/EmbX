@@ -2500,12 +2500,15 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Merges a fresh first page of Continue Watching and Next Up into the
   /// resume row, deduped the way [appendNewArrivals] does it.
   void _applyMergedResumeRows(HomeRow? resumeRow, HomeRow? nextUpRow) {
+    if (PlatformDetection.isPc) _askAgainForHalf(resumeRow, nextUpRow);
     if (resumeRow == null && nextUpRow == null) return;
     if (resumeRow != null && nextUpRow != null) _resumeLoadedAt = DateTime.now();
     _updateIosWidget(playbackOnly: true);
     final sorted = appendNewArrivals(const [], [
       ..._prefs.filterContinueWatching(resumeRow?.items ?? const []),
       ..._prefs.filterNextUp(nextUpRow?.items ?? const []),
+      if (PlatformDetection.isPc && (resumeRow == null || nextUpRow == null))
+        ..._otherHalf(started: resumeRow == null),
     ]);
     final existing = _rows.firstWhereOrNull((r) => r.id == 'resume');
     if (existing != null &&
@@ -2524,6 +2527,41 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
       sorted,
       totalCount: (resumeRow?.totalCount ?? 0) + (nextUpRow?.totalCount ?? 0),
     );
+  }
+
+  /// The cards already on the shared row that came from the list that didn't
+  /// answer: the [started] ones from Continue Watching, the rest from Next Up.
+  Iterable<AggregatedItem> _otherHalf({required bool started}) =>
+      (_rows.firstWhereOrNull((r) => r.id == 'resume')?.items ?? const [])
+          .where(
+            (item) =>
+                ((item.playbackPosition ?? Duration.zero) > Duration.zero) ==
+                started,
+          );
+
+  static const _halfWaits = [5, 15, 45];
+  Timer? _halfTimer;
+  int _halfAsks = 0;
+
+  /// On Windows, asks again when Continue Watching or Next Up didn't answer, or
+  /// Next Up came without the dates that put it in order. Otherwise the shared
+  /// row stays without one of them until Home loads again.
+  void _askAgainForHalf(HomeRow? resumeRow, HomeRow? nextUpRow) {
+    _halfTimer?.cancel();
+    final nextUp = nextUpRow?.items ?? const [];
+    final whole =
+        resumeRow != null &&
+        nextUpRow != null &&
+        (nextUp.isEmpty || nextUp.any((i) => _lastPlayedOf(i).isNotEmpty));
+    if (whole) {
+      _halfAsks = 0;
+      return;
+    }
+    if (_halfAsks == _halfWaits.length) return;
+    _halfTimer = Timer(Duration(seconds: _halfWaits[_halfAsks++]), () {
+      if (_isOffline || !_prefs.effectiveMergeContinueWatchingNextUp) return;
+      unawaited(runAsBackgroundRequests(_refreshResumeRows));
+    });
   }
 
   void _applyMergedResumeResult(
@@ -2905,6 +2943,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   @override
   void dispose() {
     _watchingNowTimer?.cancel();
+    _halfTimer?.cancel();
     super.dispose();
   }
 

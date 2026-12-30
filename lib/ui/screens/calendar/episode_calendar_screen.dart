@@ -15,7 +15,10 @@ import '../../../util/artwork_request_size.dart';
 import '../../../util/clock_format.dart';
 import '../../../util/date_format_util.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/focus/input_mode_tracker.dart';
+import '../../../util/platform_detection.dart';
 import '../../../util/tv_ui_scale.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../mixins/focus_state_mixin.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
@@ -27,6 +30,9 @@ import '../../widgets/focus/hub_focus_memory.dart';
 import '../../widgets/focus/locked_focus_row.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../widgets/pc_pointed.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/settings/embx_settings_style.dart'
     show EmbxSettingsMetrics;
 import '../browse/library_bk_panels.dart';
@@ -74,6 +80,12 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
   /// The day at the top of the list.
   int _anchor = 0;
 
+  /// How far a mouse has scrolled the list past the top of that day.
+  double _past = 0;
+
+  /// The list is on its way to a day that was picked.
+  bool _bound = false;
+
   /// The day the viewer came down into. Up from it goes back to the strip.
   int _entry = 0;
 
@@ -93,10 +105,11 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
       _started = true;
       _openWeek(_weekOf(EpisodeCalendar.today));
       _firstNode = _dayNodes[_anchor];
-      _scroll = ScrollController(
+      _scroll = WheelScrollController(
         initialScrollOffset: _offsetOf(_anchor),
         keepScrollOffset: false,
       );
+      if (PlatformDetection.isPc) _scroll.addListener(_followScroll);
       _load();
     }
     final route = ModalRoute.of(context);
@@ -153,6 +166,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
     _week = week;
     final today = EpisodeCalendar.today.difference(week).inDays;
     _anchor = _entry = _selected.value = today >= 0 && today < 7 ? today : 0;
+    _past = 0;
     _shelves = [for (var i = 0; i < 7; i++) GlobalKey<_DayShelfState>()];
   }
 
@@ -160,7 +174,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
   void _settleOnAnchor() {
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
-    final target = _offsetOf(_anchor);
+    final target = _offsetOf(_anchor) + _past;
     if ((position.pixels - target).abs() <= 0.5) return;
     // Ends any scroll under way.
     _scroll.jumpTo(position.pixels);
@@ -192,14 +206,32 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
 
   void _scrollToDay(int index) {
     _anchor = index;
+    _past = 0;
     if (!_scroll.hasClients) return;
+    _bound = true;
     unawaited(
-      _scroll.animateTo(
-        _offsetOf(index),
-        duration: _scrollTime,
-        curve: Curves.easeOutCubic,
-      ),
+      _scroll
+          .animateTo(
+            _offsetOf(index),
+            duration: _scrollTime,
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() => _bound = false),
     );
+  }
+
+  /// Lights the day a mouse has scrolled to, and holds the list there when
+  /// shows arrive.
+  void _followScroll() {
+    if (_bound || !InputModeTracker.pointerInUse) return;
+    final pixels = _scroll.position.pixels;
+    var day = 0;
+    while (day < 6 && _offsetOf(day + 1) <= pixels + 1) {
+      day++;
+    }
+    _anchor = day;
+    _past = pixels - _offsetOf(day);
+    if (_selected.value != day) _selected.value = day;
   }
 
   void _focusDay(int index) {
@@ -211,6 +243,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
     }
     // Too far down to be built yet.
     _anchor = index;
+    _past = 0;
     _scroll.jumpTo(_offsetOf(index));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _shelves[index].currentState?.focus();
@@ -448,44 +481,49 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
     required bool loading,
   }) {
     return LayoutBuilder(
-      builder: (context, constraints) => ListView.builder(
+      builder: (context, constraints) => PcScrollbar.wrap(
+        context,
         controller: _scroll,
-        physics: const ClampingScrollPhysics(),
-        // Any day can come to the top, the last included.
-        padding: EdgeInsets.only(
-          top: _Metrics.listTop,
-          bottom: math.max(
-            0,
-            constraints.maxHeight -
-                _Metrics.listTop -
-                _metrics.dayExtent(hasCards: _hasCards(6)),
+        top: 4,
+        page: ListView.builder(
+          controller: _scroll,
+          physics: const ClampingScrollPhysics(),
+          // Any day can come to the top, the last included.
+          padding: EdgeInsets.only(
+            top: _Metrics.listTop,
+            bottom: math.max(
+              0,
+              constraints.maxHeight -
+                  _Metrics.listTop -
+                  _metrics.dayExtent(hasCards: _hasCards(6)),
+            ),
           ),
+          itemCount: 7,
+          itemExtentBuilder: (index, _) => index < 7
+              ? _metrics.dayExtent(hasCards: _hasCards(index))
+              : null,
+          itemBuilder: (context, index) {
+            final day = _dayAt(index);
+            final hubKey = 'calendar|${day.toIso8601String()}';
+            _hubKeys.add(hubKey);
+            return _DayShelf(
+              key: _shelves[index],
+              heading: day == EpisodeCalendar.today
+                  ? l10n.upcomingEpisodeToday
+                  : formatDayHeading(day, locale: l10n.localeName),
+              cards: _calendar.on(day),
+              loading: loading,
+              use24Hour: _prefs.get(UserPreferences.use24HourClock),
+              metrics: _metrics,
+              insets: insets,
+              hubKey: hubKey,
+              onFocused: () => _selected.value = index,
+              onLeave: (isUp) => _leaveDay(index, isUp),
+              onEmptied: _focusStrip,
+              onOpen: (card) => openCalendarCard(context, _calendar, card),
+            );
+          },
         ),
-        itemCount: 7,
-        itemExtentBuilder: (index, _) => index < 7
-            ? _metrics.dayExtent(hasCards: _hasCards(index))
-            : null,
-        itemBuilder: (context, index) {
-          final day = _dayAt(index);
-          final hubKey = 'calendar|${day.toIso8601String()}';
-          _hubKeys.add(hubKey);
-          return _DayShelf(
-            key: _shelves[index],
-            heading: day == EpisodeCalendar.today
-                ? l10n.upcomingEpisodeToday
-                : formatDayHeading(day, locale: l10n.localeName),
-            cards: _calendar.on(day),
-            loading: loading,
-            use24Hour: _prefs.get(UserPreferences.use24HourClock),
-            metrics: _metrics,
-            insets: insets,
-            hubKey: hubKey,
-            onFocused: () => _selected.value = index,
-            onLeave: (isUp) => _leaveDay(index, isUp),
-            onEmptied: _focusStrip,
-            onOpen: (card) => openCalendarCard(context, _calendar, card),
-          );
-        },
       ),
     );
   }
@@ -685,7 +723,9 @@ class _StripCellState extends State<_StripCell> {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) => Semantics(
     button: true,
     label: widget.label,
     excludeSemantics: true,
@@ -697,9 +737,9 @@ class _StripCellState extends State<_StripCell> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onPressed,
         child: AnimatedScale(
-          scale: _focused ? 1.06 : 1,
+          scale: lit ? 1.06 : 1,
           duration: const Duration(milliseconds: 120),
-          child: widget.builder(_focused),
+          child: widget.builder(lit),
         ),
       ),
     ),
@@ -989,29 +1029,36 @@ class _DayShelfState extends State<_DayShelf> {
             ),
         ] else ...[
           SizedBox(height: _Metrics.headingGap),
-          LockedFocusRow<CalendarCard>(
-            key: _row,
-            items: widget.cards,
-            itemKey: (card, _) => card.key,
-            hubKey: widget.hubKey,
-            itemExtent: _Metrics.posterWidth,
-            itemSpacing: _Metrics.posterGap,
-            height: metrics.rowHeight,
-            padding: inset,
-            clipBehavior: Clip.none,
-            onFocusChange: (focused) {
-              if (focused) widget.onFocused();
-            },
-            onTap: (_, card) => widget.onOpen(card),
-            onVerticalNavigation: widget.onLeave,
-            itemBuilder: (context, card, _, focused) => GestureDetector(
-              onTap: () => widget.onOpen(card),
-              child: _EpisodeCard(
-                show: card.show,
-                episode: card.episode,
-                use24Hour: widget.use24Hour,
-                metrics: metrics,
-                focused: focused,
+          PcRowArrows.wrap(
+            edge: 14,
+            below: metrics.rowHeight - _Metrics.posterHeight,
+            LockedFocusRow<CalendarCard>(
+              key: _row,
+              items: widget.cards,
+              itemKey: (card, _) => card.key,
+              hubKey: widget.hubKey,
+              itemExtent: _Metrics.posterWidth,
+              itemSpacing: _Metrics.posterGap,
+              height: metrics.rowHeight,
+              padding: inset,
+              clipBehavior: Clip.none,
+              onFocusChange: (focused) {
+                if (focused) widget.onFocused();
+              },
+              onTap: (_, card) => widget.onOpen(card),
+              onVerticalNavigation: widget.onLeave,
+              itemBuilder: (context, card, _, focused) => GestureDetector(
+                onTap: () => widget.onOpen(card),
+                child: PcPointed.wrap(
+                  focused,
+                  (lit) => _EpisodeCard(
+                    show: card.show,
+                    episode: card.episode,
+                    use24Hour: widget.use24Hour,
+                    metrics: metrics,
+                    focused: lit,
+                  ),
+                ),
               ),
             ),
           ),

@@ -567,7 +567,7 @@ class _GenresHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (PlatformDetection.isTV)
+          if (PlatformDetection.isTV && !PlatformDetection.isPc)
             IconButton(
               icon: Icon(
                 Icons.home,

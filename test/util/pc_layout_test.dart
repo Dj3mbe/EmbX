@@ -275,6 +275,34 @@ void main() {
       expect(entry('Shows'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }, variant: _windows);
+
+    Decoration? outline(WidgetTester tester, Finder inside) => tester
+        .widgetList<AnimatedContainer>(
+          find.ancestor(
+            of: inside,
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .map((pill) => pill.foregroundDecoration)
+        .nonNulls
+        .first;
+
+    testWidgets('lights the search pill from its crown on Windows', (
+      tester,
+    ) async {
+      _asTv();
+      await open(tester);
+      final search = find.byKey(const ValueKey('toolbar_search'));
+      final before = outline(tester, search);
+      final left = tester.getTopLeft(search);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(600, 500));
+      await mouse.moveTo(left + const Offset(-20, 20));
+      await tester.pumpAndSettle();
+      expect(outline(tester, search), isNot(before));
+      await tester.pumpWidget(const SizedBox());
+    }, variant: _windows);
   });
 
   group('a card under the mouse', () {

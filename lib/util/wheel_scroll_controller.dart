@@ -10,6 +10,16 @@ import 'scroll_sensitivity_binding.dart';
 /// there in one frame. Every other platform keeps Flutter's own scroll
 /// position.
 class WheelScrollController extends ScrollController {
+  WheelScrollController({
+    this.landing,
+    super.initialScrollOffset,
+    super.keepScrollOffset,
+  });
+
+  /// Where a notch that would go from [from] to [to] stops instead, for a list
+  /// that only rests at certain places.
+  final double Function(double from, double to)? landing;
+
   /// Where a running glide will stop, or null when there isn't one.
   double? get glideTarget {
     final position = positions.singleOrNull;
@@ -26,6 +36,7 @@ class WheelScrollController extends ScrollController {
           physics: physics,
           context: context,
           oldPosition: oldPosition,
+          landing: landing,
         )
       : super.createScrollPosition(physics, context, oldPosition);
 }
@@ -37,7 +48,10 @@ class WheelScrollPosition extends ScrollPositionWithSingleContext {
     required super.physics,
     required super.context,
     super.oldPosition,
+    this.landing,
   });
+
+  final double Function(double from, double to)? landing;
 
   /// Trackpoints and high resolution wheels also report as a mouse, in steps
   /// smaller than this. They're already smooth, so a glide would only add lag.
@@ -72,10 +86,9 @@ class WheelScrollPosition extends ScrollPositionWithSingleContext {
     // the sideways part of a diagonal scroll.
     final adds =
         glide != null && (small || (glide.target - pixels) * delta > 0);
-    final target = ((adds ? glide.target : pixels) + delta).clamp(
-      minScrollExtent,
-      maxScrollExtent,
-    );
+    final from = adds ? glide.target : pixels;
+    final to = (from + delta).clamp(minScrollExtent, maxScrollExtent);
+    final target = small ? to : landing?.call(from, to) ?? to;
     if (glide != null) {
       // A new activity would restart the ticker, which holds still for its
       // first frame, so a fast spin would stutter.

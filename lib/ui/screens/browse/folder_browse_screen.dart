@@ -11,6 +11,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/library_route.dart';
 import '../../widgets/embx_spinner.dart';
@@ -269,7 +270,7 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
   Widget _buildBreadcrumbs() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: pageSide(48), vertical: 8),
       child: Row(
         children: [
           for (int i = 0; i < _vm.breadcrumbs.length; i++) ...[

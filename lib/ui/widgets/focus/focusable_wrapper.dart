@@ -8,6 +8,7 @@ import 'package:embx_design/embx_design.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/focus/key_event_utils.dart';
+import '../../../util/platform_detection.dart';
 import 'focus_theme.dart';
 
 class FocusableWrapper extends StatefulWidget {
@@ -237,7 +238,9 @@ class _FocusableWrapperState extends State<FocusableWrapper>
     // A touch leaves focus parked on whatever it hit, which shouldn't read as
     // a pick, so background focus only lights for a remote, a keyboard or the
     // mouse.
-    final highlighted = widget.useBackgroundFocus
+    final highlighted = PlatformDetection.isPc
+        ? (InputModeTracker.pointerIsLive(context) ? _hovered : _focused)
+        : widget.useBackgroundFocus
         ? (InputModeTracker.of(context) == InputMode.keyboard
               ? _focused
               : _hovered)
@@ -324,7 +327,9 @@ class _FocusableWrapperState extends State<FocusableWrapper>
       onSecondaryTap: widget.onLongPress != null ? _handleLongPress : null,
       child: content,
     );
-    if (widget.highlightOnHover || widget.useBackgroundFocus) {
+    if (widget.highlightOnHover ||
+        widget.useBackgroundFocus ||
+        (PlatformDetection.isPc && widget.onSelect != null)) {
       tappable = MouseRegion(
         cursor: widget.onSelect != null
             ? SystemMouseCursors.click

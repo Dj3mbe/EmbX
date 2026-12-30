@@ -150,9 +150,9 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
     final grid = (
       // A wider window shows more titles of the size a TV draws.
       columns: pc
-          ? math.max(4, (width - tvPx(160) + tvPx(40)) ~/ tvPx(300))
+          ? math.max(4, (width - pcPageSide * 2 + tvPx(40)) ~/ tvPx(300))
           : 6,
-      side: tvPx(80),
+      side: pageSide(tvPx(80)),
       gap: tvPx(40),
       rowGap: tvPx(48),
     );

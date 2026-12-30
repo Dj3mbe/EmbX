@@ -18,6 +18,7 @@ import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/detail_section_layout.dart';
 import '../../../../preference/user_preferences.dart';
+import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../navigation/playback_launcher.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
@@ -365,9 +366,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           ),
                           alignment: Alignment.bottomLeft,
                           padding: EdgeInsets.fromLTRB(
-                            64,
+                            pageSide(64),
                             PlatformDetection.isPc ? _pcBarRoom : 24,
-                            64,
+                            pageSide(64),
                             4,
                           ),
                           child: Column(
@@ -387,9 +388,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           width: double.infinity,
                           constraints: BoxConstraints(minHeight: height),
                           padding: EdgeInsets.fromLTRB(
-                            64,
+                            pcPageSide,
                             _pcBarRoom,
-                            64,
+                            pcPageSide,
                             bottomGap,
                           ),
                           child: Column(

@@ -854,6 +854,29 @@ class EmbxPickerCard extends StatelessWidget {
   final String subtitle;
   final List<Widget> children;
 
+  Widget _heading() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 25,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        subtitle,
+        style: TextStyle(
+          fontSize: 17,
+          color: Colors.white.withValues(alpha: 0.6),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -872,28 +895,17 @@ class EmbxPickerCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 19, 17, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 25,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
+                child: PlatformDetection.isPc
+                    ? Row(
+                        children: [
+                          EmbxPcBack(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(child: _heading()),
+                        ],
+                      )
+                    : _heading(),
               ),
               Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
               Flexible(

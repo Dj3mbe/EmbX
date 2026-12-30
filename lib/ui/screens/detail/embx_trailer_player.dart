@@ -6,7 +6,9 @@ import 'package:get_it/get_it.dart';
 import '../../../data/services/youtube_stream_resolver.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../../widgets/playback/loading_animation_widget.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/web_youtube_trailer.dart';
 
 /// Plays an online trailer inside the app with YouTube's embedded player, so
@@ -91,6 +93,8 @@ class _TrailerScreenState extends State<_TrailerScreen> {
                       ),
               ),
             ),
+          if (PlatformDetection.isPc)
+            Positioned(left: 28, top: 24, child: EmbxPcBack(onPressed: _close)),
         ],
       ),
     );

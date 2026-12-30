@@ -1229,7 +1229,7 @@ class _SearchScreenState extends State<SearchScreen>
         textDirection: TextDirection.ltr,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: tvPx(80)),
+          SizedBox(width: pageSide(tvPx(80))),
           SizedBox(
             width: tvPx(520),
             child: Column(

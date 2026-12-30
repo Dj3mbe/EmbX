@@ -24,6 +24,7 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/poster_size_settings_dialog.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/quick_return_wrapper.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -418,6 +419,10 @@ class _AllGenresScreenState extends State<AllGenresScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    if (PlatformDetection.isPc && context.canPop()) ...[
+                      EmbxPcBack(onPressed: () => context.pop()),
+                      const SizedBox(width: 12),
+                    ],
                     FocusableToolbarButton(
                       icon: Icons.home,
                       size: 42 * desktopScale,

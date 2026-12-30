@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -13,6 +15,7 @@ class PcRowArrows extends StatefulWidget {
     this.below = 0,
     this.outset = 0,
     this.size = 44,
+    this.clear = false,
     required this.child,
   });
 
@@ -23,12 +26,14 @@ class PcRowArrows extends StatefulWidget {
     double below = 0,
     double outset = 0,
     double size = 44,
+    bool clear = false,
   }) => PlatformDetection.isPc
       ? PcRowArrows(
           edge: edge,
           below: below,
           outset: outset,
           size: size,
+          clear: clear,
           child: child,
         )
       : child;
@@ -45,6 +50,9 @@ class PcRowArrows extends StatefulWidget {
 
   /// How wide and tall each button is.
   final double size;
+
+  /// Fades the row out before each button, so none stands on a picture.
+  final bool clear;
 
   final Widget child;
 
@@ -112,6 +120,39 @@ class _PcRowArrowsState extends State<PcRowArrows> {
     ),
   );
 
+  static const _fade = 40.0;
+
+  Widget _faded(Widget row) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (bounds) {
+      final start = _back ? widget.size + 6 : 0.0;
+      final end =
+          bounds.width - (_forward ? widget.edge + widget.size + 6 : 0.0);
+      final width = math.max(bounds.width, 1.0);
+      const gone = Color(0x00FFFFFF);
+      const shown = Color(0xFFFFFFFF);
+      return LinearGradient(
+        colors: [
+          _back ? gone : shown,
+          _back ? gone : shown,
+          shown,
+          shown,
+          _forward ? gone : shown,
+          _forward ? gone : shown,
+        ],
+        stops: [
+          0,
+          start / width,
+          (start + (_back ? _fade : 0)) / width,
+          (end - (_forward ? _fade : 0)) / width,
+          end / width,
+          1,
+        ],
+      ).createShader(bounds);
+    },
+    child: row,
+  );
+
   @override
   Widget build(BuildContext context) {
     final child = widget.outset > 0
@@ -129,7 +170,7 @@ class _PcRowArrowsState extends State<PcRowArrows> {
           // Some rows draw past their box on purpose.
           clipBehavior: Clip.none,
           children: [
-            child,
+            if (widget.clear) _faded(child) else child,
             if (_back)
               Positioned(
                 left: 0,
