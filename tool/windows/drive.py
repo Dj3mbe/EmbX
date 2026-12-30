@@ -134,7 +134,7 @@ def find(text):
             for line, x, y in seen:
                 if match(line): return x, y
         time.sleep(1)
-    missing.append(text); show(f'MISSING "{text}"')
+    missing.append(text); print(f'== MISSING "{text}", reads ' + ' | '.join(line for line, _, _ in seen), flush=True)
 
 
 def do(step):
