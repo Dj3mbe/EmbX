@@ -12,8 +12,7 @@ LIBRARY = [
     ('press', 'Sort'), ('wait', 2), ('move', .5, .4), ('wheel', 10), ('wait', 1), ('press', 'Title'), ('wait', 4), ('show', 'sorted by name'), ('move', .97, .5), ('wait', 2), ('show', 'the letters'), ('click', .97, .5), ('wait', 4), ('show', 'a letter picked'),
     ('press', 'Filter'), ('wait', 2), ('press', 'Genre'), ('wait', 2), ('show', 'the genres'), ('press', 'Action'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('show', 'action films'),
 ]
-# The Home tab of a page opened from Home.
-HOME = [('click', .33, .07), ('wait', 4)]
+HOME = [('home',), ('wait', 4)]
 COLLECTIONS = [*HOME, ('press', 'For You'), ('wait', 2), ('press', 'Collections'), ('wait', 6), ('show', 'collections'), ('click', .1, .48), ('wait', 6), ('show', 'a collection')]
 SEARCH = [
     ('marks', .065), ('click', .08, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
@@ -109,6 +108,22 @@ TRAILER = [
     ('stand in', False), *LOWER, ('click', .08, .79), ('wait', 22), ('browser',), ('wait', 2), ('show', 'where YouTube says no'),
 ]
 PICK = [*title('glass'), ('click', .174, .58), ('wait', 2), ('show', 'the versions'), ('click', .5, .53), ('wait', 4), ('show', 'the page with 4K picked'), *plays('the picked 4K')]
-STEPS = [*SIGN_IN, *PLAIN, *PICK, *title('glass'), *TRAILER]
+# The last version's own card on opening, then the update it brings.
+UPGRADE = [
+    *PLAIN, ('reopen',), ('when', 'Update available', 25), *PLAIN, ('show', 'version 1.0.219 opened again'),
+    ('press', 'Update'), ('updated', '1.0.219'), ('wait', 12), *PLAIN, ('show', 'after the update'),
+]
+BACK = (.04, .052)
+def down(name, turns): return ('move', .5, .3), *(step for n in range(1, turns + 1) for step in (('wheel', -1), ('wait', 1), ('show', f'{name}, {n} down'), ('lights', 'the back arrow', *BACK), ('move', .5, .3))), ('wheel', 20), ('wait', 2)
+KEEPS = [
+    ('stand in', True), *LOWER, ('show', 'before a trailer'), ('click', .08, .79), ('wait', 8), ('show', 'a trailer'), ('key', 'esc'), ('wait', 3), ('show', 'back by Esc'),
+    ('click', .08, .79), ('wait', 6), ('click', *BACK), ('wait', 3), ('show', 'back by its arrow'), ('click', .08, .79), ('wait', 52), ('show', 'after it ended'), ('key', 'down'), ('wait', 2), ('show', 'after a key'),
+    ('move', .5, .3), ('wheel', 20), ('wait', 1), ('wheel', -1), ('wait', 2), ('show', 'before a face'), ('click', .34, .62), ('wait', 6), ('show', 'what it opened'), *down('it', 3), ('click', *BACK), ('wait', 4), ('show', 'back from it'),
+]
+BARE = [
+    *title('glass'), *down('the page of glass', 5), *KEEPS, *title('nightferry'), *down('the page of nightferry', 4), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), *down('it in a small window', 3), *PLAIN,
+    *COLLECTIONS, *down('a collection', 3), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), *PLAIN, ('click', *BACK), ('wait', 4), ('show', 'back from it'),
+]
+STEPS = [*SIGN_IN, *UPGRADE, *BARE]
 # With the card on opening and every copy: STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
 # Every step: STEPS = [*SIGN_IN, *ROWS, *PILLS, *SECTIONS, *SEARCH, *CAST, *DELAYS, *CALENDAR, *KIDS, ('client', 1278, 672), ('move', .5, .3), ('wait', 1), *LIBRARY, *COLLECTIONS, *HOME, *SETTINGS, *CHECK, ('show', 'no update'), ('see', 'Up to date'), *UPDATE]

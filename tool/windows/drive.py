@@ -192,6 +192,15 @@ def do(step):
         case ('stand in', on): stand_in(on)
         case ('browser',): browser()
         case ('steady', x, first, second): steady(x, first, second)
+        case ('home',): home()
+
+
+def home():
+    """Back by each page's arrow until one has the top bar, then its Home tab."""
+    for _ in range(6):
+        if any(line.lower().startswith(('home', 'movies')) and y < .11 and .28 < x < .5 for line, x, y in words()): return do(('click', .33, .07))
+        do(('click', .04, .052)); time.sleep(3)
+    missing.append('a way back to Home'); show('NO WAY HOME')
 
 
 def when(text, seconds):

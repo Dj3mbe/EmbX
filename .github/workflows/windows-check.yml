@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -22,7 +23,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tzutil /s "Eastern Standard Time"
-          gh release download windows-test --pattern EmbX-Windows-Setup.exe
+          # Version 1.0.219, which then updates itself to the published one.
+          gh run download 52787727597 --name windows-exe
           # A silent install opens EmbX, as an update does, so only the installer is waited for.
           $setup = Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -PassThru
           if (-not $setup.WaitForExit(180000)) { Get-Content install.log -Tail 40; throw 'The installer did not finish' }
