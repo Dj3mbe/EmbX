@@ -128,10 +128,8 @@ class _BottomNavbarHub extends StatelessWidget {
               children: [
                 BottomNavAvatar(
                   imageUrl: controller.userImageUrl,
-                  name: controller.userName,
                   size: 52,
                   ring: onBar.withValues(alpha: 0.28),
-                  fallbackColor: onBar,
                 ),
                 const SizedBox(width: 14),
                 Expanded(

@@ -2353,10 +2353,8 @@ Widget _bottomNavbarPreview(
         l10n,
         avatar: (active, size, color) => BottomNavAvatar(
           imageUrl: imageUrl,
-          name: name,
           size: BottomNavMetrics.avatarSize,
           ring: theme.onBar.withValues(alpha: 0.18),
-          fallbackColor: theme.onBar,
         ),
       ),
   ];

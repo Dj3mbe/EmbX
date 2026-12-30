@@ -136,6 +136,29 @@ if want('phone', 'settings'):
     if ONLY: start('phone')
     settings('phone', (980, 160))
     page('/calendar', 'phone-calendar'); side('phone-calendar'); back()
+def small_pages(device):
+    page('/calendar', f'{device}-calendar-shows'); side(f'{device}-calendar-shows')
+    if tap('22', 'text'): shot(f'{device}-calendar-empty-day')
+    if tap('26', 'text'): shot(f'{device}-calendar-last-day')
+    back()
+    do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+    if tap('Appearance', 'text') and tap('Details Page', 'text'):
+        for _ in range(4):
+            if find('Show Full Descriptions', 'text'): break
+            swipe(700)
+        shot(f'{device}-details-settings')
+    back(); back()
+    # Leaves the app on the form
+    page('/login?serverId=shotsserver', f'{device}-login'); side(f'{device}-login')
+if want('phone', 'pages'):
+    if ONLY: start('phone')
+    you(); shot('phone-avatar-menu'); side('phone-avatar-menu'); back()
+    small_pages('phone')
+    start('phone', prefs={'pref_detail_full_descriptions': True})
+    for route, name in (('/item/104', 'movie'), ('/item/205', 'show'), ('/item/305', 'person'), ('/item/403', 'collection')):
+        page(route, f'phone-full-{name}'); back()
+    start('phone', '1080x1920', 480); small_pages('phone-small')
+    start('phone', '1600x2560', 320); small_pages('phone-tablet')
 if want('player'):
     if ONLY: start('phone')
     page('/item/201s1e4', 'phone-episode-before-play'); tap('Resume', 'text', exact=False)

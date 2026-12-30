@@ -274,10 +274,8 @@ class _BottomNavbarState extends State<BottomNavbar> {
           badge: _controller.hubBadge,
           avatar: (active, size, color) => BottomNavAvatar(
             imageUrl: _controller.userImageUrl,
-            name: _controller.userName,
             size: BottomNavMetrics.avatarSize,
             ring: active ? color : theme.onBar.withValues(alpha: 0.18),
-            fallbackColor: theme.onBar,
           ),
         ),
     ];

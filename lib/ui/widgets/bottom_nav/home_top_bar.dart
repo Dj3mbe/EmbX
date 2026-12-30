@@ -53,10 +53,8 @@ class HomeTopBar extends StatelessWidget {
                     count: controller.hubBadge,
                     child: BottomNavAvatar(
                       imageUrl: controller.userImageUrl,
-                      name: controller.userName,
                       size: _avatarSize,
                       ring: Colors.white.withValues(alpha: 0.28),
-                      fallbackColor: Colors.white,
                     ),
                   ),
                 ),
