@@ -1,6 +1,6 @@
 """Uses the installed Windows app as a person would, against the made-up server
 in tool/pictures, and prints the words it reads off the window. $1: EmbX.exe."""
-import csv, ctypes, io, itertools, json, os, pathlib, subprocess, sys, time
+import csv, ctypes, datetime, io, itertools, json, os, pathlib, subprocess, sys, time
 from ctypes import wintypes
 import numpy
 from PIL import ImageChops, ImageGrab, ImageOps, ImageStat
@@ -148,9 +148,14 @@ def do(step):
         case ('move', x, y): move(x, y)
         case ('press', text):
             if at := find(text): do(('click', *at))
-        case ('twice', text):
-            if at := find(text): do(('double', *at))
+        case ('calendar',): close(); fill_calendar(); start()
+        case ('kids', on): close(); kids(on); start()
+        case ('lights', name, x, y): lights(name, x, y)
+        case ('lights', name, text):
+            if at := find(text): lights(name, *at)
         case ('saved', key): saved(key)
+        case ('beside', text, across):
+            if at := find(text): do(('click', at[0] + across, at[1]))
         case ('see', text):
             if find(text): print(f'sees "{text}"', flush=True)
         case ('click', x, y): move(x, y); user32.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); user32.mouse_event(4, 0, 0, 0, 0)
@@ -188,6 +193,46 @@ def keep(key, value):
     for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
         saved = json.loads(file.read_text(encoding='utf-8')); saved[f'flutter.{key}'] = value
         file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: {key} = {value}', flush=True)
+
+
+def lights(name, x, y):
+    """What changes under the mouse, and whether it turns into a hand there."""
+    move(.5, .997); time.sleep(.6); before = grab()
+    move(x, y); time.sleep(.6); change = ImageChops.difference(before, grab()).convert('L').point(lambda v: 255 if v > 24 else 0)
+    wide, high = change.size; box = change.getbbox()
+    where = 'nothing' if box is None else f'{box[0] / wide:.3f}-{box[2] / wide:.3f} across, {box[1] / high:.3f}-{box[3] / high:.3f} down'
+    if box is None: missing.append(f'{name} lighting up')
+    print(f'   mouse on {name} at {x:.3f},{y:.3f} lights {where}, {"hand" if hand() else "NO HAND"}', flush=True)
+
+
+class Pointer(ctypes.Structure):
+    _fields_ = [('size', wintypes.DWORD), ('flags', wintypes.DWORD), ('cursor', wintypes.HANDLE), ('at', wintypes.POINT)]
+
+
+def hand():
+    now = Pointer(); now.size = ctypes.sizeof(now); user32.GetCursorInfo(ctypes.byref(now))
+    user32.LoadCursorW.restype = wintypes.HANDLE
+    return now.cursor == user32.LoadCursorW(None, ctypes.c_void_p(32649))
+
+
+def fill_calendar():
+    """This week and the next for the calendar, as the app keeps them."""
+    today = datetime.datetime.combine(datetime.date.today(), datetime.time()); now = datetime.datetime.now().isoformat()
+    first = today - datetime.timedelta(days=(today.weekday() + 1) % 7)
+    names = {'201': 'Harbour Nine', '202': 'The Long Fields', '203': 'Station Kestrel', '204': 'Foxglove Lane', '205': 'Nightferry'}
+    shows = [{'tmdb': i, 'series': i, 'name': name, 'airTime': 1260, 'datesAt': now, 'episodes': [
+        {'s': 2, 'e': day + 1, 't': f'Part {day + 1}', 'd': (first + datetime.timedelta(days=day)).isoformat() + '.000Z'} for day in range(14)]} for i, name in names.items()]
+    # Enough shows a day to run past the window.
+    shows += [{**show, 'tmdb': f'9{n}{show["tmdb"]}', 'name': f'{show["name"]} {n}'} for n in (2, 3) for show in shows]
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        (file.parent / 'episode_calendar.json').write_text(json.dumps({'account': 'http://127.0.0.1:8096|shotsuser', 'followedAt': now, 'shows': shows}), encoding='utf-8')
+
+
+def kids(on):
+    """Turns Kids Mode on or off for the account that is signed in."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        name = next(k for k in json.loads(file.read_text(encoding='utf-8')) if k.startswith('flutter.pref_merge_continue_watching_next_up_'))
+        keep('pref_kids_mode' + name.removeprefix('flutter.pref_merge_continue_watching_next_up'), on)
 
 
 def saved(key):
