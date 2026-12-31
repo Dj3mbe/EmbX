@@ -18,23 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The newest test, and the last one updating itself to it.
         include:
-          - name: looks
-            walk: looks
+          - name: subtitles
+            walk: subtitles
             run: '53025292302'
-            file: windows-exe
-          - name: films
-            walk: films
-            run: '53025292302'
-            file: windows-exe
-          - name: starts
-            walk: starts
-            run: '53025292302'
-            file: windows-exe
-          - name: update
-            walk: update
-            run: '52968958723'
             file: windows-exe
     name: ${{ matrix.name }}
     steps:
@@ -132,6 +119,11 @@ jobs:
           if ($env:WALK -eq 'mpv') {
             python tool/windows/sound.py speakers 6
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
+            exit $LASTEXITCODE
+          }
+          if ($env:WALK -eq 'subtitles') {
+            choco install ffmpeg -y --no-progress | Out-Null
+            python tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled
             exit $LASTEXITCODE
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
