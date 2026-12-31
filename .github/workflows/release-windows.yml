@@ -1,0 +1,38 @@
+name: Release Windows
+
+# Making a build-N pre-release a full release gives it to Android, whose app
+# reads the latest one. This hands the same release's installer to the PCs, which
+# read embx-windows. By hand: for a release this didn't reach.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to take the installer from, such as build-260
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release-windows
+
+jobs:
+  publish:
+    if: startsWith(inputs.tag || github.event.release.tag_name, 'build-')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if [ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" != false ]; then
+            echo "::error::$TAG isn't out for everyone yet"
+            exit 1
+          fi
+          gh release download "$TAG" --pattern EmbX-Windows-Setup.exe --dir installer
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          bash tool/windows/publish.sh installer/EmbX-Windows-Setup.exe "1.0.${TAG#build-}" "$commit"

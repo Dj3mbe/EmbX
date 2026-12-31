@@ -845,8 +845,9 @@ jobs:
 
   # Windows installer EXE. Per user, unsigned, laid out like the TV app. The
   # lab and windows branches publish it to the fixed windows-test pre-release,
-  # under one file name, so its download address never changes. One for everyone follows
-  # its own release and waits for publish_windows_run.
+  # under one file name, so its download address never changes. One for everyone
+  # follows its own release: the release branch's goes beside the APK, and
+  # release-windows.yml passes it on once that release is out.
   windows:
     needs: plan
     if: needs.plan.outputs.windows == 'true'
@@ -855,8 +856,8 @@ jobs:
     timeout-minutes: 60
     env:
       EMBX_VERSION_NAME: 1.0.${{ github.run_number }}
-      EMBX_WINDOWS_RELEASE: ${{ inputs.windows_everyone && 'embx-windows' || 'windows-test' }}
-      EMBX_LABEL: ${{ inputs.windows_everyone && 'EmbX for Windows' || 'EmbX Windows test' }} 1.0.${{ github.run_number }}
+      EMBX_WINDOWS_RELEASE: ${{ (inputs.windows_everyone || github.ref == 'refs/heads/release') && 'embx-windows' || 'windows-test' }}
+      EMBX_LABEL: ${{ (inputs.windows_everyone || github.ref == 'refs/heads/release') && 'EmbX for Windows' || 'EmbX Windows test' }} 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
 
@@ -912,7 +913,7 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ${{ inputs.windows_everyone && 'windows-everyone' || 'windows-exe' }}
+          name: ${{ (inputs.windows_everyone || github.ref == 'refs/heads/release') && 'windows-everyone' || 'windows-exe' }}
           path: EmbX-Windows-Setup.exe
           if-no-files-found: error
 
@@ -930,6 +931,21 @@ jobs:
             --title "$EMBX_LABEL" \
             --notes "EmbX for Windows at ${GITHUB_SHA::7}. Test build, not for everyone."
           echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/windows-test/EmbX-Windows-Setup.exe" >> "$GITHUB_STEP_SUMMARY"
+
+  # One release holds both apps, so that making it Latest is one step.
+  add-windows:
+    needs: [android, windows]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-everyone
+
+      - name: Add the installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "build-$GITHUB_RUN_NUMBER" EmbX-Windows-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
 
   # Windows ARM64 installer EXE (native build on an ARM64 runner)
   windows-arm64:
