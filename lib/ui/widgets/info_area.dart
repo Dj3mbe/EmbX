@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
+import '../../data/services/clean_backdrop_service.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/services/ratings_service.dart';
 import '../../data/services/title_handover.dart';
@@ -20,7 +21,6 @@ import '../../util/overview_text.dart';
 import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
-import '../screens/detail/detail_logo.dart';
 import 'even_logo.dart';
 import 'offline_aware_image.dart';
 
@@ -217,6 +217,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     super.initState();
     _prefs.addListener(_onPrefsChanged);
     _scheduleDetails();
+    if (PlatformDetection.isTV) _findLogo();
   }
 
   @override
@@ -232,6 +233,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   @override
   void dispose() {
     _detailsTimer?.cancel();
+    _logoTimer?.cancel();
     _prefs.removeListener(_onPrefsChanged);
     super.dispose();
   }
@@ -727,34 +729,54 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
   }
 
-  /// On a TV the title's own artwork, where the server has it.
+  /// TMDB's artwork of the title, null where it has none or while unknown.
+  /// Never the server's, which can have ratings stamped on it.
+  String? _logo;
+  Timer? _logoTimer;
+
+  /// Takes what TMDB has already answered for the first frame. A title not
+  /// asked about yet is asked once the hero has rested on it.
+  void _findLogo() {
+    final item = widget.item;
+    final apiKey = _prefs.effectiveTmdbApiKey;
+    if (apiKey.isEmpty ||
+        !DetailSectionVisibility.of(_prefs).shows(DetailSection.logo)) {
+      return;
+    }
+    final tmdb = CleanBackdropService.instance;
+    final type = item.type == 'Movie' ? 'movie' : 'tv';
+    final tmdbId = switch (item.type) {
+      'Movie' || 'Series' => CleanBackdropService.tmdbIdOf(item.rawData),
+      'Episode' || 'Season' => tmdb.knownShowTmdbId(item.seriesId ?? ''),
+      _ => null,
+    };
+    final known = tmdbId == null
+        ? null
+        : tmdb.answered(type: type, tmdbId: tmdbId);
+    if (known != null) {
+      _logo = known.logo;
+      return;
+    }
+    _logoTimer = Timer(_detailsDelay, () async {
+      final logo = (await tmdb.forItem(item, apiKey))?.logo;
+      if (mounted && logo != null) setState(() => _logo = logo);
+    });
+  }
+
   Widget _title(AggregatedItem item, double Function(double) box) {
     final text = HeroTitle(
       heroTitle(item),
       shrinkLong: widget.shrinkLongTitle,
     );
-    if (!PlatformDetection.isTV) return text;
-    final logo = detailLogoRef(
-      item,
-      DetailSectionVisibility.of(_prefs),
-      seriesLogoFor: const {'Episode'},
-    );
+    final logo = _logo;
     if (logo == null) return text;
-    final factory = GetIt.instance<MediaServerClientFactory>();
-    final client =
-        factory.getClientIfExists(item.serverId) ?? factory.getActiveClient();
-    final url = client.imageApi.getLogoImageUrl(
-      logo.id,
-      maxWidth: 700,
-      tag: logo.tag,
-    );
     final max = Size(box(720), box(170));
     return SizedBox.fromSize(
       size: max,
       child: Image(
         image: offlineAwareImageProvider(
-          url,
-          headers: artworkFetchHeaders(url, ImageFetchPriority.high),
+          logo,
+          headers: artworkFetchHeaders(logo, ImageFetchPriority.high),
         ),
         fit: BoxFit.contain,
         frameBuilder: (_, child, _, _) =>
