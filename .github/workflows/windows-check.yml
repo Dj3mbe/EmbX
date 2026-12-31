@@ -26,9 +26,6 @@ jobs:
           - walk: this
             run: '52878428094'
             file: windows-everyone
-          - walk: lab
-            run: '52878428094'
-            file: windows-everyone
     name: ${{ matrix.walk }}
     steps:
       - uses: actions/checkout@v5
@@ -67,11 +64,17 @@ jobs:
           $done = Start-Process $setup.FullName '-i', '-h' -WorkingDirectory $setup.DirectoryName -PassThru
           if (-not $done.WaitForExit(90000)) { Write-Host 'the setup is still open' }
           python -m pip install -q numpy sounddevice comtypes
+          # Lets the walk record what the speakers play.
+          foreach ($at in 'HKLM:', 'HKCU:') {
+            $rights = "$at\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($key in $rights, "$rights\NonPackaged") { New-Item $key -Force | Out-Null; Set-ItemProperty $key Value Allow }
+          }
           Start-Sleep 5
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
           python -c "import sounddevice; print(sounddevice.query_devices())"
           python tool/windows/sound.py speakers 2
           python tool/windows/sound.py share
+          python tool/windows/sound.py hear 1 2
       - name: Use it
         shell: pwsh
         env:
