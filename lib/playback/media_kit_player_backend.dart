@@ -1652,7 +1652,7 @@ class MediaKitPlayerBackend extends PlayerBackend
   /// both are known. Independent reads, so they run together.
   Future<(bool?, bool?)> _readHdrOutputState(NativePlayer native) async {
     final (displayHdr, gamma) = await (
-      AutoHdrSwitcher.displayHdrState(),
+      _displayHdrState(),
       _readTargetGamma(native),
     ).wait;
     final bool? outputtingHdr = gamma == null
@@ -1661,6 +1661,13 @@ class MediaKitPlayerBackend extends PlayerBackend
         : isHdrVideoParams(gamma: gamma, primaries: null);
     return (displayHdr, outputtingHdr);
   }
+
+  /// Whether the display shows HDR. A screen that takes HDR but shows it badly
+  /// says yes, so the viewer's word goes first.
+  Future<bool?> _displayHdrState() async =>
+      _prefs.get(UserPreferences.pcScreenIsSdr)
+      ? false
+      : AutoHdrSwitcher.displayHdrState();
 
   /// mpv's output transfer function, after every conversion. libmpv 0.41 only
   /// has `video-target-params`; the older `target-params` is a fallback.
@@ -1682,7 +1689,7 @@ class MediaKitPlayerBackend extends PlayerBackend
     String? sid;
     // SDR displays engage too, where passthrough would wash the picture out.
     // Started now to overlap the reads below.
-    final displayHdr = AutoHdrSwitcher.displayHdrState();
+    final displayHdr = _displayHdrState();
     try {
       sid = await _tryNativeGetProperty(native, 'sid');
 
@@ -1795,8 +1802,8 @@ class MediaKitPlayerBackend extends PlayerBackend
   ///
   /// Call only when the mode actually moved - a pass costs a display sweep and
   /// an mpv read - and the settle is long because Windows applies mode changes
-  /// slowly. A display changed behind the app's back is not covered; that
-  /// needs watching, which belongs on the runner's position heartbeat.
+  /// slowly. A display changed behind the app's back arrives as a monitor
+  /// change from the runner.
   void refreshNativeHdrForDisplayState() {
     if (!hdrOutput.isEngaged && !hdrOutput.status.value.isRevisitable) return;
     _scheduleDisplayRenegotiation(const Duration(milliseconds: 1500));
@@ -1834,7 +1841,7 @@ class MediaKitPlayerBackend extends PlayerBackend
     if (_voVerificationPending && _decodedVideoParams == null) {
       await _applyPassthroughHint(
         native,
-        displayHdr: await AutoHdrSwitcher.displayHdrState(),
+        displayHdr: await _displayHdrState(),
       );
       return;
     }

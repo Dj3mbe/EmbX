@@ -119,6 +119,7 @@ class _QualityDecodingScreen extends StatelessWidget {
             EmbxRowHelp(_AdvancedHelp.softwareDecoders, child: softwareDecoders),
           if (PlatformDetection.offersHevcSoftwareDecode) hevcSoftware,
           if (DisplayHdrProbe.isSupported) const _RedetectDisplayTile(),
+          if (PlatformDetection.isPc) const _PcHdrRows(),
         ],
       );
     }
@@ -242,19 +243,7 @@ class _QualityDecodingScreen extends StatelessWidget {
                 divisions: 20,
                 labelOf: (v) => l10n.settingsMillisecondsValue(v.round()),
               ),
-              if (PlatformDetection.isWindows)
-                EnumPreferenceTile<AutoHdrSwitchingBehavior>(
-                  preference: UserPreferences.autoHdrSwitchingBehavior,
-                  title: l10n.autoHdrSwitching,
-                  description: l10n.autoHdrSwitchingDescription,
-                  icon: Icons.hdr_strong,
-                  labelOf: (v) => switch (v) {
-                    AutoHdrSwitchingBehavior.disabled => l10n.disabled,
-                    AutoHdrSwitchingBehavior.whenFullscreen =>
-                      l10n.whenFullscreen,
-                    AutoHdrSwitchingBehavior.always => l10n.always,
-                  },
-                ),
+              if (PlatformDetection.isWindows) _autoHdrTile(l10n),
               if (PlatformDetection.supportsNativeHdrWindow)
                 EnumPreferenceTile<VideoRenderer>(
                   preference: UserPreferences.videoRenderer,
@@ -283,6 +272,52 @@ class _QualityDecodingScreen extends StatelessWidget {
               ],
             ),
           ],
+      ],
+    );
+  }
+}
+
+Widget _autoHdrTile(AppLocalizations l10n, {bool enabled = true}) =>
+    EnumPreferenceTile<AutoHdrSwitchingBehavior>(
+      preference: UserPreferences.autoHdrSwitchingBehavior,
+      title: l10n.autoHdrSwitching,
+      description: l10n.autoHdrSwitchingDescription,
+      icon: Icons.hdr_strong,
+      enabled: enabled,
+      labelOf: (v) => switch (v) {
+        AutoHdrSwitchingBehavior.disabled => l10n.disabled,
+        AutoHdrSwitchingBehavior.whenFullscreen => l10n.whenFullscreen,
+        AutoHdrSwitchingBehavior.always => l10n.always,
+      },
+    );
+
+/// HDR on a PC follows Windows. These say when Windows should turn it on, and
+/// that the screen isn't one for it.
+class _PcHdrRows extends _EmbxRebuilding {
+  const _PcHdrRows();
+
+  @override
+  Widget buildPage(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final sdr = _embxPrefs.get(UserPreferences.pcScreenIsSdr);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        EmbxRowHelp(
+          _AdvancedHelp.autoHdr,
+          child: _autoHdrTile(l10n, enabled: !sdr),
+        ),
+        const SizedBox(height: EmbxSettingsMetrics.rowGap),
+        EmbxRowHelp(
+          _AdvancedHelp.notHdr,
+          child: EmbxSwitchRow(
+            title: pcWords(l10n.settingsDisplayIsSdr),
+            value: sdr,
+            onChanged: (on) => unawaited(
+              _embxPrefs.set(UserPreferences.pcScreenIsSdr, on),
+            ),
+          ),
+        ),
       ],
     );
   }

@@ -235,6 +235,12 @@ void VideoWindow::SyncPosition() {
   }
 }
 
+void VideoWindow::DisplayChanged() {
+  if (window_ != nullptr) {
+    channel_->InvokeMethod("monitorChanged", nullptr);
+  }
+}
+
 void VideoWindow::Destroy() {
   if (window_ == nullptr) {
     return;

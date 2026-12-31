@@ -42,6 +42,8 @@ bool FlutterWindow::OnCreate() {
   video_window_ = std::make_unique<VideoWindow>(
       flutter_controller_->engine()->messenger(), GetHandle(),
       [this]() { UpdateVideoTimer(); });
+  hdr_display_ = std::make_unique<HdrDisplay>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -66,6 +68,7 @@ void FlutterWindow::UpdateVideoTimer() {
 
 void FlutterWindow::OnDestroy() {
   video_window_ = nullptr;
+  hdr_display_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -126,6 +129,10 @@ FlutterWindow::RouteMessage(HWND hwnd, UINT const message,
       (message == WM_WINDOWPOSCHANGED ||
        (message == WM_TIMER && wparam == kVideoTimerId))) {
     video_window_->SyncPosition();
+  }
+
+  if (video_window_ != nullptr && message == WM_DISPLAYCHANGE) {
+    video_window_->DisplayChanged();
   }
 
   // Give Flutter, including plugins, an opportunity to handle window messages.

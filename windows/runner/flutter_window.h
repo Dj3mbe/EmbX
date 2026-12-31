@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "hdr_display.h"
 #include "video_window.h"
 #include "win32_window.h"
 
@@ -43,6 +44,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
   std::unique_ptr<VideoWindow> video_window_;
+  std::unique_ptr<HdrDisplay> hdr_display_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

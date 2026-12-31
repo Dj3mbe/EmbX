@@ -32,6 +32,10 @@ class VideoWindow {
   // Follows the app's window as it moves, resizes or changes order.
   void SyncPosition();
 
+  // Windows changed a display's mode, its HDR switch included, which mpv
+  // doesn't see for itself.
+  void DisplayChanged();
+
   bool exists() const { return window_ != nullptr; }
 
  private:

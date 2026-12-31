@@ -955,7 +955,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // Leaving fullscreen on the way to the mini player must not drop the
     // display out of HDR under the video that carries on there.
     if (_isMinimizing) return;
-    final behavior = _prefs.get(UserPreferences.autoHdrSwitchingBehavior);
+    final behavior = _prefs.get(UserPreferences.pcScreenIsSdr)
+        ? AutoHdrSwitchingBehavior.disabled
+        : _prefs.get(UserPreferences.autoHdrSwitchingBehavior);
     final switched = await _autoHdrSwitcher.sync(
       behavior: behavior,
       isHdrContent: _isHdrPlaybackContent(),
