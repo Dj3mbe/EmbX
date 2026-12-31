@@ -11,10 +11,8 @@ enum CornerFade {
   /// Home's, as BK's.
   home(across: 0.68, until: 0.58),
 
-  /// A title page's, down as BK's TvDetailHero. Across it reaches as far but
-  /// eases in and out: the eye sees the end of a straight fade as a bright band
-  /// on a plain picture.
-  title(across: 0.74, until: 0.38);
+  /// A title page's, as BK's and Silo's TvDetailHero.
+  title(across: 0.68, until: 0.38);
 
   const CornerFade({required this.across, required this.until});
 
@@ -45,10 +43,7 @@ enum CornerFade {
   }
 
   /// How much of the picture shows [x] across and [y] down it.
-  double shown(double x, double y) {
-    final t = (x / across).clamp(0.0, 1.0);
-    return (this == home ? t : t * t * (3 - 2 * t)) * _down(y);
-  }
+  double shown(double x, double y) => (x / across).clamp(0.0, 1.0) * _down(y);
 }
 
 /// BK's backdrop: in the screen's top right corner, fading out into the page on

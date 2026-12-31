@@ -68,14 +68,6 @@ void main() {
             final step = line[i] - line[i - 1];
             expect(step, inInclusiveRange(-1, 4), reason: '$name at $i');
           }
-          // The brightness may not turn a corner anywhere: that is the band.
-          const span = 24;
-          for (var i = span * 2; i < line.length; i++) {
-            final bend =
-                (line[i] - line[i - span]) -
-                (line[i - span] - line[i - span * 2]);
-            expect(bend.abs(), lessThan(24), reason: '$name bends at $i');
-          }
         }
 
         for (final y in [0.02, 0.2, 0.45, 0.6]) {
