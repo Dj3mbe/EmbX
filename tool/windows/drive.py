@@ -194,7 +194,8 @@ def do(step):
         case ('browser',): browser()
         case ('steady', x, first, second): steady(x, first, second)
         case ('home',): home()
-        case ('stats',): press(0x49, True)
+        case ('next up', how): pathlib.Path('nextup').write_text(how)
+        case ('line', y): line(y)
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
 
@@ -241,7 +242,8 @@ def home():
     """Back by each page's arrow until one has the top bar, then its Home tab."""
     for _ in range(6):
         if any(line.lower().startswith(('home', 'movies')) and y < .11 and .28 < x < .5 for line, x, y in words()): return do(('click', .33, .07))
-        do(('click', .04, .052)); time.sleep(3)
+        # Settings goes back a page by Esc.
+        do(('key', 'esc') if any(line == 'Settings' and x < .2 and y < .14 for line, x, y in words()) else ('click', .04, .052)); time.sleep(3)
     missing.append('a way back to Home'); show('NO WAY HOME')
 
 
@@ -421,6 +423,15 @@ def marks(y):
         if found and x - found[-1][1] < wide * .012: found[-1][1] = x
         else: found.append([x, x])
     print(f'   marks at {y}: ' + ' '.join(f'{a / wide:.3f}-{b / wide:.3f}' for a, b in found), flush=True)
+
+
+def line(y):
+    """The colors along a line, as one letter for each share of the window."""
+    picture = grab().convert('HSV'); wide, high = picture.size; row = ''
+    for n in range(120):
+        hue, full, light = picture.getpixel((int((n + .5) * wide / 120), int(y * high)))
+        row += '.' if light < 70 else 'w' if full < 60 else 'roygcbp'[min(6, int(hue / 255 * 7 + .5) % 7)]
+    print(f'   along {y}: {row}', flush=True)
 
 
 def bar():

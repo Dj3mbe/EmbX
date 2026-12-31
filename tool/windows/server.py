@@ -56,7 +56,8 @@ code = code.replace(match, """if g('anyprovideridequals'): return [x for x in IT
     if not parent.startswith('hd'): l = [x for x in l if not x['Id'].startswith('hd')]""")
 
 # Films with a file of their own, and what the server says of it.
-OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '106': ('hdr', 'aac', 2, 'HDR10')}
+ITEMS_WITH_MARKS = '102'
+OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '109': ('hdr', 'aac', 2, 'HDR10')}
 films = "return self.file(VIDEO, 'video/x-matroska')"
 assert code.count(films) == 1
 code = code.replace(films, "return self.file(own(p.split('/')[2]), 'video/x-matroska')")
@@ -66,6 +67,13 @@ for i, (_, codec, channels, hdr) in OWN.items():
         picture, sound = s['MediaStreams'][:2]; s['MediaStreams'] = [picture, sound]
         sound.update(Codec=codec, Channels=channels, ChannelLayout='5.1' if channels == 6 else 'stereo', DisplayTitle=f'English {codec.upper()} {"5.1" if channels == 6 else "stereo"} (Default)')
         if hdr: picture.update(Codec='hevc', VideoRange='HDR', VideoRangeType=hdr, BitDepth=10, Profile='Main 10', DisplayTitle='1080p HEVC HDR10', ColorTransfer='smpte2084', ColorPrimaries='bt2020', ColorSpace='bt2020nc')
+""" + queue)
+
+
+# An intro and credits, for the marks under the timeline.
+code = code.replace(queue, f"""
+ITEMS['{ITEMS_WITH_MARKS}']['Chapters'] = [{{'Name': n, 'StartPositionTicks': int(m * MIN), 'MarkerType': k}} for n, m, k in
+    (('Start', 0, 'Chapter'), ('Intro', 20, 'IntroStart'), ('Middle', 35, 'IntroEnd'), ('Turn', 60, 'Chapter'), ('Credits', 85, 'CreditsStart'))]
 """ + queue)
 
 
@@ -82,6 +90,19 @@ code = code.replace(answer, "try: hold(); self.route(method)")
 
 def hold():
     if pathlib.Path('slow').exists(): time.sleep(1.5)
+
+
+# Next Up that fails or comes late, while the walk asks for it.
+answers = "        if p == '/Shows/NextUp':\n"
+assert code.count(answers) == 1
+code = code.replace(answers, answers + "            if next_up(): return self.out({}, 500)\n")
+
+
+def next_up():
+    how = pathlib.Path('nextup').read_text() if pathlib.Path('nextup').exists() else ''
+    print(f'   {stamp()} server: Next Up asked, {how or "answers"}', flush=True)
+    if how == 'late': time.sleep(12)
+    return how == 'fails'
 
 
 # The trailer's stream, and a stand-in for YouTube that hands it out.

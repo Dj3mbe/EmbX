@@ -24,7 +24,10 @@ jobs:
             run: '52840314687'
             file: windows-everyone
           - walk: this
-            run: '52874381027'
+            run: '52878428094'
+            file: windows-everyone
+          - walk: lab
+            run: '52878428094'
             file: windows-everyone
     name: ${{ matrix.walk }}
     steps:
@@ -52,8 +55,17 @@ jobs:
         shell: pwsh
         run: |
           choco search vb-cable --exact --detail | Select-Object -First 30
-          choco install vb-cable -y --no-progress | Select-Object -Last 8
           Start-Service AudioEndpointBuilder, Audiosrv
+          choco install vb-cable -y --no-progress | Select-Object -Last 8
+          # The driver only goes in quietly once its maker's certificate is trusted.
+          $cable = Get-ChildItem C:\ProgramData\chocolatey\lib\vb-cable -Recurse -Include *.sys, *.cat, VBCABLE_Setup_x64.exe
+          $cable | ForEach-Object { (Get-AuthenticodeSignature $_.FullName).SignerCertificate } | Where-Object { $_ } | Sort-Object Thumbprint -Unique | ForEach-Object {
+            Write-Host "$($_.Subject)"; Export-Certificate -Cert $_ -FilePath maker.cer | Out-Null
+            Import-Certificate -FilePath maker.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          }
+          $setup = $cable | Where-Object Name -eq VBCABLE_Setup_x64.exe | Select-Object -First 1
+          $done = Start-Process $setup.FullName '-i', '-h' -WorkingDirectory $setup.DirectoryName -PassThru
+          if (-not $done.WaitForExit(90000)) { Write-Host 'the setup is still open' }
           python -m pip install -q numpy sounddevice comtypes
           Start-Sleep 5
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status

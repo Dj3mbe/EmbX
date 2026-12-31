@@ -135,35 +135,47 @@ EVERYONE = [
 ]
 # Step 5 on a screen with no HDR and made-up speakers, in this version and the
 # last one. Last Train to Orrin has a tone a side, Ember Falls and Tidewrack one
-# a speaker, Quiet Orbit is in HDR10.
+# a speaker, Winter Static is in HDR10.
 SPOTS = ('colors', *((x, .3) for x in (.1, .25, .4, .5, .6, .75, .9)), (.1, .72), (.3, .72), (.5, .72))
 def opens(name, wait=9): return *title(name), ('click', .1, .58), ('wait', wait)
-def measured(name): return ('stats',), ('wait', 1), ('show', f'{name}, in numbers'), ('stats',), ('wait', 1)
-def leave(): return ('move', .4, .4), ('key', 'esc'), ('wait', 5)
+def measured(name): return *on(.8, .91), ('wait', 2), ('move', .8, .6), ('wheel', -10), ('wait', 1), ('press', 'Stats'), ('wait', 3), ('show', f'{name}, its stats'), ('key', 'esc'), ('wait', 2)
+def leave(): return ('move', .4, .4), ('key', 'esc'), ('wait', 5), ('title',)
 def heard(name, film, channels): return *opens(film), ('sound', 'hear', 2, channels), ('sound', 'share'), *measured(name), *leave()
 def advanced(page): return *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Playback'), ('wait', 2), ('move', .5, .6), ('wheel', -20), ('wait', 2), ('press', 'Advanced'), ('wait', 2), ('press', page), ('wait', 2), ('show', f'Advanced, {page}')
 SOUND = [
     ('sound', 'speakers', 2), *heard('a stereo film', 'last train', 2), *heard('a 5.1 film on two speakers', 'ember', 2),
     ('sound', 'speakers', 6), *heard('a 5.1 film on six speakers', 'ember', 6), *heard('a lossless film on six speakers', 'tidewrack', 6), *heard('a stereo film on six speakers', 'last train', 6),
     *advanced('Audio'), ('press', 'Downmix to Stereo'), ('wait', 2), *heard('a 5.1 film with Downmix just turned on', 'ember', 6), ('forget', 'pref_downmix_to_stereo'), ('wait', 8), *PLAIN,
-    ('sound', 'speakers', 2), *advanced('Audio'), ('press', 'Passthrough'), ('wait', 2), ('show', 'the choices'), ('press', 'Manual'), ('wait', 2), ('show', 'the formats'), ('press', 'AC3 Passthrough'), ('wait', 2), ('show', 'AC3 on'), ('saved', 'passthrough'),
+    ('sound', 'speakers', 2), *advanced('Audio'), ('press', 'Passthrough'), ('wait', 2), ('show', 'the choices'), ('press', 'Manual (choose'), ('wait', 2), ('show', 'the formats'), ('press', 'AC3 Passthrough'), ('wait', 2), ('show', 'AC3 on'), ('saved', 'passthrough'),
     *heard('AC3 passed through', 'ember', 2), *heard('a stereo film after it', 'last train', 2), ('forget', 'pref_audio_passthrough', 'pref_passthrough'), ('wait', 8), *PLAIN,
 ]
 HDR = [
-    *opens('quiet orbit', 12), ('move', .4, .4), ('wait', 6), ('show', 'an HDR film'), SPOTS, ('watch', 2), ('type', 'i'), ('wait', 3), ('show', 'its playback information'), ('key', 'esc'), ('wait', 1), *measured('an HDR film'), *leave(),
+    *opens('winter', 12), ('move', .4, .4), ('wait', 6), ('show', 'an HDR film'), SPOTS, ('watch', 2), *measured('an HDR film'), *leave(),
 ]
 CLAIMS = [
-    ('hdr', 0), *opens('quiet orbit', 12), ('move', .4, .4), ('wait', 6), ('show', 'HDR off in Windows'), SPOTS, ('hdr', 2), ('watch', 4), ('wait', 3), ('show', 'HDR turned on in Windows during it'), SPOTS, *measured('HDR on'), ('type', 'i'), ('wait', 3), ('show', 'its playback information'), ('key', 'esc'), ('wait', 1),
+    ('hdr', 0), *opens('winter', 12), ('move', .4, .4), ('wait', 6), ('show', 'HDR off in Windows'), SPOTS, ('hdr', 2), ('watch', 4), ('wait', 3), ('show', 'HDR turned on in Windows during it'), SPOTS, *measured('HDR on'),
     ('hdr', 0), ('watch', 4), ('wait', 3), SPOTS, *measured('HDR off again'), *leave(),
     ('hdr', 2), *opens('last train'), ('show', 'a normal film with HDR on'), *leave(),
-    *advanced('Video & Decoding'), ('press', 'My screen is not HDR'), ('wait', 2), ('show', 'My screen is not HDR'), *opens('quiet orbit', 12), ('move', .4, .4), ('wait', 6), ('show', "HDR on, but the screen isn't"), SPOTS, *measured("HDR on, but the screen isn't"), *leave(),
-    *advanced('Video & Decoding'), ('press', 'My screen is not HDR'), ('wait', 2), ('press', 'Auto HDR Switching'), ('wait', 2), ('show', 'the choices'), ('press', 'Always'), ('wait', 2), ('hdr', 0), *opens('quiet orbit', 14), ('hdr',), *measured('HDR turned on by the film'), *leave(), ('hdr',),
-    *opens('last train'), ('hdr',), *leave(), ('reopen',), ('wait', 10), *PLAIN, *opens('quiet orbit', 14), ('show', 'the real screen, asked to turn HDR on'), SPOTS, *leave(), ('forget', 'auto_hdr'), ('wait', 8), *PLAIN,
+    *advanced('Video & Decoding'), ('press', 'My screen is not HDR'), ('wait', 2), ('show', 'My screen is not HDR'), *opens('winter', 12), ('move', .4, .4), ('wait', 6), ('show', "HDR on, but the screen isn't"), SPOTS, *measured("HDR on, but the screen isn't"), *leave(),
+    *advanced('Video & Decoding'), ('press', 'My screen is not HDR'), ('wait', 2), ('press', 'Auto HDR Switching'), ('wait', 2), ('show', 'the choices'), ('press', 'Always'), ('wait', 2), ('hdr', 0), *opens('winter', 14), ('hdr',), *measured('HDR turned on by the film'), *leave(), ('hdr',),
+    *opens('last train'), ('hdr',), *leave(), ('reopen',), ('wait', 10), *PLAIN, *opens('winter', 14), ('show', 'the real screen, asked to turn HDR on'), SPOTS, *leave(), ('forget', 'auto_hdr'), ('wait', 8), *PLAIN,
 ]
 LANGUAGE = [*HOME, ('press', 'Movies'), ('wait', 2), ('press', 'Movies (Non-English)'), ('wait', 6), ('press', 'Browse'), ('wait', 5), ('press', 'Filter'), ('wait', 2), ('show', 'the filters'), ('press', 'Audio Language'), ('wait', 3), ('show', 'the languages'), ('press', 'Korean'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 3), ('show', 'Korean films')]
+# What came in from the TV: Continue Watching when Next Up fails and when it's
+# late, the progress bar with its marks, the menu rows and the ring on a card.
+MISSING = [
+    ('next up', 'fails'), *SIGN_IN[:-1], *PLAIN, ('show', 'Home with no Next Up'), ('move', .5, .8), ('wheel', -1), ('wait', 2), ('show', 'the first row'), ('next up', ''), ('wait', 50), ('show', 'the first row later'),
+    ('next up', 'late'), ('reopen',), ('wait', 6), *PLAIN, ('move', .5, .8), ('wheel', -1), ('wait', 1), ('show', 'the first row with Next Up late'), ('wait', 12), ('show', 'the first row after it came'), ('next up', ''),
+]
+BAR = [
+    *opens('paper moons', 14), ('move', .5, .5), ('wait', 1), ('type', ' '), ('wait', 1), *on(.8, .78), ('wait', 3), ('move', .5, .6), ('wait', .5), ('show', 'the progress bar'), *((step) for y in (.77, .775, .78, .785, .79, .795, .8, .805, .81) for step in (('move', .5, .6 + y / 100), ('line', y))),
+    *on(.8, .91), ('wait', 1), ('show', 'the playback menu'), *(('steady', .8, y, z) for y, z in ((.4, .46), (.46, .52), (.52, .63), (.63, .69))), ('key', 'esc'), ('wait', 1), *leave(),
+    *HOME, ('move', .5, .8), ('wheel', -1), ('wait', 2), ('lights', 'a card', .3, .6), ('lights', 'a card', .5, .8),
+]
 STEPS = {
+    'lab': [*MISSING, *BAR, *LANGUAGE, *HOME, *SETTINGS],
     'last': [*SIGN_IN, *PLAIN, *SOUND, *HDR],
-    'this': [*SIGN_IN, *PLAIN, *SOUND, *HDR, *CLAIMS, *LANGUAGE, *HOME, *SETTINGS],
+    'this': [*SIGN_IN, *PLAIN, *SOUND, *HDR, *CLAIMS],
 }[os.environ.get('WALK', 'this')]
 # The copy for everyone: STEPS = [*SIGN_IN, *PLAIN, *EVERYONE]
 # From the last test by its own card: STEPS = [*SIGN_IN, *UPGRADE, *BARE]
