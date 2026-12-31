@@ -206,7 +206,7 @@ class _KidsHomeScreenState extends State<KidsHomeScreen> with RouteAware {
         body: NavigationLayout(
           activeRoute: Destinations.home,
           child: data == null
-              ? const Center(child: EmbxSpinner())
+              ? const PageSpinner()
               : _withInitialFocus(
                   SafeArea(
                     child: LayoutBuilder(

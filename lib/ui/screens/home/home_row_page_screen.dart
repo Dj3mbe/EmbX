@@ -279,9 +279,7 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
     final l10n = AppLocalizations.of(context);
     final error = _error;
     if (_titles == null && error == null) {
-      return const Center(
-        child: SizedBox.square(dimension: 40, child: EmbxSpinner()),
-      );
+      return const PageSpinner();
     }
     return Center(
       child: Column(

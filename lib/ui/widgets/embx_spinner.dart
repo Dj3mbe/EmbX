@@ -4,6 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart' show AppColorScheme;
 
+import '../../util/platform_detection.dart';
+
 /// EmbX's one loading spinner, in the theme's accent: BK's, which is Compose
 /// Material 3's CircularProgressIndicator. Takes its box's size, 36 where the
 /// box leaves it free.
@@ -88,6 +90,23 @@ class _EmbxSpinnerState extends State<EmbxSpinner>
         ? lerpDouble(shortest, longest, progress * 2)!
         : lerpDouble(longest, shortest, shrink.transform(progress * 2 - 1))!,
   );
+}
+
+/// The spinner of a page that is still loading: on a TV the size of the
+/// player's.
+class PageSpinner extends StatelessWidget {
+  const PageSpinner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tv = PlatformDetection.isTV;
+    return Center(
+      child: SizedBox.square(
+        dimension: tv ? 77 : 40,
+        child: EmbxSpinner(strokeWidth: tv ? 5 : 4),
+      ),
+    );
+  }
 }
 
 /// Moves the arc by its angle instead of turning the canvas, inside a clip, so

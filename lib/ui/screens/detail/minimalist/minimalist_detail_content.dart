@@ -21,6 +21,7 @@ import '../../../../preference/user_preferences.dart';
 import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../navigation/playback_launcher.dart';
+import '../../../widgets/corner_picture.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
 import '../../../widgets/navigation_layout.dart';
@@ -336,17 +337,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        _buildBackdrop(true),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0xE6000000), Color(0x00000000)],
-              stops: [0.25, 0.75],
-            ),
-          ),
-        ),
+        _buildCornerBackdrop(item),
         DetailHold(
           child: _behindSections(PcScrollbar.wrap(
             context,
@@ -1347,18 +1338,41 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   /// backdrop all the way out. Minimalist puts the title and buttons straight
   /// on the picture, so the darkening keeps a floor: at the bottom of the
   /// slider the screen is still readable rather than merely bright.
+  /// EmbX's picture, in the corner as BK's: beside the text and above the
+  /// episodes, wherever the face in it is. Darkened only by the viewer's own
+  /// setting.
+  Widget _buildCornerBackdrop(AggregatedItem item) {
+    _loadCleanBackdrop(item);
+    _loadRatings(item);
+    final shade = detailBackdropAmount(widget.prefs) / 25 * 0.5;
+    return RepaintBoundary(
+      child: ColoredBox(
+        color: Colors.black,
+        child: CornerPicture(
+          fade: CornerFade.title,
+          page: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DetailBackdropImage(
+                // Until TMDB has answered there is no picture rather than the
+                // server's, so its overlay never flashes up first.
+                url:
+                    _cleanUrl ?? (_cleanResolved ? _serverBackdrop(item) : null),
+                prefs: widget.prefs,
+              ),
+              if (shade > 0)
+                ColoredBox(color: Colors.black.withValues(alpha: shade)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBackdrop(bool landscape) {
     final item = _vm.item;
-    if (widget.embx && item != null) {
-      _loadCleanBackdrop(item);
-      _loadRatings(item);
-    }
-    // Until TMDB has answered, EmbX shows no backdrop rather than the
-    // server's, so the overlay never flashes up first.
-    final serverBackdrop = item == null ? null : _serverBackdrop(item);
-    final ownBackdrop = !widget.embx
-        ? serverBackdrop
-        : (_cleanUrl ?? (_cleanResolved ? serverBackdrop : null));
+    final ownBackdrop = item == null ? null : _serverBackdrop(item);
 
     const minAlpha = 0.35;
     const maxAlpha = 0.85;
@@ -1370,15 +1384,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       child: ValueListenableBuilder<String?>(
         valueListenable: widget.backdropUrl,
         builder: (context, value, _) {
-          // EmbX keeps one backdrop, the clean one, rather than the
-          // shuffle through the server's, which can carry overlays.
-          final url = widget.embx ? ownBackdrop : value ?? ownBackdrop;
           return Stack(
             fit: StackFit.expand,
             children: [
               ColoredBox(color: AppColorScheme.background),
               DetailBackdropImage(
-                url: url,
+                url: value ?? ownBackdrop,
                 prefs: widget.prefs,
                 alignment: landscape
                     ? Alignment.centerRight

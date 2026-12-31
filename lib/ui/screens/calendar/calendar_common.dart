@@ -369,7 +369,7 @@ Widget? calendarStateView(
   required String emptyText,
 }) {
   if (c.loading) {
-    return const Center(child: EmbxSpinner());
+    return const PageSpinner();
   }
   final problem = c.problem;
   if (problem != null) {

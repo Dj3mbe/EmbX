@@ -492,7 +492,7 @@ class _EmbxPersonContentState extends State<EmbxPersonContent>
                 color: AppColorScheme.onSurface.withValues(alpha: 0.6),
               ),
             )
-          : const SizedBox.square(dimension: 40, child: EmbxSpinner()),
+          : const PageSpinner(),
     ),
   );
 

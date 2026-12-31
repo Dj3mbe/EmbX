@@ -898,9 +898,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
   Widget _buildBody(BuildContext context) {
     return switch (_viewModel.state) {
       ItemDetailState.loading when _screen == DetailScreen.embxPerson =>
-        const Center(
-          child: SizedBox.square(dimension: 48, child: EmbxSpinner()),
-        ),
+        const PageSpinner(),
       ItemDetailState.loading => DetailScreenSkeleton(
         style: _screen.skeletonStyle,
         prefs: _prefs,

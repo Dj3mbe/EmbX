@@ -448,9 +448,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
     if ([for (var i = 0; i < 7; i++) i].any(_hasCards)) {
       message = null;
     } else if (loading) {
-      message = Center(
-        child: EmbxSpinner(),
-      );
+      message = const PageSpinner();
     } else if (_calendar.failed) {
       message = _buildFailed(l10n);
     } else if (_calendar.followsNothing) {

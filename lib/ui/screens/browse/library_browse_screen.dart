@@ -1588,9 +1588,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           Positioned.fill(
             child: Container(
               color: Colors.black45,
-              child: Center(
-                child: EmbxSpinner(),
-              ),
+              child: const PageSpinner(),
             ),
           ),
         content,

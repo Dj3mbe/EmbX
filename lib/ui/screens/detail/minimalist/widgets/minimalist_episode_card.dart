@@ -207,17 +207,9 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                               fontSize: 13,
                             ),
                           ),
-                        if (episode.isPlayed && widget.embx) ...[
+                        if (episode.isPlayed && widget.embx)
                           const ColoredBox(color: Color(0x59000000)),
-                          Positioned(
-                            right: _WatchedCheck.inset(thumbHeight),
-                            top: _WatchedCheck.inset(thumbHeight),
-                            child: _WatchedCheck(
-                              diameter: _WatchedCheck.diameterFor(thumbHeight),
-                            ),
-                          ),
-                        ]
-                        else if (episode.isPlayed)
+                        if (episode.isPlayed)
                           const Positioned(
                             right: 8,
                             top: 8,
@@ -384,70 +376,6 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
       ),
     ),
   );
-}
-
-/// BK's watched mark on an episode still: a green disc with a black check
-/// over a dimmed still. BK sizes it from the still's height (a quarter of it,
-/// 12 to 15 dp) and insets it by 4.5% of the still; BK's dp times 1.2 here.
-class _WatchedCheck extends StatelessWidget {
-  const _WatchedCheck({required this.diameter});
-
-  final double diameter;
-
-  static const _scale = 1.2;
-
-  static double diameterFor(double stillHeight) =>
-      (stillHeight / _scale * 0.25).round().clamp(24, 30) / 2 * _scale;
-
-  static double inset(double stillHeight) =>
-      (stillHeight / _scale * 0.09).round().clamp(8, 12) / 2 * _scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: diameter,
-      child: const CustomPaint(painter: _WatchedCheckPainter()),
-    );
-  }
-}
-
-class _WatchedCheckPainter extends CustomPainter {
-  const _WatchedCheckPainter();
-
-  static const _disc = Color(0xFF00BC7D);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = size.width / 2;
-    final center = Offset(radius, radius);
-    canvas.drawCircle(
-      center.translate(0, 1),
-      radius,
-      Paint()
-        ..color = const Color(0x66000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-    );
-    canvas.drawCircle(center, radius, Paint()..color = _disc);
-    // Lucide's Check (M20 6 9 17l-5-5) at 70% of the disc.
-    final box = size.width * 0.70;
-    final grid = box / 24;
-    final origin = center - Offset(box / 2, box / 2);
-    canvas.drawPath(
-      Path()
-        ..moveTo(origin.dx + 20 * grid, origin.dy + 6 * grid)
-        ..lineTo(origin.dx + 9 * grid, origin.dy + 17 * grid)
-        ..lineTo(origin.dx + 4 * grid, origin.dy + 12 * grid),
-      Paint()
-        ..color = Colors.black
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.25 * grid
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_WatchedCheckPainter oldDelegate) => false;
 }
 
 class _StillBadge extends StatelessWidget {

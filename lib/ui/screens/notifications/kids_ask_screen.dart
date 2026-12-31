@@ -67,7 +67,7 @@ class _KidsAskScreenState extends State<KidsAskScreen> {
                 future: _load,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(child: EmbxSpinner());
+                    return const PageSpinner();
                   }
                   final state =
                       _answered ?? snapshot.data ?? KidsAskState.ended;

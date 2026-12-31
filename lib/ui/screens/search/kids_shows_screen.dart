@@ -128,7 +128,7 @@ class _KidsShowsScreenState extends State<KidsShowsScreen> {
       future: _shows,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: EmbxSpinner());
+          return const PageSpinner();
         }
         final shows = snapshot.data ?? const <AggregatedItem>[];
         if (shows.isEmpty) {

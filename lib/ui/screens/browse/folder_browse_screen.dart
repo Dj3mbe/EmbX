@@ -421,7 +421,7 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
               });
             }
             if (index >= _vm.items.length) {
-              return const Center(child: EmbxSpinner());
+              return const PageSpinner();
             }
             final item = _vm.items[index];
             final isFolder = _vm.isNavigableFolder(item);
