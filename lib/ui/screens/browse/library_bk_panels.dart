@@ -334,7 +334,7 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
     final fill = _focused
         ? AppColorScheme.buttonFocused
         : widget.selected
-        ? AppColorScheme.selected
+        ? AppColorScheme.selectedFill
         : Colors.white.withValues(alpha: widget.active ? 0.22 : 0.08);
     final ink = _focused
         ? readableOnFocusFill(fill)
@@ -359,6 +359,9 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9.6),
             decoration: BoxDecoration(
               color: fill,
+              gradient: widget.selected && !_focused
+                  ? AppColorScheme.selectedShine
+                  : null,
               borderRadius: BorderRadius.circular(999),
             ),
             // Over the pill: in the decoration its width would add to the

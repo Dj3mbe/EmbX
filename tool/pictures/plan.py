@@ -244,6 +244,26 @@ if want('phone', 'library'): library('phone-tablet', (1560, 1300)); search('phon
 if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)
     player('phone-tablet', {'Turn': (2149, 1528)}); back()
+def picked(name, **look):
+    """What is drawn in the Selected colour: a library's page buttons, the picked letter, a person's buttons and the saved avatar's tick."""
+    down, right, left, ok, up = ('KEYCODE_DPAD_' + k for k in ('DOWN', 'RIGHT', 'LEFT', 'CENTER', 'UP'))
+    look = {f'embx_selected_{k}': v for k, v in look.items()}
+    start('tv', '1920x1080', 320, prefs={**look, 'library_sort_by_6': 'name'})
+    for route, title in (('/library/4?name=Movies&kind=movies', 'movies'), ('/library/7756?name=TV%20Shows&kind=tvshows', 'tvshows')):
+        page(route, f'{name}-{title}-recommended')
+        if tap('Browse', 'text'): time.sleep(3); shot(f'{name}-{title}-browse')
+        do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
+    page('/library/6?name=Every%20Movie%20There%20Is', f'{name}-letters')
+    key(down); key(right, 12); key(down, 3); key(ok); time.sleep(3); key(left); key(right, 12); shot(f'{name}-letter-picked')
+    do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
+    page('/item/301', f'{name}-person'); key(down, 2); shot(f'{name}-person-down'); back()
+    page('/settings', f'{name}-settings')
+    if tap('Appearance', 'text') and tap('Change Avatar', 'text'):
+        time.sleep(2); key(right); key(ok); time.sleep(2); key(right, 2); time.sleep(1); shot(f'{name}-avatars')
+if want('selected'):
+    picked('tv-white', color='white')
+    picked('tv-navy', color='navy')
+    picked('tv-white-solid', color='white', glass=False)
 start('tv', '1920x1080', 320)
 shot('tv-home')
 def row(name):
