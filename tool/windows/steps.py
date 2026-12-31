@@ -209,6 +209,7 @@ STEPS = {
     'everyone': [*SIGN_IN, *PLAIN, *EVERYONE],
     'moves': [*SIGN_IN, *PLAIN, *moves('1.0.226', ('github', {'embx-windows': '1.0.244'})), ('github', None)],
     'live': [*SIGN_IN, *PLAIN, *moves('1.0.226')],
+    'update': [*SIGN_IN, *PLAIN, *moves('1.0.241')],
     'lab': [*MISSING, *BAR, *LANGUAGE, *HOME, *SETTINGS],
     'last': [*SIGN_IN, *PLAIN, *SOUND],
     'hdr': [*SIGN_IN, *PLAIN, *HDR, *CLAIMS],

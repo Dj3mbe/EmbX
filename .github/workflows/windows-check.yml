@@ -18,24 +18,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Home opened over and over.
+        # The newest test, and the last one updating itself to it.
         include:
-          - name: starts 1
+          - name: looks
+            walk: looks
+            run: '53025292302'
+            file: windows-exe
+          - name: films
+            walk: films
+            run: '53025292302'
+            file: windows-exe
+          - name: starts
             walk: starts
-            run: '53017323363'
-            file: windows-everyone
-          - name: starts 2
-            walk: starts
-            run: '53017323363'
-            file: windows-everyone
-          - name: starts 3
-            walk: starts
-            run: '53017323363'
-            file: windows-everyone
-          - name: starts 4
-            walk: starts
-            run: '53017323363'
-            file: windows-everyone
+            run: '53025292302'
+            file: windows-exe
+          - name: update
+            walk: update
+            run: '52968958723'
+            file: windows-exe
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
