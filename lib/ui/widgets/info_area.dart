@@ -12,12 +12,16 @@ import '../../data/services/title_handover.dart';
 import '../../data/utils/video_range_label.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
+import '../../preference/detail_section_layout.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/audio_labels.dart';
+import '../../util/image_fetch_priority.dart';
 import '../../util/overview_text.dart';
 import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
+import '../screens/detail/detail_logo.dart';
+import 'offline_aware_image.dart';
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 const _myMediaSummarySeparator = ' \u2022 ';
@@ -662,10 +666,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: box(880)),
-          child: HeroTitle(
-            heroTitle(item),
-            shrinkLong: widget.shrinkLongTitle,
-          ),
+          child: _title(item, box),
         ),
         SizedBox(height: box(10)),
         _metaLine(item, details?.officialRating ?? item.officialRating, l10n, box),
@@ -725,7 +726,58 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
   }
 
-  /// The age rating, then [heroFacts].
+  /// On a TV the title's own artwork, where the server has it.
+  Widget _title(AggregatedItem item, double Function(double) box) {
+    final text = HeroTitle(
+      heroTitle(item),
+      shrinkLong: widget.shrinkLongTitle,
+    );
+    if (!PlatformDetection.isTV) return text;
+    final logo = detailLogoRef(
+      item,
+      DetailSectionVisibility.of(_prefs),
+      seriesLogoFor: const {'Episode'},
+    );
+    if (logo == null) return text;
+    final factory = GetIt.instance<MediaServerClientFactory>();
+    final client =
+        factory.getClientIfExists(item.serverId) ?? factory.getActiveClient();
+    final url = client.imageApi.getLogoImageUrl(
+      logo.id,
+      maxWidth: 700,
+      tag: logo.tag,
+    );
+    final height = box(150);
+    final width = box(620);
+    return SizedBox(
+      height: height,
+      width: width,
+      child: Image(
+        image: offlineAwareImageProvider(
+          url,
+          headers: artworkFetchHeaders(url, ImageFetchPriority.high),
+        ),
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomLeft,
+        errorBuilder: (_, _, _) =>
+            Align(alignment: Alignment.bottomLeft, child: text),
+      ),
+    );
+  }
+
+  /// When a started title would finish if resumed now, on a TV.
+  String? _endsAt(AggregatedItem item) {
+    final left = PlatformDetection.isTV ? _timeLeft(item) : null;
+    if (left == null) return null;
+    return formatPlaybackEndsAt(
+      context,
+      position: Duration.zero,
+      duration: left,
+      use24Hour: _prefs.get(UserPreferences.use24HourClock),
+    );
+  }
+
+  /// The age rating, then [heroFacts] and the end time.
   Widget _metaLine(
     AggregatedItem item,
     String? rating,
@@ -740,7 +792,10 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
         ],
         Flexible(
           child: Text(
-            heroFacts(item, l10n, summary: _metadataSummary).join(' · '),
+            [
+              ...heroFacts(item, l10n, summary: _metadataSummary),
+              ?_endsAt(item),
+            ].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
