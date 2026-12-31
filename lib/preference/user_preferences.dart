@@ -3139,7 +3139,10 @@ class UserPreferences extends ChangeNotifier {
 
   static final audioPassthroughMode = EnumPreference(
     key: 'pref_audio_passthrough_mode',
-    defaultValue: AudioPassthroughMode.auto,
+    // Nothing on Windows says what the receiver takes, so it's a choice there.
+    defaultValue: PlatformDetection.isWindows
+        ? AudioPassthroughMode.disabled
+        : AudioPassthroughMode.auto,
     values: AudioPassthroughMode.values,
   );
 

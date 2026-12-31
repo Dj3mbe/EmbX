@@ -244,6 +244,18 @@ class MediaKitPlayerBackend extends PlayerBackend
     };
   }
 
+  /// An explicit downmix wins over any channel cap. Passthrough streams skip
+  /// the mpv mixer entirely, so they stay unaffected.
+  @visibleForTesting
+  static String audioChannelsFor(UserPreferences prefs) {
+    final maxChannels = prefs.get(UserPreferences.maxAudioChannels);
+    return prefs.get(UserPreferences.downmixToStereo)
+        ? 'stereo'
+        : (maxChannels == 0 || _passthroughActive(prefs))
+        ? (PlatformDetection.isIOS ? 'stereo' : 'auto')
+        : _mpvAudioChannelsLayout(maxChannels);
+  }
+
   static bool _passthroughActive(UserPreferences prefs) {
     return passthroughCodecsFromSet(
       passthroughCodecsFor(prefs),
@@ -874,15 +886,7 @@ class MediaKitPlayerBackend extends PlayerBackend
       // and every server-index mapping in this file skips it by codec.
       _nativeSetProperty(platform, 'sub-create-cc-track', 'yes');
 
-      final maxChannels = prefs.get(UserPreferences.maxAudioChannels);
-      // An explicit downmix wins over any channel cap. Passthrough streams
-      // skip the mpv mixer entirely, so they stay unaffected.
-      final audioChannelsLayout = prefs.get(UserPreferences.downmixToStereo)
-          ? 'stereo'
-          : (maxChannels == 0 || _passthroughActive(prefs))
-          ? (PlatformDetection.isIOS ? 'stereo' : 'auto')
-          : _mpvAudioChannelsLayout(maxChannels);
-      _nativeSetProperty(platform, 'audio-channels', audioChannelsLayout);
+      _nativeSetProperty(platform, 'audio-channels', audioChannelsFor(prefs));
 
       if (PlatformDetection.isAndroid && PlatformDetection.isTV) {
         // Prefer AudioTrack + preloaded scaletempo2 for stable TV speed changes.
@@ -2208,6 +2212,7 @@ class MediaKitPlayerBackend extends PlayerBackend
     Set<PassthroughCodec> codecs, {
     required bool downmixToStereo,
     required bool includeAudioExclusive,
+    bool keepSharedOutput = false,
   }) {
     final names = passthroughCodecsFromSet(
       codecs,
@@ -2216,7 +2221,9 @@ class MediaKitPlayerBackend extends PlayerBackend
 
     final properties = <String, String>{'audio-spdif': names.join(',')};
     if (includeAudioExclusive) {
-      properties['audio-exclusive'] = names.isNotEmpty ? 'yes' : 'no';
+      properties['audio-exclusive'] = names.isNotEmpty && !keepSharedOutput
+          ? 'yes'
+          : 'no';
     }
     return properties;
   }
@@ -2228,12 +2235,17 @@ class MediaKitPlayerBackend extends PlayerBackend
 
     try {
       final native = _player.platform as NativePlayer;
+      if (PlatformDetection.isPc) await _applyAudioChannels(native);
       final properties = passthroughMpvPropertiesFromSet(
         passthroughCodecsFor(_prefs),
         downmixToStereo: _prefs.get(UserPreferences.downmixToStereo),
-        // Windows needs exclusive mode to bitstream. PipeWire can't link an
-        // exclusive stream while anything else plays, so Linux goes silent.
+        // PipeWire can't link an exclusive stream while anything else plays,
+        // so Linux goes silent.
         includeAudioExclusive: PlatformDetection.isWindows,
+        // mpv takes exclusive mode for a bitstream by itself. Asking for it
+        // here would hold a track it decodes to exclusive mode too, so sound
+        // the receiver refuses had nothing safe to fall back on.
+        keepSharedOutput: PlatformDetection.isPc,
       );
 
       if (mapEquals(_appliedAudioPassthroughProperties, properties)) {
@@ -2273,6 +2285,17 @@ class MediaKitPlayerBackend extends PlayerBackend
       // The new setting can be just as silent, so check it again.
       unawaited(_applyLinuxPassthroughFallbackIfNeeded(_playbackGeneration));
     } catch (_) {}
+  }
+
+  String? _appliedAudioChannels;
+
+  /// The player outlives a trip to Settings, so a downmix or channel limit set
+  /// there goes in here rather than at the next start of the app.
+  Future<void> _applyAudioChannels(NativePlayer native) async {
+    final channels = audioChannelsFor(_prefs);
+    if (_appliedAudioChannels == channels) return;
+    await _nativeSetProperty(native, 'audio-channels', channels);
+    _appliedAudioChannels = channels;
   }
 
   /// Sizes the video texture to the crop, and on desktop to no more than the
