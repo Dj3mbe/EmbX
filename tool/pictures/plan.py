@@ -272,8 +272,8 @@ def row(name):
         time.sleep(3); sh('input keyevent KEYCODE_DPAD_RIGHT'); time.sleep(3); shot(f'{name}-right-{n}')
     sh('input keyevent KEYCODE_DPAD_DOWN'); time.sleep(4); shot(f'{name}-down')
 row('tv-home'); do('go', route='/home'); time.sleep(1); do('settle', seconds=6); exit_box('tv')
-for key, title, kind in (('7', 'Movies', 'movies'), ('8', 'TV%20Shows', 'tvshows')):
-    page(f'/library/{key}?name={title}%20(Non-English)&kind={kind}', f'tv-{kind}'); row(f'tv-{kind}'); back()
+for library_id, title, kind in (('7', 'Movies', 'movies'), ('8', 'TV%20Shows', 'tvshows')):
+    page(f'/library/{library_id}?name={title}%20(Non-English)&kind={kind}', f'tv-{kind}'); row(f'tv-{kind}'); back()
 page('/search?query=lan', 'tv-search'); back()
 page('/item/101', 'tv-movie-bright'); back()
 page('/item/103', 'tv-movie-dark'); back()
