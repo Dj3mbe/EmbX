@@ -80,6 +80,7 @@ for i, n, c in VIEWS:
 add({'Id': '6', 'Name': 'Every Movie There Is', 'Type': 'CollectionFolder', 'CollectionType': 'movies', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
 # The one library that filters by language, over the same films as Movies.
 add({'Id': '7', 'Name': 'Movies (Non-English)', 'Type': 'CollectionFolder', 'CollectionType': 'movies', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
+add({'Id': '8', 'Name': 'TV Shows (Non-English)', 'Type': 'CollectionFolder', 'CollectionType': 'tvshows', 'IsFolder': True, 'ImageTags': {}, 'BackdropImageTags': [], 'PrimaryImageAspectRatio': 1.7778})
 LANGUAGES = ['fre', 'jpn', 'kor', 'spa']
 BIG = {}
 for n in range(3000):
@@ -103,7 +104,7 @@ def page(l, start=0, limit=None): return {'Items': l[start:start + limit] if lim
 def query(q):
     g = lambda k: q.get(k.lower(), [''])[0]
     if g('ids'): return [ITEMS[i] for i in g('ids').split(',') if i in ITEMS]
-    parent, types = '4' if g('parentid') == '7' else g('parentid'), [t for t in g('includeitemtypes').split(',') if t]
+    parent, types = {'7': '4', '8': '7756'}.get(g('parentid'), g('parentid')), [t for t in g('includeitemtypes').split(',') if t]
     l = list((BIG if parent == '6' else ITEMS).values())
     if parent in MEMBERS: l = [ITEMS[i] for i in MEMBERS[parent]]
     elif parent:
