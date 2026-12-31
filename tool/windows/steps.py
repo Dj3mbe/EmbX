@@ -160,7 +160,7 @@ CLAIMS = [
     *advanced('Video & Decoding'), ('press', 'My screen is not HDR'), ('wait', 2), ('press', 'Auto HDR Switching'), ('wait', 2), ('show', 'the choices'), ('press', 'Always'), ('wait', 2), ('hdr', 0), *opens('winter', 14), ('hdr',), *measured('HDR turned on by the film'), *leave(), ('hdr',),
     *opens('last train'), ('hdr',), *leave(), ('reopen',), ('wait', 10), *PLAIN, *opens('winter', 14), ('show', 'the real screen, asked to turn HDR on'), SPOTS, *leave(), ('forget', 'auto_hdr'), ('wait', 8), *PLAIN,
 ]
-LANGUAGE = [*HOME, ('press', 'Movies'), ('wait', 2), ('press', 'Movies (Non-English)'), ('wait', 6), ('press', 'Browse'), ('wait', 5), ('press', 'Filter'), ('wait', 2), ('show', 'the filters'), ('press', 'Audio Language'), ('wait', 3), ('show', 'the languages'), ('press', 'Korean'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 3), ('show', 'Korean films')]
+LANGUAGE = [*HOME, ('press', 'Movies'), ('wait', 2), ('move', .5, .6), ('wait', 1), ('show', 'the libraries'), ('press', 'Movies (Non-English)'), ('wait', 6), ('press', 'Browse'), ('wait', 5), ('press', 'Filter'), ('wait', 2), ('show', 'the filters'), ('press', 'Audio Language'), ('wait', 3), ('show', 'the languages'), ('press', 'Korean'), ('wait', 3), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 3), ('show', 'Korean films')]
 # What came in from the TV: Continue Watching when Next Up fails and when it's
 # late, the progress bar with its marks, the menu rows and the ring on a card.
 MISSING = [

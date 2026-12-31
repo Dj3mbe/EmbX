@@ -2257,14 +2257,6 @@ class _LibraryPanel extends StatelessWidget {
           color: const Color(0xF2121216),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColorScheme.accent, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: AppColorScheme.accent.withValues(alpha: 0.7),
-              blurRadius: 40,
-              spreadRadius: 4,
-              blurStyle: BlurStyle.outer,
-            ),
-          ],
         ),
         child: IntrinsicWidth(
           child: Column(
@@ -2510,13 +2502,16 @@ class _ToolbarLibraryLabelButtonState
   Widget build(BuildContext context) {
     final isLeanback = PlatformDetection.useLeanbackUi;
     final active = _focused || _hovered;
+    final pointed =
+        PlatformDetection.isPc &&
+        _hovered &&
+        InputModeTracker.pointerIsLive(context);
     final Color bgColor;
     final Color fgColor;
     if (isLeanback) {
-      bgColor = _focused || (PlatformDetection.isPc && _hovered)
-          ? AppColorScheme.accent.withValues(alpha: 0.45)
-          : Colors.transparent;
-      fgColor = Colors.white;
+      final lit = _focused || pointed;
+      bgColor = lit ? AppColorScheme.accent : Colors.transparent;
+      fgColor = lit ? AppColorScheme.onAccent : Colors.white;
     } else {
       final focusColor = Color(
         _prefs.get(UserPreferences.focusColor).colorValue,
@@ -2530,6 +2525,8 @@ class _ToolbarLibraryLabelButtonState
     }
 
     final hoverEnabled = !isLeanback || PlatformDetection.isPc;
+    final showFocus =
+        InputModeTracker.showFocusVisuals(context, _focused) || pointed;
     return MouseRegion(
       cursor: PlatformDetection.isPc
           ? SystemMouseCursors.click
@@ -2599,17 +2596,16 @@ class _ToolbarLibraryLabelButtonState
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: widget.isOpen
+                    color: showFocus
+                        ? AppColorScheme.accent
+                        : widget.isOpen
                         ? AppColorScheme.selectedFill
-                        : InputModeTracker.showFocusVisuals(context, _focused) ||
-                              (PlatformDetection.isPc && _hovered)
-                        ? AppColorScheme.accent.withValues(alpha: 0.45)
                         : Colors.transparent,
-                    gradient: widget.isOpen
+                    gradient: widget.isOpen && !showFocus
                         ? AppColorScheme.selectedShine
                         : null,
                     border: Border.all(
-                      color: InputModeTracker.showFocusVisuals(context, _focused)
+                      color: showFocus
                           ? AppColorScheme.accent
                           : Colors.transparent,
                       width: 2.5,
@@ -2621,7 +2617,9 @@ class _ToolbarLibraryLabelButtonState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: widget.isOpen
+                      color: showFocus
+                          ? AppColorScheme.onAccent
+                          : widget.isOpen
                           ? AppColorScheme.selectedContent
                           : Colors.white,
                       fontSize: 15,
