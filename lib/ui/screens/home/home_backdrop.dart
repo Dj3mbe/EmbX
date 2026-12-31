@@ -98,7 +98,12 @@ class HomeBackdrop extends StatelessWidget {
   /// fade in.
   Widget _corner(Widget backdrop) {
     Widget edge(Alignment start, Alignment end, double clearFrom) {
-      final fade = AppColorScheme.background;
+      // The Glass theme's background is see-through, and the picture would show
+      // through it as a line along its edge.
+      final fade = Color.alphaBlend(
+        AppColorScheme.background,
+        GlassBackdrop.middle,
+      );
       return BakedGradient(
         gradient: LinearGradient(
           begin: start,

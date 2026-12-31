@@ -7,6 +7,9 @@ class GlassBackdrop extends StatefulWidget {
 
   final bool animated;
 
+  /// The colour across the middle of the screen in the single gradient form.
+  static const middle = Color(0xFF0B0F17);
+
   @override
   State<GlassBackdrop> createState() => _GlassBackdropState();
 }
@@ -90,7 +93,7 @@ class _GlassBackdropState extends State<GlassBackdrop>
               stops: [0.0, 0.55, 1.0],
               colors: [
                 Color(0xFF16395E),
-                Color(0xFF0B0F17),
+                GlassBackdrop.middle,
                 Color(0xFF241E42),
               ],
             ),
