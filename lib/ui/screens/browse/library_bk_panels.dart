@@ -468,7 +468,7 @@ class _SortPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _MonoHeader(
+                _PanelHeader(
                   l10n.sortBy.toUpperCase(),
                   padding: const EdgeInsets.fromLTRB(12, 4.8, 0, 7.2),
                 ),
@@ -546,7 +546,7 @@ Future<void> showLibraryPosterSizePanel(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _MonoHeader(
+            _PanelHeader(
               title.toUpperCase(),
               padding: const EdgeInsets.fromLTRB(12, 4.8, 0, 7.2),
             ),
@@ -924,7 +924,7 @@ class _FilterPanelState extends State<_FilterPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _MonoHeader(
+                  _PanelHeader(
                     (open == null ? l10n.libraryFilterBy : l10n.libraryFilter)
                         .toUpperCase(),
                   ),
@@ -998,7 +998,7 @@ class _FilterPanelState extends State<_FilterPanel> {
             ],
           ),
         ),
-      _MonoHeader(
+      _PanelHeader(
         l10n.homeRowOptions.toUpperCase(),
         padding: const EdgeInsets.fromLTRB(14.4, 16.8, 0, 4.8),
       ),
@@ -1212,8 +1212,8 @@ class _PanelChrome extends StatelessWidget {
   }
 }
 
-class _MonoHeader extends StatelessWidget {
-  const _MonoHeader(this.text, {this.padding = EdgeInsets.zero});
+class _PanelHeader extends StatelessWidget {
+  const _PanelHeader(this.text, {this.padding = EdgeInsets.zero});
 
   final String text;
   final EdgeInsets padding;
@@ -1224,7 +1224,6 @@ class _MonoHeader extends StatelessWidget {
     child: Text(
       text,
       style: const TextStyle(
-        fontFamily: 'monospace',
         fontSize: 16.8,
         height: 21.6 / 16.8,
         letterSpacing: 2.4,

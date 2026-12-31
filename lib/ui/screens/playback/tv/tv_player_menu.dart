@@ -584,6 +584,10 @@ class _TvMenuRowState extends State<TvMenuRow> {
             decoration: BoxDecoration(
               color: background,
               borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
+            ),
+            // Drawn over the row: a border takes room and would move the rows.
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
               border: focused
                   ? Border.all(
                       color: AppColorScheme.accent,

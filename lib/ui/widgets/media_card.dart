@@ -865,10 +865,22 @@ class _CardImage extends StatelessWidget {
             ? Colors.white
             : Theme.of(context).colorScheme.primary);
     final borders = ThemeRegistry.active.borders;
-    final showGlow =
-        showBorder &&
-        borders.focusGlow.isNotEmpty &&
-        AppColorScheme.cardFocusGlow;
+    final themeGlow =
+        borders.focusGlow.isNotEmpty && AppColorScheme.cardFocusGlow;
+    final glow = !showBorder
+        ? null
+        : themeGlow
+        ? borders.focusGlow
+        : PlatformDetection.isTV
+        ? [
+            BoxShadow(
+              color: borderColor.withValues(alpha: 0.8),
+              blurRadius: 16,
+              spreadRadius: 1,
+              blurStyle: BlurStyle.outer,
+            ),
+          ]
+        : null;
 
     return AspectRatio(
       aspectRatio: aspectRatio,
@@ -876,7 +888,7 @@ class _CardImage extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (showGlow)
+          if (glow != null)
             Positioned(
               top: -_focusRingInset,
               bottom: -_focusRingInset,
@@ -889,7 +901,7 @@ class _CardImage extends StatelessWidget {
                         ? AppRadius.circular(radius + _focusRingInset)
                         : borders.cardRadius +
                               AppRadius.circular(_focusRingInset),
-                    boxShadow: borders.focusGlow,
+                    boxShadow: glow,
                   ),
                 ),
               ),
