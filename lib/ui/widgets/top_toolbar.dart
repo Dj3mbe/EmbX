@@ -30,6 +30,7 @@ import '../navigation/destinations.dart';
 import '../navigation/library_route.dart';
 import '../navigation/home_refresh_bus.dart';
 import '../navigation/route_lifecycle_observer.dart';
+import '../theme/focus_foreground.dart';
 import 'downloads_nav_slot.dart';
 import 'expandable_icon_button.dart';
 import 'nav_styles/atlas_panel.dart';
@@ -2511,7 +2512,9 @@ class _ToolbarLibraryLabelButtonState
     if (isLeanback) {
       final lit = _focused || pointed;
       bgColor = lit ? AppColorScheme.accent : Colors.transparent;
-      fgColor = lit ? AppColorScheme.onAccent : Colors.white;
+      fgColor = lit
+          ? readableOnFocusFill(AppColorScheme.accent)
+          : Colors.white;
     } else {
       final focusColor = Color(
         _prefs.get(UserPreferences.focusColor).colorValue,
@@ -2618,7 +2621,7 @@ class _ToolbarLibraryLabelButtonState
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: showFocus
-                          ? AppColorScheme.onAccent
+                          ? readableOnFocusFill(AppColorScheme.accent)
                           : widget.isOpen
                           ? AppColorScheme.selectedContent
                           : Colors.white,
