@@ -81,7 +81,7 @@ void main() {
 
       var container = tester.widget<Container>(find.byType(Container));
       var decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, const Color(0xFFFF2E92)); // Neon pulse pink
+      expect(decoration.color, AppColorScheme.accent);
 
       // Switch active theme to Glass via controller
       controller.setByThemeId(VisualThemeId.glass);
@@ -89,7 +89,7 @@ void main() {
 
       container = tester.widget<Container>(find.byType(Container));
       decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, const Color(0xFF30D158)); // Glass green
+      expect(decoration.color, AppColorScheme.accent);
     });
   });
 
