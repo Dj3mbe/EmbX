@@ -2,6 +2,7 @@
 $1: libmpv-2.dll, $2: a film."""
 import ctypes, sys, time
 
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 library = ctypes.CDLL(sys.argv[1])
 library.mpv_create.restype = ctypes.c_void_p
 library.mpv_get_property_string.restype = ctypes.c_void_p
@@ -18,14 +19,14 @@ class Line(ctypes.Structure): _fields_ = [('prefix', ctypes.c_char_p), ('level',
 def run(name, wanted, then=()):
     print(f'==== {name}: {wanted}', flush=True)
     player = library.mpv_create(); began = time.time()
-    for key, value in {'vo': 'null', 'config': 'no', 'osc': 'no', **wanted}.items(): library.mpv_set_option_string(player, key.encode(), value.encode())
+    for key, value in {'vo': 'null', 'config': 'no', 'osc': 'no', 'load-scripts': 'no', 'ytdl': 'no', **wanted}.items(): library.mpv_set_option_string(player, key.encode(), value.encode())
     library.mpv_request_log_messages(player, b'v'); library.mpv_initialize(player); library.mpv_command_string(player, f'loadfile "{sys.argv[2]}"'.replace('\\', '/').encode())
     steps = [(2, None), *then, (then[-1][0] + 2 if then else 4, None)]
     while steps:
         event = Event.from_address(library.mpv_wait_event(player, .1))
         if event.id == 2:
             line = Line.from_address(event.data)
-            if line.prefix.decode().startswith(('ao', 'cplayer', 'ad', 'af')) and b'Set property' not in line.text and b'option' not in line.text: print(f'  {time.time() - began:4.1f} [{line.prefix.decode()}] {line.text.decode().strip()[:190]}', flush=True)
+            if line.prefix.decode().startswith(('ao', 'cplayer', 'ad', 'af')) and b'Set property' not in line.text and b'option' not in line.text: print(f'  {time.time() - began:4.1f} [{line.prefix.decode()}] {line.text.decode(errors='replace').strip()[:190]}', flush=True)
         if time.time() - began > steps[0][0]:
             _, step = steps.pop(0)
             if step: print(f'  {time.time() - began:4.1f} > {step}', flush=True); library.mpv_command_string(player, step.encode())
