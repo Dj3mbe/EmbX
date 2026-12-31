@@ -770,7 +770,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
     if (_openingTimer != null) return Opacity(opacity: 0, child: text);
     final logo = _logo;
-    if (logo == null) return text;
+    if (logo == null || !HeroLogos.enabled(_prefs)) return text;
     final max = Size(box(680), box(190));
     return SizedBox.fromSize(
       size: max,

@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/clean_backdrop_service.dart';
-import '../../preference/detail_section_layout.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/device_performance.dart';
 import '../../util/image_fetch_priority.dart';
@@ -61,11 +60,13 @@ abstract final class HeroLogos {
   static final _content = <String, Rect>{};
 
   /// Off on a device short on memory: the hero keeps its lettering there.
-  static bool enabled(UserPreferences prefs) =>
+  static bool available(UserPreferences prefs) =>
       PlatformDetection.isTV &&
       prefs.effectiveTmdbApiKey.isNotEmpty &&
-      prefs.resolveDevicePerformanceTier() != DevicePerformanceTier.reduced &&
-      DetailSectionVisibility.of(prefs).shows(DetailSection.logo);
+      prefs.resolveDevicePerformanceTier() != DevicePerformanceTier.reduced;
+
+  static bool enabled(UserPreferences prefs) =>
+      prefs.get(UserPreferences.homeTitleArt) && available(prefs);
 
   /// [item]'s artwork when it can be drawn this frame, else null.
   static HeroLogo? ready(AggregatedItem item) {

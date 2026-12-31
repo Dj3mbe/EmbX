@@ -2012,6 +2012,12 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
+  /// Whether Home shows a title's artwork in place of its name.
+  static final homeTitleArt = Preference(
+    key: 'embx_home_title_art',
+    defaultValue: true,
+  );
+
   /// Whether the player's progress bar is a rainbow and not the accent.
   static final rainbowProgressBar = Preference(
     key: 'embx_rainbow_progress_bar',

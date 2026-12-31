@@ -48,6 +48,7 @@ import '../../../util/app_beta.dart';
 import '../../../util/app_distribution.dart';
 import '../../../util/embx_build.dart';
 import '../../../util/user_image_url.dart';
+import '../../widgets/hero_logos.dart';
 import '../../widgets/embx_spinner.dart';
 import 'avatar_pack_page.dart';
 import '../../widgets/local_avatar_image.dart';

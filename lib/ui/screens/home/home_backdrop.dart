@@ -58,6 +58,10 @@ class HomeBackdrop extends StatelessWidget {
   static Widget topLayout(Widget backdrop) =>
       const HomeBackdrop(blurAmount: 0)._top(backdrop);
 
+  @visibleForTesting
+  static Widget cornerLayout(Widget backdrop) =>
+      const HomeBackdrop(blurAmount: 0)._corner(backdrop);
+
   @override
   Widget build(BuildContext context) {
     final switcher = FullscreenBackdropSwitcher(
@@ -122,7 +126,13 @@ class HomeBackdrop extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            backdrop,
+            // Kept inside the fades: where the box ends partway through a
+            // pixel, both would cover only part of it and the picture would
+            // show through as a line.
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 2),
+              child: backdrop,
+            ),
             edge(Alignment.centerLeft, Alignment.centerRight, 0.68),
             edge(Alignment.bottomCenter, Alignment.topCenter, 0.42),
           ],
