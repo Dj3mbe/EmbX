@@ -348,8 +348,8 @@ abstract final class TvTimelineBandColors {
   static const preview = Color(0xFF00D3F2);
 }
 
-/// BK's timeline bar: a capsule split at chapter starts, the played part in
-/// Paper, segment bands over it, and a white puck only while it has focus.
+/// BK's timeline bar: a capsule split at chapter starts, the played part in a
+/// rainbow, segment marks under it, and a white puck only while it has focus.
 /// Fractions run 0 to 1.
 class TvTimelineBar extends StatelessWidget {
   const TvTimelineBar({
@@ -394,7 +394,6 @@ class TvTimelineBar extends StatelessWidget {
     final trackHeight = scrubbing ? 8.4 : (focused ? 6.0 : 4.8);
     final puck = focused || scrubbing ? 25.0 : 18.0;
     final trackAlpha = scrubbing ? 0.45 : (focused ? 0.32 : 0.22);
-    final bandAlpha = scrubbing || focused ? 0.45 : 0.34;
     return SizedBox(
       height: TvPlayerChrome.timelineHeight,
       child: LayoutBuilder(
@@ -416,14 +415,7 @@ class TvTimelineBar extends StatelessWidget {
                           played: played,
                           buffered: buffered,
                           chapters: chapters,
-                          bands: [
-                            for (final band in bands)
-                              (
-                                start: band.start,
-                                end: band.end,
-                                color: band.color.withValues(alpha: bandAlpha),
-                              ),
-                          ],
+                          bands: bands,
                           trackColor: Colors.white.withValues(
                             alpha: trackAlpha,
                           ),
@@ -516,6 +508,18 @@ class _SegmentedTrackPainter extends CustomPainter {
 
   static const _gap = 2.4;
   static final _bufferedColor = Colors.white.withValues(alpha: 0.20);
+  static const _bandOffset = 2.4;
+  static const _bandHeight = 3.0;
+  static const _rainbow = LinearGradient(
+    colors: [
+      Color(0xFFFF3B30),
+      Color(0xFFFF9500),
+      Color(0xFFFFD60A),
+      Color(0xFF30D158),
+      Color(0xFF0A84FF),
+      Color(0xFFAF52DE),
+    ],
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -527,6 +531,10 @@ class _SegmentedTrackPainter extends CustomPainter {
       for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1]),
     ];
     final paint = Paint();
+    final playedPaint = Paint()
+      ..shader = _rainbow.createShader(
+        Rect.fromLTWH(0, 0, played * width, height),
+      );
     for (var i = 0; i < segments.length; i++) {
       final start = i == 0 ? segments[i].$1 : segments[i].$1 + _gap / 2;
       final end = i == segments.length - 1
@@ -534,23 +542,30 @@ class _SegmentedTrackPainter extends CustomPainter {
           : segments[i].$2 - _gap / 2;
       if (end <= start) continue;
       final rect = RRect.fromLTRBR(start, 0, end, height, radius);
-      void fill(Color color, double untilX, [double? fromX]) {
-        final from = fromX ?? start;
+      void fill(Paint fillPaint, double untilX) {
         final until = untilX.clamp(start, end);
-        if (until <= from) return;
+        if (until <= start) return;
         canvas.save();
-        canvas.clipRect(Rect.fromLTRB(from, 0, until, height));
-        canvas.drawRRect(rect, paint..color = color);
+        canvas.clipRect(Rect.fromLTRB(start, 0, until, height));
+        canvas.drawRRect(rect, fillPaint);
         canvas.restore();
       }
 
       canvas.drawRRect(rect, paint..color = trackColor);
-      fill(_bufferedColor, buffered.clamp(played, 1.0) * width);
-      fill(TvPlayerChrome.paper, played * width);
-      for (final band in bands) {
-        final from = (band.start * width).clamp(start, end);
-        fill(band.color, band.end * width, from);
-      }
+      fill(paint..color = _bufferedColor, buffered.clamp(played, 1.0) * width);
+      fill(playedPaint, played * width);
+    }
+    for (final band in bands) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          band.start * width,
+          height + _bandOffset,
+          band.end * width,
+          height + _bandOffset + _bandHeight,
+          const Radius.circular(_bandHeight / 2),
+        ),
+        paint..color = band.color,
+      );
     }
   }
 
