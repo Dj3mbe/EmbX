@@ -103,8 +103,8 @@ void main() {
   });
 
   testWidgets('the picked letter', (tester) async {
-    final node = FocusNode();
-    addTearDown(node.dispose);
+    // One each time: a node that is moved while focused doesn't report it again.
+    late FocusNode node;
     await inEveryColor(
       tester,
       () => Align(
@@ -112,7 +112,7 @@ void main() {
         child: SizedBox(
           width: LibraryLetterRail.width,
           child: LibraryLetterRail(
-            focusNode: node,
+            focusNode: node = FocusNode(),
             selected: 'B',
             onSelect: (_) {},
             onExit: () {},
@@ -125,6 +125,7 @@ void main() {
         name,
       ),
       ready: () async {
+        addTearDown(node.dispose);
         node.requestFocus();
         await tester.pump();
         await tester.pump();
