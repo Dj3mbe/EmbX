@@ -1,5 +1,5 @@
 """The app's own player library, asked to pass sound through as the app asks it.
-$1: libmpv-2.dll, $2: a film."""
+$1: libmpv-2.dll, $2: a film, $3: what to try."""
 import ctypes, sys, time
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -31,14 +31,18 @@ def run(name, wanted, then=()):
             _, step = steps.pop(0)
             if step: print(f'  {time.time() - began:4.1f} > {step}', flush=True); library.mpv_command_string(player, step.encode())
             said = []
-            for key in ('time-pos', 'audio-pts', 'core-idle', 'current-ao', 'audio-params/format', 'audio-out-params/format', 'pause', 'paused-for-cache', 'aid', 'eof-reached'):
+            for key in ('time-pos', 'audio-pts', 'core-idle', 'current-ao', 'audio-params/format', 'audio-out-params/format', 'audio-out-params/channels', 'pause', 'paused-for-cache', 'aid', 'eof-reached'):
                 found = library.mpv_get_property_string(player, key.encode()); said.append(f"{key}={ctypes.string_at(found).decode() if found else '-'}")
             print(f'  {time.time() - began:4.1f} ' + ' '.join(said), flush=True)
     library.mpv_terminate_destroy(player)
 
 
-run('as it was', {'audio-spdif': 'ac3', 'audio-exclusive': 'yes'})
-run('as it is now', {'audio-spdif': 'ac3', 'audio-exclusive': 'no'})
-run('put right while it plays', {'audio-spdif': 'ac3', 'audio-exclusive': 'no'}, [(2.5, 'set audio-spdif ""'), (2.6, 'set aid no'), (2.7, 'set aid 1')])
-run('only cleared', {'audio-spdif': 'ac3', 'audio-exclusive': 'no'}, [(2.5, 'set audio-spdif ""')])
-run('decoded', {'audio-spdif': '', 'audio-exclusive': 'no'})
+WAYS = {
+    'refused': lambda: (
+        run('left alone', {'audio-spdif': 'ac3'}),
+        run('put right while it plays', {'audio-spdif': 'ac3'}, [(2.5, 'set audio-spdif ""'), (2.6, 'set aid no'), (2.7, 'set aid 1')])),
+    'downmix': lambda: (
+        run('asked for stereo', {'audio-channels': 'stereo'}),
+        run('mixed first', {'audio-channels': 'stereo'}, [(.1, 'af add @embx-downmix:format:channels=stereo'), (4, 'af remove @embx-downmix')])),
+}
+WAYS[sys.argv[3]]()
