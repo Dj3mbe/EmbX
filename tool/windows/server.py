@@ -63,13 +63,19 @@ for item in ITEMS.values():
 
 # Films with a file of their own, and what the server says of it.
 ITEMS_WITH_MARKS = '102'
-OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '109': ('hdr', 'aac', 2, 'HDR10')}
+OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '109': ('hdr', 'aac', 2, 'HDR10'),
+       '107': ('tall', None, 0, None), '112': ('wide', None, 0, None)}
+SUBTITLES = [('eng', 'English', 'srt'), ('ger', 'German', 'ass'), ('spa', 'Spanish', 'PGSSUB'), ('fre', 'French', 'srt')]
 films = "return self.file(VIDEO, 'video/x-matroska')"
 assert code.count(films) == 1
 code = code.replace(films, "return self.file(own(p.split('/')[2]), 'video/x-matroska')")
 code = code.replace(queue, """
 for i, (_, codec, channels, hdr) in OWN.items():
     for s in [ITEMS[i], *ITEMS[i]['MediaSources']]:
+        if not codec:
+            s.pop('DefaultAudioStreamIndex', None); s['MediaStreams'] = [s['MediaStreams'][0]] + [{'Index': n, 'Type': 'Subtitle', 'Codec': kind, 'Language': short, 'DisplayLanguage': name, 'DisplayTitle': f'{name} ({kind.upper()})',
+                'IsTextSubtitleStream': kind != 'PGSSUB', 'SupportsExternalStream': kind != 'PGSSUB', 'IsExternal': False, 'IsDefault': False, 'IsForced': False} for n, (short, name, kind) in enumerate(SUBTITLES, 1)]
+            continue
         picture, sound = s['MediaStreams'][:2]; s['MediaStreams'] = [picture, sound]
         sound.update(Codec=codec, Channels=channels, ChannelLayout='5.1' if channels == 6 else 'stereo', DisplayTitle=f'English {codec.upper()} {"5.1" if channels == 6 else "stereo"} (Default)')
         if hdr: picture.update(Codec='hevc', VideoRange='HDR', VideoRangeType=hdr, BitDepth=10, Profile='Main 10', DisplayTitle='1080p HEVC HDR10', ColorTransfer='smpte2084', ColorPrimaries='bt2020', ColorSpace='bt2020nc')

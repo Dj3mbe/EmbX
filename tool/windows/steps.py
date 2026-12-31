@@ -201,7 +201,24 @@ LOOKS = [
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Show title art'), ('wait', 1), *timeline('the player'),
     *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('press', 'Rainbow Progress Bar'), ('wait', 2), ('show', 'the rainbow on'), ('saved', 'rainbow'), ('key', 'esc'), ('wait', 2), *timeline('the player with the rainbow'),
 ]
+# Subtitles of each kind against the controls. The Beekeeper's Map fills the
+# window, Nine Lanterns has black bars.
+def pick(name): return *on(.68, .91), ('wait', 1.5), ('key', 'enter'), ('wait', 1.5), ('press', name), ('wait', 4)
+def both(name): return ('lines', name, False), ('lines', name, True)
+def kinds(film): return [step for language, kind in (('English', 'text'), ('German', 'styled'), ('Spanish', 'picture')) for step in (*pick(language), *both(f'{film}, {kind}'))]
+SUBTITLES = [
+    *opens('beekeeper'), ('show', 'the film'), *on(.68, .91), ('wait', 1.5), ('show', 'the menu'), ('key', 'enter'), ('wait', 1.5), ('show', 'the tracks'), ('key', 'esc'), ('key', 'esc'), ('wait', 1), *kinds('fills the window'),
+    ('type', 'f'), ('wait', 3), *both('full screen, picture'), *pick('English'), *both('full screen, text'), ('type', 'f'), ('wait', 3),
+    ('client', 1000, 640), ('wait', 3), *both('1000x640'), ('client', 801, 563), ('wait', 3), *both('801x563'), *PLAIN,
+    *on(.68, .91), ('wait', 1), ('lines', 'a menu open', True), ('key', 'esc'), ('wait', 1), *both('after the menu'),
+    *over(.5, .5), ('type', ' '), ('wait', 1), *both('paused'), ('type', ' '), ('wait', 1), *over(.5, .5), ('key', 'esc'), ('wait', 5), ('title',),
+    *opens('nine'), *kinds('bars'), *pick('English'), *measured('ten times up and down'), *leave(),
+    ('set', 'pref_secondary_subtitles_enabled', True), ('set', 'pref_secondary_subtitle_language', 'fre'), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), *both('two at once'), *pick('Off'), *both('only the second'), *leave(),
+    ('set', 'pref_secondary_subtitles_enabled', False), ('set', 'subtitles_offset_position', .3), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), *both('position 30%'), *leave(),
+    ('set', 'subtitles_offset_position', .04), ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *opens('nine'), *kinds('drawn in the app'), *leave(),
+]
 STEPS = {
+    'subtitles': [*SIGN_IN, *PLAIN, *SUBTITLES],
     'starts': [*SIGN_IN, *PLAIN, ('starts', 60)],
     'looks': [*SIGN_IN, *PLAIN, *LOOKS],
     'search': [*SIGN_IN, *PLAIN, *SEARCH],

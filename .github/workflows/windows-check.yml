@@ -19,10 +19,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: subtitles
+          - name: before
             walk: subtitles
             run: '53025292302'
             file: windows-exe
+          - name: after
+            walk: subtitles
+            run: '53031626528'
+            file: windows-everyone
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
@@ -123,9 +127,7 @@ jobs:
           }
           if ($env:WALK -eq 'subtitles') {
             choco install ffmpeg -y --no-progress | Out-Null
-            python -u -X faulthandler tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled 2>&1 | Out-Host
-            $code = $LASTEXITCODE; Write-Host "ended with $code"
-            exit $code
+            python tool/windows/subtitled.py art
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
           Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null

@@ -199,6 +199,22 @@ def do(step):
         case ('starts', times): starts(times)
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
+        case ('lines', name, up): lines(name, up)
+
+
+def lines(name, up):
+    """Where each color of subtitle sits, with the controls up or away."""
+    move(.5, .45) if up else time.sleep(7)
+    seen, first = {}, None
+    for turn in range(9):
+        if up: move(.45 + turn % 2 / 50, .4)
+        picture = grab(); data = numpy.asarray(picture).astype(int); first = picture if turn == 4 else first
+        for color, rgb in (('text', (0, 255, 0)), ('styled', (255, 255, 0)), ('picture', (0, 0, 255)), ('second', (255, 0, 255))):
+            rows = numpy.where((numpy.abs(data - rgb).sum(axis=2) < 110).sum(axis=1) > 5)[0]
+            if len(rows): seen[color] = f'{rows[0] / len(data):.3f}-{(rows[-1] + 1) / len(data):.3f}'
+        time.sleep(.25)
+    foot = [f'{y:.2f} {text}' for text, _, y in read(first) if y > .5]
+    print(f'== {name}, controls {"up" if up else "away"}: ' + (' '.join(f'{color} {at}' for color, at in seen.items()) or 'no subtitle') + f' | film window {film()} | below the middle: ' + ' / '.join(foot), flush=True)
 
 
 def sound(*what):
