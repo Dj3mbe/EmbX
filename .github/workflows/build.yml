@@ -844,8 +844,8 @@ jobs:
           asc-issuer-id: ${{ secrets.APPLE_ASC_API_ISSUER_ID }}
 
   # Windows installer EXE. Per user, unsigned, laid out like the TV app. The
-  # windows branch publishes it to the fixed windows-test pre-release, under one
-  # file name, so its download address never changes. One for everyone follows
+  # lab and windows branches publish it to the fixed windows-test pre-release,
+  # under one file name, so its download address never changes. One for everyone follows
   # its own release and waits for publish_windows_run.
   windows:
     needs: plan
@@ -917,7 +917,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish pre-release
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/windows' && !inputs.windows_everyone
+        if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["refs/heads/lab", "refs/heads/windows"]'), github.ref) && !inputs.windows_everyone
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
