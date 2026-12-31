@@ -189,19 +189,20 @@ BAR = [
 ]
 # What Home, a library, the player and Theme Colors took over from the TV.
 NAME = ('read', 0, .1, .5, .36)
-def library(tab, name): return [*HOME, ('press', tab), ('wait', 2), ('move', .5, .6), ('wait', 1), ('press', name), ('wait', 8), ('show', name), NAME, ('corner',), ('move', .5, .7), ('wait', 1), ('wheel', -1), ('wait', 3), ('show', f'{name}, a row down'), NAME]
-def timeline(name): return [*title('orbit'), ('click', .1, .58), ('wait', 12), *on(.6, .78), ('wait', 3), ('move', .5, .6), ('wait', .5), ('show', name), *(('line', y) for y in (.765, .77, .775, .78, .785, .79, .795)), *leave()]
+def library(tab, name): return [*HOME, ('press', tab), ('wait', 2), ('move', .5, .6), ('wait', 1), ('press', name), ('wait', 8), ('show', name), NAME, ('move', .5, .7), ('wait', 1), ('wheel', -1), ('wait', 3), ('show', f'{name}, a row down'), NAME]
+def timeline(name): return [*title('orbit'), ('click', .1, .58), ('wait', 12), *on(.6, .78), ('wait', 3), *over(.3, .7), *(('line', y) for y in (.765, .77, .775, .78, .785, .79, .795)), *over(.3, .7), ('show', name), *leave()]
 LOOKS = [
-    *HOME, ('move', .99, .99), ('wait', 3), ('show', 'Home'), NAME, ('corner',), *(step for x in (.3, .5, .7) for step in (('move', x, .68), ('wait', 1.5), NAME)),
+    *HOME, ('move', .99, .99), ('wait', 3), ('show', 'Home'), NAME, *(step for x in (.3, .5, .7) for step in (('move', x, .68), ('wait', 1.5), NAME)),
     ('wheel', -1), ('wait', 3), ('show', 'Home, a row down'), NAME, ('wheel', -1), ('wait', 3), NAME, ('wheel', 20), ('wait', 3), ('move', .99, .99), ('key', 'up'), ('key', 'down'), ('wait', 2),
-    *(step for w, h in ((1000, 640), (801, 563), (1901, 1003)) for step in (('client', w, h), ('wait', 3), ('show', f'Home at {w}x{h}'), ('corner',))), *PLAIN,
+    *(step for w, h in ((1000, 640), (801, 563), (1901, 1003)) for step in (('client', w, h), ('wait', 3), ('show', f'Home at {w}x{h}'))), *PLAIN,
     *library('Movies', 'Movies (Non-English)'), *library('TV Shows', 'TV Shows (Anime)'),
     *HOME, ('click', .08, .065), ('wait', 4), ('colors', (.5, .01), (.5, .1), (.5, .13), (.5, .3)),
     *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('show', 'Appearance'), ('press', 'Show title art'), ('wait', 1), *HOME, ('wait', 2), ('show', 'Home with no title art'), NAME,
-    ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Show title art'), ('wait', 1), *HOME, *timeline('the player'),
+    ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Show title art'), ('wait', 1), *timeline('the player'),
     *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('press', 'Rainbow Progress Bar'), ('wait', 2), ('show', 'the rainbow on'), ('saved', 'rainbow'), ('key', 'esc'), ('wait', 2), *timeline('the player with the rainbow'),
 ]
 STEPS = {
+    'starts': [*SIGN_IN, *PLAIN, ('starts', 60)],
     'looks': [*SIGN_IN, *PLAIN, *LOOKS],
     'search': [*SIGN_IN, *PLAIN, *SEARCH],
     'films': [*SIGN_IN, *PLAIN, *LANGUAGE, *HDR, *opens('last train'), ('show', 'a normal film'), ('watch', 3), *leave(), *SETTINGS],

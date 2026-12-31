@@ -18,14 +18,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The version everyone has, then the one being checked.
+        # Home opened over and over.
         include:
-          - name: before
-            walk: looks
-            run: '52982333736'
+          - name: starts 1
+            walk: starts
+            run: '53017323363'
             file: windows-everyone
-          - name: after
-            walk: looks
+          - name: starts 2
+            walk: starts
+            run: '53017323363'
+            file: windows-everyone
+          - name: starts 3
+            walk: starts
+            run: '53017323363'
+            file: windows-everyone
+          - name: starts 4
+            walk: starts
             run: '53017323363'
             file: windows-everyone
     name: ${{ matrix.name }}
