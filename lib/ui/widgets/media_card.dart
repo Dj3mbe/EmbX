@@ -874,9 +874,9 @@ class _CardImage extends StatelessWidget {
         : PlatformDetection.isTV
         ? [
             BoxShadow(
-              color: borderColor.withValues(alpha: 0.8),
-              blurRadius: 16,
-              spreadRadius: 1,
+              color: borderColor,
+              blurRadius: 32,
+              spreadRadius: 5,
               blurStyle: BlurStyle.outer,
             ),
           ]
