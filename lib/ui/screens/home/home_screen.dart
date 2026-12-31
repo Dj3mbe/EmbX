@@ -2707,9 +2707,16 @@ class HomeRowListState extends State<HomeRowList>
       final items = rows[rowIndex].items;
       unawaited(
         HeroLogos.warm([
-          for (final i in heroLogoOrder(index, items.length)) items[i],
+          for (final i
+              in PlatformDetection.isPc
+                  ? pcHeroLogoOrder(index, items.length)
+                  : heroLogoOrder(index, items.length))
+            items[i],
           for (final near in [rowIndex + 1, rowIndex - 1])
-            if (near >= 0 && near < rows.length) ...rows[near].items.take(2),
+            if (near >= 0 && near < rows.length)
+              ...rows[near].items.take(
+                PlatformDetection.isPc ? pcHeroLogoReach : 2,
+              ),
         ], widget.prefs),
       );
     });
@@ -6807,6 +6814,7 @@ class HomeRowListState extends State<HomeRowList>
                         _revealAndScrollToPinnedInfo(fromMouseHover: true),
                       );
                       widget.onItemSelected(item);
+                      if (PlatformDetection.isPc) _warmHeroLogos(rowIndex, idx);
                       if (isCarousel) _carouselIndex(row.id).value = idx;
                       if (isRowsV2) {
                         _v2Expansion.hoveredKey.value = previewKey;

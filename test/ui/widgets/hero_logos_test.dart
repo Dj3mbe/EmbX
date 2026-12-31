@@ -11,6 +11,11 @@ void main() {
     expect(heroLogoOrder(2, 3), [2, 1, 0]);
   });
 
+  test('looks both ways as far for a mouse', () {
+    expect(pcHeroLogoOrder(1, 4), [1, 2, 0, 3]);
+    expect(pcHeroLogoOrder(20, 40).last, 12);
+  });
+
   test('finds the part of a picture that shows', () {
     final rgba = Uint8List(4 * 2 * 4);
     void dot(int x, int y, int alpha) => rgba[(y * 4 + x) * 4 + 3] = alpha;
