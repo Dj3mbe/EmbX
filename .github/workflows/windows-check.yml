@@ -20,9 +20,12 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          - walk: mpv
-            run: '52885565009'
-            file: windows-everyone
+          - walk: this
+            run: '52889169767'
+            file: windows-exe
+          - walk: lab
+            run: '52889169767'
+            file: windows-exe
     name: ${{ matrix.walk }}
     steps:
       - uses: actions/checkout@v5
