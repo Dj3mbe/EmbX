@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -176,64 +177,83 @@ class _CornerFade extends CustomPainter {
   static const _fullFrom = 0.68;
   static const _fullUntil = 0.58;
 
-  static (Color, ui.Image)? _baked;
+  /// How finely the mesh follows the fades, across and down.
+  static const _across = 16;
+  static const _down = 12;
 
-  /// Baked small and stretched: smooth enough to look the same, and one draw.
-  ui.Image _bake() {
-    final baked = _baked;
-    if (baked != null && baked.$1 == background) return baked.$2;
-    const size = Size(256, 158);
-    final box = Offset.zero & size;
-    final screen = Rect.fromLTWH(
-      -size.width * (1 - width) / width,
-      0,
-      size.width / width,
-      size.height / height,
-    );
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)
-      ..drawRect(
-        box,
-        Paint()..shader = GlassBackdrop.sheen.createShader(screen),
-      )
-      ..drawRect(box, Paint()..color = background);
-    // Cuts the picture's share out of the page, from [top] to [bottom].
-    void cut(double top, double bottom, double share) => canvas.drawRect(
-      Rect.fromLTRB(0, top, size.width, bottom),
-      Paint()
-        ..blendMode = BlendMode.dstOut
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(size.width * _fullFrom, 0),
-          [
-            const Color(0x00000000),
-            const Color(0xFF000000).withValues(alpha: share),
-          ],
-        ),
-    );
-    final fades = (size.height * _fullUntil).floorToDouble();
-    cut(0, fades, 1);
-    for (var y = fades; y < size.height; y++) {
-      cut(y, y + 1, (size.height - y - 1) / (size.height - fades));
+  static (Color, Size, ui.Vertices)? _made;
+
+  /// The page as a mesh, see-through where the picture shows: drawn in one go,
+  /// with no image to make first, and not at all where the picture is whole.
+  ui.Vertices _mesh(Size size) {
+    final made = _made;
+    if (made != null && made.$1 == background && made.$2 == size) {
+      return made.$3;
     }
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(size.width.toInt(), size.height.toInt());
-    picture.dispose();
-    baked?.$2.dispose();
-    _baked = (background, image);
-    return image;
+    final xs = [
+      for (var i = 0; i <= _across; i++) _fullFrom * i / _across,
+      for (var i = 1; i <= 4; i++) _fullFrom + (1 - _fullFrom) * i / 4,
+    ];
+    final ys = [
+      for (var i = 0; i <= 4; i++) _fullUntil * i / 4,
+      for (var i = 1; i <= _down; i++)
+        _fullUntil + (1 - _fullUntil) * i / _down,
+    ];
+    final positions = Float32List(xs.length * ys.length * 2);
+    final colors = Int32List(xs.length * ys.length);
+    final indices = <int>[];
+    var at = 0;
+    for (final (row, y) in ys.indexed) {
+      final down = ((1 - y) / (1 - _fullUntil)).clamp(0.0, 1.0);
+      for (final (column, x) in xs.indexed) {
+        final shown = (x / _fullFrom).clamp(0.0, 1.0) * down;
+        positions[at * 2] = x * size.width;
+        positions[at * 2 + 1] = y * size.height;
+        colors[at] = _page(x, y, size).withValues(alpha: 1 - shown).toARGB32();
+        if (column > 0 && row > 0 && (column <= _across || row > 4)) {
+          final above = at - xs.length;
+          indices.addAll([above - 1, above, at - 1, above, at, at - 1]);
+        }
+        at++;
+      }
+    }
+    final mesh = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      positions,
+      colors: colors,
+      indices: Uint16List.fromList(indices),
+    );
+    made?.$3.dispose();
+    _made = (background, size, mesh);
+    return mesh;
+  }
+
+  /// The page's colour [x] across and [y] down the box, in shares of it.
+  Color _page(double x, double y, Size size) {
+    const sheen = GlassBackdrop.sheen;
+    // The gradient runs from the screen's top right, which is also the box's,
+    // to its bottom left.
+    final run = Offset(-size.width / width, size.height / height);
+    final from = Offset((x - 1) * size.width, y * size.height);
+    final t = (from.dx * run.dx + from.dy * run.dy) / run.distanceSquared;
+    final stops = sheen.stops!;
+    var i = 0;
+    while (i < stops.length - 2 && t > stops[i + 1]) {
+      i++;
+    }
+    final behind = Color.lerp(
+      sheen.colors[i],
+      sheen.colors[i + 1],
+      ((t - stops[i]) / (stops[i + 1] - stops[i])).clamp(0.0, 1.0),
+    )!;
+    return Color.alphaBlend(background, behind);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final image = _bake();
-    canvas.drawImageRect(
-      image,
-      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.low,
-    );
+    // BlendMode.dst: the mesh's own colours, not the paint's.
+    canvas.drawVertices(_mesh(size), BlendMode.dst, Paint());
   }
 
   @override

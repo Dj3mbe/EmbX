@@ -64,6 +64,23 @@ void main() {
       }
 
       expect(at(shown, 0.95, 0.2, 0, 0).first, greaterThan(240));
+      // Whole from 0.68 across, going from 0.58 down, and even in between.
+      for (final x in [0.05, 0.2, 0.34, 0.5, 0.62, 0.8, 0.97]) {
+        for (final y in [0.05, 0.3, 0.55, 0.66, 0.8, 0.95]) {
+          final share =
+              (x / 0.68).clamp(0.0, 1.0) * ((1 - y) / 0.42).clamp(0.0, 1.0);
+          final (sx, sy) = (0.36 + 0.64 * x, 0.7 * y);
+          final before = at(page, sx, sy, 0, 0);
+          final after = at(shown, sx, sy, 0, 0);
+          for (var c = 0; c < 3; c++) {
+            expect(
+              after[c],
+              closeTo(before[c] + (255 - before[c]) * share, 5),
+              reason: '$x across, $y down: page $before, shown $after',
+            );
+          }
+        }
+      }
       for (var i = -6; i <= 6; i++) {
         for (final (x, y, dx, dy) in [
           (0.36, 0.05, i, 0),
