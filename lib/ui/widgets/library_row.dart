@@ -21,6 +21,10 @@ class LibraryRow extends StatefulWidget {
   /// Draws the loading cards as wide stills rather than posters.
   final bool wideCards;
 
+  /// Where the title and the first card start, in place of the row's own room
+  /// at its sides.
+  final double? side;
+
   const LibraryRow({
     super.key,
     required this.title,
@@ -30,6 +34,7 @@ class LibraryRow extends StatefulWidget {
     this.scrollController,
     this.isLoading = false,
     this.wideCards = false,
+    this.side,
   });
 
   @override
@@ -69,7 +74,7 @@ class _LibraryRowState extends State<LibraryRow> {
         fontWeight: FontWeight.w700,
       ),
       headerPadding: EdgeInsets.fromLTRB(
-        16 * desktopScale,
+        widget.side ?? 16 * desktopScale,
         16 * desktopScale,
         8 * desktopScale,
         8 * desktopScale,
@@ -89,7 +94,7 @@ class _LibraryRowState extends State<LibraryRow> {
                 cardWidth: loadingCardHeight * (widget.wideCards ? 16 / 9 : 2 / 3),
                 imageHeight: loadingCardHeight,
                 itemSpacing: itemSpacing,
-                leadingPadding: 20 * desktopScale,
+                leadingPadding: widget.side ?? 20 * desktopScale,
               )
             : hasItems
                 ? PcRowArrows.wrap(below: 56, ListView.separated(
@@ -97,7 +102,7 @@ class _LibraryRowState extends State<LibraryRow> {
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
                     padding: EdgeInsets.fromLTRB(
-                      isMobile ? 16 : 20 * desktopScale,
+                      widget.side ?? (isMobile ? 16 : 20 * desktopScale),
                       topPadding,
                       20 * desktopScale,
                       5 * desktopScale,

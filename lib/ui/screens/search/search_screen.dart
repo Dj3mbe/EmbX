@@ -47,6 +47,7 @@ import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_pointed.dart';
 import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/focus/request_initial_focus.dart';
@@ -293,6 +294,10 @@ class _SearchScreenState extends State<SearchScreen>
   /// Left out of the results.
   bool _exitResultsLeft() {
     if (!PlatformDetection.isTV) return _tryFocusSidebar();
+    if (PlatformDetection.isPc) {
+      _tryFocusSidebar();
+      return true;
+    }
     _typingNode.requestFocus();
     return true;
   }
@@ -301,8 +306,17 @@ class _SearchScreenState extends State<SearchScreen>
     if (_tabCount > 0) {
       _tabsFocusNode.requestFocus();
     } else {
-      _tryFocusNavbar();
+      _focusAboveBody();
     }
+  }
+
+  /// Up from the top of what's under the field: the top bar on a TV, and on a
+  /// PC the recent searches or the field, which are right above it there.
+  bool _focusAboveBody() {
+    if (!PlatformDetection.isPc) return _tryFocusNavbar();
+    (_recentSearches.isEmpty ? _searchInputFocus : _recentFocusNode)
+        .requestFocus();
+    return true;
   }
 
   bool get _showsTrending =>
@@ -561,6 +575,8 @@ class _SearchScreenState extends State<SearchScreen>
           'all',
           for (final group in _vm.results) group.itemTypes.first,
         ];
+
+  static const _pcFieldHeight = 50.0;
 
   /// The All tab, which a new search lands on.
   static const _allTab = 0;
@@ -941,11 +957,12 @@ class _SearchScreenState extends State<SearchScreen>
           : KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-      _searchFocus.requestFocus();
+      (PlatformDetection.isPc ? _searchInputFocus : _searchFocus)
+          .requestFocus();
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-      _focusResults();
+      if (!PlatformDetection.isPc) _focusResults();
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.enter ||
@@ -1017,6 +1034,16 @@ class _SearchScreenState extends State<SearchScreen>
             : KeyEventResult.ignored;
       }
       return KeyEventResult.ignored;
+    }
+    // Right with nothing left to pass over reaches the mic.
+    if (PlatformDetection.isPc &&
+        event is KeyDownEvent &&
+        event.logicalKey.isRightKey &&
+        VoiceSearchController.isSupported &&
+        _searchController.selection.isCollapsed &&
+        _searchController.selection.end >= _searchController.text.length) {
+      _voiceFocus.requestFocus();
+      return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -1105,8 +1132,12 @@ class _SearchScreenState extends State<SearchScreen>
     );
   }
 
-  Widget _buildVoiceActivation(Color idleColor) {
-    final hasFocus = _voiceFocus.hasFocus;
+  Widget _buildVoiceActivation(Color idleColor) => PcPointed.wrap(
+    _voiceFocus.hasFocus,
+    (lit) => _voiceActivation(idleColor, lit),
+  );
+
+  Widget _voiceActivation(Color idleColor, bool hasFocus) {
     final isListening = _voiceController.isListening;
     final isInitializing = _voiceController.isInitializing;
     const size = 40.0;
@@ -1138,7 +1169,9 @@ class _SearchScreenState extends State<SearchScreen>
                   ),
                 )
               : Icon(
-                  isListening ? Icons.mic : Icons.mic_none,
+                  isListening || PlatformDetection.isPc
+                      ? Icons.mic
+                      : Icons.mic_none,
                   color: iconColor,
                   size: 24,
                 ),
@@ -1190,7 +1223,9 @@ class _SearchScreenState extends State<SearchScreen>
         pinTopToolbar: true,
         child: SafeArea(
           bottom: !_usesPhoneLayout,
-          child: isTV
+          child: PlatformDetection.isPc
+              ? _buildPcLayout()
+              : isTV
               ? _buildTvLayout()
               : _usesPhoneLayout
               ? _buildPhoneLayout()
@@ -1229,7 +1264,7 @@ class _SearchScreenState extends State<SearchScreen>
         textDirection: TextDirection.ltr,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: pageSide(tvPx(80))),
+          SizedBox(width: tvPx(80)),
           SizedBox(
             width: tvPx(520),
             child: Column(
@@ -1238,18 +1273,13 @@ class _SearchScreenState extends State<SearchScreen>
                 Row(
                   spacing: tvPx(16),
                   children: [
-                    Expanded(
-                      child: PlatformDetection.isPc
-                          ? _buildPcField(fieldHeight)
-                          : _buildTvField(fieldHeight),
-                    ),
+                    Expanded(child: _buildTvField(fieldHeight)),
                     if (VoiceSearchController.isSupported)
                       _buildVoiceButton(fieldHeight),
                   ],
                 ),
-                if (!PlatformDetection.isPc) ...[
-                  SizedBox(height: tvPx(22)),
-                  SearchKeyGrid(
+                SizedBox(height: tvPx(22)),
+                SearchKeyGrid(
                   focusNode: _keysFocus,
                   onCharacter: _typeCharacter,
                   onDelete: _deleteCharacter,
@@ -1267,7 +1297,6 @@ class _SearchScreenState extends State<SearchScreen>
                   onLeft: _tryFocusSidebar,
                   onRight: _focusResults,
                 ),
-                ],
                 if (_recentSearches.isNotEmpty) ...[
                   SizedBox(height: tvPx(28)),
                   Expanded(
@@ -1279,7 +1308,7 @@ class _SearchScreenState extends State<SearchScreen>
                       clearFocusNode: _clearRecentFocusNode,
                       onSelect: _searchRecent,
                       onClearAll: () => unawaited(_clearRecentSearches()),
-                      onUp: _typingNode.requestFocus,
+                      onUp: _keysFocus.requestFocus,
                       onLeft: _tryFocusSidebar,
                       onRight: _focusResults,
                     ),
@@ -1341,19 +1370,73 @@ class _SearchScreenState extends State<SearchScreen>
     );
   }
 
-  /// The TV's field for a real keyboard, with a cross to empty it.
-  Widget _buildPcField(double height) {
+  /// Clear of the menu when it's at the side.
+  double get _pcSide =>
+      _userPreferences.get(UserPreferences.navbarPosition) ==
+          NavbarPosition.left
+      ? 88
+      : pcPageSide;
+
+  /// A PC's page: the field in the middle under the top bar, one line of
+  /// recent searches, and what was found across the whole window.
+  Widget _buildPcLayout() {
+    final underTopBar =
+        _userPreferences.get(UserPreferences.navbarPosition) ==
+        NavbarPosition.top;
+    return Padding(
+      padding: EdgeInsets.only(top: underTopBar ? tvPx(140) : tvPx(50)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(left: _pcSide, right: pcPageSide),
+            child: Column(
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: _buildPcField(),
+                ),
+                if (_recentSearches.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  SearchRecentLine(
+                    queries: _recentSearches
+                        .take(recentSearchChipCount)
+                        .toList(),
+                    newestFocusNode: _recentFocusNode,
+                    clearFocusNode: _clearRecentFocusNode,
+                    onSelect: _searchRecent,
+                    onClearAll: () => unawaited(_clearRecentSearches()),
+                    onUp: _searchInputFocus.requestFocus,
+                    onDown: _focusResults,
+                    onLeft: _tryFocusSidebar,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: Focus(focusNode: _resultsFocus, child: _buildBody()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPcField() {
     final borders = ThemeRegistry.active.borders;
+    final muted = AppColorScheme.onSurface.withValues(alpha: 0.7);
     OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(tvPx(24)),
+      borderRadius: BorderRadius.circular(_pcFieldHeight / 2),
       borderSide: side,
     );
     return SizedBox(
-      height: height,
+      height: _pcFieldHeight,
       child: TextField(
         controller: _searchController,
         focusNode: _searchInputFocus,
         textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
         onSubmitted: _onSearchSubmitted,
         onChanged: (_) {
           // Still typing, so an earlier search no longer takes focus to its
@@ -1361,12 +1444,14 @@ class _SearchScreenState extends State<SearchScreen>
           _focusTabsAfterResults = false;
         },
         cursorColor: AppColorScheme.accent,
-        style: TextStyle(color: AppColorScheme.onSurface, fontSize: tvPx(34)),
+        style: TextStyle(color: AppColorScheme.onSurface, fontSize: 18),
         decoration: InputDecoration(
-          hintText: _searchHint,
+          hintText: (widget.scopedLibraryId ?? '').isEmpty
+              ? 'Search movies, shows and people'
+              : _searchHint,
           hintStyle: TextStyle(
             color: AppColorScheme.onSurface.withAlpha(128),
-            fontSize: tvPx(34),
+            fontSize: 18,
           ),
           filled: true,
           fillColor: AppColorScheme.surfaceVariant,
@@ -1374,21 +1459,26 @@ class _SearchScreenState extends State<SearchScreen>
           focusedBorder: border(
             borders.focusBorder.copyWith(color: AppColorScheme.accent),
           ),
-          contentPadding: EdgeInsets.symmetric(horizontal: tvPx(28)),
-          suffixIcon: _searchController.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    size: 20,
-                    color: AppColorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
+          contentPadding: EdgeInsets.zero,
+          prefixIcon: Icon(Icons.search, size: 24, color: muted),
+          prefixIconConstraints: const BoxConstraints(minWidth: 54),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_searchController.text.isNotEmpty)
+                IconButton(
+                  icon: Icon(Icons.close, size: 22, color: muted),
                   tooltip: AppLocalizations.of(context).clear,
                   onPressed: () {
                     _setTypedText('');
                     _searchInputFocus.requestFocus();
                   },
                 ),
+              if (VoiceSearchController.isSupported)
+                _buildVoiceActivation(AppColorScheme.onSurface),
+              const SizedBox(width: 6),
+            ],
+          ),
         ),
       ),
     );
@@ -1511,9 +1601,11 @@ class _SearchScreenState extends State<SearchScreen>
         );
       case SearchState.loading:
         if (_vm.results.isEmpty) {
-          return const SkeletonLibraryGrid(
+          return SkeletonLibraryGrid(
             aspectRatio: 2 / 3,
             itemCount: 18,
+            cardWidth: PlatformDetection.isPc ? _cardWidth(2 / 3) : null,
+            sidePadding: PlatformDetection.isPc ? _pcSide : null,
           );
         }
         return _buildResults();
@@ -1536,7 +1628,7 @@ class _SearchScreenState extends State<SearchScreen>
             retryFocusNode: _retryFocusNode,
             onRetry: _retrySearch,
             onUp: PlatformDetection.isTV
-                ? _tryFocusNavbar
+                ? _focusAboveBody
                 : _typingNode.requestFocus,
             onLeft: PlatformDetection.isTV ? _exitResultsLeft : null,
           ),
@@ -1584,7 +1676,11 @@ class _SearchScreenState extends State<SearchScreen>
     ];
 
     final isMobile = PlatformDetection.useMobileUi;
-    final horizontalPadding = isMobile || isTV ? 20.0 : 48.0;
+    final horizontalPadding = PlatformDetection.isPc
+        ? _pcSide
+        : isMobile || isTV
+        ? 20.0
+        : 48.0;
     // Index of the tabs pill in the coordinator's entries (field is 0).
     const tabsIndex = 1;
 
@@ -1621,7 +1717,7 @@ class _SearchScreenState extends State<SearchScreen>
               focusNode: _tabsFocusNode,
               onExitLeft: _exitResultsLeft,
               onVerticalNavigation: (isUp) {
-                if (isTV && isUp) return _tryFocusNavbar();
+                if (isTV && isUp) return _focusAboveBody();
                 if (_moveVertical(tabsIndex, isUp)) return true;
                 if (!isUp) {
                   _focusFirstResult();
@@ -1816,6 +1912,7 @@ class _SearchScreenState extends State<SearchScreen>
               LibraryRow(
                 title: title,
                 rowHeight: _cardRowHeight(const [2 / 3]),
+                side: PlatformDetection.isPc ? _pcSide : null,
                 isLoading: true,
                 children: const [],
               ),
@@ -1839,10 +1936,12 @@ class _SearchScreenState extends State<SearchScreen>
     ], 0);
   }
 
-  double _cardWidth(double aspectRatio) => switch (aspectRatio == 2 / 3) {
-    true => _usesPhoneLayout ? 124 : 108,
-    false => _usesPhoneLayout ? 190 : 150,
-  };
+  double _cardWidth(double aspectRatio) => PlatformDetection.isPc
+      ? (aspectRatio > 1 ? 240 : 150)
+      : switch (aspectRatio == 2 / 3) {
+          true => _usesPhoneLayout ? 124 : 108,
+          false => _usesPhoneLayout ? 190 : 150,
+        };
 
   /// Tall enough for the tallest of [aspectRatios] and the lines under it.
   double _cardRowHeight(Iterable<double> aspectRatios) =>
@@ -1873,6 +1972,7 @@ class _SearchScreenState extends State<SearchScreen>
             LibraryRow(
               key: _allRowKey(r),
               title: row.title,
+              side: PlatformDetection.isPc ? _pcSide : null,
               rowHeight: _cardRowHeight([
                 for (final item in row.items)
                   MediaCard.aspectRatioForType(item.type),
@@ -2010,8 +2110,12 @@ class _SearchScreenState extends State<SearchScreen>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 12.0;
-        final targetWidth = (imageAspect == 2/3) ? 108.0 : 150.0;
+        final spacing = PlatformDetection.isPc ? 20.0 : 12.0;
+        final targetWidth = PlatformDetection.isPc
+            ? _cardWidth(imageAspect)
+            : (imageAspect == 2 / 3)
+            ? 108.0
+            : 150.0;
         final available = constraints.maxWidth - horizontalPadding * 2;
         final columns = ((available + spacing) / (targetWidth + spacing))
             .floor()

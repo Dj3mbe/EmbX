@@ -19,7 +19,10 @@ import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/navigation/route_lifecycle_observer.dart';
 import 'package:embx/ui/screens/search/search_key_grid.dart';
+import 'package:embx/ui/screens/search/search_recent_row.dart';
 import 'package:embx/ui/screens/search/search_screen.dart';
+import 'package:embx/ui/widgets/media_card.dart';
+import 'package:embx/ui/widgets/navigation_layout.dart';
 import 'package:embx/ui/widgets/overlay_sheet.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
@@ -117,9 +120,13 @@ void main() {
     await getIt.reset();
   });
 
-  Future<void> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = kTvTargetScale;
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(1920, 1080),
+    double ratio = kTvTargetScale,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
@@ -245,5 +252,149 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 12));
+  });
+
+  group('in a window on Windows', () {
+    final windows = TargetPlatformVariant.only(TargetPlatform.windows);
+    final field = find.byType(TextField);
+    bool typing(WidgetTester tester) =>
+        tester.widget<TextField>(field).focusNode!.hasFocus;
+
+    Future<void> close(WidgetTester tester) async {
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 12));
+    }
+
+    testWidgets('the field is over the results, which take the whole width', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(1331, 671), ratio: 1);
+      expect(find.byType(SearchKeyGrid), findsNothing);
+      expect(find.text('Search movies, shows and people'), findsOneWidget);
+      final box = tester.getRect(field);
+      expect(box.width, 640);
+      expect(box.center.dx, moreOrLessEquals(1331 / 2, epsilon: 1));
+      expect(
+        tester.getRect(find.byIcon(Icons.mic)).right,
+        lessThan(box.right),
+      );
+
+      final recent = tester.getRect(find.text('harbor'));
+      final clear = tester.getRect(find.text('Clear All'));
+      expect(recent.top, greaterThan(box.bottom));
+      expect(clear.center.dy, recent.center.dy);
+      expect(clear.left, greaterThan(recent.right));
+
+      final title = tester.getRect(find.text('Trending movies'));
+      expect(title.top, greaterThan(recent.bottom));
+      expect(title.left, pcPageSide);
+      final card = tester.getRect(find.byType(MediaCard).first);
+      expect(card.left, pcPageSide);
+      expect(card.width, 150);
+      await close(tester);
+    }, variant: windows);
+
+    testWidgets('the arrows reach every part, and Esc is back in the field', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(1331, 671), ratio: 1);
+      expect(typing(tester), isTrue);
+      await press(tester, [LogicalKeyboardKey.arrowRight]);
+      expect(focus()?.debugLabel, 'search_mic');
+      await press(tester, [LogicalKeyboardKey.arrowLeft]);
+      expect(typing(tester), isTrue);
+      await press(tester, [LogicalKeyboardKey.arrowDown]);
+      expect(focus()?.debugLabel, 'search_recent');
+      await press(tester, [LogicalKeyboardKey.arrowRight]);
+      expect(focus()?.debugLabel, 'search_recent_clear');
+      await press(tester, [LogicalKeyboardKey.arrowDown]);
+      expect(focus()?.debugLabel, 'search_all_trendingMovies:0');
+      await press(tester, [LogicalKeyboardKey.arrowLeft]);
+      expect(focus()?.debugLabel, 'search_all_trendingMovies:0');
+      await press(tester, [LogicalKeyboardKey.arrowUp]);
+      expect(focus()?.debugLabel, 'search_recent');
+      await press(tester, [LogicalKeyboardKey.arrowUp]);
+      expect(typing(tester), isTrue);
+
+      await press(tester, [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+      ]);
+      expect(InlineBackInterceptor.handleBack(), isTrue);
+      await tester.pump();
+      expect(typing(tester), isTrue);
+      expect(InlineBackInterceptor.handleBack(), isFalse);
+      await close(tester);
+    }, variant: windows);
+
+    testWidgets('typing finds, and the cross starts over', (tester) async {
+      await open(tester, size: const Size(1331, 671), ratio: 1);
+      expect(find.byIcon(Icons.close), findsNothing);
+      await tester.enterText(field, 'star');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text('Trending movies'), findsNothing);
+      expect(find.text('Movies 9'), findsOneWidget);
+      expect(typing(tester), isTrue);
+      expect(tester.getRect(find.byType(MediaCard).first).left, pcPageSide);
+
+      await press(tester, [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+      ]);
+      expect(focus()?.debugLabel, 'search_tabs');
+      await press(tester, [LogicalKeyboardKey.arrowDown]);
+      expect(focus()?.debugLabel, 'search_all_Movie:0');
+      await press(tester, [
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.arrowUp,
+      ]);
+      expect(focus()?.debugLabel, 'search_recent');
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(typing(tester), isTrue);
+      expect(find.text('Trending movies'), findsOneWidget);
+      await close(tester);
+    }, variant: windows);
+
+    testWidgets('long searches share one line of the smallest window', (
+      tester,
+    ) async {
+      for (var i = 1; i <= 5; i++) {
+        await getIt<RecentSearchesStore>().add(
+          'the very long name of a film nobody remembers $i',
+        );
+      }
+      await open(tester, size: const Size(1000, 640), ratio: 1);
+      final chips = tester
+          .widgetList<SearchChip>(find.byType(SearchChip))
+          .length;
+      expect(chips, 6);
+      final clear = tester.getRect(find.text('Clear All'));
+      expect(clear.right, lessThan(1000 - pcPageSide));
+      expect(
+        tester.getRect(find.byType(SearchChip).first).left,
+        greaterThanOrEqualTo(pcPageSide),
+      );
+      await close(tester);
+    }, variant: windows);
+
+    testWidgets('a menu at the side covers nothing', (tester) async {
+      await getIt<UserPreferences>().set(
+        UserPreferences.navbarPosition,
+        NavbarPosition.left,
+      );
+      NavigationLayout.positionNotifier.value = NavbarPosition.left;
+      addTearDown(
+        () => NavigationLayout.positionNotifier.value = NavbarPosition.top,
+      );
+      await open(tester, size: const Size(1331, 671), ratio: 1);
+      expect(tester.getRect(find.text('Trending movies')).left, 88);
+      expect(tester.getRect(find.byType(MediaCard).first).left, 88);
+      await close(tester);
+    }, variant: windows);
   });
 }
