@@ -1712,6 +1712,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                           )
                         : _AndroidTvExpandableLibrariesButton(
                             key: ValueKey('toolbar_libraries_${group.id}'),
+                            heading: l10n.libraries,
                             activeRoute: widget.activeRoute,
                             entries: [
                               for (final lib in group.libraries)
@@ -2018,12 +2019,16 @@ class _AndroidTvExpandableLibrariesButton extends StatefulWidget {
   /// Called when the list closes to go back to the page under it.
   final VoidCallback onReturnToPage;
 
+  /// Named above the list.
+  final String? heading;
+
   const _AndroidTvExpandableLibrariesButton({
     super.key,
     this.activeRoute,
     required this.entries,
     required this.label,
     this.icon,
+    this.heading,
     this.iconColor,
     this.alwaysExpanded = false,
     this.triggerFocusNode,
@@ -2166,6 +2171,7 @@ class _AndroidTvExpandableLibrariesButtonState
               alignment: Alignment.topLeft,
               child: _LibraryPanel(
                 tapGroup: PlatformDetection.isPc ? this : null,
+                heading: widget.heading,
                 children: [
                   for (final entry in libraries.indexed)
                     _ToolbarLibraryLabelButton(
@@ -2228,10 +2234,12 @@ class _AndroidTvExpandableLibrariesButtonState
 class _LibraryPanel extends StatelessWidget {
   final List<Widget> children;
 
+  final String? heading;
+
   /// The tab this list belongs to, so a click in it isn't one outside.
   final Object? tapGroup;
 
-  const _LibraryPanel({required this.children, this.tapGroup});
+  const _LibraryPanel({this.heading, required this.children, this.tapGroup});
 
   @override
   Widget build(BuildContext context) {
@@ -2248,13 +2256,36 @@ class _LibraryPanel extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xF2121216),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: AppColorScheme.accent, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: AppColorScheme.accent.withValues(alpha: 0.7),
+              blurRadius: 40,
+              spreadRadius: 4,
+              blurStyle: BlurStyle.outer,
+            ),
+          ],
         ),
         child: IntrinsicWidth(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            children: [
+              if (heading case final heading?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                  child: Text(
+                    heading.toUpperCase(),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+              ...children,
+            ],
           ),
         ),
       ),
@@ -2482,8 +2513,10 @@ class _ToolbarLibraryLabelButtonState
     final Color bgColor;
     final Color fgColor;
     if (isLeanback) {
-      bgColor = _focused ? Colors.white : Colors.transparent;
-      fgColor = _focused ? Colors.black : Colors.white;
+      bgColor = _focused || (PlatformDetection.isPc && _hovered)
+          ? AppColorScheme.accent.withValues(alpha: 0.45)
+          : Colors.transparent;
+      fgColor = Colors.white;
     } else {
       final focusColor = Color(
         _prefs.get(UserPreferences.focusColor).colorValue,
@@ -2570,7 +2603,7 @@ class _ToolbarLibraryLabelButtonState
                         ? AppColorScheme.selectedFill
                         : InputModeTracker.showFocusVisuals(context, _focused) ||
                               (PlatformDetection.isPc && _hovered)
-                        ? Colors.white.withValues(alpha: 0.08)
+                        ? AppColorScheme.accent.withValues(alpha: 0.45)
                         : Colors.transparent,
                     gradient: widget.isOpen
                         ? AppColorScheme.selectedShine
@@ -2605,6 +2638,9 @@ class _ToolbarLibraryLabelButtonState
                 ? BoxDecoration(
                     color: bgColor,
                     borderRadius: AppRadius.circular(22),
+                    border: isLeanback
+                        ? Border.all(color: AppColorScheme.accent, width: 1.5)
+                        : null,
                   )
                 : null,
             child: Text(

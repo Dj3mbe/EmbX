@@ -873,21 +873,20 @@ class _CardImage extends StatelessWidget {
             ? Colors.white
             : Theme.of(context).colorScheme.primary);
     final borders = ThemeRegistry.active.borders;
-    final themeGlow =
-        borders.focusGlow.isNotEmpty && AppColorScheme.cardFocusGlow;
+    // A TV's glow is the ring's colour: a theme's own is too faint from a sofa.
     final glow = !showBorder
         ? null
-        : themeGlow
-        ? borders.focusGlow
         : PlatformDetection.isTV
         ? [
             BoxShadow(
-              color: borderColor.withValues(alpha: 0.8),
-              blurRadius: 16,
-              spreadRadius: 1,
+              color: borderColor,
+              blurRadius: 32,
+              spreadRadius: 5,
               blurStyle: BlurStyle.outer,
             ),
           ]
+        : borders.focusGlow.isNotEmpty && AppColorScheme.cardFocusGlow
+        ? borders.focusGlow
         : null;
 
     return AspectRatio(

@@ -365,8 +365,8 @@ abstract final class TvTimelineBandColors {
   static const preview = Color(0xFF00D3F2);
 }
 
-/// BK's timeline bar: a capsule split at chapter starts, the played part in a
-/// rainbow, segment marks under it, and a white puck only while it has focus.
+/// BK's timeline bar: a capsule split at chapter starts, the played part in the
+/// accent colour, segment marks under it, and a puck only while it has focus.
 /// Fractions run 0 to 1.
 class TvTimelineBar extends StatelessWidget {
   const TvTimelineBar({
@@ -442,6 +442,7 @@ class TvTimelineBar extends StatelessWidget {
                           buffered: buffered,
                           chapters: chapters,
                           bands: bands,
+                          playedColor: AppColorScheme.accent,
                           trackColor: Colors.white.withValues(
                             alpha: trackAlpha,
                           ),
@@ -466,10 +467,10 @@ class TvTimelineBar extends StatelessWidget {
                   child: Container(
                     width: puck,
                     height: puck,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppColorScheme.accent,
                       shape: BoxShape.circle,
-                      boxShadow: [
+                      boxShadow: const [
                         BoxShadow(color: Color(0x66000000), blurRadius: 10),
                       ],
                     ),
@@ -533,6 +534,7 @@ class _SegmentedTrackPainter extends CustomPainter {
     required this.chapters,
     required this.bands,
     required this.trackColor,
+    required this.playedColor,
   });
 
   final double played;
@@ -540,21 +542,12 @@ class _SegmentedTrackPainter extends CustomPainter {
   final List<double> chapters;
   final List<TvTimelineBand> bands;
   final Color trackColor;
+  final Color playedColor;
 
   static const _gap = 2.4;
   static final _bufferedColor = Colors.white.withValues(alpha: 0.20);
   static const _bandOffset = 2.4;
   static const _bandHeight = 3.0;
-  static const _rainbow = LinearGradient(
-    colors: [
-      Color(0xFFFF3B30),
-      Color(0xFFFF9500),
-      Color(0xFFFFD60A),
-      Color(0xFF30D158),
-      Color(0xFF0A84FF),
-      Color(0xFFAF52DE),
-    ],
-  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -566,10 +559,7 @@ class _SegmentedTrackPainter extends CustomPainter {
       for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1]),
     ];
     final paint = Paint();
-    final playedPaint = Paint()
-      ..shader = _rainbow.createShader(
-        Rect.fromLTWH(0, 0, played * width, height),
-      );
+    final playedPaint = Paint()..color = playedColor;
     for (var i = 0; i < segments.length; i++) {
       final start = i == 0 ? segments[i].$1 : segments[i].$1 + _gap / 2;
       final end = i == segments.length - 1
@@ -609,6 +599,7 @@ class _SegmentedTrackPainter extends CustomPainter {
       old.played != played ||
       old.buffered != buffered ||
       old.trackColor != trackColor ||
+      old.playedColor != playedColor ||
       !identical(old.chapters, chapters) ||
       !identical(old.bands, bands);
 }
