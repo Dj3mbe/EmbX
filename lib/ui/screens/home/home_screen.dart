@@ -648,7 +648,12 @@ class _HomeShellState extends State<_HomeShell>
                         );
                       },
                     ),
-                  if (!phoneTop) const HomeGradientScrim(),
+                  if (!phoneTop)
+                    HomeGradientScrim(
+                      style: PlatformDetection.useMobileUi
+                          ? UserPreferences.homeBackdropFullScreen
+                          : backdropStyle,
+                    ),
                   Positioned.fill(
                     child: PlatformDetection.useMobileUi
                         ? PhoneScrollShade(height: 12, child: rows)

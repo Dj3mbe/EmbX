@@ -1633,7 +1633,7 @@ Widget settingsHomePreview({bool focusCard = false}) {
               ).toDouble(),
               style: backdrop,
             ),
-          const HomeGradientScrim(),
+          HomeGradientScrim(style: backdrop),
           home,
         ],
       );

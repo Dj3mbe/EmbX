@@ -7,22 +7,31 @@ import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/fullscreen_backdrop_switcher.dart';
 
+/// Darkens the backdrop under the page. The corner picture fades out before it
+/// reaches the text and rows, so it keeps its own light and only the top menu
+/// gets some shade.
 class HomeGradientScrim extends StatelessWidget {
-  const HomeGradientScrim({super.key});
+  final String style;
+
+  const HomeGradientScrim({super.key, required this.style});
 
   @override
   Widget build(BuildContext context) {
+    final scrim = AppColorScheme.scrim;
+    final corner = style == UserPreferences.homeBackdropCorner;
     return RepaintBoundary(
       child: BakedGradient(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AppColorScheme.scrim.withValues(alpha: 0.8),
-            AppColorScheme.scrim.withValues(alpha: 0.4),
-            AppColorScheme.scrim.withValues(alpha: 0.8),
-          ],
-          stops: const [0.0, 0.3, 1.0],
+          colors: corner
+              ? [scrim.withValues(alpha: 0.45), scrim.withValues(alpha: 0)]
+              : [
+                  scrim.withValues(alpha: 0.8),
+                  scrim.withValues(alpha: 0.4),
+                  scrim.withValues(alpha: 0.8),
+                ],
+          stops: corner ? const [0, 0.2] : const [0, 0.3, 1],
         ),
       ),
     );
@@ -85,18 +94,32 @@ class HomeBackdrop extends StatelessWidget {
     );
   }
 
+  /// BK's corner picture: its size, and how far its left and bottom edges
+  /// fade in.
   Widget _corner(Widget backdrop) {
+    Widget edge(Alignment start, Alignment end, double clearFrom) {
+      final fade = AppColorScheme.background;
+      return BakedGradient(
+        gradient: LinearGradient(
+          begin: start,
+          end: end,
+          colors: [fade, fade.withValues(alpha: 0)],
+          stops: [0, clearFrom],
+        ),
+      );
+    }
+
     return Align(
       alignment: Alignment.topRight,
       child: FractionallySizedBox(
-        widthFactor: 0.7,
-        heightFactor: 0.75,
+        widthFactor: 0.64,
+        heightFactor: 0.7,
         child: Stack(
           fit: StackFit.expand,
           children: [
             backdrop,
-            _fade(Alignment.centerLeft, Alignment.centerRight),
-            _fade(Alignment.bottomCenter, Alignment.topCenter),
+            edge(Alignment.centerLeft, Alignment.centerRight, 0.68),
+            edge(Alignment.bottomCenter, Alignment.topCenter, 0.42),
           ],
         ),
       ),
