@@ -433,6 +433,14 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => unawaited(openHomeSections(context)),
           ),
+          if (HeroLogos.available(prefs))
+            EmbxSwitchRow(
+              title: 'Show title art on Home',
+              caption: 'Show logo artwork instead of plain text.',
+              value: prefs.get(UserPreferences.homeTitleArt),
+              onChanged: (show) =>
+                  unawaited(prefs.set(UserPreferences.homeTitleArt, show)),
+            ),
           ],
         ),
         const _SectionHeader('Cards'),

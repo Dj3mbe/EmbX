@@ -1168,7 +1168,7 @@ class _FocusedHome extends StatelessWidget {
                   ).toDouble(),
                   style: backdrop,
                 ),
-              const HomeGradientScrim(),
+              HomeGradientScrim(style: backdrop),
               AnimatedSwitcher(
                 duration: _fade(context),
                 layoutBuilder: (current, previous) => Stack(

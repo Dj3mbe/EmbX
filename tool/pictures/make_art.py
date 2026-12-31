@@ -1,7 +1,7 @@
 """Draws the artwork for the made-up titles: posters, backdrops, logos, stills, faces."""
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 sys.path.insert(0, os.path.dirname(__file__))
 from titles import MOVIES, SHOWS, EPISODES, PEOPLE, COLLECTIONS, PLAYLISTS
 
@@ -146,10 +146,11 @@ def title_block(im, name, fam, size, y, fill, spacing=1.04, width=.86, shadow=Tr
     for i, l in enumerate(ls): d.text(((im.width - d.textlength(l, font=f)) / 2, y0 + i * lh), l, font=f, fill=fill)
     return y0
 
-def logo(name, fam, path):
+def logo(name, fam, path, clear=0):
+    """[clear] is how much empty room the picture has around the title, as many of TMDB's do."""
     text = name.upper() if fam != 'Literata' else name
     im = Image.new('RGBA', (1000, 420), (255, 255, 255, 0)); title_block(im, name, fam, 190, 400, (255, 255, 255, 255), shadow=False, width=.98)
-    im.crop(im.getbbox()).save(path)
+    ImageOps.expand(im.crop(im.getbbox()), clear, (255, 255, 255, 0)).save(path)
 
 def save(im, name): im.save(os.path.join(OUT, name), quality=88)
 
@@ -160,7 +161,7 @@ for (i, name, year, kind, pal, fam, *_rest) in MOVIES + SHOWS:
     g = np.asarray(p).astype(float); yy = np.linspace(0, 1, 900)[:, None, None]
     p = Image.fromarray((g * (1 - .55 * np.clip((yy - .55) / .45, 0, 1))).astype('uint8'))
     title_block(p, name, fam, 104, 830, (255, 255, 255)); save(p, f'{i}-poster.jpg')
-    logo(name, fam, os.path.join(OUT, f'{i}-logo.png'))
+    logo(name, fam, os.path.join(OUT, f'{i}-logo.png'), 90 * (i % 2))
 kinds = ['sea', 'city', 'hills', 'sea', 'peaks', 'snow', 'sea', 'desert']; pals = ['teal', 'amber', 'dusk', 'storm', 'fire', 'ice', 'night', 'noon']
 for (sid, *_r) in SHOWS:
     for e in range(8): save(scene(kinds[(e + sid) % 8], pals[(e * 3 + sid) % 8], 640, 360, sid * 100 + e), f'{sid}-e{e + 1}.jpg')

@@ -369,7 +369,7 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
                     style: backdropStyle,
                   ),
                 ),
-              const HomeGradientScrim(),
+              HomeGradientScrim(style: backdropStyle),
               Positioned.fill(
                 child: _rows(
                   topBarExtent: _pageButtonsExtent,

@@ -12,7 +12,6 @@ import '../../data/services/title_handover.dart';
 import '../../data/utils/video_range_label.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
-import '../../preference/detail_section_layout.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/audio_labels.dart';
 import '../../util/image_fetch_priority.dart';
@@ -20,8 +19,8 @@ import '../../util/overview_text.dart';
 import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
-import '../screens/detail/detail_logo.dart';
-import 'offline_aware_image.dart';
+import 'even_logo.dart';
+import 'hero_logos.dart';
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 const _myMediaSummarySeparator = ' \u2022 ';
@@ -133,11 +132,11 @@ Duration? _timeLeft(AggregatedItem item) {
   return runtime * ((100 - played) / 100);
 }
 
-class InfoArea extends StatelessWidget {
+class InfoArea extends StatefulWidget {
   final AggregatedItem? item;
 
-  /// Draws a title that needs two lines smaller, where the page has buttons
-  /// over the top of the band.
+  /// Draws a title that needs two lines smaller, and its artwork lower, where
+  /// the page has buttons over the top of the band.
   final bool shrinkLongTitle;
 
   const InfoArea({super.key, this.item, this.shrinkLongTitle = false});
@@ -158,8 +157,16 @@ class InfoArea extends StatelessWidget {
   }
 
   @override
+  State<InfoArea> createState() => _InfoAreaState();
+}
+
+class _InfoAreaState extends State<InfoArea> {
+  /// Whether a title has been on show since the page opened.
+  bool _opened = false;
+
+  @override
   Widget build(BuildContext context) {
-    final item = this.item;
+    final item = widget.item;
     final isMobile = PlatformDetection.useMobileUi;
     final desktopScale = GetIt.instance<UserPreferences>()
         .get(UserPreferences.desktopUiScale)
@@ -172,6 +179,8 @@ class InfoArea extends StatelessWidget {
     if (item == null) {
       return SizedBox(width: double.infinity, height: fixedHeight);
     }
+    final opening = !_opened;
+    _opened = true;
 
     return SizedBox(
       width: double.infinity,
@@ -185,7 +194,8 @@ class InfoArea extends StatelessWidget {
         child: _InfoAreaContent(
           key: ValueKey('${item.serverId}:${item.id}'),
           item: item,
-          shrinkLongTitle: shrinkLongTitle,
+          opening: opening,
+          shrinkLongTitle: widget.shrinkLongTitle,
         ),
       ),
     );
@@ -194,11 +204,15 @@ class InfoArea extends StatelessWidget {
 
 class _InfoAreaContent extends StatefulWidget {
   final AggregatedItem item;
+
+  /// Whether it's the first title since the page opened.
+  final bool opening;
   final bool shrinkLongTitle;
 
   const _InfoAreaContent({
     super.key,
     required this.item,
+    required this.opening,
     required this.shrinkLongTitle,
   });
 
@@ -216,6 +230,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     super.initState();
     _prefs.addListener(_onPrefsChanged);
     _scheduleDetails();
+    _pickTitle();
   }
 
   @override
@@ -231,6 +246,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   @override
   void dispose() {
     _detailsTimer?.cancel();
+    _openingTimer?.cancel();
     _prefs.removeListener(_onPrefsChanged);
     super.dispose();
   }
@@ -726,39 +742,61 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
   }
 
-  /// On a TV the title's own artwork, where the server has it.
+  /// The title's artwork. Settled when the hero lands: artwork that isn't
+  /// ready by then waits for the next visit, as swapping it in would make the
+  /// title jump.
+  HeroLogo? _logo;
+
+  /// A page's first hero has had no time to get ready, so it holds its title
+  /// back for a moment.
+  static const _openingWait = Duration(milliseconds: 600);
+  Timer? _openingTimer;
+
+  void _pickTitle() {
+    if (!HeroLogos.enabled(_prefs)) return;
+    _logo = HeroLogos.ready(widget.item);
+    if (_logo != null || !widget.opening) return;
+    void settle(HeroLogo? logo) {
+      if (_openingTimer == null || !mounted) return;
+      _openingTimer?.cancel();
+      setState(() {
+        _openingTimer = null;
+        _logo = logo;
+      });
+    }
+
+    _openingTimer = Timer(_openingWait, () => settle(null));
+    unawaited(
+      HeroLogos.load(
+        widget.item,
+        _prefs,
+        priority: ImageFetchPriority.high,
+      ).then(settle),
+    );
+  }
+
   Widget _title(AggregatedItem item, double Function(double) box) {
     final text = HeroTitle(
       heroTitle(item),
       shrinkLong: widget.shrinkLongTitle,
     );
-    if (!PlatformDetection.isTV) return text;
-    final logo = detailLogoRef(
-      item,
-      DetailSectionVisibility.of(_prefs),
-      seriesLogoFor: const {'Episode'},
-    );
-    if (logo == null) return text;
-    final factory = GetIt.instance<MediaServerClientFactory>();
-    final client =
-        factory.getClientIfExists(item.serverId) ?? factory.getActiveClient();
-    final url = client.imageApi.getLogoImageUrl(
-      logo.id,
-      maxWidth: 700,
-      tag: logo.tag,
-    );
-    final height = box(150);
-    final width = box(620);
-    return SizedBox(
-      height: height,
-      width: width,
+    if (_openingTimer != null) return Opacity(opacity: 0, child: text);
+    final logo = _logo;
+    if (logo == null || !HeroLogos.enabled(_prefs)) return text;
+    // Under a page's buttons there is only room for the height of its shrunk
+    // lettering.
+    final max = Size(box(680), box(widget.shrinkLongTitle ? 125 : 190));
+    return SizedBox.fromSize(
+      size: max,
       child: Image(
-        image: offlineAwareImageProvider(
-          url,
-          headers: artworkFetchHeaders(url, ImageFetchPriority.high),
-        ),
+        image: logo.image,
         fit: BoxFit.contain,
-        alignment: Alignment.bottomLeft,
+        frameBuilder: (_, child, _, _) => EvenLogo(
+          area: box(300) * box(300),
+          max: max,
+          content: logo.content,
+          child: child,
+        ),
         errorBuilder: (_, _, _) =>
             Align(alignment: Alignment.bottomLeft, child: text),
       ),

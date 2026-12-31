@@ -18,6 +18,15 @@ edit('lib/main.dart',
      ('  ScrollSensitivityBinding.ensureInitialized();\n', '  ScrollSensitivityBinding.ensureInitialized();\n  await shotsSeed();\n'),
      ('  await configureDependencies();\n  _installCrashHandlers();\n', '  await configureDependencies();\n  await shotsSignIn();\n  _installCrashHandlers();\n'),
      ('  runApp(const EmbxApp());\n', '  runApp(const EmbxApp());\n  shotsListen();\n'))
+logos = 'lib/ui/widgets/hero_logos.dart'
+# Older code to compare with may not have it
+if (app / logos).exists() and '_findUrl' in (app / logos).read_text():
+    known, find = '  static String? _knownUrl(AggregatedItem item) {\n', '    UserPreferences prefs,\n  ) async {\n    final art ='
+    edit(logos,
+         ("import '../../util/platform_detection.dart';\n", "import '../../util/platform_detection.dart';\nimport '../../shots/shots_driver.dart';\n"),
+         ('      prefs.effectiveTmdbApiKey.isNotEmpty &&\n', ''),
+         (known, known + '    return shotsLogo(item);\n'),
+         (find, find.replace('    final art =', '    return shotsLogo(item);\n    final art =')))
 edit('lib/data/services/error_report_sender.dart', ('https://embx-reports.dddrumzzz.workers.dev', 'http://10.0.2.2:8096/none'))
 edit('android/app/build.gradle.kts',
      ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf("x86_64")'),

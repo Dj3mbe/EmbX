@@ -7,6 +7,14 @@ class GlassBackdrop extends StatefulWidget {
 
   final bool animated;
 
+  /// The whole screen in the single gradient form.
+  static const sheen = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0xFF16395E), Color(0xFF0B0F17), Color(0xFF241E42)],
+  );
+
   @override
   State<GlassBackdrop> createState() => _GlassBackdropState();
 }
@@ -83,18 +91,7 @@ class _GlassBackdropState extends State<GlassBackdrop>
     if (GlassSettings.cheapBackdrop) {
       return const RepaintBoundary(
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              stops: [0.0, 0.55, 1.0],
-              colors: [
-                Color(0xFF16395E),
-                Color(0xFF0B0F17),
-                Color(0xFF241E42),
-              ],
-            ),
-          ),
+          decoration: BoxDecoration(gradient: GlassBackdrop.sheen),
         ),
       );
     }

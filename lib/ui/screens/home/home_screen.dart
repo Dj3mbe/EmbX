@@ -82,6 +82,7 @@ import '../../navigation/library_route.dart';
 import '../../../data/models/media_bar_state.dart';
 import '../../../data/viewmodels/media_bar_view_model.dart';
 import '../../widgets/grid_button_card.dart';
+import '../../widgets/hero_logos.dart';
 import '../../widgets/info_area.dart';
 import '../../widgets/left_sidebar.dart';
 import '../../widgets/library_card_art.dart';
@@ -650,7 +651,12 @@ class _HomeShellState extends State<_HomeShell>
                         );
                       },
                     ),
-                  if (!phoneTop) const HomeGradientScrim(),
+                  if (!phoneTop)
+                    HomeGradientScrim(
+                      style: PlatformDetection.useMobileUi
+                          ? UserPreferences.homeBackdropFullScreen
+                          : backdropStyle,
+                    ),
                   Positioned.fill(
                     child: PlatformDetection.useMobileUi
                         ? PhoneScrollShade(height: 12, child: rows)
@@ -1614,6 +1620,7 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void dispose() {
     CleanCardArt.instance.removeListener(_onCardArt);
+    _heroLogoTimer?.cancel();
     CleanPoster.instance.removeListener(_onCardArt);
     if (_observedRoute != null) {
       routeLifecycleObserver.unsubscribe(this);
@@ -2684,6 +2691,28 @@ class HomeRowListState extends State<HomeRowList>
         useSeriesThumbs: useSeriesThumbs,
       );
     }
+  }
+
+  static const _heroLogoRest = Duration(milliseconds: 200);
+  Timer? _heroLogoTimer;
+
+  /// Once focus rests, gets the title artwork ready for the titles beside it
+  /// and the first ones of the rows around it.
+  void _warmHeroLogos(int rowIndex, int index) {
+    _heroLogoTimer?.cancel();
+    if (!_rowShowsBand(rowIndex) || !HeroLogos.enabled(widget.prefs)) return;
+    _heroLogoTimer = Timer(_heroLogoRest, () {
+      final rows = widget.viewModel.rows;
+      if (!mounted || rowIndex >= rows.length) return;
+      final items = rows[rowIndex].items;
+      unawaited(
+        HeroLogos.warm([
+          for (final i in heroLogoOrder(index, items.length)) items[i],
+          for (final near in [rowIndex + 1, rowIndex - 1])
+            if (near >= 0 && near < rows.length) ...rows[near].items.take(2),
+        ], widget.prefs),
+      );
+    });
   }
 
   /// Rows this far from the focused one warm their lead image when built.
@@ -6371,6 +6400,7 @@ class HomeRowListState extends State<HomeRowList>
           final forceReveal = _forceRevealOnNextRowFocusFromMediaBar;
           _forceRevealOnNextRowFocusFromMediaBar = false;
           widget.onItemSelected(item);
+          _warmHeroLogos(rowIndex, index);
           if (isCarousel) _carouselIndex(row.id).value = index;
           if (phoneKeyboard) _setGrownV2Row(row.id);
           if (isRowsV2 && !row.isAudio && !isModernMyMediaStatic) {

@@ -242,6 +242,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
             focused: focused,
             scrubbing: scrubbing,
             seekRate: _tvSeekRate,
+            rainbow: _prefs.get(UserPreferences.rainbowProgressBar),
             byMouse: PlatformDetection.isPc,
             pointedAt: _pcPointedAt(duration),
           );

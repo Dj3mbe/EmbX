@@ -42,13 +42,11 @@ class _PosterBadgesState extends State<PosterBadges> {
 
   PosterBadgeRepository? _repository;
 
-  @override
-  void initState() {
-    super.initState();
-    if (GetIt.instance.isRegistered<PosterBadgeRepository>()) {
-      _repository = GetIt.instance<PosterBadgeRepository>()
-        ..rulesChanged.addListener(_onRulesChanged);
-    }
+  /// Only where the server has labels. A page holds up to four of these per card,
+  /// and a listener is found by a search through all of them when it is removed.
+  void _followRules(PosterBadgeRepository repository) {
+    if (_repository != null || repository.available.value != true) return;
+    _repository = repository..rulesChanged.addListener(_onRulesChanged);
   }
 
   @override
@@ -86,12 +84,15 @@ class _PosterBadgesState extends State<PosterBadges> {
     final cached = repository.peek(itemId);
     if (cached != null) {
       _badges = cached;
+      _followRules(repository);
       return;
     }
 
     final badges = await repository.getForItem(itemId);
+    if (!mounted) return;
+    _followRules(repository);
     // The card may show another item by now.
-    if (!mounted || itemId != widget.itemId) return;
+    if (itemId != widget.itemId) return;
     // Nothing before and nothing now, so no rebuild. After a rule change the old
     // labels have to go even when the new answer is none.
     if (badges.isEmpty && _badges.isEmpty) return;

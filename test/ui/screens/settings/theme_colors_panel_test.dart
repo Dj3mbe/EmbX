@@ -1,6 +1,7 @@
 import 'package:embx/preference/accent_preset.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/settings/settings_side_panel.dart';
+import 'package:embx/util/platform_detection.dart';
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -113,6 +114,32 @@ void main() {
         await press(tester, LogicalKeyboardKey.arrowRight);
       }
       expect(_focused, 'looks ${ThemeLook.values.last.name}');
+    });
+
+    testWidgets('the rainbow progress bar has its switch beside Glass', (
+      tester,
+    ) async {
+      PlatformDetection.setTvMode(true);
+      addTearDown(() => PlatformDetection.setTvMode(false));
+      await open(tester);
+      for (var i = 0; i < AccentPreset.values.length; i++) {
+        if (_focused == 'glass') break;
+        await press(tester, LogicalKeyboardKey.arrowUp);
+      }
+      expect(_focused, 'glass');
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_focused, 'rainbow');
+
+      expect(prefs.get(UserPreferences.rainbowProgressBar), isFalse);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(prefs.get(UserPreferences.rainbowProgressBar), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(_focused, 'glass');
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focused, startsWith('looks '));
     });
 
     testWidgets('a color no longer offered shows while it is the pick', (
