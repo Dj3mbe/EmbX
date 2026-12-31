@@ -2462,10 +2462,8 @@ class _ToolbarLibraryLabelButtonState
     final Color bgColor;
     final Color fgColor;
     if (isLeanback) {
-      bgColor = _focused
-          ? AppColorScheme.accent.withValues(alpha: 0.45)
-          : Colors.transparent;
-      fgColor = Colors.white;
+      bgColor = _focused ? AppColorScheme.accent : Colors.transparent;
+      fgColor = _focused ? AppColorScheme.onAccent : Colors.white;
     } else {
       final focusColor = Color(
         _prefs.get(UserPreferences.focusColor).colorValue,
@@ -2479,6 +2477,7 @@ class _ToolbarLibraryLabelButtonState
     }
 
     final hoverEnabled = !isLeanback;
+    final showFocus = InputModeTracker.showFocusVisuals(context, _focused);
     return MouseRegion(
       onEnter: hoverEnabled
           ? (_) {
@@ -2545,16 +2544,16 @@ class _ToolbarLibraryLabelButtonState
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: widget.isOpen
+                    color: showFocus
+                        ? AppColorScheme.accent
+                        : widget.isOpen
                         ? AppColorScheme.selectedFill
-                        : InputModeTracker.showFocusVisuals(context, _focused)
-                        ? AppColorScheme.accent.withValues(alpha: 0.45)
                         : Colors.transparent,
-                    gradient: widget.isOpen
+                    gradient: widget.isOpen && !showFocus
                         ? AppColorScheme.selectedShine
                         : null,
                     border: Border.all(
-                      color: InputModeTracker.showFocusVisuals(context, _focused)
+                      color: showFocus
                           ? AppColorScheme.accent
                           : Colors.transparent,
                       width: 2.5,
@@ -2566,7 +2565,9 @@ class _ToolbarLibraryLabelButtonState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: widget.isOpen
+                      color: showFocus
+                          ? AppColorScheme.onAccent
+                          : widget.isOpen
                           ? AppColorScheme.selectedContent
                           : Colors.white,
                       fontSize: 15,
