@@ -120,7 +120,7 @@ def query(q):
     if g('listitemids'): l = [x for x in l if g('listitemids') in MEMBERS.get(x['Id'], [])]
     if g('personids'): l = [x for x in l if any(p['Id'] in g('personids').split(',') for p in x.get('People', []))]
     if g('years'): l = [x for x in l if str(x.get('ProductionYear')) in g('years').split(',')]
-    if g('audiolanguages'): l = [x for x in l if x['Id'].isdigit() and LANGUAGES[int(x['Id']) % 4] in g('audiolanguages').split(',')]
+    if g('audiolanguages'): l = [x for x in l if x['Id'][:3].isdigit() and LANGUAGES[int(x['Id'][:3]) % 4] in g('audiolanguages').split(',')]
     if g('searchterm'): l = [x for x in l if g('searchterm').lower() in x['Name'].lower()]
     if g('genres'): l = [x for x in l if set(g('genres').split('|')) & set(x.get('Genres', []))]
     if g('genreids'): l = [x for x in l if set(g('genreids').split(',')) & {'g' + y for y in x.get('Genres', [])}]
