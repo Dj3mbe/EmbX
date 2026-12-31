@@ -190,39 +190,32 @@ class _CornerFade extends CustomPainter {
       size.width / width,
       size.height / height,
     );
-    const clear = Color(0x00000000);
-    const solid = Color(0xFF000000);
     final recorder = ui.PictureRecorder();
-    Canvas(recorder)
-      ..saveLayer(box, Paint())
+    final canvas = Canvas(recorder)
       ..drawRect(
         box,
         Paint()..shader = GlassBackdrop.sheen.createShader(screen),
       )
-      ..drawRect(box, Paint()..color = background)
-      // Where the picture shows is cut out of the page.
-      ..saveLayer(box, Paint()..blendMode = BlendMode.dstOut)
-      ..drawRect(
-        box,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset.zero,
-            Offset(size.width * _fullFrom, 0),
-            const [clear, solid],
-          ),
-      )
-      ..drawRect(
-        box,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = ui.Gradient.linear(
-            Offset(0, size.height * _fullUntil),
-            Offset(0, size.height),
-            const [solid, clear],
-          ),
-      )
-      ..restore()
-      ..restore();
+      ..drawRect(box, Paint()..color = background);
+    // Cuts the picture's share out of the page, from [top] to [bottom].
+    void cut(double top, double bottom, double share) => canvas.drawRect(
+      Rect.fromLTRB(0, top, size.width, bottom),
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(size.width * _fullFrom, 0),
+          [
+            const Color(0x00000000),
+            const Color(0xFF000000).withValues(alpha: share),
+          ],
+        ),
+    );
+    final fades = (size.height * _fullUntil).floorToDouble();
+    cut(0, fades, 1);
+    for (var y = fades; y < size.height; y++) {
+      cut(y, y + 1, (size.height - y - 1) / (size.height - fades));
+    }
     final picture = recorder.endRecording();
     final image = picture.toImageSync(size.width.toInt(), size.height.toInt());
     picture.dispose();
