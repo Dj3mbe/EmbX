@@ -434,24 +434,18 @@ void main() {
       return (rest, tester.getTopLeft(find.text('Speed')));
     }
 
-    testWidgets('keeps a menu row still as it lights up on Windows', (
-      tester,
-    ) async {
-      _asTv();
-      final (rest, lit) = await labelAtRestAndLit(tester);
-      expect(lit, rest);
-    }, variant: _windows);
-
-    testWidgets('draws a menu row on a TV as it did', (tester) async {
-      _asTv();
-      final (rest, lit) = await labelAtRestAndLit(tester);
-      expect(
-        lit - rest,
-        offsetMoreOrLessEquals(
-          const Offset(TvPlayerChrome.focusBorder, TvPlayerChrome.focusBorder),
-        ),
-      );
-    }, variant: _android);
+    testWidgets(
+      'keeps a menu row still as it lights up',
+      (tester) async {
+        _asTv();
+        final (rest, lit) = await labelAtRestAndLit(tester);
+        expect(lit, rest);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
 
     testWidgets('sets the volume where its bar is pressed', (tester) async {
       _asTv();

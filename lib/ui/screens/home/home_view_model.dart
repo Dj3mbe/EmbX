@@ -2500,14 +2500,17 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Merges a fresh first page of Continue Watching and Next Up into the
   /// resume row, deduped the way [appendNewArrivals] does it.
   void _applyMergedResumeRows(HomeRow? resumeRow, HomeRow? nextUpRow) {
-    if (PlatformDetection.isPc) _askAgainForHalf(resumeRow, nextUpRow);
-    if (resumeRow == null && nextUpRow == null) return;
+    if (resumeRow == null && nextUpRow == null) {
+      if (PlatformDetection.isPc) _askAgainForHalf(resumeRow, nextUpRow);
+      return;
+    }
     if (resumeRow != null && nextUpRow != null) _resumeLoadedAt = DateTime.now();
+    _askAgainForHalf(resumeRow, nextUpRow);
     _updateIosWidget(playbackOnly: true);
     final sorted = appendNewArrivals(const [], [
       ..._prefs.filterContinueWatching(resumeRow?.items ?? const []),
       ..._prefs.filterNextUp(nextUpRow?.items ?? const []),
-      if (PlatformDetection.isPc && (resumeRow == null || nextUpRow == null))
+      if (resumeRow == null || nextUpRow == null)
         ..._otherHalf(started: resumeRow == null),
     ]);
     final existing = _rows.firstWhereOrNull((r) => r.id == 'resume');
@@ -2543,7 +2546,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   Timer? _halfTimer;
   int _halfAsks = 0;
 
-  /// On Windows, asks again when Continue Watching or Next Up didn't answer, or
+  /// Asks again when Continue Watching or Next Up didn't answer, or
   /// Next Up came without the dates that put it in order. Otherwise the shared
   /// row stays without one of them until Home loads again.
   void _askAgainForHalf(HomeRow? resumeRow, HomeRow? nextUpRow) {
@@ -2942,8 +2945,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   @override
   void dispose() {
-    _watchingNowTimer?.cancel();
     _halfTimer?.cancel();
+    _watchingNowTimer?.cancel();
     super.dispose();
   }
 

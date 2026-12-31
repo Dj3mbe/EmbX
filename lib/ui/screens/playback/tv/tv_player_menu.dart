@@ -603,15 +603,6 @@ class _TvMenuRowState extends State<TvMenuRow> {
           ),
       ],
     );
-    final corner = BorderRadius.circular(TvPlayerChrome.rowCorner);
-    final ring = focused
-        ? Border.all(
-            color: AppColorScheme.accent,
-            width: TvPlayerChrome.focusBorder,
-          )
-        : null;
-    // A border takes room from the row, which would move the rows under it as
-    // the mouse passes. On a PC it's drawn over the row instead.
     return Focus(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -626,17 +617,23 @@ class _TvMenuRowState extends State<TvMenuRow> {
             constraints: const BoxConstraints(
               minHeight: TvPlayerChrome.rowHeight,
             ),
-            foregroundDecoration: PlatformDetection.isPc
-                ? BoxDecoration(borderRadius: corner, border: ring)
-                : null,
             padding: const EdgeInsets.symmetric(
               horizontal: TvPlayerChrome.rowPadding,
               vertical: 6,
             ),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: corner,
-              border: PlatformDetection.isPc ? null : ring,
+              borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
+            ),
+            // Drawn over the row: a border takes room and would move the rows.
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
+              border: focused
+                  ? Border.all(
+                      color: AppColorScheme.accent,
+                      width: TvPlayerChrome.focusBorder,
+                    )
+                  : null,
             ),
             child: Row(
               children: [
