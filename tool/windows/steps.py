@@ -145,7 +145,7 @@ def advanced(page): return *HOME, ('click', .945, .065), ('wait', 2), ('press', 
 SOUND = [
     ('sound', 'speakers', 2), *heard('a stereo film', 'last train', 2, True), *heard('a 5.1 film on two speakers', 'ember', 2),
     ('sound', 'speakers', 6), *heard('a 5.1 film on six speakers', 'ember', 6), *heard('a lossless film on six speakers', 'tidewrack', 6), *heard('a stereo film on six speakers', 'last train', 6),
-    *advanced('Audio'), ('press', 'Downmix to Stereo'), ('wait', 2), *heard('a 5.1 film with Downmix just turned on', 'ember', 6), ('forget', 'pref_downmix_to_stereo'), ('wait', 8), *PLAIN,
+    *advanced('Audio'), ('click', .42, .265), ('wait', 2), ('show', 'Downmix on'), *heard('a 5.1 film with Downmix just turned on', 'ember', 6), ('forget', 'pref_downmix_to_stereo'), ('wait', 8), *PLAIN,
     ('sound', 'speakers', 2), *advanced('Audio'), ('press', 'Passthrough'), ('wait', 2), ('show', 'the choices'), ('press', 'Manual (choose'), ('wait', 2), ('show', 'the formats'), ('press', 'AC3 Passthrough'), ('wait', 2), ('show', 'AC3 on'), ('saved', 'passthrough'),
     *heard('AC3 passed through', 'ember', 2), *heard('a stereo film after it', 'last train', 2), ('forget', 'pref_audio_passthrough', 'pref_passthrough'), ('wait', 8), *PLAIN,
 ]

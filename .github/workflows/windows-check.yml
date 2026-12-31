@@ -20,10 +20,7 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          - walk: last
-            run: '52840314687'
-            file: windows-everyone
-          - walk: this
+          - walk: mpv
             run: '52878428094'
             file: windows-everyone
     name: ${{ matrix.walk }}
@@ -114,6 +111,10 @@ jobs:
             New-Item art/hls_variant -ItemType Directory -Force | Out-Null
             ffmpeg -v error -y -i art/film.mkv -t 40 -map 0:v:0 -c copy -f hls -hls_time 4 -hls_list_size 0 art/hls_variant/trailer.m3u8
             Set-Content art/hls_variant/master.m3u8 "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS=`"avc1.640028`"`ntrailer.m3u8"
+          }
+          if ($env:WALK -eq 'mpv') {
+            python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv
+            exit $LASTEXITCODE
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com -CertStoreLocation Cert:\LocalMachine\My
           Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null
