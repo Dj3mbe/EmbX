@@ -2221,14 +2221,6 @@ class _LibraryPanel extends StatelessWidget {
           color: const Color(0xF2121216),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColorScheme.accent, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: AppColorScheme.accent.withValues(alpha: 0.7),
-              blurRadius: 40,
-              spreadRadius: 4,
-              blurStyle: BlurStyle.outer,
-            ),
-          ],
         ),
         child: IntrinsicWidth(
           child: Column(
