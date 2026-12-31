@@ -730,7 +730,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   /// The title's artwork. Settled when the hero lands: artwork that isn't
   /// ready by then waits for the next visit, as swapping it in would make the
   /// title jump.
-  ImageProvider? _logo;
+  HeroLogo? _logo;
 
   /// Home's first hero has had no time to get ready, so it holds its title
   /// back for a moment.
@@ -744,7 +744,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     if (!_opening) return;
     _opening = false;
     if (_logo != null) return;
-    void settle(ImageProvider? logo) {
+    void settle(HeroLogo? logo) {
       if (_openingTimer == null || !mounted) return;
       _openingTimer?.cancel();
       setState(() {
@@ -771,14 +771,18 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     if (_openingTimer != null) return Opacity(opacity: 0, child: text);
     final logo = _logo;
     if (logo == null) return text;
-    final max = Size(box(720), box(170));
+    final max = Size(box(680), box(190));
     return SizedBox.fromSize(
       size: max,
       child: Image(
-        image: logo,
+        image: logo.image,
         fit: BoxFit.contain,
-        frameBuilder: (_, child, _, _) =>
-            EvenLogo(area: box(215) * box(215), max: max, child: child),
+        frameBuilder: (_, child, _, _) => EvenLogo(
+          area: box(300) * box(300),
+          max: max,
+          content: logo.content,
+          child: child,
+        ),
         errorBuilder: (_, _, _) =>
             Align(alignment: Alignment.bottomLeft, child: text),
       ),

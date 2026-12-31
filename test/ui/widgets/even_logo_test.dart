@@ -50,4 +50,32 @@ void main() {
     expect(rect.bottomLeft, const Offset(0, 170));
     expect(tester.getSize(find.byType(EvenLogo)), max);
   });
+
+  testWidgets('the clear edges of a picture hang outside the box', (
+    tester,
+  ) async {
+    final image = (await tester.runAsync(
+      () => createTestImage(width: 200, height: 100),
+    ))!;
+    addTearDown(image.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: EvenLogo(
+            area: 100 * 100,
+            max: max,
+            // The middle square.
+            content: const Rect.fromLTWH(0.25, 0, 0.5, 1),
+            child: RawImage(image: image, fit: BoxFit.contain),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getRect(find.byType(RawImage)),
+      const Rect.fromLTWH(-50, 70, 200, 100),
+    );
+  });
 }
