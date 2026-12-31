@@ -1,6 +1,6 @@
 part of '../settings_side_panel.dart';
 
-/// The Theme Colors panel: the Glass switch beside the title, a row of
+/// The Theme Colors panel: the switches beside the title, a row of
 /// ready-made looks, then two independent lists, Accent and Selected, with a
 /// live preview underneath.
 /// A pick applies at once and the panel stays open until Back. "Custom…"
@@ -32,7 +32,7 @@ class _ThemeColorsPanel extends StatefulWidget {
   State<_ThemeColorsPanel> createState() => _ThemeColorsPanelState();
 }
 
-enum _PanelPart { glass, looks, accent, selected }
+enum _PanelPart { rainbow, glass, looks, accent, selected }
 
 /// Up and Down between the panel's parts are set by hand: left to Flutter,
 /// they reach for tiles scrolled out of sight in the other parts.
@@ -57,7 +57,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
   void _enter(_PanelPart part) {
     final prefs = GetIt.instance<UserPreferences>();
     final Enum? inUse = switch (part) {
-      _PanelPart.glass => null,
+      _PanelPart.rainbow || _PanelPart.glass => null,
       _PanelPart.looks =>
         ThemeLook.values.where((look) => _inUse(prefs, look)).firstOrNull ??
             ThemeLook.values.first,
@@ -69,8 +69,17 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
     node.requestFocus();
   }
 
-  bool _glassArrow(LogicalKeyboardKey key) {
-    if (key.isDownKey) _enter(_PanelPart.looks);
+  /// The player's bar is only drawn this way with a remote or a mouse.
+  static bool get _hasRainbow => !PlatformDetection.useMobileUi;
+
+  bool _switchArrow(_PanelPart part, LogicalKeyboardKey key) {
+    if (key.isDownKey) {
+      _enter(_PanelPart.looks);
+    } else if (key.isLeftKey && part == _PanelPart.glass && _hasRainbow) {
+      _enter(_PanelPart.rainbow);
+    } else if (key.isRightKey && part == _PanelPart.rainbow) {
+      _enter(_PanelPart.glass);
+    }
     return key.isDirectional;
   }
 
@@ -201,10 +210,24 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                               ),
                             ),
                           ),
-                          _GlassTile(
+                          if (_hasRainbow) ...[
+                            _SwitchTile(
+                              label: 'Rainbow Progress Bar',
+                              prefs: prefs,
+                              preference: UserPreferences.rainbowProgressBar,
+                              focusNode: _node(_PanelPart.rainbow, null),
+                              onArrow: (key) =>
+                                  _switchArrow(_PanelPart.rainbow, key),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          _SwitchTile(
+                            label: 'Glass',
                             prefs: prefs,
+                            preference: UserPreferences.selectedGlass,
                             focusNode: _node(_PanelPart.glass, null),
-                            onArrow: _glassArrow,
+                            onArrow: (key) =>
+                                _switchArrow(_PanelPart.glass, key),
                           ),
                         ],
                       ),
@@ -452,33 +475,37 @@ class _LookTile extends StatelessWidget {
   }
 }
 
-class _GlassTile extends StatelessWidget {
-  const _GlassTile({
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.label,
     required this.prefs,
+    required this.preference,
     required this.focusNode,
     required this.onArrow,
   });
 
+  final String label;
   final UserPreferences prefs;
+  final Preference<bool> preference;
   final FocusNode focusNode;
   final bool Function(LogicalKeyboardKey key) onArrow;
 
   @override
   Widget build(BuildContext context) {
-    final on = prefs.get(UserPreferences.selectedGlass);
+    final on = prefs.get(preference);
     return _PanelTile(
       height: 42,
       current: false,
       focusNode: focusNode,
       onArrow: onArrow,
-      onTap: () => unawaited(prefs.set(UserPreferences.selectedGlass, !on)),
+      onTap: () => unawaited(prefs.set(preference, !on)),
       builder: (foreground) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 14,
           children: [
-            Text('Glass', style: TextStyle(fontSize: 17, color: foreground)),
+            Text(label, style: TextStyle(fontSize: 17, color: foreground)),
             EmbxSwitch(value: on, focused: focusNode.hasFocus),
           ],
         ),
@@ -714,6 +741,21 @@ class _ThemePreview extends StatelessWidget {
     ),
   );
 
+  Widget _progressBar() {
+    if (PlatformDetection.useMobileUi) return const SizedBox.shrink();
+    final rainbow = GetIt.instance<UserPreferences>().get(
+      UserPreferences.rainbowProgressBar,
+    );
+    return Container(
+      height: 6,
+      decoration: BoxDecoration(
+        color: rainbow ? null : AppColorScheme.accent,
+        gradient: rainbow ? rainbowBarGradient : null,
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -754,7 +796,9 @@ class _ThemePreview extends StatelessWidget {
               _chip('Season 1', selected: true),
               const SizedBox(width: 12),
               _chip('Season 2', selected: false),
-              const Spacer(),
+              const SizedBox(width: 24),
+              Expanded(child: _progressBar()),
+              const SizedBox(width: 24),
               Text(
                 'Loading spinner',
                 style: TextStyle(

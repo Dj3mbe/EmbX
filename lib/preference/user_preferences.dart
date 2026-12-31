@@ -2012,6 +2012,12 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
+  /// Whether the player's progress bar is a rainbow and not the accent.
+  static final rainbowProgressBar = Preference(
+    key: 'embx_rainbow_progress_bar',
+    defaultValue: false,
+  );
+
   /// Ids of the shows whose seasons and episodes list newest first.
   static final newestFirstShows = Preference(
     key: 'embx_newest_first_shows',

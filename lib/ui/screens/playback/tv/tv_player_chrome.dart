@@ -348,8 +348,20 @@ abstract final class TvTimelineBandColors {
   static const preview = Color(0xFF00D3F2);
 }
 
+const rainbowBarGradient = LinearGradient(
+  colors: [
+    Color(0xFFFF3B30),
+    Color(0xFFFF9500),
+    Color(0xFFFFD60A),
+    Color(0xFF30D158),
+    Color(0xFF0A84FF),
+    Color(0xFFAF52DE),
+  ],
+);
+
 /// BK's timeline bar: a capsule split at chapter starts, the played part in the
-/// accent colour, segment marks under it, and a puck only while it has focus.
+/// accent colour or a rainbow, segment marks under it, and a puck only while it
+/// has focus.
 /// Fractions run 0 to 1.
 class TvTimelineBar extends StatelessWidget {
   const TvTimelineBar({
@@ -361,6 +373,7 @@ class TvTimelineBar extends StatelessWidget {
     required this.focused,
     required this.scrubbing,
     this.seekRate = 0,
+    this.rainbow = false,
   });
 
   final double played;
@@ -372,6 +385,8 @@ class TvTimelineBar extends StatelessWidget {
 
   /// The hold-seek speed, signed; zero hides the chip.
   final int seekRate;
+
+  final bool rainbow;
 
   /// The shortest stretch between two chapter gaps that still reads as a bar.
   /// The same at every height, so gaps don't go when the bar takes focus.
@@ -416,7 +431,7 @@ class TvTimelineBar extends StatelessWidget {
                           buffered: buffered,
                           chapters: chapters,
                           bands: bands,
-                          playedColor: AppColorScheme.accent,
+                          playedColor: rainbow ? null : AppColorScheme.accent,
                           trackColor: Colors.white.withValues(
                             alpha: trackAlpha,
                           ),
@@ -433,7 +448,7 @@ class TvTimelineBar extends StatelessWidget {
                     width: puck,
                     height: puck,
                     decoration: BoxDecoration(
-                      color: AppColorScheme.accent,
+                      color: rainbow ? Colors.white : AppColorScheme.accent,
                       shape: BoxShape.circle,
                       boxShadow: const [
                         BoxShadow(color: Color(0x66000000), blurRadius: 10),
@@ -507,7 +522,9 @@ class _SegmentedTrackPainter extends CustomPainter {
   final List<double> chapters;
   final List<TvTimelineBand> bands;
   final Color trackColor;
-  final Color playedColor;
+
+  /// Null for the rainbow.
+  final Color? playedColor;
 
   static const _gap = 2.4;
   static final _bufferedColor = Colors.white.withValues(alpha: 0.20);
@@ -524,7 +541,14 @@ class _SegmentedTrackPainter extends CustomPainter {
       for (var i = 0; i < edges.length - 1; i++) (edges[i], edges[i + 1]),
     ];
     final paint = Paint();
-    final playedPaint = Paint()..color = playedColor;
+    final playedPaint = switch (playedColor) {
+      final color? => Paint()..color = color,
+      null =>
+        Paint()
+          ..shader = rainbowBarGradient.createShader(
+            Rect.fromLTWH(0, 0, played * width, height),
+          ),
+    };
     for (var i = 0; i < segments.length; i++) {
       final start = i == 0 ? segments[i].$1 : segments[i].$1 + _gap / 2;
       final end = i == segments.length - 1

@@ -229,6 +229,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
                   focused: focused,
                   scrubbing: scrubbing,
                   seekRate: _tvSeekRate,
+                  rainbow: _prefs.get(UserPreferences.rainbowProgressBar),
                 ),
               ),
               const SizedBox(height: TvPlayerChrome.timelineClockGap),

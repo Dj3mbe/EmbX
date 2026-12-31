@@ -115,6 +115,30 @@ void main() {
       expect(_focused, 'looks ${ThemeLook.values.last.name}');
     });
 
+    testWidgets('the rainbow progress bar has its switch beside Glass', (
+      tester,
+    ) async {
+      await open(tester);
+      for (var i = 0; i < AccentPreset.values.length; i++) {
+        if (_focused == 'glass') break;
+        await press(tester, LogicalKeyboardKey.arrowUp);
+      }
+      expect(_focused, 'glass');
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_focused, 'rainbow');
+
+      expect(prefs.get(UserPreferences.rainbowProgressBar), isFalse);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(prefs.get(UserPreferences.rainbowProgressBar), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(_focused, 'glass');
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focused, startsWith('looks '));
+    });
+
     testWidgets('a color no longer offered shows while it is the pick', (
       tester,
     ) async {
