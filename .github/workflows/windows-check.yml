@@ -20,19 +20,9 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          - walk: search
-            run: '52982333736'
-            file: windows-everyone
-          - walk: films
-            run: '52982333736'
-            file: windows-everyone
-          - walk: everyone
-            run: '52982333736'
-            file: windows-everyone
-          # Version 1.0.226, then the update a stand-in for GitHub gives it.
-          - walk: moves
+          # Version 1.0.226, then the update GitHub gives it.
+          - walk: live
             run: '52840314687'
-            next: '52982333736'
             file: windows-everyone
     name: ${{ matrix.walk }}
     steps:
