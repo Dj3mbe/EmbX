@@ -1221,6 +1221,7 @@ class _SearchScreenState extends State<SearchScreen>
         activeRoute: Destinations.search,
         showBackButton: !_usesPhoneLayout,
         pinTopToolbar: true,
+        topShade: !PlatformDetection.isPc,
         child: SafeArea(
           bottom: !_usesPhoneLayout,
           child: PlatformDetection.isPc
@@ -1460,8 +1461,11 @@ class _SearchScreenState extends State<SearchScreen>
             borders.focusBorder.copyWith(color: AppColorScheme.accent),
           ),
           contentPadding: EdgeInsets.zero,
-          prefixIcon: Icon(Icons.search, size: 24, color: muted),
-          prefixIconConstraints: const BoxConstraints(minWidth: 54),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 18, right: 8),
+            child: Icon(Icons.search, size: 24, color: muted),
+          ),
+          prefixIconConstraints: const BoxConstraints(),
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1704,9 +1708,12 @@ class _SearchScreenState extends State<SearchScreen>
           )
         else
           Padding(
+            // The strip keeps 4 around its pills, so a PC's start with the row.
             padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              isTV ? 2 : 12,
+              PlatformDetection.isPc
+                  ? horizontalPadding - 4
+                  : horizontalPadding,
+              isTV && !PlatformDetection.isPc ? 2 : 12,
               horizontalPadding,
               4,
             ),
@@ -2129,7 +2136,14 @@ class _SearchScreenState extends State<SearchScreen>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
-            12,
+            // A PC's cards are tall enough for the top line to lose its ring.
+            PlatformDetection.isPc
+                ? MediaCard.focusHeadroom(
+                        imageHeight,
+                        expansion: cardFocusExpansion,
+                      ) +
+                      MediaCard.focusRingOutset
+                : 12,
             horizontalPadding,
             _usesPhoneLayout ? bottomNavContentPadding(context, 32) : 32,
           ),

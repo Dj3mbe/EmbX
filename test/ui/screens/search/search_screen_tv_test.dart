@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -357,6 +358,38 @@ void main() {
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(typing(tester), isTrue);
       expect(find.text('Trending movies'), findsOneWidget);
+      await close(tester);
+    }, variant: windows);
+
+    testWidgets('the mouse picks a recent search, a tab and scrolls', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(1331, 671), ratio: 1);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+
+      final shows = find.text('Trending shows');
+      final before = tester.getRect(shows).top;
+      await mouse.moveTo(tester.getCenter(find.text('Film 2').last));
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(find.text('Film 2').last),
+          scrollDelta: const Offset(0, 120),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getRect(shows).top, lessThan(before));
+
+      await tester.tap(find.text('harbor'), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, 'harbor');
+      await tester.tap(find.text('Movies 9'), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(GridView), findsOneWidget);
+      expect(tester.getRect(find.byType(MediaCard).first).left, pcPageSide);
       await close(tester);
     }, variant: windows);
 

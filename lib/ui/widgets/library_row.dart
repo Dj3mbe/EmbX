@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:embx_design/embx_design.dart';
@@ -55,9 +57,14 @@ class _LibraryRowState extends State<LibraryRow> {
     final isMobile = PlatformDetection.useMobileUi;
     final baseHeight = widget.rowHeight ?? 220.0;
     final estArtworkHeight = (baseHeight - 45.0).clamp(60.0, 400.0);
-    final upwardGrowth = cardFocusExpansion && !isMobile
+    final growth = cardFocusExpansion && !isMobile
         ? estArtworkHeight * (MediaCard.focusScale - 1.0)
         : 0.0;
+    // A page that sets its own sides lets a card grow into the room under the
+    // title too.
+    final upwardGrowth = widget.side == null
+        ? growth
+        : math.max(0.0, growth - 7.0 * desktopScale);
     final rowHeight = (baseHeight * desktopScale) + upwardGrowth;
     final itemSpacing = cardFocusExpansion && !isMobile
         ? MediaCard.focusGap(130.0 * desktopScale, minimum: 12.0 * desktopScale)
@@ -97,7 +104,7 @@ class _LibraryRowState extends State<LibraryRow> {
                 leadingPadding: widget.side ?? 20 * desktopScale,
               )
             : hasItems
-                ? PcRowArrows.wrap(below: 56, ListView.separated(
+                ? PcRowArrows.wrap(edge: widget.side == null ? 0 : 14, below: 56, ListView.separated(
                     controller: scrollController,
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,

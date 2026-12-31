@@ -79,6 +79,9 @@ class TopToolbar extends StatefulWidget {
   final bool showBackButton;
   final FocusNode? contentFocusNode;
 
+  /// The dark fade from the top of the window to just under the bar.
+  final bool shade;
+
   /// True while focus is inside the toolbar or its Atlas panel, so screens can
   /// avoid stealing its d-pad keys. Mirrors [LeftSidebar.isFocusedNotifier].
   static final ValueNotifier<bool> isFocusedNotifier = ValueNotifier<bool>(
@@ -90,6 +93,7 @@ class TopToolbar extends StatefulWidget {
     this.activeRoute,
     this.showBackButton = false,
     this.contentFocusNode,
+    this.shade = true,
   });
 
   /// Height of the toolbar for the current platform.
@@ -1260,6 +1264,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       case TopNavbarStyle.classic:
         return scoped;
       case TopNavbarStyle.tabline:
+        if (!widget.shade) return scoped;
         final top = MediaQuery.paddingOf(context).top;
         return Stack(
           clipBehavior: Clip.none,

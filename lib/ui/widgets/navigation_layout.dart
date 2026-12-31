@@ -34,6 +34,10 @@ class NavigationLayout extends StatefulWidget {
   /// content scrolls. No effect off-TV, where the toolbar is already fixed.
   final bool pinTopToolbar;
 
+  /// Whether the top bar shades what's behind and just under it. A page that
+  /// keeps clear of the bar does without.
+  final bool topShade;
+
   /// The crown and the avatar over a page other than Home, with a phone's
   /// bottom bar.
   final bool showsPhoneTopBar;
@@ -163,6 +167,7 @@ class NavigationLayout extends StatefulWidget {
     this.showBackButton = false,
     this.showNavigationChrome = true,
     this.pinTopToolbar = false,
+    this.topShade = true,
     this.showsPhoneTopBar = false,
   });
 
@@ -497,6 +502,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
           activeRoute: widget.activeRoute,
           showBackButton: widget.showBackButton || _isPcSubpage,
           contentFocusNode: _contentFocusNode,
+          shade: widget.topShade,
         ),
       ),
     );
