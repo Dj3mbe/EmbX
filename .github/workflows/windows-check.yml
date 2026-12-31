@@ -20,8 +20,14 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          - walk: mpv
-            run: '52878428094'
+          - walk: this
+            run: '52885565009'
+            file: windows-everyone
+          - walk: hdr
+            run: '52885565009'
+            file: windows-everyone
+          - walk: lab
+            run: '52885565009'
             file: windows-everyone
     name: ${{ matrix.walk }}
     steps:
