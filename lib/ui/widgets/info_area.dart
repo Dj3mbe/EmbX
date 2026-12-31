@@ -21,6 +21,7 @@ import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
 import '../screens/detail/detail_logo.dart';
+import 'even_logo.dart';
 import 'offline_aware_image.dart';
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
@@ -747,18 +748,17 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       maxWidth: 700,
       tag: logo.tag,
     );
-    final height = box(150);
-    final width = box(620);
-    return SizedBox(
-      height: height,
-      width: width,
+    final max = Size(box(720), box(170));
+    return SizedBox.fromSize(
+      size: max,
       child: Image(
         image: offlineAwareImageProvider(
           url,
           headers: artworkFetchHeaders(url, ImageFetchPriority.high),
         ),
         fit: BoxFit.contain,
-        alignment: Alignment.bottomLeft,
+        frameBuilder: (_, child, _, _) =>
+            EvenLogo(area: box(215) * box(215), max: max, child: child),
         errorBuilder: (_, _, _) =>
             Align(alignment: Alignment.bottomLeft, child: text),
       ),
