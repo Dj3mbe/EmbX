@@ -13,6 +13,9 @@ built for the emulator and thrown away.
 - `only`: optional, comma separated, the groups to take besides the TV: `pages`,
   `home`, `library`, `title`,
   `settings`, `previews`, `small`, `kept`, `player`, `selected`.
+  `starts` alone takes no pictures: it opens TV Home 160 times on each version, half
+  of them without title artwork, and counts the starts that hang (`STARTS` in the
+  log). What a hung app's threads were doing is in the run's downloads.
 
 The run's summary lists every screen that changed. It fails if a TV screen did.
 Player screens move, so only what is on them is compared, not the picture.

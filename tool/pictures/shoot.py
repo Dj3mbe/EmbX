@@ -78,4 +78,4 @@ sh('settings put global auto_time 0')
 sh('settings put global sysui_demo_allowed 1'); sh('cmd overlay enable com.android.internal.systemui.navbar.gestural')
 for s in ('window', 'transition'): sh(f'settings put global {s}_animation_scale 0')
 for k in sh('ime list -s').split(): sh(f'ime disable {k}')  # comes and goes over the search page
-exec(open(os.path.join(os.path.dirname(__file__), 'plan.py')).read())
+exec(open(os.path.join(os.path.dirname(__file__), 'starts.py' if ONLY == {'starts'} else 'plan.py')).read())
