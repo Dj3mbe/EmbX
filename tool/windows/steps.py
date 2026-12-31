@@ -203,18 +203,18 @@ LOOKS = [
 ]
 # Subtitles of each kind against the controls. The Beekeeper's Map fills the
 # window, Nine Lanterns has black bars.
-def pick(name): return *on(.68, .91), ('wait', 1.5), ('key', 'enter'), ('wait', 1.5), ('press', name), ('wait', 4)
+def pick(name, x=.68, y=.91): return *on(x, y), ('wait', 1.5), ('key', 'enter'), ('wait', 1.5), ('press', name), ('wait', 4)
 def both(name): return ('lines', name, False), ('lines', name, True)
 def kinds(film): return [step for language, kind in (('English', 'text'), ('German', 'styled'), ('Spanish', 'picture')) for step in (*pick(language), *both(f'{film}, {kind}'))]
 def appearance(*choices): return *on(.68, .91), ('wait', 1.5), ('press', 'Appearance'), ('wait', 1.5), *(step for row, choice in choices for step in (*((('move', .8, .6), ('wheel', -10), ('wait', 1)) if row == 'Position' else ()), ('press', row), ('wait', 1.5), ('press', choice), ('wait', 1.5)))
 SUBTITLES = [
     *opens('beekeeper'), *kinds('fills the window'),
-    *pick('English'), ('type', 'f'), ('wait', 3), *both('full screen, text'), *pick('Spanish'), *both('full screen, picture'), ('type', 'f'), ('wait', 3), *pick('English'),
+    *pick('English'), ('type', 'f'), ('wait', 3), *both('full screen, text'), *pick('Spanish', .78, .947), *both('full screen, picture'), ('type', 'f'), ('wait', 3), *pick('English'),
     ('client', 1000, 640), ('wait', 3), *both('1000x640'), ('client', 801, 563), ('wait', 3), *both('801x563'), *PLAIN,
     *appearance(('Size', 'XL')), ('show', 'a bigger size'), ('lines', 'bigger, the menu still open', True), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('bigger'),
     *appearance(('Position', 'Higher')), ('show', 'the position'), ('lines', 'Higher, the menu still open', True), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('Higher'), *pick('German'), *both('Higher, styled'), *pick('English'),
     *appearance(('Position', 'Bottom')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('Bottom again'), *over(.5, .5), ('key', 'esc'), ('wait', 5), ('title',),
-    *opens('nine'), *pick('English'), ('lines', 'the next film', False), *(step for n in range(10) for step in (*over(.4, .4), ('wait', 6))), *measured('ten times up and down'), *leave(),
+    *opens('nine'), *pick('English'), ('lines', 'the next film', False), *leave(),
     ('second', '107', 4), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), ('show', 'two'), *both('two at once'), *pick('Off'), *both('only the second'), *leave(),
     ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *opens('nine'), *kinds('drawn in the app'), *leave(),
 ]

@@ -200,10 +200,10 @@ def do(step):
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
         case ('lines', name, up): lines(name, up)
-        case ('second', film, stream): close(); second(film, stream); start()
+        case ('second', film, stream): close(); add_second(film, stream); start()
 
 
-def second(film, stream):
+def add_second(film, stream):
     """A second subtitle picked for a film earlier, as a phone or tablet can."""
     for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
         saved = json.loads(file.read_text(encoding='utf-8'))
