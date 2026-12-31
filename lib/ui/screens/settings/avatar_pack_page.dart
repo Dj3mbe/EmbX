@@ -447,26 +447,17 @@ class _Strip extends StatelessWidget {
         Positioned(
           right: 0,
           bottom: 0,
-          // A dark disc under the fill, which can be see-through: the avatar's
-          // own colours would show behind the tick.
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
+          child: Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFF0B0C10),
+              color: AppColorScheme.selected,
             ),
-            child: Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColorScheme.selectedFill,
-                gradient: AppColorScheme.selectedShine,
-              ),
-              child: Icon(
-                Icons.check,
-                size: 11,
-                color: AppColorScheme.selectedContent,
-              ),
+            child: Icon(
+              Icons.check,
+              size: 11,
+              color: AppColorScheme.selectedContent,
             ),
           ),
         ),

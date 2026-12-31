@@ -57,20 +57,6 @@ const kTablineScrim = LinearGradient(
   stops: [0, 0.55, 1],
 );
 
-/// The same shade behind the tabs on a TV, gone by the bottom of the bar: the
-/// top of Home's title artwork comes right under it.
-const kTvTablineScrim = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [
-    Color(0xBF000000),
-    Color(0x8A000000),
-    Color(0x40000000),
-    Color(0x00000000),
-  ],
-  stops: [0, 0.55, 0.8, 1],
-);
-
 /// Tells the toolbar buttons under it which top bar style draws them.
 class NavButtonStyle extends InheritedWidget {
   const NavButtonStyle({super.key, required this.style, required super.child});

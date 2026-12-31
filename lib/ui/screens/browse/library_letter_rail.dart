@@ -145,7 +145,7 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
     final fill = focused
         ? AppColorScheme.buttonFocused
         : selected
-        ? AppColorScheme.selectedFill
+        ? AppColorScheme.selected
         : Colors.transparent;
     return Container(
       width: LibraryLetterRail.width,
@@ -154,7 +154,6 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
-        gradient: selected && !focused ? AppColorScheme.selectedShine : null,
         borderRadius: BorderRadius.circular(entry.isEmpty ? 999 : tvPx(16)),
         border: focused
             ? Border.all(color: AppColorScheme.accent, width: 2.4)

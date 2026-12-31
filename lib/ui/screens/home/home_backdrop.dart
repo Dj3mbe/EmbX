@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
@@ -9,8 +7,9 @@ import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/fullscreen_backdrop_switcher.dart';
 
-/// Darkens the backdrop under the page. Not the corner picture, which fades
-/// out before it reaches the text and rows.
+/// Darkens the backdrop under the page. The corner picture fades out before it
+/// reaches the text and rows, so it keeps its own light and only the top menu
+/// gets some shade.
 class HomeGradientScrim extends StatelessWidget {
   final String style;
 
@@ -18,20 +17,21 @@ class HomeGradientScrim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (style == UserPreferences.homeBackdropCorner) {
-      return const SizedBox.shrink();
-    }
+    final scrim = AppColorScheme.scrim;
+    final corner = style == UserPreferences.homeBackdropCorner;
     return RepaintBoundary(
       child: BakedGradient(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AppColorScheme.scrim.withValues(alpha: 0.8),
-            AppColorScheme.scrim.withValues(alpha: 0.4),
-            AppColorScheme.scrim.withValues(alpha: 0.8),
-          ],
-          stops: const [0.0, 0.3, 1.0],
+          colors: corner
+              ? [scrim.withValues(alpha: 0.45), scrim.withValues(alpha: 0)]
+              : [
+                  scrim.withValues(alpha: 0.8),
+                  scrim.withValues(alpha: 0.4),
+                  scrim.withValues(alpha: 0.8),
+                ],
+          stops: corner ? const [0, 0.2] : const [0, 0.3, 1],
         ),
       ),
     );
@@ -98,22 +98,44 @@ class HomeBackdrop extends StatelessWidget {
     );
   }
 
-  /// BK's corner picture, fading out into the page on its left and bottom.
+  /// BK's corner picture: its size, and how far its left and bottom edges
+  /// fade in.
   Widget _corner(Widget backdrop) {
+    Widget edge(Alignment start, Alignment end, double clearFrom) {
+      // The Glass theme's background is see-through, and the picture would show
+      // through it as a line along its edge.
+      final fade = Color.alphaBlend(
+        AppColorScheme.background,
+        GlassBackdrop.middle,
+      );
+      return BakedGradient(
+        gradient: LinearGradient(
+          begin: start,
+          end: end,
+          colors: [fade, fade.withValues(alpha: 0)],
+          stops: [0, clearFrom],
+        ),
+      );
+    }
+
     return Align(
       alignment: Alignment.topRight,
       child: FractionallySizedBox(
-        widthFactor: _CornerFade.width,
-        heightFactor: _CornerFade.height,
-        child: CustomPaint(
-          foregroundPainter: _CornerFade(AppColorScheme.background),
-          // Kept inside the fade: where the box ends partway through a pixel,
-          // both would cover only part of it and the picture would show
-          // through as a line.
-          child: Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 2),
-            child: backdrop,
-          ),
+        widthFactor: 0.64,
+        heightFactor: 0.7,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Kept inside the fades: where the box ends partway through a
+            // pixel, both would cover only part of it and the picture would
+            // show through as a line.
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 2),
+              child: backdrop,
+            ),
+            edge(Alignment.centerLeft, Alignment.centerRight, 0.68),
+            edge(Alignment.bottomCenter, Alignment.topCenter, 0.42),
+          ],
         ),
       ),
     );
@@ -159,84 +181,4 @@ class HomeBackdrop extends StatelessWidget {
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
   }
-}
-
-/// The page itself, painted over the corner picture where that has faded.
-/// A single colour would show as a step along the picture's edges, since the
-/// Glass theme's [background] lets a gradient through.
-class _CornerFade extends CustomPainter {
-  const _CornerFade(this.background);
-
-  final Color background;
-
-  /// The picture's share of the screen, how far across it is fully there and
-  /// how far down it starts to go. All BK's.
-  static const width = 0.64;
-  static const height = 0.7;
-  static const _fullFrom = 0.68;
-  static const _fullUntil = 0.58;
-
-  static (Color, ui.Image)? _baked;
-
-  /// Baked small and stretched: smooth enough to look the same, and one draw.
-  ui.Image _bake() {
-    final baked = _baked;
-    if (baked != null && baked.$1 == background) return baked.$2;
-    const size = Size(256, 158);
-    final box = Offset.zero & size;
-    final screen = Rect.fromLTWH(
-      -size.width * (1 - width) / width,
-      0,
-      size.width / width,
-      size.height / height,
-    );
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)
-      ..drawRect(
-        box,
-        Paint()..shader = GlassBackdrop.sheen.createShader(screen),
-      )
-      ..drawRect(box, Paint()..color = background);
-    // Cuts the picture's share out of the page, from [top] to [bottom].
-    void cut(double top, double bottom, double share) => canvas.drawRect(
-      Rect.fromLTRB(0, top, size.width, bottom),
-      Paint()
-        ..blendMode = BlendMode.dstOut
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(size.width * _fullFrom, 0),
-          [
-            const Color(0x00000000),
-            const Color(0xFF000000).withValues(alpha: share),
-          ],
-        ),
-    );
-    final fades = (size.height * _fullUntil).floorToDouble();
-    cut(0, fades, 1);
-    for (var y = fades; y < size.height; y++) {
-      cut(y, y + 1, (size.height - y - 1) / (size.height - fades));
-    }
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(size.width.toInt(), size.height.toInt());
-    picture.dispose();
-    baked?.$2.dispose();
-    _baked = (background, image);
-    return image;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final image = _bake();
-    canvas.drawImageRect(
-      image,
-      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.low,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CornerFade oldDelegate) =>
-      oldDelegate.background != background;
 }
