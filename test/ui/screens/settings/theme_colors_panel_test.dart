@@ -1,6 +1,7 @@
 import 'package:embx/preference/accent_preset.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/settings/settings_side_panel.dart';
+import 'package:embx/util/platform_detection.dart';
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -118,6 +119,8 @@ void main() {
     testWidgets('the rainbow progress bar has its switch beside Glass', (
       tester,
     ) async {
+      PlatformDetection.setTvMode(true);
+      addTearDown(() => PlatformDetection.setTvMode(false));
       await open(tester);
       for (var i = 0; i < AccentPreset.values.length; i++) {
         if (_focused == 'glass') break;

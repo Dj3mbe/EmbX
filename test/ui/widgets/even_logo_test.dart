@@ -39,7 +39,9 @@ void main() {
     await tester.pumpWidget(logo(null));
     expect(tester.getSize(find.byType(RawImage)), Size.zero);
 
-    final image = await createTestImage(width: 400, height: 100);
+    final image = (await tester.runAsync(
+      () => createTestImage(width: 400, height: 100),
+    ))!;
     addTearDown(image.dispose);
     await tester.pumpWidget(logo(image));
     final rect = tester.getRect(find.byType(RawImage));
