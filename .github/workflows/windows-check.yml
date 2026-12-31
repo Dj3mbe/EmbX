@@ -20,11 +20,11 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          - walk: this
-            run: '52889169767'
+          - walk: search
+            run: '52968958723'
             file: windows-exe
-          - walk: lab
-            run: '52889169767'
+          - walk: films
+            run: '52968958723'
             file: windows-exe
     name: ${{ matrix.walk }}
     steps:

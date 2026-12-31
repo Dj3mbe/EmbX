@@ -7,6 +7,7 @@ SIGN_IN = [
     ('key', 'enter'), ('wait', 3), ('click', .5, .46), ('wait', 1), ('type', 'made up'), ('wait', 1),
     ('key', 'enter'), ('wait', 10), ('show', 'after signing in'),
 ]
+PLAIN = [('client', 1278, 672), ('wait', 2)]
 LIBRARY = [
     ('client', 1278, 672), ('press', 'Movies'), ('wait', 2), ('press', 'Every Movie There Is'), ('wait', 6), ('show', 'a library'),
     ('press', 'Browse'), ('wait', 5),
@@ -16,8 +17,16 @@ LIBRARY = [
 HOME = [('home',), ('wait', 4)]
 COLLECTIONS = [*HOME, ('press', 'For You'), ('wait', 2), ('press', 'Collections'), ('wait', 6), ('show', 'collections'), ('click', .1, .48), ('wait', 6), ('show', 'a collection')]
 SEARCH = [
-    ('marks', .065), ('click', .08, .065), ('wait', 4), ('show', 'search'), ('type', 'glass'), ('wait', 4), ('show', 'glass typed'),
-    ('click', .36, .45), ('wait', 6), ('show', 'the title found'),
+    *HOME, ('show', 'Home'), ('click', .08, .065), ('wait', 4), ('show', 'search'), ('lights', 'the mic', .738, .165),
+    ('type', 'glass'), ('wait', 4), ('show', 'glass typed'), ('lights', 'the cross', .705, .165), ('click', .705, .165), ('wait', 3), ('show', 'after the cross'),
+    ('type', 'ember'), ('key', 'enter'), ('wait', 4), ('show', 'ember and Enter'), ('key', 'down'), ('wait', 1), ('key', 'enter'), ('wait', 6), ('show', 'its page by keys'),
+    ('key', 'esc'), ('wait', 4), ('show', 'back in the results'), ('key', 'esc'), ('wait', 2), ('show', 'the first Esc'),
+    ('type', 'x'), ('wait', 2), ('click', .705, .165), ('wait', 2), ('type', 'moons'), ('wait', 4), ('click', .08, .6), ('wait', 6), ('show', 'a page by mouse'), ('click', .04, .052), ('wait', 4), ('show', 'back by its arrow'),
+    ('press', 'ember'), ('wait', 4), ('show', 'a recent search picked'), ('press', 'Movies 1'), ('wait', 2), ('show', 'its Movies tab'),
+    ('click', .705, .165), ('wait', 2), ('type', 'a'), ('wait', 5), ('show', 'many results'), ('move', .5, .7), ('wheel', -5), ('wait', 2), ('show', 'after the wheel'), ('wheel', 20), ('wait', 1),
+    ('client', 1000, 640), ('wait', 3), ('show', 'a small window'), ('client', 800, 560), ('wait', 3), ('show', 'a smaller window'), *PLAIN,
+    ('click', .738, .165), ('wait', 3), ('show', 'the mic'), ('wait', 9), ('show', 'the mic, later'), ('click', .5, .165), ('wait', 1), ('press', 'Clear All'), ('wait', 2), ('show', 'no recent searches'),
+    ('key', 'esc'), ('wait', 3), ('show', 'after the last Esc'),
 ]
 # The controls go by themselves, so each of these moves the mouse first.
 def over(x, y): return ('move', .5, .45), ('wait', .5), ('move', x, y), ('wait', .7)
@@ -81,13 +90,12 @@ CALENDAR = [
 KIDS = [
     ('kids', True), ('wait', 12), ('client', 1278, 672), ('wait', 3), ('click', .72, .17), ('wait', 4), ('click', .1, .45), ('wait', 6), ('show', 'a kids title'), ('lights', 'its play card', .3, .45), ('lights', 'an episode', .2, .85), ('client', 1000, 640), ('wait', 3), ('show', 'it in a small window'), ('move', .5, .6), ('wheel', -5), ('wait', 2), ('show', 'its end by the wheel'), ('kids', False), ('wait', 12),
 ]
-PLAIN = [('client', 1278, 672), ('wait', 2)]
 # The card on opening, with a server that answers at once and one that doesn't.
 CARD = [
     *(step for slow in (False, True) for step in (('slow', slow), ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'an older copy opened, slow server ' + str(slow)))), ('slow', False),
     ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), *PLAIN, ('show', 'after the update'),
 ]
-def title(name): return *HOME, ('click', .08, .065), ('wait', 4), ('type', name), ('wait', 4), ('click', .36, .45), ('wait', 7), ('show', f'the page of {name}')
+def title(name): return *HOME, ('click', .08, .065), ('wait', 4), ('type', name), ('wait', 4), ('click', .08, .6), ('wait', 7), ('show', f'the page of {name}')
 # Which copy plays is in the server's own lines, printed at the end.
 def plays(name): return ('click', .1, .58), ('wait', 9), ('title',), ('show', f'{name} playing'), ('key', 'esc'), ('wait', 5)
 COPIES = [
@@ -173,6 +181,8 @@ BAR = [
     *HOME, ('move', .5, .8), ('wheel', -1), ('wait', 2), ('lights', 'a card', .3, .6), ('lights', 'a card', .5, .8),
 ]
 STEPS = {
+    'search': [*SIGN_IN, *PLAIN, *SEARCH],
+    'films': [*SIGN_IN, *PLAIN, *LANGUAGE, *HDR, *opens('last train'), ('show', 'a normal film'), ('watch', 3), *leave(), *SETTINGS],
     'lab': [*MISSING, *BAR, *LANGUAGE, *HOME, *SETTINGS],
     'last': [*SIGN_IN, *PLAIN, *SOUND],
     'hdr': [*SIGN_IN, *PLAIN, *HDR, *CLAIMS],
