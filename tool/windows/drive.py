@@ -194,6 +194,47 @@ def do(step):
         case ('browser',): browser()
         case ('steady', x, first, second): steady(x, first, second)
         case ('home',): home()
+        case ('stats',): press(0x49, True)
+        case ('sound', *what): sound(*what)
+        case ('hdr', *state): pretend_hdr(*state)
+
+
+def sound(*what):
+    done = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name('sound.py')), *map(str, what)], capture_output=True, text=True, timeout=60)
+    print(done.stdout.rstrip() or f'   NO SOUND CHECK: {done.stderr[-600:]}', flush=True)
+
+
+screen = None
+
+
+def pretend_hdr(state=None):
+    """This machine's screen has no HDR, so Windows' answers about it are swapped
+    inside the running app. 0 is a screen with HDR off, 2 one with HDR on, "off"
+    is the real screen, and nothing only says how the app left it."""
+    global screen
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True); memory = ctypes.WinDLL('psapi')
+    for call, result in ((kernel.OpenProcess, wintypes.HANDLE), (kernel.VirtualAllocEx, ctypes.c_void_p)): call.restype = result
+    kernel.VirtualAllocEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD, wintypes.DWORD]
+    kernel.VirtualProtectEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    kernel.ReadProcessMemory.argtypes = kernel.WriteProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]
+    pid = wintypes.DWORD(); user32.GetWindowThreadProcessId(window(), ctypes.byref(pid)); held = kernel.OpenProcess(0x1FFFFF, False, pid.value)
+    def read_memory(at, size): data = ctypes.create_string_buffer(size); assert kernel.ReadProcessMemory(held, at, data, size, None), at; return data.raw
+    def write(at, data): old = wintypes.DWORD(); kernel.VirtualProtectEx(held, at, len(data), 0x40, ctypes.byref(old)); assert kernel.WriteProcessMemory(held, at, bytes(data), len(data), None), at
+    if screen is None or screen[0] != pid.value:
+        if state is None: return print('   the app was never asked', flush=True)
+        modules, needed = (ctypes.c_void_p * 1)(), wintypes.DWORD()
+        memory.EnumProcessModules.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]; memory.EnumProcessModules(held, modules, 8, ctypes.byref(needed))
+        base = modules[0]; head = read_memory(base, 4096); at = int.from_bytes(head[60:64], 'little'); image = read_memory(base, int.from_bytes(head[at + 80:at + 84], 'little'))
+        ask, tell = (ctypes.cast(call, ctypes.c_void_p).value for call in (user32.DisplayConfigGetDeviceInfo, user32.DisplayConfigSetDeviceInfo))
+        slots = [image.find(call.to_bytes(8, 'little')) for call in (ask, tell)]
+        if -1 in slots: return print("   this version never asks Windows about HDR", flush=True)
+        page = kernel.VirtualAllocEx(held, None, 4096, 0x3000, 0x40); cell = b'\x49\xBA' + page.to_bytes(8, 'little')
+        asked = b'\x83\x39\x0F\x75\x1A' + cell + b'\x41\x8B\x02\x89\x41\x20\xC7\x41\x14\x10\x00\x00\x00\x31\xC0\xC3\x48\xB8' + ask.to_bytes(8, 'little') + b'\xFF\xE0'
+        told = b'\x83\x39\x10\x75\x15' + cell + b'\x8B\x41\x14\x01\xC0\x41\x89\x02\x31\xC0\xC3\x31\xC0\xC3'
+        write(page + 64, asked); write(page + 256, told); write(base + slots[0], (page + 64).to_bytes(8, 'little')); write(base + slots[1], (page + 256).to_bytes(8, 'little'))
+        screen = pid.value, page
+    if state is not None: write(screen[1], state.to_bytes(4, 'little')); user32.PostMessageW(window(), 0x7E, 32, 1080 << 16 | 1920)
+    print(f"   {time.strftime('%M:%S')} Windows says HDR is {'on' if int.from_bytes(read_memory(screen[1], 4), 'little') == 2 else 'off'}", flush=True)
 
 
 def home():

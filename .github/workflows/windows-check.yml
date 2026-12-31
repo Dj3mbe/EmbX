@@ -14,7 +14,19 @@ permissions:
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        # The version everyone has, then the one being checked.
+        include:
+          - walk: last
+            run: '52840314687'
+            file: windows-everyone
+          - walk: this
+            run: '52874381027'
+            file: windows-everyone
+    name: ${{ matrix.walk }}
     steps:
       - uses: actions/checkout@v5
       - name: Install EmbX
@@ -23,8 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tzutil /s "Eastern Standard Time"
-          # The one made for everyone, before it's published.
-          gh run download 52840314687 --name windows-everyone
+          gh run download ${{ matrix.run }} --name ${{ matrix.file }}
           # A silent install opens EmbX, as an update does, so only the installer is waited for.
           $setup = Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -PassThru
           if (-not $setup.WaitForExit(180000)) { Get-Content install.log -Tail 40; throw 'The installer did not finish' }
@@ -36,9 +47,23 @@ jobs:
         id: art
         with:
           path: art
-          key: art-film-${{ hashFiles('tool/pictures/make_art.py', 'tool/pictures/titles.py', 'tool/pictures/clip.mkv') }}
+          key: art-sound-${{ hashFiles('tool/pictures/make_art.py', 'tool/pictures/titles.py', 'tool/pictures/clip.mkv') }}
+      - name: Give it speakers
+        shell: pwsh
+        run: |
+          choco search vb-cable --exact --detail | Select-Object -First 30
+          choco install vb-cable -y --no-progress | Select-Object -Last 8
+          Start-Service AudioEndpointBuilder, Audiosrv
+          python -m pip install -q numpy sounddevice comtypes
+          Start-Sleep 5
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          python -c "import sounddevice; print(sounddevice.query_devices())"
+          python tool/windows/sound.py speakers 2
+          python tool/windows/sound.py share
       - name: Use it
         shell: pwsh
+        env:
+          WALK: ${{ matrix.walk }}
         run: |
           # Keeps this machine's reports out of the real ones.
           Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 embx-reports.dddrumzzz.workers.dev"
@@ -53,6 +78,20 @@ jobs:
           if (-not (Test-Path art/silent.mkv)) {
             choco install ffmpeg -y --no-progress | Out-Null
             ffmpeg -v error -y -i art/film.mkv -an -c copy art/silent.mkv
+          }
+          # Films with a tone for each speaker, and one in HDR10.
+          if (-not (Test-Path art/hdr.mkv)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            $tone = { param($hz) "0.2*sin(2*PI*$hz*t)" }
+            $two = "aevalsrc=$(& $tone 440)|$(& $tone 880):c=stereo:s=48000:d=120"
+            $six = "aevalsrc=$(($(300, 500, 700, 80, 1100, 1300) | ForEach-Object { & $tone $_ }) -join '|'):c=5.1:s=48000:d=120"
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $two -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a aac -b:a 192k art/stereo.mkv
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $six -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a ac3 -b:a 640k art/surround.mkv
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $six -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a truehd -strict -2 art/lossless.mkv
+            ffmpeg -v error -y -f lavfi -i "smptehdbars=s=1280x720:r=24" -f lavfi -i "testsrc2=s=320x180:r=24" -f lavfi -i $two -t 120 `
+              -filter_complex "[0][1]overlay=480:270,zscale=tin=bt709:pin=bt709:min=bt709:rin=tv:t=smpte2084:p=bt2020:m=bt2020nc:r=tv:npl=203,format=yuv420p10le" `
+              -map 2:a -c:a aac -c:v libx265 -preset ultrafast -crf 20 -x265-params "log-level=error:hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400" art/hdr.mkv
+            Get-ChildItem art/*.mkv | Format-Table Name, Length
           }
           # A trailer to play where YouTube turns this machine away.
           if (-not (Test-Path art/hls_variant/trailer.m3u8)) {

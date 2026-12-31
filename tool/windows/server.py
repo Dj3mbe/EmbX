@@ -25,7 +25,7 @@ def asked(what): print(f'   {stamp()} server: film from {what}', flush=True)
 # More libraries, as a real server has, so the top bar has groups to fill.
 views = "VIEWS = [('4', 'Movies', 'movies'), ('7756', 'TV Shows', 'tvshows'), ('5000', 'Collections', 'boxsets')]\n"
 assert code.count(views) == 1
-code = code.replace(views, """VIEWS = [('5000', 'Collections', 'boxsets'), ('4', 'Movies', 'movies'), ('3342', 'Movies (4K/DV/HDR)', 'movies'), ('4571', 'Movies (Anime)', 'movies'),
+code = code.replace(views, """VIEWS = [('5000', 'Collections', 'boxsets'), ('4', 'Movies', 'movies'), ('3342', 'Movies (4K/DV/HDR)', 'movies'), ('4571', 'Movies (Anime)', 'movies'), ('7', 'Movies (Non-English)', 'movies'),
          ('4918', 'Movies (Kids)', 'movies'), ('6', 'Movies (Remux)', 'movies'), ('6001', 'Playlists', 'playlists'), ('6002', 'Sports (PPV)', 'homevideos'),
          ('6003', 'Sports (Replay)', 'homevideos'), ('7756', 'TV Shows', 'tvshows'), ('7757', 'TV Shows (Anime)', 'tvshows'), ('7758', 'TV Shows (Kids)', 'tvshows')]
 """)
@@ -54,6 +54,25 @@ match = "if g('anyprovideridequals'): l = []"
 assert code.count(match) == 1
 code = code.replace(match, """if g('anyprovideridequals'): return [x for x in ITEMS.values() if x['Type'] in types and {f'{k.lower()}.{v}' for k, v in x['ProviderIds'].items()} & set(g('anyprovideridequals').split(','))]
     if not parent.startswith('hd'): l = [x for x in l if not x['Id'].startswith('hd')]""")
+
+# Films with a file of their own, and what the server says of it.
+OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '106': ('hdr', 'aac', 2, 'HDR10')}
+films = "return self.file(VIDEO, 'video/x-matroska')"
+assert code.count(films) == 1
+code = code.replace(films, "return self.file(own(p.split('/')[2]), 'video/x-matroska')")
+code = code.replace(queue, """
+for i, (_, codec, channels, hdr) in OWN.items():
+    for s in [ITEMS[i], *ITEMS[i]['MediaSources']]:
+        picture, sound = s['MediaStreams'][:2]; s['MediaStreams'] = [picture, sound]
+        sound.update(Codec=codec, Channels=channels, ChannelLayout='5.1' if channels == 6 else 'stereo', DisplayTitle=f'English {codec.upper()} {"5.1" if channels == 6 else "stereo"} (Default)')
+        if hdr: picture.update(Codec='hevc', VideoRange='HDR', VideoRangeType=hdr, BitDepth=10, Profile='Main 10', DisplayTitle='1080p HEVC HDR10', ColorTransfer='smpte2084', ColorPrimaries='bt2020', ColorSpace='bt2020nc')
+""" + queue)
+
+
+def own(item):
+    path = pathlib.Path(sys.argv[1], f'{OWN[item][0]}.mkv') if item in OWN else None
+    return str(path) if path and path.exists() else sys.argv[2]
+
 
 # A server that takes its time, while the walk asks for one.
 answer = "try: self.route(method)"
