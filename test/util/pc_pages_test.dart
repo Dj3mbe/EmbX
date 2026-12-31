@@ -21,6 +21,7 @@ import 'package:embx/util/pc_words.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:embx/util/tv_ui_scale.dart';
 import 'package:embx/util/wheel_scroll_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -680,6 +681,18 @@ void main() {
     test('a test copy keeps to the tests', () {
       expect(PcUpdates.releasePath, endsWith('/releases/tags/windows-test'));
       expect(PcUpdates.read(_release(folder: 'embx-windows')), isNull);
+    });
+
+    test('a test copy says so after its version, and no other', () {
+      expect(PcUpdates.versionLabel('1.0.230'), '1.0.230');
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      _asTv();
+      expect(PcUpdates.versionLabel('1.0.230'), '1.0.230 Test');
+      expect(
+        PcUpdates.versionLabel('1.0.230', release: PcUpdates.forEveryone),
+        '1.0.230',
+      );
+      debugDefaultTargetPlatformOverride = null;
     });
 
     test('a TV never reads the Windows release', () {

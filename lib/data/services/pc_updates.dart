@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../util/platform_detection.dart';
 import 'app_update_service.dart';
 
 /// Updates for EmbX on Windows. They come from a release of their own, never
@@ -16,6 +17,15 @@ abstract final class PcUpdates {
     'EMBX_WINDOWS_RELEASE',
     defaultValue: 'windows-test',
   );
+  static const forEveryone = 'embx-windows';
+
+  /// [version] as Support & About shows it. A copy that takes the tests says
+  /// so, since both install as the same app.
+  static String versionLabel(String version, {String release = tag}) =>
+      PlatformDetection.isPc && release != forEveryone
+      ? '$version Test'
+      : version;
+
   static const releasePath = '/repos/Dj3mbe/EmbX/releases/tags/$tag';
   static const fileName = 'EmbX-Windows-Setup.exe';
 

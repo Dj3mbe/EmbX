@@ -8,7 +8,9 @@ class _AboutCategoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appVersion = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
+    final appVersion = PcUpdates.versionLabel(
+      AppBeta.label(GetIt.instance<DeviceInfo>().appVersion),
+    );
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: buildSettingsAppBar(context, const Text('Support & About')),

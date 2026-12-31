@@ -25,6 +25,7 @@ import '../../../data/services/custom_external_lists_service.dart';
 import '../../../data/services/topshelf_service.dart';
 import '../../../data/services/app_icon_service.dart';
 import '../../../data/services/app_update_service.dart';
+import '../../../data/services/pc_updates.dart';
 import '../../../data/models/media_segment.dart';
 import '../../../data/utils/media_segment_actions.dart';
 import '../../../data/repositories/user_views_repository.dart';
