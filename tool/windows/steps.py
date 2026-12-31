@@ -218,7 +218,13 @@ SUBTITLES = [
     ('second', '107', 4), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), ('show', 'two'), *both('two at once'), *pick('Off'), *both('only the second'), *leave(),
     ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *opens('nine'), *kinds('drawn in the app'), *leave(),
 ]
+# The subtitle picked last time, on the first film after opening the app.
+REMEMBERED = [
+    *opens('nine'), *pick('English'), *appearance(('Size', 'XL')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('lines', 'picked by hand', False), *leave(), ('second', '107', 4), ('wait', 8), *PLAIN,
+    ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *(step for n in range(1, 9) for step in (*opens('nine'), ('lines', f'remembered, start {n}', False), *leave(), ('reopen',), ('wait', 8), *PLAIN)),
+]
 STEPS = {
+    'remembered': [*SIGN_IN, *PLAIN, *REMEMBERED],
     'subtitles': [*SIGN_IN, *PLAIN, *SUBTITLES],
     'starts': [*SIGN_IN, *PLAIN, ('starts', 60)],
     'looks': [*SIGN_IN, *PLAIN, *LOOKS],

@@ -19,8 +19,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: before
+            walk: remembered
+            run: '53025292302'
+            file: windows-exe
           - name: after
-            walk: subtitles
+            walk: remembered
             run: '53031626528'
             file: windows-everyone
     name: ${{ matrix.name }}
@@ -121,7 +125,7 @@ jobs:
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
             exit $LASTEXITCODE
           }
-          if ($env:WALK -eq 'subtitles') {
+          if ($env:WALK -in 'subtitles', 'remembered') {
             choco install ffmpeg -y --no-progress | Out-Null
             python tool/windows/subtitled.py art
           }
