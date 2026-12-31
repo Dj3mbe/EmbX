@@ -13,11 +13,19 @@ import '../auth/models/server.dart';
 import '../auth/models/user.dart';
 import '../auth/store/authentication_preferences.dart';
 import '../auth/store/authentication_store.dart';
+import '../data/models/aggregated_item.dart';
 import '../ui/navigation/app_router.dart';
 
 /// Picture check only, never part of the app: signs in to the made-up server and
 /// does what the CI script asks, one step at a time.
 const _host = 'http://10.0.2.2:8096';
+
+/// Stands in for TMDB, which the made-up titles aren't in.
+String? shotsLogo(AggregatedItem item) => switch (item.type) {
+  'Movie' || 'Series' => '$_host/Items/${item.id}/Images/Logo',
+  'Episode' || 'Season' => '$_host/Items/${item.seriesId}/Images/Logo',
+  _ => null,
+};
 
 Future<Map<String, dynamic>> _call(String path, [Object? body]) async {
   final client = HttpClient();

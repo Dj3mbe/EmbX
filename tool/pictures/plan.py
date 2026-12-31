@@ -245,7 +245,15 @@ if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)
     player('phone-tablet', {'Turn': (2149, 1528)}); back()
 start('tv', '1920x1080', 320)
-shot('tv-home'); exit_box('tv')
+shot('tv-home')
+def row(name):
+    """Along the row and to one below: title artwork that is ready by then, on bright pictures and dark ones."""
+    for n in (1, 2):
+        time.sleep(3); sh('input keyevent KEYCODE_DPAD_RIGHT'); time.sleep(3); shot(f'{name}-right-{n}')
+    sh('input keyevent KEYCODE_DPAD_DOWN'); time.sleep(4); shot(f'{name}-down')
+row('tv-home'); do('go', route='/home'); time.sleep(1); do('settle', seconds=6); exit_box('tv')
+for key, title, kind in (('7', 'Movies', 'movies'), ('8', 'TV%20Shows', 'tvshows')):
+    page(f'/library/{key}?name={title}%20(Non-English)&kind={kind}', f'tv-{kind}'); row(f'tv-{kind}'); back()
 page('/search?query=lan', 'tv-search'); back()
 page('/item/101', 'tv-movie-bright'); back()
 page('/item/201', 'tv-show'); back()

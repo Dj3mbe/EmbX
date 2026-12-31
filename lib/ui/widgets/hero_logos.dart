@@ -70,6 +70,15 @@ abstract final class HeroLogos {
 
   /// [item]'s artwork when it can be drawn this frame, else null.
   static HeroLogo? ready(AggregatedItem item) {
+    final url = _knownUrl(item);
+    final content = _content[url];
+    if (url == null || content == null) return null;
+    final provider = _provider(url);
+    return _isDecoded(provider) ? (image: provider, content: content) : null;
+  }
+
+  /// The address TMDB has already given for [item]'s artwork.
+  static String? _knownUrl(AggregatedItem item) {
     final tmdb = CleanBackdropService.instance;
     final tmdbId = switch (item.type) {
       'Movie' || 'Series' => CleanBackdropService.tmdbIdOf(item.rawData),
@@ -77,16 +86,23 @@ abstract final class HeroLogos {
       _ => null,
     };
     if (tmdbId == null) return null;
-    final url = tmdb
+    return tmdb
         .answered(
           type: item.type == 'Movie' ? 'movie' : 'tv',
           tmdbId: tmdbId,
         )
         ?.logo;
-    final content = _content[url];
-    if (url == null || content == null) return null;
-    final provider = _provider(url);
-    return _isDecoded(provider) ? (image: provider, content: content) : null;
+  }
+
+  static Future<String?> _findUrl(
+    AggregatedItem item,
+    UserPreferences prefs,
+  ) async {
+    final art = await CleanBackdropService.instance.forItem(
+      item,
+      prefs.effectiveTmdbApiKey,
+    );
+    return art?.logo;
   }
 
   /// Gets [items] ready one at a time, behind every picture on screen. A newer
@@ -107,11 +123,7 @@ abstract final class HeroLogos {
     UserPreferences prefs, {
     ImageFetchPriority priority = ImageFetchPriority.low,
   }) async {
-    final art = await CleanBackdropService.instance.forItem(
-      item,
-      prefs.effectiveTmdbApiKey,
-    );
-    final url = art?.logo;
+    final url = await _findUrl(item, prefs);
     if (url == null) return null;
     final provider = _provider(url, priority);
     final known = _content[url];
