@@ -1,6 +1,6 @@
 name: Windows check
 
-# Installs the windows-test build on a clean Windows machine and uses it against
+# Installs a build on a clean Windows machine and uses it against
 # the made-up server. Builds and publishes nothing.
 on:
   push:
@@ -21,11 +21,19 @@ jobs:
         # The version everyone has, then the one being checked.
         include:
           - walk: search
-            run: '52968958723'
-            file: windows-exe
+            run: '52982333736'
+            file: windows-everyone
           - walk: films
-            run: '52968958723'
-            file: windows-exe
+            run: '52982333736'
+            file: windows-everyone
+          - walk: everyone
+            run: '52982333736'
+            file: windows-everyone
+          # Version 1.0.226, then the update a stand-in for GitHub gives it.
+          - walk: moves
+            run: '52840314687'
+            next: '52982333736'
+            file: windows-everyone
     name: ${{ matrix.walk }}
     steps:
       - uses: actions/checkout@v5
@@ -42,6 +50,10 @@ jobs:
           Start-Sleep 5
           Get-Process EmbX | Format-List Name, StartTime
           Stop-Process -Name EmbX -Force
+          if ('${{ matrix.next }}') {
+            Remove-Item EmbX-Windows-Setup.exe
+            gh run download ${{ matrix.next }} --name ${{ matrix.file }}
+          }
           Get-Item "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" | Format-List FullName, Length
       - uses: actions/cache@v5
         id: art

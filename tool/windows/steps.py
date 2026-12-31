@@ -141,6 +141,13 @@ EVERYONE = [
     *quiet('no release yet', {'windows-test': '1.0.999'}), *quiet('only a newer test', {'embx-windows': 'now', 'windows-test': '1.0.999'}), ('see', 'Up to date'),
     ('older', '1.0.001'), ('when', 'Update available', 25), *PLAIN, ('show', 'a newer version'), ('press', 'Update'), ('updated', '1.0.001'), ('wait', 12), *PLAIN, ('show', 'after the update'), *ABOUT, *CHECK, ('see', 'Up to date'), ('github', None),
 ]
+# The last copy for everyone, with one setting changed, to the next one.
+def moves(old, *release): return [
+    *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Poster Size'), ('wait', 2), ('press', 'Extra Large'), ('wait', 2), ('saved', 'poster_size'), *HOME, ('show', 'the old version'),
+    *release, ('reopen',), ('when', 'Update available', 25), *PLAIN, ('show', 'its card'),
+    ('press', 'Update'), ('updated', old), ('wait', 12), *PLAIN, ('show', 'after the update'), ('saved', 'poster_size'), ('when', 'Update available', 10), *ABOUT, *CHECK, ('see', 'Up to date'), ('show', 'about, asked by hand'), *HOME,
+    *opens('last train'), ('watch', 3), *leave(), ('reopen',), ('wait', 10), *PLAIN, ('show', 'opened again'),
+]
 # Step 5 on a screen with no HDR and made-up speakers, in this version and the
 # last one. Last Train to Orrin has a tone a side, Ember Falls and Tidewrack one
 # a speaker, Winter Static is in HDR10.
@@ -183,12 +190,14 @@ BAR = [
 STEPS = {
     'search': [*SIGN_IN, *PLAIN, *SEARCH],
     'films': [*SIGN_IN, *PLAIN, *LANGUAGE, *HDR, *opens('last train'), ('show', 'a normal film'), ('watch', 3), *leave(), *SETTINGS],
+    'everyone': [*SIGN_IN, *PLAIN, *EVERYONE],
+    'moves': [*SIGN_IN, *PLAIN, *moves('1.0.226', ('github', {'embx-windows': '1.0.244'})), ('github', None)],
+    'live': [*SIGN_IN, *PLAIN, *moves('1.0.226')],
     'lab': [*MISSING, *BAR, *LANGUAGE, *HOME, *SETTINGS],
     'last': [*SIGN_IN, *PLAIN, *SOUND],
     'hdr': [*SIGN_IN, *PLAIN, *HDR, *CLAIMS],
     'this': [*SIGN_IN, *PLAIN, *SOUND],
 }[os.environ.get('WALK', 'this')]
-# The copy for everyone: STEPS = [*SIGN_IN, *PLAIN, *EVERYONE]
 # From the last test by its own card: STEPS = [*SIGN_IN, *UPGRADE, *BARE]
 # With the card on opening and every copy: STEPS = [*SIGN_IN, *CARD, *COPIES, *MENU, *PAGE, *TRAILER]
 # The pages with no top bar, without the update: STEPS = [*SIGN_IN, *PLAIN, *BARE]
