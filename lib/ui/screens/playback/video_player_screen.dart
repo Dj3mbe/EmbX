@@ -1312,6 +1312,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _trickplayLoadGeneration++;
     _hdrStatus?.removeListener(_onHdrStatusChanged);
     _hdrRendererCycling?.removeListener(_onHdrStatusChanged);
+    // The player outlives this screen, and the next one starts afresh.
+    if (PlatformDetection.isPc) {
+      unawaited(_activeMediaKitBackend?.liftSubtitles());
+    }
     final hdrBackend = _hdrBackend;
     if (hdrBackend != null) {
       // Hands the whole native path back: mpv returns to the texture output,
@@ -6122,6 +6126,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// Holds the subtitles above the player's buttons while the controls are up.
   void _syncSubtitleLift({required bool controlsUp}) {
+    if (PlatformDetection.isPc) {
+      final screen = MediaQuery.sizeOf(context);
+      unawaited(
+        _activeMediaKitBackend?.liftSubtitles(
+          covered: controlsUp ? (_tvControlsHeight ?? 0) / screen.height : 0,
+          screen: screen,
+          fit: _zoomToFit(_effectiveZoomMode),
+        ),
+      );
+      return;
+    }
     final backend = _activeMedia3Backend;
     if (backend == null) return;
     var lift = 0.0;

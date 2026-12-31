@@ -350,6 +350,8 @@ class MediaKitPlayerBackend extends PlayerBackend
   double _secondaryVerticalOffset = 0;
   double _secondaryScale = 1;
   int? _lastSecondaryStackPosition;
+  ({double covered, Size screen, BoxFit fit})? _controlsOverSubtitles;
+  bool _subtitleLiftWritten = false;
   String? _lastPrimaryText;
   String? _lastSecondaryText;
   int _primaryPlacementGeneration = 0;
@@ -2919,13 +2921,20 @@ class MediaKitPlayerBackend extends PlayerBackend
       final native = _player.platform as NativePlayer;
       final assEnabled = _prefs.get(UserPreferences.assDirectPlay);
       // Scale keeps the authored ASS styling and only applies sub-scale. At
-      // the default size the track stays exactly as authored.
+      // the default size the track stays exactly as authored. A PC always
+      // asks for it: mpv only moves ASS and picture subtitles with it on, and
+      // turning it on mid-line drops the line.
       await _nativeSetProperty(
         native,
         'sub-ass-override',
-        !assEnabled ? 'force' : (_assSubtitleScale == 1 ? 'no' : 'scale'),
+        !assEnabled
+            ? 'force'
+            : (_assSubtitleScale == 1 && !PlatformDetection.isPc
+                  ? 'no'
+                  : 'scale'),
       );
       await _writeSubtitleFontSize(native);
+      await _writeSubtitleLift(native);
     } catch (_) {}
   }
 
@@ -3993,7 +4002,10 @@ class MediaKitPlayerBackend extends PlayerBackend
         fontSize * primaryScale * secondaryScale,
         availableWidth,
       );
-      final primaryAnchor = mpvPrimaryStackingAnchor(alignment, margin: margin);
+      final lift = _subtitleLift(margin);
+      final primaryAnchor =
+          mpvPrimaryStackingAnchor(alignment, margin: margin) -
+          (alignment <= 3 ? lift : 0);
 
       // secondary-sub-pos sets the bottom edge. For text primaries whose placement
       // mpv exposes reliably, keep the secondary stacked relative to that text.
@@ -4018,7 +4030,7 @@ class MediaKitPlayerBackend extends PlayerBackend
       // bottom margin and the top of the frame. Invert that interpolation here:
       // a desired screen-space bottom edge must be normalized by (1 - margin).
       final position = _subtitlesDisabled
-          ? 100
+          ? mpvSubtitlePosition(lift, margin: margin).round()
           : ((secondaryTop + secondaryHeight) /
                     (1 - margin).clamp(0.01, 1.0) *
                     100)
@@ -4222,9 +4234,80 @@ class MediaKitPlayerBackend extends PlayerBackend
     if (_isDisposed) return;
     unawaited(() async {
       try {
-        await _writeSubtitleFontSize(_player.platform as NativePlayer);
+        final native = _player.platform as NativePlayer;
+        await _writeSubtitleFontSize(native);
+        await _writeSubtitleLift(native);
       } catch (_) {}
     }());
+  }
+
+  /// Holds subtitles above the player's controls on a PC. [covered] is how
+  /// much of the [screen]'s height the controls take from its foot, 0 when
+  /// they're away, and [fit] how the picture fills it.
+  Future<void> liftSubtitles({
+    double covered = 0,
+    Size screen = Size.zero,
+    BoxFit fit = BoxFit.contain,
+  }) async {
+    if (!PlatformDetection.isPc || _isDisposed) return;
+    final controls = covered > 0 && !screen.isEmpty
+        ? (covered: covered, screen: screen, fit: fit)
+        : null;
+    if (controls == _controlsOverSubtitles) return;
+    _controlsOverSubtitles = controls;
+    try {
+      await _writeSubtitleLift(_player.platform as NativePlayer);
+    } catch (_) {}
+    await _refreshStackedSecondaryPosition(force: true);
+  }
+
+  Future<void> _writeSubtitleLift(NativePlayer native) async {
+    final authored =
+        _primaryIsBitmapSubtitle ||
+        (_primaryIsAssSubtitle && _prefs.get(UserPreferences.assDirectPlay));
+    // An authored subtitle keeps its own place, which mpv doesn't report.
+    final margin = authored
+        ? UserPreferences.subtitlesOffsetPosition.defaultValue
+        : _lastVerticalOffset ??
+              UserPreferences.subtitlesOffsetPosition.defaultValue;
+    final lift = _subtitleLift(margin, insidePicture: authored);
+    // Left alone until the controls need it, so a custom mpv.conf keeps its
+    // own value.
+    if (lift == 0 && !_subtitleLiftWritten) return;
+    _subtitleLiftWritten = lift != 0;
+    await _nativeSetProperty(
+      native,
+      'sub-pos',
+      mpvSubtitlePosition(
+        lift,
+        margin: _primaryIsBitmapSubtitle ? 0 : margin,
+      ).toStringAsFixed(1),
+    );
+  }
+
+  /// How far the controls push up a subtitle that sits [margin] from the
+  /// foot, as a share of the frame mpv places it in. That is the picture,
+  /// except for text in the native window, which has the black bars too.
+  double _subtitleLift(double margin, {bool insidePicture = false}) {
+    final controls = _controlsOverSubtitles;
+    if (controls == null) return 0;
+    final native = hdrOutput.isEngaged;
+    final crop = _letterboxCropper.geometry?.rect;
+    final params = _decodedVideoParams;
+    final turned = params?.rotate == 90 || params?.rotate == 270;
+    final width = crop?.w ?? (turned ? params?.dh : params?.dw) ?? 0;
+    final height = crop?.h ?? (turned ? params?.dw : params?.dh) ?? 0;
+    return subtitleLiftAbove(
+      covered: controls.covered,
+      margin: margin,
+      frameHeight: width <= 0 || height <= 0 || (native && !insidePicture)
+          ? 1
+          : shownFrameHeight(
+              frameAspect: width / height,
+              screenAspect: controls.screen.aspectRatio,
+              fit: native ? BoxFit.contain : controls.fit,
+            ),
+    );
   }
 
   /// A native window or surface draws the black bars too, so mpv already
