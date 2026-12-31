@@ -81,7 +81,7 @@ void main() {
 
       var container = tester.widget<Container>(find.byType(Container));
       var decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, AppColorScheme.accent);
+      expect(decoration.color, Colors.black.withValues(alpha: 0.65));
 
       // Switch active theme to Glass via controller
       controller.setByThemeId(VisualThemeId.glass);
@@ -89,7 +89,7 @@ void main() {
 
       container = tester.widget<Container>(find.byType(Container));
       decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, AppColorScheme.accent);
+      expect(decoration.color, Colors.black.withValues(alpha: 0.65));
     });
   });
 

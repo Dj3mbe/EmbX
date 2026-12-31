@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../theme/app_theme_controller.dart';
-import '../theme/focus_foreground.dart';
 
 /// Common drop shadow applied to card-corner badges to guarantee contrast
 /// separation across arbitrary light, dark, or saturated poster artwork.
@@ -39,8 +38,9 @@ class MediaWatchedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     _watchTheme(context);
-    final bg = color ?? AppColorScheme.accent;
-    final fg = iconColor ?? readableOnFocusFill(bg);
+    final bg = color ?? Colors.black.withValues(alpha: 0.65);
+    final fg = iconColor ?? Colors.white;
+    final ring = iconColor ?? Colors.white.withValues(alpha: 0.2);
     final iconSize = (size * 0.62).clamp(12.0, 24.0);
 
     return Container(
@@ -49,10 +49,7 @@ class MediaWatchedBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: fg,
-          width: 1.5,
-        ),
+        border: Border.all(color: ring, width: 1.5),
         boxShadow: kMediaBadgeShadow,
       ),
       alignment: Alignment.center,

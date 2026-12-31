@@ -1030,19 +1030,16 @@ class _CardImage extends StatelessWidget {
                   ),
                 if (showsProgressBar(playedPercentage))
                   Positioned(
-                    left: 6,
-                    right: 6,
-                    bottom: 6,
-                    child: ClipRRect(
-                      borderRadius: AppRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: playedPercentage! / 100,
-                        minHeight: 6,
-                        backgroundColor: AppColorScheme.scrim.withValues(
-                          alpha: 0.54,
-                        ),
-                        color: AppColorScheme.accent,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: LinearProgressIndicator(
+                      value: playedPercentage! / 100,
+                      minHeight: 4,
+                      backgroundColor: AppColorScheme.scrim.withValues(
+                        alpha: 0.6,
                       ),
+                      color: AppColorScheme.accent,
                     ),
                   ),
                 // The other corners, clear of the watched tick and the
@@ -1057,7 +1054,7 @@ class _CardImage extends StatelessWidget {
                           : _showsEpisodesLeft
                           ? MediaEpisodesLeftCorner.size + 2
                           : 34,
-                      bottom: showsProgressBar(playedPercentage) ? 18 : 6,
+                      bottom: showsProgressBar(playedPercentage) ? 10 : 6,
                     ),
                   ),
                 ...imageOverlays,
