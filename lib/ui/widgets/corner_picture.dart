@@ -6,34 +6,49 @@ import 'package:flutter/widgets.dart';
 
 import '../../util/platform_detection.dart';
 
-/// How a [CornerPicture] fades: whole from [across] of its width on and down to
-/// [until] of its height. [soft] eases in and out, since the eye sees the end of
-/// a straight fade as a bright band on a plain picture.
+/// How a [CornerPicture] fades into the page.
 enum CornerFade {
   /// Home's, as BK's.
   home(across: 0.68, until: 0.58),
 
-  /// A title page's, whose text runs further over the picture.
-  title(across: 0.88, until: 0.4, soft: true);
+  /// A title page's, down as BK's TvDetailHero. Across it reaches as far but
+  /// eases in and out: the eye sees the end of a straight fade as a bright band
+  /// on a plain picture.
+  title(across: 0.74, until: 0.38);
 
-  const CornerFade({
-    required this.across,
-    required this.until,
-    this.soft = false,
-  });
+  const CornerFade({required this.across, required this.until});
 
+  /// From here on the picture is whole, as a share of its width.
   final double across;
-  final double until;
-  final bool soft;
 
-  double _eased(double t) {
-    final at = t.clamp(0.0, 1.0);
-    return soft ? at * at * (3 - 2 * at) : at;
+  /// Down to here it is whole, as a share of its height.
+  final double until;
+
+  static const _titleDown = [
+    (0.38, 1.0),
+    (0.52, 0.88),
+    (0.68, 0.58),
+    (0.81, 0.24),
+    (0.9, 0.0),
+    (1.0, 0.0),
+  ];
+
+  double _down(double y) {
+    if (this == home) return ((1 - y) / (1 - until)).clamp(0.0, 1.0);
+    if (y <= until) return 1;
+    for (var i = 1; i < _titleDown.length; i++) {
+      final (to, end) = _titleDown[i];
+      final (from, start) = _titleDown[i - 1];
+      if (y <= to) return start + (end - start) * (y - from) / (to - from);
+    }
+    return 0;
   }
 
   /// How much of the picture shows [x] across and [y] down it.
-  double shown(double x, double y) =>
-      _eased(x / across) * _eased((1 - y) / (1 - until));
+  double shown(double x, double y) {
+    final t = (x / across).clamp(0.0, 1.0);
+    return (this == home ? t : t * t * (3 - 2 * t)) * _down(y);
+  }
 }
 
 /// BK's backdrop: in the screen's top right corner, fading out into the page on
@@ -126,7 +141,7 @@ class _CornerFadePainter extends CustomPainter {
 
   /// How finely the mesh follows the fades, across and down.
   static const _across = 20;
-  static const _down = 16;
+  static const _down = 26;
 
   static final _made = <CornerFade, (Color, Size, ui.Vertices)>{};
 

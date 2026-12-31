@@ -21,6 +21,7 @@ import '../../../../preference/user_preferences.dart';
 import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../navigation/playback_launcher.dart';
+import '../../../widgets/backdrop_tint.dart';
 import '../../../widgets/corner_picture.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
@@ -105,7 +106,6 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   bool _synopsisFocusable = false;
   // EmbX's page: its first screen, and the scroll that keeps it at the top.
   final _firstScreenKey = GlobalKey();
-  final _sectionsKey = GlobalKey();
   final _pageHold = PcPageHold();
   late final _embxScroll = _FirstScreenScroll(_firstScreenKey, _pageHold);
   final _phoneActions = GlobalKey<DetailActionButtonsState>();
@@ -339,7 +339,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       children: [
         _buildCornerBackdrop(item),
         DetailHold(
-          child: _behindSections(PcScrollbar.wrap(
+          child: PcScrollbar.wrap(
             context,
             controller: _embxScroll,
             top: pcBackRoom,
@@ -444,30 +444,16 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                         ),
                 ),
                 EmbxDetailSections(
-                  key: _sectionsKey,
                   viewModel: _vm,
                   prefs: widget.prefs,
                 ),
               ],
             ),
-          ))),
+          )),
         ),
       ],
     );
   }
-
-  /// On Windows what scrolls fades out under the back arrow, and the dark
-  /// panel of the sections mustn't fade with it, so it's painted behind them.
-  Widget _behindSections(Widget page) => PlatformDetection.isPc
-      ? CustomPaint(
-          painter: _SectionsPanel(
-            scroll: _embxScroll,
-            firstScreen: _firstScreenKey,
-            sections: _sectionsKey,
-          ),
-          child: page,
-        )
-      : page;
 
   /// EmbX's page for a phone: the title and facts over the artwork, Play and
   /// its buttons, the description, a show's episodes, then the TV's sections.
@@ -1332,44 +1318,83 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           tag: item.backdropImageTags.first,
         );
 
+  /// EmbX's picture, as BK's and Silo's: in the corner beside the text, melting
+  /// into a page of its own dark tint, and scrolling away with the first
+  /// screen. Darkened only by the viewer's own setting.
+  Widget _buildCornerBackdrop(AggregatedItem item) {
+    _loadCleanBackdrop(item);
+    _loadRatings(item);
+    // Until TMDB has answered there is no picture rather than the server's, so
+    // its overlay never flashes up first.
+    final url = _cleanUrl ?? (_cleanResolved ? _serverBackdrop(item) : null);
+    _loadTint(url);
+    final shade = detailBackdropAmount(widget.prefs) / 25 * 0.5;
+    final picture = Stack(
+      fit: StackFit.expand,
+      children: [
+        DetailBackdropImage(url: url, prefs: widget.prefs),
+        if (shade > 0) ColoredBox(color: Colors.black.withValues(alpha: shade)),
+      ],
+    );
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: _pageTint),
+        duration: const Duration(milliseconds: 350),
+        child: picture,
+        builder: (context, color, picture) {
+          final page = color ?? _pageTint;
+          return ColoredBox(
+            color: page,
+            child: ClipRect(
+              child: AnimatedBuilder(
+                animation: _embxScroll,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(
+                    0,
+                    _embxScroll.hasClients ? -_embxScroll.offset : 0,
+                  ),
+                  child: child,
+                ),
+                child: RepaintBoundary(
+                  child: CornerPicture(
+                    fade: CornerFade.title,
+                    page: page,
+                    child: picture!,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Color _pageTint = BackdropTint.plain;
+  String? _tintFor;
+
+  void _loadTint(String? url) {
+    if (url == null || url == _tintFor) return;
+    _tintFor = url;
+    final known = BackdropTint.known(url);
+    if (known != null) {
+      _pageTint = known;
+      return;
+    }
+    unawaited(
+      BackdropTint.of(url).then((tint) {
+        if (tint == null || !mounted || _tintFor != url) return;
+        setState(() => _pageTint = tint);
+      }),
+    );
+  }
+
   /// A flat knock-down over the artwork rather than a gradient.
   ///
   /// The other styles lay gradient scrims under their text and can fade the
   /// backdrop all the way out. Minimalist puts the title and buttons straight
   /// on the picture, so the darkening keeps a floor: at the bottom of the
   /// slider the screen is still readable rather than merely bright.
-  /// EmbX's picture, in the corner as BK's: beside the text and above the
-  /// episodes, wherever the face in it is. Darkened only by the viewer's own
-  /// setting.
-  Widget _buildCornerBackdrop(AggregatedItem item) {
-    _loadCleanBackdrop(item);
-    _loadRatings(item);
-    final shade = detailBackdropAmount(widget.prefs) / 25 * 0.5;
-    return RepaintBoundary(
-      child: ColoredBox(
-        color: Colors.black,
-        child: CornerPicture(
-          fade: CornerFade.title,
-          page: Colors.black,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              DetailBackdropImage(
-                // Until TMDB has answered there is no picture rather than the
-                // server's, so its overlay never flashes up first.
-                url:
-                    _cleanUrl ?? (_cleanResolved ? _serverBackdrop(item) : null),
-                prefs: widget.prefs,
-              ),
-              if (shade > 0)
-                ColoredBox(color: Colors.black.withValues(alpha: shade)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildBackdrop(bool landscape) {
     final item = _vm.item;
     final ownBackdrop = item == null ? null : _serverBackdrop(item);
@@ -1933,46 +1958,6 @@ mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
       curve: Curves.easeOut,
     );
   }
-}
-
-/// The panel under the sections of a title's page, following them as the page
-/// scrolls.
-class _SectionsPanel extends CustomPainter {
-  _SectionsPanel({
-    required this.scroll,
-    required this.firstScreen,
-    required this.sections,
-  }) : super(repaint: scroll);
-
-  final ScrollController scroll;
-  final GlobalKey firstScreen;
-  final GlobalKey sections;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final above = firstScreen.currentContext?.findRenderObject();
-    final below = sections.currentContext?.findRenderObject();
-    final position = scroll.positions.singleOrNull;
-    if (above is! RenderBox || below is! RenderBox || position == null) return;
-    if (!above.hasSize || !below.hasSize || below.size.height == 0) return;
-    final panel = Rect.fromLTWH(
-      0,
-      above.size.height - position.pixels,
-      size.width,
-      below.size.height,
-    );
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
-      ..drawRect(
-        panel,
-        Paint()..shader = EmbxDetailSections.panel.createShader(panel),
-      )
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_SectionsPanel old) => true;
 }
 
 /// BK's main button while the rail rests on an episode still to air: its air

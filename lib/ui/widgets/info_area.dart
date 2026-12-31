@@ -14,7 +14,9 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/audio_labels.dart';
+import '../../util/embx_build.dart';
 import '../../util/image_fetch_priority.dart';
+import '../../util/lab_timer.dart';
 import '../../util/overview_text.dart';
 import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
@@ -252,7 +254,12 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   }
 
   void _onPrefsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Switched on while this title is up.
+    if (_logo == null && _openingTimer == null) {
+      _logo = HeroLogos.enabled(_prefs) ? HeroLogos.ready(widget.item) : null;
+    }
+    setState(() {});
   }
 
   bool _isMyMediaLibraryItem(AggregatedItem item) {
@@ -749,13 +756,20 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
 
   /// A page's first hero has had no time to get ready, so it holds its title
   /// back for a moment.
-  static const _openingWait = Duration(milliseconds: 600);
+  static const _openingWait = Duration(milliseconds: 1500);
   Timer? _openingTimer;
 
+  void _noteTitle() => LabTimer.note(
+    'Title art: ${_logo != null ? 'shown' : HeroLogos.missing(widget.item, _prefs)}',
+    replacing: 'Title art:',
+  );
+
   void _pickTitle() {
-    if (!HeroLogos.enabled(_prefs)) return;
-    _logo = HeroLogos.ready(widget.item);
-    if (_logo != null || !widget.opening) return;
+    if (HeroLogos.enabled(_prefs)) _logo = HeroLogos.ready(widget.item);
+    if (isEmbxLab && PlatformDetection.isTV) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _noteTitle());
+    }
+    if (!HeroLogos.enabled(_prefs) || _logo != null || !widget.opening) return;
     void settle(HeroLogo? logo) {
       if (_openingTimer == null || !mounted) return;
       _openingTimer?.cancel();
@@ -763,6 +777,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
         _openingTimer = null;
         _logo = logo;
       });
+      _noteTitle();
     }
 
     _openingTimer = Timer(_openingWait, () => settle(null));

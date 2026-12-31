@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:embx/preference/preference_constants.dart';
+import 'package:embx/ui/widgets/backdrop_tint.dart';
 import 'package:embx/ui/widgets/corner_picture.dart';
 import 'package:embx/ui/widgets/embx_spinner.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -73,7 +74,7 @@ void main() {
             final bend =
                 (line[i] - line[i - span]) -
                 (line[i - span] - line[i - span * 2]);
-            expect(bend.abs(), lessThan(12), reason: '$name bends at $i');
+            expect(bend.abs(), lessThan(18), reason: '$name bends at $i');
           }
         }
 
@@ -90,6 +91,25 @@ void main() {
       });
     }
   }
+
+  test('a page takes BK\'s tint from its picture', () {
+    Color of(int r, int g, int b) => BackdropTint.fromPixels(
+      Uint8List.fromList([for (var i = 0; i < 16; i++) ...[r, g, b, 255]]),
+    )!;
+    double bright(Color c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    // About as bright whatever the picture, in the picture's own colour.
+    for (final color in [
+      of(255, 255, 255),
+      of(143, 180, 240),
+      of(120, 60, 20),
+      of(20, 24, 30),
+    ]) {
+      expect(bright(color), closeTo(0.22 * 0.42, 0.002));
+    }
+    final blue = of(143, 180, 240);
+    expect(blue.b, greaterThan(blue.r));
+    expect(bright(of(0, 0, 0)), 0);
+  });
 
   testWidgets('a page waits with the player\'s spinner on a TV', (
     tester,

@@ -62,6 +62,9 @@ typedef HeroLogo = ({ImageProvider image, Rect content});
 /// TMDB's artwork of the titles in Home's hero, decoded before it is needed.
 /// Never the server's, which can have ratings stamped on it.
 abstract final class HeroLogos {
+  static const _measureWait = Duration(seconds: 2);
+  static const _whole = Rect.fromLTWH(0, 0, 1, 1);
+
   static int _round = 0;
 
   /// The part each address's picture fills, measured once.
@@ -83,6 +86,19 @@ abstract final class HeroLogos {
     if (url == null || content == null) return null;
     final provider = _provider(url);
     return _isDecoded(provider) ? (image: provider, content: content) : null;
+  }
+
+  /// Why [ready] has nothing for [item], for the Lab readout.
+  static String missing(AggregatedItem item, UserPreferences prefs) {
+    if (!prefs.get(UserPreferences.homeTitleArt)) return 'switched off';
+    if (!available(prefs)) return 'not on this device';
+    final url = _knownUrl(item);
+    if (url == null) {
+      final failure = CleanBackdropService.instance.lastFailure;
+      return failure.isEmpty ? 'no address' : 'no address, $failure';
+    }
+    if (_content[url] == null) return 'not loaded';
+    return 'loaded, then dropped';
   }
 
   /// The address TMDB has already given for [item]'s artwork.
@@ -156,8 +172,13 @@ abstract final class HeroLogos {
     final image = await done.future;
     if (image == null) return null;
     try {
-      final content = _content[url] ??= await _measure(image);
+      final content = _content[url] ??= await _measure(
+        image,
+      ).timeout(_measureWait);
       return (image: provider, content: content);
+    } catch (_) {
+      // Drawn untrimmed rather than not at all.
+      return (image: provider, content: _content[url] = _whole);
     } finally {
       image.dispose();
     }
