@@ -55,6 +55,12 @@ assert code.count(match) == 1
 code = code.replace(match, """if g('anyprovideridequals'): return [x for x in ITEMS.values() if x['Type'] in types and {f'{k.lower()}.{v}' for k, v in x['ProviderIds'].items()} & set(g('anyprovideridequals').split(','))]
     if not parent.startswith('hd'): l = [x for x in l if not x['Id'].startswith('hd')]""")
 
+# Every film and show known to TMDB, as on a real server.
+code = code.replace(queue, '''
+for item in ITEMS.values():
+    if item['Type'] in ('Movie', 'Series'): item['ProviderIds'].setdefault('Tmdb', item['Id'].removeprefix('hd'))
+''' + queue)
+
 # Films with a file of their own, and what the server says of it.
 ITEMS_WITH_MARKS = '102'
 OWN = {'104': ('stereo', 'aac', 2, None), '105': ('surround', 'ac3', 6, None), '108': ('lossless', 'truehd', 6, None), '109': ('hdr', 'aac', 2, 'HDR10')}
@@ -115,10 +121,17 @@ code = code.replace(stream, """        if p.startswith('/hls_variant/'):
 
 
 class Outside(http.server.BaseHTTPRequestHandler):
-    """YouTube, and GitHub with the versions that github.json gives its releases."""
+    """YouTube, the app's helper with the server's own art in place of TMDB's, and
+    GitHub with the versions that github.json gives its releases."""
     def log_message(self, *a): pass
 
     def do_GET(self):
+        if self.path.startswith(('/art/', '/season/', '/ratings/', '/segments/')):
+            print(f'   {stamp()} server: helper asked for {self.path}', flush=True)
+            title = f"http://127.0.0.1:8096/Items/{self.path.rsplit('/', 1)[1]}/Images"
+            told = json.dumps({'backdrop': f'{title}/Backdrop', 'logo': f'{title}/Logo', 'tmdbScore': 7.5}).encode() if self.path.startswith('/art/') else b'{}'
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(told))); self.end_headers()
+            return self.wfile.write(told)
         print(f'   {stamp()} server: GitHub asked for {self.path}', flush=True)
         tag, installer = self.path.split('/')[-2 if self.path.endswith('.exe') else -1], pathlib.Path('EmbX-Windows-Setup.exe')
         version = json.loads(pathlib.Path('github.json').read_text()).get(tag)

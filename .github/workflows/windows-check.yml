@@ -20,11 +20,15 @@ jobs:
       matrix:
         # The version everyone has, then the one being checked.
         include:
-          # Version 1.0.226, then the update GitHub gives it.
-          - walk: live
-            run: '52840314687'
+          - name: before
+            walk: looks
+            run: '52982333736'
             file: windows-everyone
-    name: ${{ matrix.walk }}
+          - name: after
+            walk: looks
+            run: '53017323363'
+            file: windows-everyone
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
       - name: Install EmbX
@@ -82,8 +86,8 @@ jobs:
         env:
           WALK: ${{ matrix.walk }}
         run: |
-          # Keeps this machine's reports out of the real ones.
-          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 embx-reports.dddrumzzz.workers.dev"
+          # Keeps this machine's reports and made-up titles out of the real ones.
+          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 embx-reports.dddrumzzz.workers.dev`n127.0.0.1 embx-helper.dddrumzzz.workers.dev"
           python -m pip install -q pillow numpy
           choco install tesseract -y --no-progress | Out-Null
           if (-not (Test-Path art)) {
@@ -122,7 +126,7 @@ jobs:
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
             exit $LASTEXITCODE
           }
-          $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com -CertStoreLocation Cert:\LocalMachine\My
+          $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
           Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null
           Import-Certificate -FilePath youtube.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           Export-PfxCertificate -Cert $cert -FilePath youtube.pfx -Password (ConvertTo-SecureString made-up -AsPlainText -Force) | Out-Null

@@ -196,6 +196,7 @@ def do(step):
         case ('home',): home()
         case ('next up', how): pathlib.Path('nextup').write_text(how)
         case ('line', y): line(y)
+        case ('corner',): corner()
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
 
@@ -432,6 +433,16 @@ def line(y):
         hue, full, light = picture.getpixel((int((n + .5) * wide / 120), int(y * high)))
         row += '.' if light < 70 else 'w' if full < 60 else 'roygcbp'[min(6, int(hue / 255 * 7 + .5) % 7)]
     print(f'   along {y}: {row}', flush=True)
+
+
+def corner():
+    """The biggest jump between two neighboring pixels where Home's corner picture
+    starts, on its left and at its bottom, beside what is usual around it."""
+    light = numpy.asarray(grab().convert('L')).astype(int); high, wide = light.shape
+    left, down, reach = int(wide * .36), int(high * .7), 12
+    across = numpy.abs(numpy.diff(light[int(high * .13):int(high * .5), left - reach:left + reach], axis=1)).mean(axis=0)
+    along = numpy.abs(numpy.diff(light[down - reach:down + reach, int(wide * .5):int(wide * .95)], axis=0)).mean(axis=1)
+    print('   corner picture, left ' + ' '.join(f'{v:.1f}' for v in across) + ', bottom ' + ' '.join(f'{v:.1f}' for v in along), flush=True)
 
 
 def bar():
