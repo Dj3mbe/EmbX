@@ -123,8 +123,9 @@ jobs:
           }
           if ($env:WALK -eq 'subtitles') {
             choco install ffmpeg -y --no-progress | Out-Null
-            python tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled
-            exit $LASTEXITCODE
+            python -u -X faulthandler tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled 2>&1 | Out-Host
+            $code = $LASTEXITCODE; Write-Host "ended with $code"
+            exit $code
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
           Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null

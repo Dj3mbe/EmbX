@@ -24,8 +24,8 @@ class Player:
         self.size = size; self.player = library.mpv_create()
         for key, value in {'vo': 'libmpv', 'config': 'no', 'ao': 'null', 'osd_level': '0', 'pause': 'yes', 'start': '2', 'sid': 'no', 'hwdec': 'no', 'sub_margin_y': '29', 'sub_font_size': '46', 'sub_ass_override': 'no', **options}.items():
             library.mpv_set_option_string(self.player, key.replace('_', '-').encode(), value.encode())
-        library.mpv_initialize(self.player)
-        self.context = P(); library.mpv_render_context_create(ctypes.byref(self.context), self.player, params((1, S(b'sw'))))
+        print('starts with', library.mpv_initialize(self.player))
+        self.context = P(); print('draws with', library.mpv_render_context_create(ctypes.byref(self.context), self.player, params((1, S(b'sw')))))
         self.pixels = ctypes.create_string_buffer(size[0] * size[1] * 4)
         library.mpv_command_string(self.player, f'loadfile "{film}"'.replace('\\', '/').encode()); self.wait(2)
 
@@ -110,7 +110,7 @@ def films(folder):
     return at('tall.mkv'), at('wide.mkv')
 
 
-tall, wide = films(sys.argv[2])
+tall, wide = films(sys.argv[2]); print('films made')
 for film, size, name in ((tall, (1280, 720), '16:9'), (wide, (1280, 536), 'wide film, no bars'), (wide, (1280, 720), 'wide film, bars drawn by the player')):
     player = Player(film, size); print(f"==== {name}, {player.get('mpv-version')}")
     for sid, kind, ways in ((1, 'text', ('no',)), (2, 'styled', ('no', 'yes', 'scale', 'force')), (3, 'picture', ('no',))):
