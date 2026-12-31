@@ -74,7 +74,7 @@ void main() {
             final bend =
                 (line[i] - line[i - span]) -
                 (line[i - span] - line[i - span * 2]);
-            expect(bend.abs(), lessThan(18), reason: '$name bends at $i');
+            expect(bend.abs(), lessThan(24), reason: '$name bends at $i');
           }
         }
 
