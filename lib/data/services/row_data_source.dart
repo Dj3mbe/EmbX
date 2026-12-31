@@ -389,38 +389,6 @@ class RowDataSource {
     return row.copyWith(items: enrichedItems);
   }
 
-  Future<HomeRow> loadResumeRelaxed(String serverId) async {
-    final response = await getResumeItemsRelaxed(
-      mediaTypes: 'Video',
-      limit: _defaultLimit,
-    );
-    return _buildRow(
-      id: 'resume',
-      title: _l10n.continueWatching,
-      response: response,
-      serverId: serverId,
-      rowType: HomeRowType.resume,
-    );
-  }
-
-  Future<HomeRow> loadNextUpRelaxed(String serverId) async {
-    final request = getNextUpRelaxed(limit: _defaultLimit);
-    final recentlyPlayed = fetchSeriesLastPlayed(_client);
-    final response = await request;
-    final row = _buildRow(
-      id: 'nextUp',
-      title: _l10n.nextUp,
-      response: response,
-      serverId: serverId,
-      rowType: HomeRowType.nextUp,
-    );
-    final enrichedItems = await _enrichNextUpItemsWithSeriesLastPlayed(
-      row.items,
-      recentlyPlayed,
-    );
-    return row.copyWith(items: enrichedItems);
-  }
-
   bool? get _hideWatchedInRecentRowsOrNull {
     if (!GetIt.instance.isRegistered<UserPreferences>()) return null;
     final prefs = GetIt.instance<UserPreferences>();
@@ -2225,87 +2193,6 @@ class RowDataSource {
         nextUpDateCutoff: nextUpDateCutoff,
       );
       return response;
-    }
-  }
-
-  Future<Map<String, dynamic>> getResumeItemsRelaxed({
-    String? parentId,
-    List<String>? includeItemTypes,
-    String? mediaTypes,
-    required int limit,
-  }) async {
-    try {
-      final response = await _client.itemsApi
-          .getResumeItems(
-            parentId: parentId,
-            includeItemTypes: includeItemTypes,
-            mediaTypes: mediaTypes,
-            limit: limit,
-            fields: _fields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-          )
-          .timeout(const Duration(seconds: 20));
-      return response;
-    } on TimeoutException {
-      try {
-        final response = await _client.itemsApi
-            .getResumeItems(
-              parentId: parentId,
-              includeItemTypes: includeItemTypes,
-              mediaTypes: mediaTypes,
-              limit: limit,
-              fields: _minimalFields,
-              enableImageTypes: _imageTypes,
-              imageTypeLimit: _imageTypeLimit,
-            )
-            .timeout(const Duration(seconds: 12));
-        return response;
-      } catch (e) {
-        return {'Items': []};
-      }
-    } catch (e) {
-      return {'Items': []};
-    }
-  }
-
-  Future<Map<String, dynamic>> getNextUpRelaxed({
-    String? parentId,
-    required int limit,
-    bool? enableResumable,
-  }) async {
-    try {
-      final response = await _client.itemsApi
-          .getNextUp(
-            parentId: parentId,
-            limit: limit,
-            fields: _fields,
-            enableImageTypes: _imageTypes,
-            imageTypeLimit: _imageTypeLimit,
-            enableResumable: enableResumable,
-            nextUpDateCutoff: nextUpDateCutoff,
-          )
-          .timeout(const Duration(seconds: 20));
-      return response;
-    } on TimeoutException {
-      try {
-        final response = await _client.itemsApi
-            .getNextUp(
-              parentId: parentId,
-              limit: limit,
-              fields: _minimalFields,
-              enableImageTypes: _imageTypes,
-              imageTypeLimit: _imageTypeLimit,
-              enableResumable: enableResumable,
-              nextUpDateCutoff: nextUpDateCutoff,
-            )
-            .timeout(const Duration(seconds: 12));
-        return response;
-      } catch (e) {
-        return {'Items': []};
-      }
-    } catch (e) {
-      return {'Items': []};
     }
   }
 
