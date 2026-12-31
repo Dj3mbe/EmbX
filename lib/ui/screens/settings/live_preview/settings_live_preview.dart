@@ -179,7 +179,7 @@ Listenable _previewListenable(SettingsPreviewController controller) =>
 /// The live preview: the scenes over a mock of the screen the focused setting
 /// changes, drawn with the saved values or the option a picker is trying.
 class SettingsLivePreview extends StatefulWidget {
-  /// Hides the header so a phone can lay the scenes out itself.
+  /// Off on a phone, where the open page picks the scene.
   final bool showHeader;
 
   /// Lets the D-pad reach the scenes, see [SettingsPreviewScenes].
@@ -359,21 +359,12 @@ class SettingsPreviewScenes extends StatelessWidget {
   /// Up or Down off the scenes, true when it was used.
   final bool Function(bool isUp)? onVerticalNavigation;
 
-  /// Sits before the scenes in place of the label, like the phone's show/hide
-  /// toggle, so it's in reach however many scenes there are.
-  final Widget? leading;
-
-  /// Runs after a scene is picked, so a hidden phone preview can open.
-  final VoidCallback? onSceneTap;
-
   const SettingsPreviewScenes({
     super.key,
     required this.controller,
     this.focusNode,
     this.onExitLeft,
     this.onVerticalNavigation,
-    this.leading,
-    this.onSceneTap,
   });
 
   @override
@@ -391,16 +382,11 @@ class SettingsPreviewScenes extends StatelessWidget {
           for (final scene in scenes) settingsPreviewSceneName(l10n, scene),
         ],
         selectedIndex: scenes.indexOf(controller.scene),
-        onChanged: (index) {
-          controller.showScene(scenes[index]);
-          onSceneTap?.call();
-        },
+        onChanged: (index) => controller.showScene(scenes[index]),
         focusNode: focusNode,
         onExitLeft: onExitLeft,
         onVerticalNavigation: onVerticalNavigation,
-        alignment: leading == null
-            ? Alignment.centerRight
-            : Alignment.centerLeft,
+        alignment: Alignment.centerRight,
       ),
     );
     if (PlatformDetection.useLeanbackUi && focusNode == null) {
@@ -408,31 +394,26 @@ class SettingsPreviewScenes extends StatelessWidget {
     }
     return Row(
       children: [
-        if (leading case final leading?) ...[
-          leading,
-          const SizedBox(width: 6),
-        ] else ...[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColorScheme.accent,
-            ),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColorScheme.accent,
           ),
-          const SizedBox(width: 8),
-          Text(
-            l10n.settingsLivePreview.toUpperCase(),
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              color: AppColorScheme.onSurface.withValues(alpha: 0.6),
-            ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          l10n.settingsLivePreview.toUpperCase(),
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+            color: AppColorScheme.onSurface.withValues(alpha: 0.6),
           ),
-          const SizedBox(width: 12),
-        ],
+        ),
+        const SizedBox(width: 12),
         Expanded(child: pills),
       ],
     );

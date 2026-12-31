@@ -328,6 +328,14 @@ class SettingsPreviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The scene of a page that just opened, until one of its settings asks for
+  /// another.
+  void openScene(SettingsPreviewScene scene) {
+    _manualScene = null;
+    _scene = scene;
+    notifyListeners();
+  }
+
   void showScene(SettingsPreviewScene scene) {
     _manualScene = scene;
     notifyListeners();

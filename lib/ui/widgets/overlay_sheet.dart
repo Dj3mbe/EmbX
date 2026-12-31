@@ -461,20 +461,25 @@ class _OverlaySheetState<T> extends State<_OverlaySheet<T>>
                 node: _scopeNode,
                 autofocus: true,
                 onKeyEvent: _onKey,
-                child: SlideTransition(
-                  position: _slide,
-                  child: widget.anchor == null
-                      ? Align(
-                          alignment: widget.alignment,
-                          child: AnimatedContainer(
-                            duration: FocusTheme.animationDuration,
+                // Gives the sheet the theme's text style; without it text falls
+                // back to Flutter's monospace one.
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: SlideTransition(
+                    position: _slide,
+                    child: widget.anchor == null
+                        ? Align(
+                            alignment: widget.alignment,
+                            child: AnimatedContainer(
+                              duration: FocusTheme.animationDuration,
+                              child: Builder(builder: widget.builder),
+                            ),
+                          )
+                        : CustomSingleChildLayout(
+                            delegate: _AnchoredSheetLayout(widget.anchor!),
                             child: Builder(builder: widget.builder),
                           ),
-                        )
-                      : CustomSingleChildLayout(
-                          delegate: _AnchoredSheetLayout(widget.anchor!),
-                          child: Builder(builder: widget.builder),
-                        ),
+                  ),
                 ),
               ),
             ),

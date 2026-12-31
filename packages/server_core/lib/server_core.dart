@@ -22,6 +22,7 @@ export 'src/models/query_filter_models.dart';
 export 'src/api/auth_api.dart';
 export 'src/api/item_fields.dart';
 export 'src/api/items_api.dart';
+export 'src/api/audio_language_api.dart';
 export 'src/api/letter_position_api.dart';
 export 'src/api/editable_collections_api.dart';
 export 'src/api/home_dismissals_api.dart';

@@ -519,7 +519,6 @@ class _SubtitleCustomizationScreenState
         ),
       );
     }
-    final colorScheme = Theme.of(context).colorScheme;
     final useTvFocusStyling = PlatformDetection.isTV;
     final activeFocusStyling = useTvFocusStyling && focused;
     final tile = ValueListenableBuilder<double>(
@@ -533,20 +532,9 @@ class _SubtitleCustomizationScreenState
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 90),
             curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              color: activeFocusStyling
-                  ? AppColorScheme.onSurface
-                  : colorScheme.surfaceContainerLow,
-              borderRadius: AppRadius.circular(12),
-              border: Border.fromBorderSide(
-                (activeFocusStyling
-                        ? ThemeRegistry.active.borders.focusBorder
-                        : ThemeRegistry.active.borders.cardBorder)
-                    .copyWith(width: 1),
-              ),
-              boxShadow: activeFocusStyling
-                  ? ThemeRegistry.active.borders.focusGlow
-                  : null,
+            decoration: settingsTileDecoration(
+              context,
+              focused: activeFocusStyling,
             ),
             child: ListTileTheme.merge(
               textColor: activeFocusStyling
@@ -558,8 +546,8 @@ class _SubtitleCustomizationScreenState
               child: ListTile(
                 focusColor: Colors.transparent,
                 hoverColor: Colors.transparent,
-                leading: Icon(icon),
-                title: Text(label),
+                leading: _iconShell(context, icon, activeFocusStyling),
+                title: Text(label, style: kSettingsTitleTextStyle),
                 subtitle: AppUiIdiomResolver.isApple
                     ? CupertinoSlider(
                         value: value.clamp(min, max),
@@ -605,6 +593,16 @@ class _SubtitleCustomizationScreenState
     );
   }
 }
+
+Widget _iconShell(BuildContext context, IconData icon, bool focused) =>
+    buildSettingsLeadingIconShell(
+      context,
+      icon: Icon(icon),
+      focused: focused,
+      iconColor: focused && settingsTileInvertsOnFocus
+          ? AppColors.black.withValues(alpha: 0.54)
+          : AppColorScheme.onSurface.withValues(alpha: 0.78),
+    );
 
 class _ColorPickerTile extends StatefulWidget {
   final String title;
@@ -718,12 +716,12 @@ class _ColorPickerTileState extends State<_ColorPickerTile> {
       );
     }
     return TvFocusHighlight(
-      builder: (context, _) => ValueListenableBuilder<int>(
+      builder: (context, focused) => ValueListenableBuilder<int>(
         valueListenable: _binding,
         builder: (context, value, _) => ListTile(
           focusColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          leading: Icon(widget.icon),
+          leading: _iconShell(context, widget.icon, focused),
           title: Text(widget.title),
           trailing: Container(
             width: 24,
@@ -830,10 +828,10 @@ class _BoldTileState extends State<_BoldTile> {
               ),
             )
           : TvFocusHighlight(
-              builder: (context, _) => ValueListenableBuilder<int>(
+              builder: (context, focused) => ValueListenableBuilder<int>(
                 valueListenable: _binding,
                 builder: (context, weight, _) => SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.format_bold),
+                  secondary: _iconShell(context, Icons.format_bold, focused),
                   title: Text(widget.title),
                   value: weight >= 600,
                   onChanged: (bold) => _binding.value = bold ? 700 : 400,
@@ -906,7 +904,11 @@ class _SubtitleFontTileState extends State<SubtitleFontTile> {
                 builder: (context, family, _) => ListTile(
                   focusColor: Colors.transparent,
                   hoverColor: Colors.transparent,
-                  leading: const Icon(Icons.font_download_outlined),
+                  leading: _iconShell(
+                    context,
+                    Icons.font_download_outlined,
+                    focused,
+                  ),
                   title: Text(widget.title ?? l10n.subtitleFont),
                   subtitle: Text(l10n.subtitleFontDescription),
                   trailing: buildSettingsSelectionBubble(

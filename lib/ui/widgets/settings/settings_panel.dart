@@ -261,6 +261,7 @@ extension SettingsPush on BuildContext {
     return Navigator.of(this)
         .push(
           PageRouteBuilder(
+            settings: RouteSettings(arguments: path),
             pageBuilder: (_, _, _) => SettingsPreviewPath(
               path: path,
               child: autofocus ? _AutoFocusWrapper(child: screen) : screen,

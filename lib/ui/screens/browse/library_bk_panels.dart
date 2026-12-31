@@ -694,6 +694,7 @@ class _FilterPanelState extends State<_FilterPanel> {
     widget.vm.addListener(_onVmChanged);
     if (!widget.vm.isPeopleBrowse) {
       unawaited(widget.vm.ensureFacetValuesLoaded());
+      unawaited(widget.vm.ensureAudioLanguagesLoaded());
     }
   }
 
@@ -763,6 +764,8 @@ class _FilterPanelState extends State<_FilterPanel> {
         _Facet.multi(l10n.librarySortGenre, [
           for (final genre in facets.genres) (genre, genre),
         ], (d) => d.genres),
+      if (vm.audioLanguageOptions case final options when options.isNotEmpty)
+        _Facet.multi(l10n.audioLanguage, options, (d) => d.languages),
       _Facet(
         title: l10n.libraryFilterDecade,
         values: [for (final decade in _decades) ('$decade', '${decade}s')],

@@ -4460,7 +4460,7 @@ class UserPreferences extends ChangeNotifier {
     key: 'pref_live_direct',
     defaultValue: false,
   );
-  /// Hides the live preview above the phone's settings list.
+  /// Hides the live preview on the phone's settings pages that have one.
   static final settingsPreviewHidden = Preference(
     key: 'pref_settings_preview_hidden',
     defaultValue: true,
@@ -4766,6 +4766,13 @@ class UserPreferences extends ChangeNotifier {
         key: 'library_year_filters_$libraryId',
         defaultValue: const [],
       );
+
+  static Preference<List<String>> libraryAudioLanguageFilters(
+    String libraryId,
+  ) => Preference(
+    key: 'library_audio_language_filters_$libraryId',
+    defaultValue: const [],
+  );
 
   static Preference<int> libraryMinRatingFilter(String libraryId) => Preference(
     key: 'library_min_rating_filter_$libraryId',

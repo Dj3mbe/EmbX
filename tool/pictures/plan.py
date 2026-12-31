@@ -42,6 +42,18 @@ def player(device, spots):
     controls()
     if press('Subtitles', 'Upright subtitles'): shot(f'{device}-subtitles-upright')
     sh('input keyevent KEYCODE_BACK'); time.sleep(1)
+def show_filter():
+    """On a phone the Filter button starts past the right edge, so the row is pulled along."""
+    at = None if find('Filter', 'text') else find('Browse', 'text')
+    if at: sh(f'input swipe {at[0] + 200} {at[1]} {at[0] - 500} {at[1]} 400'); time.sleep(1.5)
+    return bool(at)
+def exit_box(device):
+    """The box asking to leave. On a TV, Back first walks up to the top bar."""
+    for _ in range(3):
+        sh('input keyevent KEYCODE_BACK'); time.sleep(1.5); do('settle', seconds=4)
+        if find('Exit', 'text'):
+            shot(f'{device}-exit'); sh('input keyevent KEYCODE_BACK'); time.sleep(1.5)
+            return
 if want('phone', 'home'):
     start('phone')
     shot('phone-home'); side('phone-home')
@@ -64,8 +76,7 @@ def library(device, letter):
         time.sleep(3); shot(f'{device}-library-recommended'); side(f'{device}-library-recommended'); swipe(900)
         shot(f'{device}-library-recommended-s1'); swipe(-1800); tap('Browse', 'text')
     if tap('Release Date', 'text', wait=3): shot(f'{device}-library-sort'); sh('input keyevent KEYCODE_BACK'); time.sleep(1)
-    at = None if find('Filter', 'text') else find('Browse', 'text')
-    if at: sh(f'input swipe {at[0] + 200} {at[1]} {at[0] - 500} {at[1]} 400'); time.sleep(1.5); shot(f'{device}-library-buttons')
+    if show_filter(): shot(f'{device}-library-buttons')
     if tap('Filter', 'text', wait=3):
         shot(f'{device}-library-filter'); side(f'{device}-library-filter'); tap('Decade', 'text', wait=3); tap('1960s', 'text', wait=3)
         shot(f'{device}-library-filter-decade'); tap('All filters', 'text', wait=3); tap('Done', 'text'); shot(f'{device}-library-nothing')
@@ -91,9 +102,22 @@ def search(device):
     page('/search?query=the', f'{device}-search-many'); swipe(1200); shot(f'{device}-search-many-s1'); back()
     page('/search?query=zzz', f'{device}-search-none'); back()
     page('/search', f'{device}-search-empty'); side(f'{device}-search-empty'); back()
+def languages(device):
+    """The Audio Language filter, in the library made for it."""
+    page('/library/7?name=Movies%20(Non-English)&kind=movies', f'{device}-languages-library')
+    tap('Browse', 'text'); show_filter()
+    if tap('Filter', 'text', wait=3):
+        shot(f'{device}-languages-filter'); tap('Audio Language', 'text', wait=3); tap('Korean', 'text', wait=3)
+        shot(f'{device}-languages-picked')
+        for _ in range(2): sh('input keyevent KEYCODE_BACK'); time.sleep(2)
+        time.sleep(3); shot(f'{device}-languages-korean')
+    back()
 if want('phone', 'library'):
     if ONLY: start('phone')
     library('phone', (1045, 1300)); search('phone')
+if want('phone', 'small'):
+    if ONLY: start('phone')
+    exit_box('phone'); languages('phone')
 if want('phone', 'title'):
     if ONLY: start('phone')
     page('/item/101', 'phone-movie-bright')
@@ -136,6 +160,22 @@ if want('phone', 'settings'):
     if ONLY: start('phone')
     settings('phone', (980, 160))
     page('/calendar', 'phone-calendar'); side('phone-calendar'); back()
+def previews(device):
+    """Settings with the live preview left on: none on plain pages, the right one on the pages that change a look."""
+    for path in (('General',), ('Appearance',), ('Appearance', 'Home Screen'), ('Appearance', 'Details Page'), ('Appearance', 'Libraries'), ('Playback', 'Player'), ('Subtitles', 'Subtitle Customization')):
+        do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+        for label in path:
+            for _ in range(5):
+                at = find(label, 'text')
+                if at and at[1] < 2000: break
+                swipe(600)
+            tap(label, 'text')
+        name = f"{device}-preview-{path[-1].split(' ')[0].lower()}"
+        time.sleep(3); shot(name); side(name)
+        do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
+if want('phone', 'previews'):
+    for name, size in (('phone', ()), ('phone-tablet', ('1600x2560', 320))):
+        start('phone', *size, prefs={'pref_settings_preview_hidden': False}); previews(name)
 def small_pages(device):
     page('/calendar', f'{device}-calendar-shows'); side(f'{device}-calendar-shows')
     if tap('22', 'text'): shot(f'{device}-calendar-empty-day')
@@ -204,11 +244,12 @@ if want('player'):
     page('/item/201s1e4', 'phone-tablet-episode-before-play'); tap('Resume', 'text', exact=False)
     player('phone-tablet', {'Turn': (2149, 1528)}); back()
 start('tv', '1920x1080', 320)
-shot('tv-home')
+shot('tv-home'); exit_box('tv')
 page('/search?query=lan', 'tv-search'); back()
 page('/item/101', 'tv-movie-bright'); back()
 page('/item/201', 'tv-show'); back()
 page('/library/4?name=Movies', 'tv-library'); back()
+languages('tv')
 page('/item/301', 'tv-person'); back()
 page('/item/402', 'tv-collection'); back()
 page('/item/501', 'tv-playlist'); back()
