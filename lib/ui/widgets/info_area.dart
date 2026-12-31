@@ -6,14 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/models/aggregated_item.dart';
-import '../../data/services/clean_backdrop_service.dart';
 import '../../data/services/media_server_client_factory.dart';
 import '../../data/services/ratings_service.dart';
 import '../../data/services/title_handover.dart';
 import '../../data/utils/video_range_label.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
-import '../../preference/detail_section_layout.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/audio_labels.dart';
 import '../../util/image_fetch_priority.dart';
@@ -22,7 +20,7 @@ import '../../util/playback_time_label.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
 import 'even_logo.dart';
-import 'offline_aware_image.dart';
+import 'hero_logos.dart';
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 const _myMediaSummarySeparator = ' \u2022 ';
@@ -217,7 +215,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     super.initState();
     _prefs.addListener(_onPrefsChanged);
     _scheduleDetails();
-    if (PlatformDetection.isTV) _findLogo();
+    _pickTitle();
   }
 
   @override
@@ -233,7 +231,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   @override
   void dispose() {
     _detailsTimer?.cancel();
-    _logoTimer?.cancel();
+    _openingTimer?.cancel();
     _prefs.removeListener(_onPrefsChanged);
     super.dispose();
   }
@@ -729,38 +727,40 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     );
   }
 
-  /// TMDB's artwork of the title, null where it has none or while unknown.
-  /// Never the server's, which can have ratings stamped on it.
-  String? _logo;
-  Timer? _logoTimer;
+  /// The title's artwork. Settled when the hero lands: artwork that isn't
+  /// ready by then waits for the next visit, as swapping it in would make the
+  /// title jump.
+  ImageProvider? _logo;
 
-  /// Takes what TMDB has already answered for the first frame. A title not
-  /// asked about yet is asked once the hero has rested on it.
-  void _findLogo() {
-    final item = widget.item;
-    final apiKey = _prefs.effectiveTmdbApiKey;
-    if (apiKey.isEmpty ||
-        !DetailSectionVisibility.of(_prefs).shows(DetailSection.logo)) {
-      return;
+  /// Home's first hero has had no time to get ready, so it holds its title
+  /// back for a moment.
+  static bool _opening = true;
+  static const _openingWait = Duration(milliseconds: 600);
+  Timer? _openingTimer;
+
+  void _pickTitle() {
+    if (!HeroLogos.enabled(_prefs)) return;
+    _logo = HeroLogos.ready(widget.item);
+    if (!_opening) return;
+    _opening = false;
+    if (_logo != null) return;
+    void settle(ImageProvider? logo) {
+      if (_openingTimer == null || !mounted) return;
+      _openingTimer?.cancel();
+      setState(() {
+        _openingTimer = null;
+        _logo = logo;
+      });
     }
-    final tmdb = CleanBackdropService.instance;
-    final type = item.type == 'Movie' ? 'movie' : 'tv';
-    final tmdbId = switch (item.type) {
-      'Movie' || 'Series' => CleanBackdropService.tmdbIdOf(item.rawData),
-      'Episode' || 'Season' => tmdb.knownShowTmdbId(item.seriesId ?? ''),
-      _ => null,
-    };
-    final known = tmdbId == null
-        ? null
-        : tmdb.answered(type: type, tmdbId: tmdbId);
-    if (known != null) {
-      _logo = known.logo;
-      return;
-    }
-    _logoTimer = Timer(_detailsDelay, () async {
-      final logo = (await tmdb.forItem(item, apiKey))?.logo;
-      if (mounted && logo != null) setState(() => _logo = logo);
-    });
+
+    _openingTimer = Timer(_openingWait, () => settle(null));
+    unawaited(
+      HeroLogos.load(
+        widget.item,
+        _prefs,
+        priority: ImageFetchPriority.high,
+      ).then(settle),
+    );
   }
 
   Widget _title(AggregatedItem item, double Function(double) box) {
@@ -768,16 +768,14 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
       heroTitle(item),
       shrinkLong: widget.shrinkLongTitle,
     );
+    if (_openingTimer != null) return Opacity(opacity: 0, child: text);
     final logo = _logo;
     if (logo == null) return text;
     final max = Size(box(720), box(170));
     return SizedBox.fromSize(
       size: max,
       child: Image(
-        image: offlineAwareImageProvider(
-          logo,
-          headers: artworkFetchHeaders(logo, ImageFetchPriority.high),
-        ),
+        image: logo,
         fit: BoxFit.contain,
         frameBuilder: (_, child, _, _) =>
             EvenLogo(area: box(215) * box(215), max: max, child: child),
