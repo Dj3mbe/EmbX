@@ -36,6 +36,7 @@ import '../home/home_row_prefetch.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/focus/grid_focus_node_mixin.dart';
 import '../../../util/focus/grid_section_target.dart';
+import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../../util/wheel_scroll_controller.dart';
@@ -52,6 +53,8 @@ import '../../widgets/media_card.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/rating_display.dart';
 import '../detail/item_detail_screen.dart';
@@ -71,7 +74,7 @@ import '../../util/error_message.dart';
 
 Color get _navyBackground => AppColorScheme.background;
 Color get _jellyfinBlue => AppColorScheme.accent;
-const _horizontalPadding = libraryPageInset;
+double get _horizontalPadding => pageSide(libraryPageInset);
 const _kCompactBreakpoint = 600.0;
 
 const _kLoadMoreExtent = 400.0;
@@ -557,6 +560,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
   void _scrollToGridRow(int index) {
     if (!mounted || !_scrollController.hasClients) return;
+    // A clicked card is on screen already.
+    if (PlatformDetection.isPc && InputModeTracker.pointerInUse) return;
     final geometry = _gridGeometry;
     if (geometry == null) return;
 
@@ -1433,7 +1438,8 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         if (_showsLetterRail)
           Positioned(
             top: 0,
-            right: tvPx(10),
+            // Beside the scrollbar in a window on Windows.
+            right: PlatformDetection.isPc ? 12 : tvPx(10),
             bottom: tvPx(60),
             width: LibraryLetterRail.width,
             child: LibraryLetterRail(
@@ -1959,7 +1965,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
       children: [
         if (showHorizChevrons)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+            padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -2119,9 +2125,14 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
     }
 
     if (_vm.scrollDirection == LibraryScrollDirection.horizontal) {
-      return _buildHorizontalGrid();
+      return PcRowArrows.wrap(_buildHorizontalGrid());
     }
-    return _buildVerticalGrid();
+    return PcScrollbar.wrap(
+      context,
+      controller: _scrollController,
+      top: 4,
+      page: _buildVerticalGrid(),
+    );
   }
 
   /// Posters are three across on an upright phone, or as near to it as the
@@ -2153,19 +2164,22 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
         final l10n = AppLocalizations.of(context);
         final isMobile = _isCompact(context);
         final gridPadding = isMobile ? 16.0 : _horizontalPadding;
+        // The letters stand in this margin.
+        final gridEnd = isMobile ? 16.0 : libraryPageInset;
         final spacing = cardFocusExpansion && !isMobile
             ? MediaCard.focusGap(cardWidth)
             : 12.0;
         final minClamp = _minColumns(constraints.maxWidth);
         final crossAxisCount =
-            ((constraints.maxWidth - gridPadding * 2 + spacing) /
+            ((constraints.maxWidth - gridPadding - gridEnd + spacing) /
                     (cardWidth + spacing))
                 .floor()
                 .clamp(minClamp, 20);
 
         final cellWidth =
             (constraints.maxWidth -
-                gridPadding * 2 -
+                gridPadding -
+                gridEnd -
                 (crossAxisCount - 1) * spacing) /
             crossAxisCount;
         final ar = _gridBaseAspectRatio();
@@ -2224,7 +2238,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
             slivers.add(
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(gridPadding, 16, gridPadding, 8),
+                padding: EdgeInsets.fromLTRB(gridPadding, 16, gridEnd, 8),
                 sliver: SliverToBoxAdapter(
                   child: Text(
                     categoryTitle,
@@ -2240,7 +2254,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
             slivers.add(
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(gridPadding, topPadding, gridPadding, 16),
+                padding: EdgeInsets.fromLTRB(gridPadding, topPadding, gridEnd, 16),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
@@ -2338,7 +2352,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
               padding: EdgeInsets.fromLTRB(
                 gridPadding,
                 topPadding,
-                gridPadding,
+                gridEnd,
                 _gridBottomPadding(math.max(16.0, upwardGrowth)),
               ),
               sliver: SliverGrid(

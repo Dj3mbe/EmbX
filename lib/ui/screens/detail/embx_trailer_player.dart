@@ -6,13 +6,18 @@ import 'package:get_it/get_it.dart';
 import '../../../data/services/youtube_stream_resolver.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/detail_trailer.dart';
+import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
+import '../../widgets/pc_trailer.dart';
 import '../../widgets/playback/loading_animation_widget.dart';
+import '../../widgets/settings/embx_settings_style.dart';
 import '../../widgets/web_youtube_trailer.dart';
 
 /// Plays an online trailer inside the app with YouTube's embedded player, so
 /// there is no account prompt and no hand-off to the YouTube app. Closes when
 /// the trailer ends or Back is pressed. A trailer that can't be embedded says
-/// so and closes.
+/// so and closes, and on Windows opens in the browser instead.
 Future<void> playTrailerInApp(BuildContext context, String url) async {
   final videoId = YouTubeStreamResolver.extractVideoId(url);
   if (videoId == null) return;
@@ -20,7 +25,7 @@ Future<void> playTrailerInApp(BuildContext context, String url) async {
     PageRouteBuilder<void>(
       opaque: true,
       transitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, _, _) => _TrailerScreen(videoId: videoId),
+      pageBuilder: (_, _, _) => _TrailerScreen(videoId: videoId, url: url),
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
     ),
@@ -28,9 +33,10 @@ Future<void> playTrailerInApp(BuildContext context, String url) async {
 }
 
 class _TrailerScreen extends StatefulWidget {
-  const _TrailerScreen({required this.videoId});
+  const _TrailerScreen({required this.videoId, required this.url});
 
   final String videoId;
+  final String url;
 
   @override
   State<_TrailerScreen> createState() => _TrailerScreenState();
@@ -53,6 +59,18 @@ class _TrailerScreenState extends State<_TrailerScreen> {
     Timer(_unavailableDisplay, _close);
   }
 
+  void _markPlaying() {
+    if (mounted) setState(() => _playing = true);
+  }
+
+  Future<void> _openInBrowser() async {
+    if (await launchTrailerExternally(widget.url)) {
+      _close();
+    } else {
+      _showUnavailable();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,16 +78,21 @@ class _TrailerScreenState extends State<_TrailerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (!_unavailable)
+          if (!_unavailable && PlatformDetection.isPc)
+            PcTrailer(
+              videoId: widget.videoId,
+              onStarted: _markPlaying,
+              onEnded: _close,
+              onUnavailable: _openInBrowser,
+            )
+          else if (!_unavailable)
             WebYouTubeTrailer(
               videoId: widget.videoId,
               muted: false,
               loop: false,
               ignorePointer: true,
               autoplayTimeout: _startAllowance,
-              onPlaybackStarted: () {
-                if (mounted) setState(() => _playing = true);
-              },
+              onPlaybackStarted: _markPlaying,
               onCompleted: _close,
               onAutoplayFailed: _showUnavailable,
               onEmbeddedUnavailable: _showUnavailable,
@@ -90,6 +113,12 @@ class _TrailerScreenState extends State<_TrailerScreen> {
                             .pixelSize,
                       ),
               ),
+            ),
+          if (PlatformDetection.isPc)
+            Positioned(
+              left: pcPageSide,
+              top: pcBackTop,
+              child: EmbxPcBack(onPressed: _close),
             ),
         ],
       ),

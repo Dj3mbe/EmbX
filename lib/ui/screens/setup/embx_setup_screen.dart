@@ -39,6 +39,13 @@ abstract final class EmbxSetup {
   /// set up.
   static Future<void> prepare(UserPreferences prefs) async {
     if (!PlatformDetection.isTV || prefs.get(UserPreferences.setupDone)) return;
+    // The checks are a TV's, so Windows takes the default Home and colours
+    // and goes straight on.
+    if (PlatformDetection.isPc) {
+      await DefaultHome.followFromNewInstall(prefs);
+      await prefs.set(UserPreferences.setupDone, true);
+      return;
+    }
     if (await isUpdatedInstall()) {
       await prefs.set(UserPreferences.setupDone, true);
       return;
@@ -549,6 +556,7 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
     listenable: _prefs,
     builder: (context, _) => SignInBackScope(
       onBack: _back,
+      pcArrow: false,
       child: Scaffold(
         backgroundColor: EmbxSettingsMetrics.background,
         body: EmbxSettingsCanvas(
@@ -579,6 +587,11 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
 
   Widget _header() => Row(
     children: [
+      if (PlatformDetection.isPc &&
+          (widget.rerun || _step != _Step.check)) ...[
+        EmbxPcBack(onPressed: _back),
+        const SizedBox(width: 16),
+      ],
       Image.asset('assets/icons/embx_crown.png', height: 34),
       const Spacer(),
       for (final step in _Step.values)

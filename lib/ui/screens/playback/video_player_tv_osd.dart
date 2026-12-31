@@ -97,7 +97,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
                   ),
                 // Measured, so the Skip button and the preview sit just
                 // above the timeline.
-                Padding(
+                _keepsClicks(Padding(
                   key: _bottomOverlayKey,
                   padding: const EdgeInsets.only(
                     bottom: TvPlayerChrome.bottomInset,
@@ -111,11 +111,21 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
                       _buildTvTransportRow(),
                     ],
                   ),
-                ),
+                )),
               ],
             ),
           ),
         ),
+        if (PlatformDetection.isPc)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: PcPlayerBack(
+              label: AppLocalizations.of(context).back,
+              onPressed: () => unawaited(_exitPlayback()),
+            ),
+          ),
         // BK's skip chip, centred above the title so it clears it at any
         // title width.
         Positioned(
@@ -136,6 +146,16 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       ],
     );
   }
+
+  /// A click between the buttons in a window on Windows does nothing, rather
+  /// than pausing the video behind them.
+  Widget _keepsClicks(Widget child) => PlatformDetection.isPc
+      ? GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          child: child,
+        )
+      : child;
 
   /// The timeline, its clock row and the transport, with the bottom inset,
   /// until the first layout measures them.
@@ -208,6 +228,24 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
             playbackSpeed: _state.playbackSpeed,
           );
           final focused = _seekbarFocused;
+          final bar = TvTimelineBar(
+            played: played,
+            buffered: buffered,
+            chapters: [
+              for (final ms in chapterMarkerPositions(
+                _chapters,
+                duration.inMilliseconds,
+              ))
+                ms / durationMs,
+            ],
+            bands: _tvTimelineBands(durationMs),
+            focused: focused,
+            scrubbing: scrubbing,
+            seekRate: _tvSeekRate,
+            rainbow: _prefs.get(UserPreferences.rainbowProgressBar),
+            byMouse: PlatformDetection.isPc,
+            pointedAt: _pcPointedAt(duration),
+          );
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,22 +253,9 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               Focus(
                 focusNode: _tvSeekbarFocus,
                 onKeyEvent: _onTvTimelineKey,
-                child: TvTimelineBar(
-                  played: played,
-                  buffered: buffered,
-                  chapters: [
-                    for (final ms in chapterMarkerPositions(
-                      _chapters,
-                      duration.inMilliseconds,
-                    ))
-                      ms / durationMs,
-                  ],
-                  bands: _tvTimelineBands(durationMs),
-                  focused: focused,
-                  scrubbing: scrubbing,
-                  seekRate: _tvSeekRate,
-                  rainbow: _prefs.get(UserPreferences.rainbowProgressBar),
-                ),
+                child: PlatformDetection.isPc
+                    ? _pcTimeline(duration, bar)
+                    : bar,
               ),
               const SizedBox(height: TvPlayerChrome.timelineClockGap),
               Row(
@@ -308,6 +333,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       _tvSkipForwardFocus,
       if (upNext) _tvUpNextFocus,
       for (final menu in menus) _tvMenuButtonFocus(menu),
+      if (PlatformDetection.isPc) _pcFullscreenFocus,
       _tvSecondaryLastFocus,
     ];
     return Focus(
@@ -352,6 +378,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
             ),
             semanticLabel: AppLocalizations.of(context).playerTooltipSeekBack,
             onPressed: () => _seekRelative(-skipBack),
+            onPointed: _pointAtButton,
           ),
           const SizedBox(width: TvPlayerChrome.buttonGap),
           StreamBuilder<bool>(
@@ -359,17 +386,28 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
             initialData: _state.isPlaying,
             builder: (context, _) {
               final playing = _isPlayingShown;
-              return TvTransportButton(
-                focusNode: _primaryPlayFocus,
-                primary: true,
-                icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                semanticLabel: playing
-                    ? AppLocalizations.of(context).pause
-                    : AppLocalizations.of(context).play,
-                onPressed: () {
-                  _togglePlayPause();
-                  _showControls();
-                },
+              TvTransportButton button({bool restsLit = false}) =>
+                  TvTransportButton(
+                    focusNode: _primaryPlayFocus,
+                    primary: true,
+                    icon: playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    semanticLabel: playing
+                        ? AppLocalizations.of(context).pause
+                        : AppLocalizations.of(context).play,
+                    onPressed: () {
+                      _togglePlayPause();
+                      _showControls();
+                    },
+                    restsLit: restsLit,
+                    onPointed: _pointAtButton,
+                  );
+              if (!PlatformDetection.isPc) return button();
+              return ValueListenableBuilder<bool>(
+                valueListenable: _pcOverButton,
+                builder: (_, over, _) =>
+                    button(restsLit: !over && !_tvControlMenuOpen),
               );
             },
           ),
@@ -385,7 +423,9 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               context,
             ).playerTooltipSeekForward,
             onPressed: () => _seekRelative(skipForward),
+            onPointed: _pointAtButton,
           ),
+          if (PlatformDetection.isPc) _pcVolume(context),
           const Spacer(),
           if (upNext) ...[
             TvTransportButton(
@@ -393,6 +433,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               icon: Icons.skip_next_rounded,
               semanticLabel: AppLocalizations.of(context).upNext,
               onPressed: () => _presentNextUpOverlay(manual: true),
+              onPointed: _pointAtButton,
             ),
             const SizedBox(width: TvPlayerChrome.buttonGap),
           ],
@@ -403,15 +444,20 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               icon: _tvMenuIcon(menu),
               label: _tvMenuLabel(menu),
               isOpen: _tvOpenMenu == menu,
-              onPressed: () => unawaited(_openTvMenu(menu)),
+              onPressed: PlatformDetection.isPc && _tvOpenMenu == menu
+                  ? _closeTvMenu
+                  : () => unawaited(_openTvMenu(menu)),
+              onPointed: _pointAtButton,
             ),
             const SizedBox(width: TvPlayerChrome.buttonGap),
           ],
+          if (PlatformDetection.isPc) _pcFullscreen(context),
           TvTransportButton(
             focusNode: _tvSecondaryLastFocus,
             icon: Icons.close_rounded,
             semanticLabel: AppLocalizations.of(context).close,
             onPressed: _exitPlayback,
+            onPointed: _pointAtButton,
           ),
         ],
       ),
@@ -466,6 +512,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       return;
     }
     _closeTvMenu();
+    if (PlatformDetection.isPc) return;
     final beforeMenus = !_showNextUp && _nextUpCandidate() != null
         ? _tvUpNextFocus
         : _tvSkipForwardFocus;
@@ -522,6 +569,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     }
     _scheduleHide();
     if (_phoneOsd) return;
+    if (PlatformDetection.isPc) return _focusPcPlayer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible || _tvMenuOpen) return;
       final button = _tvMenuButtons[menu];
@@ -631,7 +679,13 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     final button = _tvMenuButtons[menu];
     _tvMenu.close();
     _refresh(() => _tvOpenMenu = null);
-    unawaited(show(restoreFocusTo: button?.context == null ? null : button));
+    unawaited(
+      show(
+        restoreFocusTo: button?.context == null || PlatformDetection.isPc
+            ? null
+            : button,
+      ),
+    );
   }
 
   /// The controls step aside while a delay bar is open, so nothing sits

@@ -18,6 +18,7 @@ import '../../../util/focus/dpad_keys.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/playback_time_label.dart';
 import '../../../util/tv_ui_scale.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../theme/focus_foreground.dart';
@@ -32,6 +33,9 @@ import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/offline_aware_image.dart';
+import '../../widgets/pc_pointed.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../detail/detail_backdrop.dart';
 import '../detail/detail_layout_metrics.dart';
 import '../detail/minimalist/widgets/embx_synopsis.dart';
@@ -64,7 +68,7 @@ class CollectionScreen extends StatefulWidget {
 
 // BK's measures, in px on a 1920 wide panel; the hero is shorter so the
 // films' titles and years fit under it.
-final _inset = tvPx(100);
+double get _inset => pageSide(tvPx(100));
 final _textWidth = tvPx(1000);
 final _heroHeight = tvPx(500);
 final _cardWidth = tvPx(260);
@@ -72,7 +76,9 @@ final _cardGap = tvPx(40);
 
 class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
   final _prefs = GetIt.instance<UserPreferences>();
-  final _scroll = ScrollController();
+  final _scroll = PlatformDetection.isPc
+      ? WheelScrollController()
+      : ScrollController();
   final _playFocus = FocusNode(debugLabel: 'collection_play');
   final _synopsisFocus = FocusNode(debugLabel: 'collection_synopsis');
   final _filmsRow = GlobalKey<LockedFocusRowState<AggregatedItem>>();
@@ -250,9 +256,10 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
           showNavigationChrome: false,
           // The phone's page brings its own once it's drawn.
           showBackButton:
+              PlatformDetection.isPc ||
               PlatformDetection.useMobileUi &&
-              (vm.state == CollectionPageState.error ||
-                  vm.state == CollectionPageState.ready && !hasFilms),
+                  (vm.state == CollectionPageState.error ||
+                      vm.state == CollectionPageState.ready && !hasFilms),
           child: switch (vm.state) {
             CollectionPageState.error => _message(
               describeError(vm.error!, l10n),
@@ -372,7 +379,18 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
     );
   }
 
-  Widget _tvPage(CollectionViewModel vm) => SingleChildScrollView(
+  Widget _tvPage(CollectionViewModel vm) => PcScrollbar.wrap(
+    context,
+    controller: _scroll,
+    top: pcBackRoom,
+    fades: true,
+    page: _tvContent(vm),
+  );
+
+  /// The room over the title, with the back arrow in it in a window.
+  double get _heroTop => PlatformDetection.isPc ? pcBackRoom : tvPx(40);
+
+  Widget _tvContent(CollectionViewModel vm) => SingleChildScrollView(
     controller: _scroll,
     child: Stack(
       children: [
@@ -389,7 +407,7 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
             ConstrainedBox(
               constraints: BoxConstraints(minHeight: _heroHeight),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(_inset, tvPx(40), _inset, 0),
+                padding: EdgeInsets.fromLTRB(_inset, _heroTop, _inset, 0),
                 child: _hero(vm),
               ),
             ),
@@ -408,8 +426,8 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
               ),
             ),
             SizedBox(height: tvPx(30)),
-            _films(vm),
-            SizedBox(height: tvPx(260)),
+            PcRowArrows.wrap(_films(vm), below: 48),
+            SizedBox(height: tvPx(PlatformDetection.isPc ? 60 : 260)),
           ],
         ),
       ],
@@ -536,7 +554,9 @@ class _CollectionScreenState extends State<CollectionScreen> with RouteAware {
             label: _playLabel(vm, next),
             onPressed: () => _play(next),
             onFocused: () => _scrollTo(0),
-            onUp: _synopsisFocusable ? _synopsisFocus.requestFocus : null,
+            onUp: _synopsisFocusable
+                ? _synopsisFocus.requestFocus
+                : null,
             onDown: () => _filmsRow.currentState?.requestFocusFromMemory(),
           ),
         SizedBox(height: tvPx(32)),
@@ -778,11 +798,13 @@ class _PlayButtonState extends State<_PlayButton> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final fill = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final fill = lit
         ? AppColorScheme.buttonFocused
         : Colors.white.withValues(alpha: 0.12);
-    final ink = _focused
+    final ink = lit
         ? readableOnFocusFill(fill)
         : AppColorScheme.onSurface;
     return Focus(
@@ -808,10 +830,10 @@ class _PlayButtonState extends State<_PlayButton> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: _focused
+                color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),
-                width: _focused ? 2.4 : 1.2,
+                width: lit ? 2.4 : 1.2,
               ),
             ),
             child: Row(

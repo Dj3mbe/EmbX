@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../pc_pointed.dart';
+
 /// BK's skip pill on TV: a dark capsule whose fill creeps from the left as
 /// its timer runs and lands full when it ends. It skips a segment, or after
 /// an intro skipped by itself, carries "Intro skipped" over Watch Intro.
@@ -117,7 +119,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                     ),
                   ),
                 ),
-              Focus(
+              PcPointed.wrap(_focused, (lit) => Focus(
                 focusNode: widget.focusNode,
                 onFocusChange: (focused) => setState(() => _focused = focused),
                 onKeyEvent: _onKey,
@@ -132,7 +134,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                     foregroundDecoration: BoxDecoration(
                       borderRadius: shape,
                       border: Border.all(
-                        color: _focused
+                        color: lit
                             ? AppColorScheme.accent
                             : onSurface.withValues(alpha: 0.25),
                         width: _border,
@@ -152,7 +154,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                                     widthFactor: _fill.value,
                                     child: ColoredBox(
                                       color: onSurface.withValues(
-                                        alpha: _focused ? 0.40 : 0.14,
+                                        alpha: lit ? 0.40 : 0.14,
                                       ),
                                     ),
                                   ),
@@ -167,7 +169,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                             child: Text(
                               widget.label,
                               style: TextStyle(
-                                color: _focused
+                                color: lit
                                     ? onSurface
                                     : onSurface.withValues(alpha: 0.55),
                                 fontSize: 21.6,
@@ -182,7 +184,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                     ),
                   ),
                 ),
-              ),
+              )),
             ],
           ),
         ),

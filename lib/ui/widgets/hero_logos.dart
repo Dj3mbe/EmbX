@@ -24,6 +24,14 @@ Iterable<int> heroLogoOrder(int index, int length) => const [
   -2,
 ].map((offset) => index + offset).where((i) => i >= 0 && i < length);
 
+/// The same on Windows, where the mouse can go to any card on the screen next.
+Iterable<int> pcHeroLogoOrder(int index, int length) => [
+  index,
+  for (var n = 1; n <= pcHeroLogoReach; n++) ...[index + n, index - n],
+].where((i) => i >= 0 && i < length);
+
+const pcHeroLogoReach = 8;
+
 /// The part of a [width] by [height] RGBA picture that isn't clear, in
 /// fractions of it. The whole picture when nothing shows.
 Rect visiblePart(Uint8List rgba, int width, int height) {

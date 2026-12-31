@@ -193,7 +193,9 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
   }
 
   /// Manual mode only makes sense where the per-format toggles render.
-  List<AudioPassthroughMode> get _availableModes => _showPassthroughToggles
+  List<AudioPassthroughMode> get _availableModes => PlatformDetection.isPc
+      ? const [AudioPassthroughMode.disabled, AudioPassthroughMode.manual]
+      : _showPassthroughToggles
       ? const [
           AudioPassthroughMode.auto,
           AudioPassthroughMode.manual,
@@ -279,7 +281,8 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
       // that stays on the picker rows.
       labelOf: (mode) => switch (mode) {
         AudioPassthroughMode.disabled => l10n.disabled,
-        AudioPassthroughMode.auto => l10n.auto,
+        AudioPassthroughMode.auto =>
+          PlatformDetection.isPc ? l10n.disabled : l10n.auto,
         AudioPassthroughMode.manual => l10n.manual,
       },
       dialogLabelOf: (mode) => switch (mode) {
@@ -455,7 +458,12 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
       return adaptiveListSection(
         children: [
           if (!PlatformDetection.systemDecidesPassthrough)
-            EmbxRowHelp(_AdvancedHelp.passthrough, child: passthroughMode),
+            EmbxRowHelp(
+              PlatformDetection.isPc
+                  ? _AdvancedHelp.pcPassthrough
+                  : _AdvancedHelp.passthrough,
+              child: passthroughMode,
+            ),
           if (_showPassthroughOutputTile)
             EmbxRowHelp(_AdvancedHelp.passthroughOutput, child: passthroughOutput),
           if (isManual && _showPassthroughToggles) ...formatToggles,

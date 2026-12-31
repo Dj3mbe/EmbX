@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../util/focus/dpad_keys.dart';
 import '../../../util/tv_ui_scale.dart';
 import '../../theme/focus_foreground.dart';
+import '../../widgets/pc_pointed.dart';
 
 // BK's search extras (TvBkRecentSearches.kt, SearchFeedbackMessage in
 // TvSearchScreen.kt). BK's dp are 1.2 EmbX px.
@@ -245,6 +246,86 @@ class _SearchRecentWrapState extends State<SearchRecentWrap> {
   }
 }
 
+/// The recent searches in one line under the field on a PC, newest first, with
+/// Clear all after them. Long ones are cut short, so all of them fit.
+class SearchRecentLine extends StatefulWidget {
+  const SearchRecentLine({
+    super.key,
+    required this.queries,
+    required this.newestFocusNode,
+    required this.clearFocusNode,
+    required this.onSelect,
+    required this.onClearAll,
+    required this.onUp,
+    required this.onDown,
+    required this.onLeft,
+  });
+
+  final List<String> queries;
+  final FocusNode newestFocusNode;
+  final FocusNode clearFocusNode;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onClearAll;
+  final VoidCallback onUp;
+  final VoidCallback onDown;
+  final VoidCallback onLeft;
+
+  @override
+  State<SearchRecentLine> createState() => _SearchRecentLineState();
+}
+
+class _SearchRecentLineState extends State<SearchRecentLine> {
+  /// A node per chip after the newest.
+  final _nodes = <FocusNode>[];
+
+  @override
+  void dispose() {
+    for (final node in _nodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    while (_nodes.length < widget.queries.length - 1) {
+      _nodes.add(FocusNode(debugLabel: 'search_recent_${_nodes.length + 1}'));
+    }
+    final chips = [
+      widget.newestFocusNode,
+      ..._nodes.take(widget.queries.length - 1),
+      widget.clearFocusNode,
+    ];
+    SearchChip chip(int index, String label, VoidCallback onTap) => SearchChip(
+      focusNode: chips[index],
+      label: label,
+      onTap: onTap,
+      compact: true,
+      onDirection: (direction) => switch (direction) {
+        TraversalDirection.up => widget.onUp(),
+        TraversalDirection.down => widget.onDown(),
+        TraversalDirection.left when index == 0 => widget.onLeft(),
+        TraversalDirection.left => chips[index - 1].requestFocus(),
+        TraversalDirection.right =>
+          chips[(index + 1).clamp(0, chips.length - 1)].requestFocus(),
+      },
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 10,
+      children: [
+        for (final (i, query) in widget.queries.indexed)
+          Flexible(child: chip(i, query, () => widget.onSelect(query))),
+        chip(
+          widget.queries.length,
+          AppLocalizations.of(context).clearAll,
+          widget.onClearAll,
+        ),
+      ],
+    );
+  }
+}
+
 /// BK's message when a search fails, with Try again under it.
 class SearchFailedMessage extends StatelessWidget {
   const SearchFailedMessage({
@@ -383,11 +464,13 @@ class _SearchChipState extends State<SearchChip> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final fill = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final fill = lit
         ? AppColorScheme.buttonFocused
         : Colors.white.withValues(alpha: 0.08);
-    final ink = _focused ? readableOnFocusFill(fill) : Colors.white;
+    final ink = lit ? readableOnFocusFill(fill) : Colors.white;
     return Focus(
       focusNode: widget.focusNode,
       onFocusChange: (focused) => setState(() => _focused = focused),
@@ -395,7 +478,7 @@ class _SearchChipState extends State<SearchChip> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _focused ? 1.04 : 1,
+          scale: lit ? 1.04 : 1,
           duration: const Duration(milliseconds: 120),
           child: Container(
             padding: widget.compact
@@ -412,10 +495,10 @@ class _SearchChipState extends State<SearchChip> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: _focused
+                color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),
-                width: _focused ? 2.4 : 1.2,
+                width: lit ? 2.4 : 1.2,
               ),
             ),
             child: Text(

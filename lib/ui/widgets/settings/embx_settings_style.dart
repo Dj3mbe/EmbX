@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/focus/input_mode_tracker.dart';
+import '../../../util/pc_words.dart';
 import '../../../util/platform_detection.dart';
 import '../overlay_sheet.dart';
+import '../pc_pointed.dart';
 import 'embx_row_help.dart';
 import 'preference_tiles.dart' show withBackClose;
 import 'settings_preview_scope.dart';
@@ -378,10 +381,8 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
       caption.hide(this);
       return;
     }
-    caption.show(
-      this,
-      widget.caption ?? SettingsPreviewDescription.of(context),
-    );
+    final text = widget.caption ?? SettingsPreviewDescription.of(context);
+    caption.show(this, text == null ? null : pcWords(text));
   }
 
   void _reportHelp() {
@@ -403,8 +404,18 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(
+    _focused,
+    _build,
+    enabled: widget.enabled && widget.onTap != null,
+    onPointed: (pointed) {
+      _reportCaption(pointed);
+      if (pointed) _reportHelp();
+    },
+  );
+
+  Widget _build(bool lit) {
+    final foreground = lit
         ? (widget.destructive
               ? EmbxSettingsMetrics.destructiveFocused
               : EmbxSettingsMetrics.focusedText)
@@ -419,7 +430,7 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
       canRequestFocus: widget.enabled,
       onKeyEvent: _onKey,
       onFocusChange: (focused) {
-        if (focused) {
+        if (focused && !(PlatformDetection.isPc && InputModeTracker.pointerInUse)) {
           Scrollable.ensureVisible(
             context,
             alignment: 0.5,
@@ -439,15 +450,15 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
             horizontal: EmbxSettingsMetrics.rowPadding,
           ),
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedFill
                 : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
             border: Border.all(
-              color: _focused
+              color: lit
                   ? AppColorScheme.accent
                   : EmbxSettingsMetrics.hairline,
-              width: _focused ? 2 : 1,
+              width: lit ? 2 : 1,
             ),
           ),
           child: Row(
@@ -487,11 +498,11 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
               ],
               if (widget.trailing case final trailing?) ...[
                 const SizedBox(width: 12),
-                trailing(_focused),
+                trailing(lit),
               ],
               if (switchValue != null) ...[
                 const SizedBox(width: 12),
-                EmbxSwitch(value: switchValue, focused: _focused),
+                EmbxSwitch(value: switchValue, focused: lit),
               ],
               if (widget.chevron) ...[
                 const SizedBox(width: 10),
@@ -533,7 +544,9 @@ Future<void> showEmbxStepperBox(
     dialogContext,
     EmbxPickerCard(
       title: title,
-      subtitle: 'Left and Right change it. OK to close.',
+      subtitle: PlatformDetection.isPc
+          ? 'The arrows change it. Esc closes.'
+          : 'Left and Right change it. OK to close.',
       children: [
         StatefulBuilder(
           builder: (boxContext, rebuild) => Focus(
@@ -560,7 +573,12 @@ Future<void> showEmbxStepperBox(
                 ),
                 border: Border.all(color: AppColorScheme.accent, width: 2),
               ),
-              child: builder(boxContext),
+              child: PlatformDetection.isPc
+                  ? _PcStepper(
+                      onStep: (direction) => rebuild(() => onStep(direction)),
+                      child: builder(boxContext),
+                    )
+                  : builder(boxContext),
             ),
           ),
         ),
@@ -568,6 +586,40 @@ Future<void> showEmbxStepperBox(
     ),
   ),
 );
+
+/// A stepper box's value between two arrows the mouse can press.
+class _PcStepper extends StatelessWidget {
+  const _PcStepper({required this.onStep, required this.child});
+
+  final ValueChanged<int> onStep;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _arrow(Icons.chevron_left, 'Less', -1),
+      Expanded(child: Center(child: child)),
+      _arrow(Icons.chevron_right, 'More', 1),
+    ],
+  );
+
+  Widget _arrow(IconData icon, String label, int direction) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onStep(direction),
+      child: Semantics(
+        button: true,
+        label: label,
+        child: SizedBox(
+          width: 56,
+          height: EmbxSettingsMetrics.rowHeight,
+          child: Icon(icon, size: 26, color: EmbxSettingsMetrics.focusedText),
+        ),
+      ),
+    ),
+  );
+}
 
 /// A stepper box's text value, between its arrows.
 class EmbxStepperValue extends StatelessWidget {
@@ -577,7 +629,7 @@ class EmbxStepperValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    '‹   $label   ›',
+    PlatformDetection.isPc ? label : '‹   $label   ›',
     style: const TextStyle(
       fontSize: EmbxSettingsMetrics.textSize,
       fontWeight: FontWeight.w600,
@@ -638,6 +690,56 @@ class EmbxSettingsGroupRows extends StatelessWidget {
   );
 }
 
+/// The arrow that leaves a Settings page by mouse. The keyboard has Esc, so it
+/// takes no focus.
+class EmbxPcBack extends StatelessWidget {
+  const EmbxPcBack({super.key, required this.onPressed, this.rest});
+
+  final VoidCallback onPressed;
+
+  /// Its fill while the mouse is elsewhere.
+  final Color? rest;
+
+  static const _size = 38.0;
+
+  @override
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: PcPointed.wrap(
+      false,
+      (lit) => Semantics(
+        button: true,
+        label: 'Back',
+        child: GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            width: _size,
+            height: _size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: lit
+                  ? EmbxSettingsMetrics.focusedFill
+                  : rest ?? EmbxSettingsMetrics.railSelected,
+              border: Border.all(
+                color: lit
+                    ? AppColorScheme.accent
+                    : EmbxSettingsMetrics.specular,
+                width: lit ? 2 : 1,
+              ),
+            ),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              size: 21,
+              color: lit
+                  ? EmbxSettingsMetrics.focusedText
+                  : EmbxSettingsMetrics.text,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// BK's page header: the section glyph on a glass tile, the title, and a
 /// line saying what the page holds.
 class EmbxSettingsPaneHeader extends StatelessWidget {
@@ -647,12 +749,16 @@ class EmbxSettingsPaneHeader extends StatelessWidget {
     required this.title,
     this.blurb,
     this.actions,
+    this.onBack,
   });
 
   final IconData? icon;
   final Widget title;
   final String? blurb;
   final List<Widget>? actions;
+
+  /// Shows an arrow in front, for a window that has no remote to go back with.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -662,6 +768,10 @@ class EmbxSettingsPaneHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14.4),
       child: Row(
         children: [
+          if (onBack case final back?) ...[
+            EmbxPcBack(onPressed: back),
+            const SizedBox(width: 14),
+          ],
           if (icon != null) ...[
             Container(
               width: 40.8,
@@ -747,6 +857,29 @@ class EmbxPickerCard extends StatelessWidget {
   final String subtitle;
   final List<Widget> children;
 
+  Widget _heading() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 25,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        subtitle,
+        style: TextStyle(
+          fontSize: 17,
+          color: Colors.white.withValues(alpha: 0.6),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -765,28 +898,17 @@ class EmbxPickerCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 19, 17, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 25,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
+                child: PlatformDetection.isPc
+                    ? Row(
+                        children: [
+                          EmbxPcBack(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(child: _heading()),
+                        ],
+                      )
+                    : _heading(),
               ),
               Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
               Flexible(
@@ -839,9 +961,14 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = _focused ? EmbxSettingsMetrics.focusedText : Colors.white;
-    final subtitle = widget.subtitle;
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final foreground = lit ? EmbxSettingsMetrics.focusedText : Colors.white;
+    final subtitle = switch (widget.subtitle) {
+      final text? => pcWords(text),
+      null => null,
+    };
     return Focus(
       autofocus: widget.autofocus,
       onKeyEvent: (node, event) {
@@ -860,17 +987,17 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedFill
                 : widget.selected
                 ? AppColorScheme.selectedFill
                 : EmbxSettingsMetrics.restingFill,
-            gradient: widget.selected && !_focused
+            gradient: widget.selected && !lit
                 ? AppColorScheme.selectedShine
                 : null,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
             border: Border.all(
-              color: _focused ? AppColorScheme.accent : Colors.transparent,
+              color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2,
             ),
           ),
@@ -964,11 +1091,13 @@ class _EmbxControlButtonState extends State<EmbxControlButton> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final enabled = widget.onPressed != null;
     final foreground = !enabled
         ? Colors.white.withValues(alpha: 0.28)
-        : _focused
+        : lit
         ? EmbxSettingsMetrics.focusedText
         : Colors.white;
     final compact = widget.label == null;
@@ -995,7 +1124,7 @@ class _EmbxControlButtonState extends State<EmbxControlButton> {
         child: GestureDetector(
           onTap: widget.onPressed,
           child: AnimatedScale(
-            scale: _focused ? 1.04 : 1,
+            scale: lit ? 1.04 : 1,
             duration: const Duration(milliseconds: 90),
             child: Container(
               height: EmbxControlButton.size,
@@ -1010,15 +1139,15 @@ class _EmbxControlButtonState extends State<EmbxControlButton> {
               decoration: BoxDecoration(
                 color: !enabled
                     ? Colors.white.withValues(alpha: 0.04)
-                    : _focused
+                    : lit
                     ? EmbxSettingsMetrics.focusedFill
                     : Colors.white.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: _focused
+                  color: lit
                       ? AppColorScheme.accent
                       : Colors.white.withValues(alpha: 0.10),
-                  width: _focused ? 2 : 1,
+                  width: lit ? 2 : 1,
                 ),
               ),
               child: Row(
@@ -1072,8 +1201,10 @@ class _EmbxPageButtonState extends State<EmbxPageButton> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = _focused ? EmbxSettingsMetrics.focusedText : Colors.white;
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final foreground = lit ? EmbxSettingsMetrics.focusedText : Colors.white;
     return Semantics(
       button: true,
       selected: widget.active,
@@ -1091,17 +1222,17 @@ class _EmbxPageButtonState extends State<EmbxPageButton> {
         child: GestureDetector(
           onTap: widget.onPressed,
           child: AnimatedScale(
-            scale: _focused ? 1.02 : 1,
+            scale: lit ? 1.02 : 1,
             duration: const Duration(milliseconds: 90),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
               decoration: BoxDecoration(
-                color: _focused
+                color: lit
                     ? EmbxSettingsMetrics.focusedFill
                     : Colors.white.withValues(alpha: widget.active ? 0.18 : 0.05),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: _focused ? AppColorScheme.accent : Colors.transparent,
+                  color: lit ? AppColorScheme.accent : Colors.transparent,
                   width: 2,
                 ),
               ),

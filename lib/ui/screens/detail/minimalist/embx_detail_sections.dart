@@ -14,10 +14,14 @@ import '../../../../preference/preference_constants.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/focus/dpad_keys.dart';
+import '../../../../util/platform_detection.dart';
+import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/explore_all_art.dart';
 import '../../../widgets/media_card.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_pointed.dart';
+import '../../../widgets/pc_row_arrows.dart';
 import '../detail_layout_metrics.dart';
 import '../embx_trailer_player.dart';
 import '../item_detail_screen.dart';
@@ -38,7 +42,14 @@ class EmbxDetailSections extends StatelessWidget {
   final ItemDetailViewModel viewModel;
   final UserPreferences prefs;
 
-  static const _inset = 64.0;
+  static double get _inset => pageSide(64);
+
+  static const panel = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x00000000), Color(0xE6000000)],
+    stops: [0, 0.06],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -46,21 +57,29 @@ class EmbxDetailSections extends StatelessWidget {
     if (sections == null) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x00000000), Color(0xE6000000)],
-          stops: [0, 0.06],
-        ),
-        color: Color(0xE6000000),
-      ),
-      padding: const EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
+      // On Windows the page paints it behind everything that scrolls.
+      decoration: PlatformDetection.isPc
+          ? null
+          : const BoxDecoration(gradient: panel, color: Color(0xE6000000)),
+      // On Windows a row runs to the window's edge, with its arrow there.
+      padding: PlatformDetection.isPc
+          ? EdgeInsets.fromLTRB(_inset, 8, 0, 64)
+          : EdgeInsets.fromLTRB(_inset, 8, _inset, 64),
       child: FocusTraversalGroup(
         child: EmbxRows(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: sections,
+            children: PlatformDetection.isPc
+                ? [
+                    for (final section in sections)
+                      section is _DetailsSection
+                          ? Padding(
+                              padding: EdgeInsets.only(right: _inset),
+                              child: section,
+                            )
+                          : section,
+                  ]
+                : sections,
           ),
         ),
       ),
@@ -318,12 +337,26 @@ class _Section extends StatelessWidget {
           else
             _SectionTitle(title),
           const SizedBox(height: 6),
-          EmbxRowEntry(entry: entry, child: child),
+          EmbxRowEntry(
+            entry: entry,
+            child: child is _TrailersRow
+                ? child
+                : _withArrows(child, clear: child is DetailCastRow),
+          ),
         ],
       ),
     );
   }
 }
+
+/// [row] running to the window's edge, with its arrows, on Windows.
+Widget _withArrows(Widget row, {bool clear = false}) => PcRowArrows.wrap(
+  row,
+  clear: clear,
+  edge: 14,
+  below: 52,
+  outset: EmbxDetailSections._inset,
+);
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
@@ -572,7 +605,7 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
   @override
   Widget build(BuildContext context) {
     final onSurface = AppColorScheme.onSurface;
-    return Focus(
+    return PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: (_, event) {
         if (!isActivateKey(event)) return KeyEventResult.ignored;
@@ -585,17 +618,17 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: onSurface.withValues(alpha: _focused ? 0.16 : 0.08),
+            color: onSurface.withValues(alpha: ringed ? 0.16 : 0.08),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: _focused ? widget.focusColor : Colors.transparent,
+              color: ringed ? widget.focusColor : Colors.transparent,
               width: 3,
             ),
           ),
-          child: ExploreAllArt(label: widget.label, isFocused: _focused),
+          child: ExploreAllArt(label: widget.label, isFocused: ringed),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -631,16 +664,18 @@ class _TrailersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (features.isEmpty) return _remoteList();
+    if (features.isEmpty) return _withArrows(_remoteList());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DetailFeaturesRow(
-          items: features,
-          imageApi: viewModel.imageApi,
-          prefs: prefs,
+        _withArrows(
+          DetailFeaturesRow(
+            items: features,
+            imageApi: viewModel.imageApi,
+            prefs: prefs,
+          ),
         ),
-        if (remote.isNotEmpty) _remoteList(),
+        if (remote.isNotEmpty) _withArrows(_remoteList()),
       ],
     );
   }
@@ -691,7 +726,7 @@ class _TrailerCardState extends State<_TrailerCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Focus(
+    return PcPointed.wrap(_focused, (ringed) => Focus(
       onFocusChange: (focused) {
         setState(() => _focused = focused);
         if (focused) {
@@ -726,7 +761,7 @@ class _TrailerCardState extends State<_TrailerCard> {
                 foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _focused ? widget.focusColor : Colors.transparent,
+                    color: ringed ? widget.focusColor : Colors.transparent,
                     width: 3,
                   ),
                 ),
@@ -764,7 +799,7 @@ class _TrailerCardState extends State<_TrailerCard> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

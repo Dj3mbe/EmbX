@@ -6,6 +6,8 @@ import 'package:embx_design/embx_design.dart';
 
 import '../../../../../data/models/aggregated_item.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../util/focus/input_mode_tracker.dart';
+import '../../../../../util/platform_detection.dart';
 import '../../../../../util/playback_time_label.dart';
 import '../../../../widgets/media_badge.dart';
 import '../../../../widgets/offline_aware_image.dart';
@@ -121,7 +123,10 @@ class MinimalistEpisodeCard extends StatefulWidget {
 class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
   bool _hovered = false;
 
-  bool get _highlighted => widget.isFocused || _hovered;
+  bool get _highlighted =>
+      PlatformDetection.isPc && InputModeTracker.pointerIsLive(context)
+      ? _hovered
+      : widget.isFocused || _hovered;
 
   @override
   Widget build(BuildContext context) {

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../../../../util/platform_detection.dart';
 import '../../../widgets/embx_spinner.dart';
+import '../../../widgets/pc_pointed.dart';
 import 'tv_player_chrome.dart';
 
 /// The player's menus, after BK's (Silo's TvPlayerMenu): Audio, Subtitles
@@ -445,11 +447,16 @@ class TvMenuRow extends StatefulWidget {
     this.checked = false,
     this.enabled = true,
     this.autofocus = false,
+    this.onStep,
   });
 
   final FocusNode focusNode;
   final String label;
   final String? value;
+
+  /// Puts a minus and a plus the mouse can press around the [value] in a window
+  /// on Windows, for -1 and 1.
+  final ValueChanged<int>? onStep;
   final String? detail;
   final IconData? icon;
 
@@ -523,8 +530,41 @@ class _TvMenuRowState extends State<TvMenuRow> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final focused = widget.focusNode.hasFocus;
+  Widget build(BuildContext context) => PcPointed.wrap(
+    widget.focusNode.hasFocus,
+    _build,
+    enabled: widget.enabled,
+  );
+
+  Widget _step(IconData icon, String label, int direction, bool rowLit) =>
+      PcPointed.wrap(
+        false,
+        (lit) => Semantics(
+          button: true,
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onStep!(direction),
+            child: Container(
+              width: 34,
+              height: 34,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (rowLit ? TvPlayerChrome.ink : TvPlayerChrome.paper)
+                    .withValues(alpha: lit ? 0.24 : 0.1),
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                color: rowLit ? TvPlayerChrome.ink : TvPlayerChrome.paper,
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _build(bool focused) {
     final current = widget.checked && !focused;
     final content = focused
         ? TvPlayerChrome.ink
@@ -630,6 +670,8 @@ class _TvMenuRowState extends State<TvMenuRow> {
                           TvMenuSwatch(widget.swatch!),
                           const SizedBox(width: 7),
                         ],
+                        if (widget.onStep != null && PlatformDetection.isPc)
+                          _step(Icons.remove_rounded, 'Less', -1, focused),
                         Flexible(
                           child: Text(
                             widget.value!,
@@ -641,6 +683,8 @@ class _TvMenuRowState extends State<TvMenuRow> {
                             ),
                           ),
                         ),
+                        if (widget.onStep != null && PlatformDetection.isPc)
+                          _step(Icons.add_rounded, 'More', 1, focused),
                       ],
                     ),
                   ),

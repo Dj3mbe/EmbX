@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../util/focus/dpad_keys.dart';
+import '../../../widgets/pc_pointed.dart';
 import 'tv_player_chrome.dart';
 
 /// Something the player offers while it plays, such as the HD copy of a 4K
@@ -129,7 +130,9 @@ class _OfferButtonState extends State<_OfferButton> {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) => Focus(
     focusNode: widget.focusNode,
     onFocusChange: (focused) => setState(() => _focused = focused),
     onKeyEvent: _onKey,
@@ -141,14 +144,14 @@ class _OfferButtonState extends State<_OfferButton> {
         alignment: Alignment.center,
         decoration: ShapeDecoration(
           shape: const StadiumBorder(),
-          color: _focused
+          color: lit
               ? TvPlayerChrome.paper
               : Colors.white.withValues(alpha: 0.08),
         ),
         child: Text(
           widget.label,
           style: TvPlayerType.buttonLabel.copyWith(
-            color: _focused ? TvPlayerChrome.ink : TvPlayerChrome.paper,
+            color: lit ? TvPlayerChrome.ink : TvPlayerChrome.paper,
           ),
         ),
       ),

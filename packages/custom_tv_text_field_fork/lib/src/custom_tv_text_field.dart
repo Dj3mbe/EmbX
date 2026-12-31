@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,32 @@ const MethodChannel _appleTvSystemChannel = MethodChannel(
 /// the app builds tvOS with, so the native path folds away everywhere else
 /// rather than waiting on a call that can only fail.
 const bool _hasAppleTvSystemChannel = bool.fromEnvironment('EMBX_TVOS');
+
+bool get _hasDesktopKeyboard =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
+
+/// The keys the pages around a field read as OK and Back. With a desktop
+/// keyboard they type and delete, so the field takes them first.
+final Map<ShortcutActivator, Intent> _desktopTypingKeys = {
+  for (final shift in [false, true]) ...{
+    SingleActivator(LogicalKeyboardKey.backspace, shift: shift):
+        const DeleteCharacterIntent(forward: false),
+    SingleActivator(LogicalKeyboardKey.backspace, control: true, shift: shift):
+        const DeleteToNextWordBoundaryIntent(forward: false),
+    SingleActivator(LogicalKeyboardKey.space, shift: shift):
+        const DoNothingAndStopPropagationTextIntent(),
+  },
+  const SingleActivator(LogicalKeyboardKey.enter):
+      const DoNothingAndStopPropagationTextIntent(),
+  const SingleActivator(LogicalKeyboardKey.numpadEnter):
+      const DoNothingAndStopPropagationTextIntent(),
+};
 
 enum TextFieldType {
   email,
@@ -631,20 +658,25 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
                         ignoring: !_isSystemImeActive,
                         child: Opacity(
                           opacity: _isSystemImeActive ? 0.01 : 0.0,
-                          child: TextField(
-                            controller: widget.controller,
-                            focusNode: _systemInputFocusNode,
-                            readOnly: !_isSystemImeActive,
-                            showCursor: _isSystemImeActive,
-                            keyboardType: _systemKeyboardType(),
-                            textInputAction: TextInputAction.done,
-                            obscureText: widget.obscureText,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
+                          child: Shortcuts(
+                            shortcuts: _hasDesktopKeyboard
+                                ? _desktopTypingKeys
+                                : const {},
+                            child: TextField(
+                              controller: widget.controller,
+                              focusNode: _systemInputFocusNode,
+                              readOnly: !_isSystemImeActive,
+                              showCursor: _isSystemImeActive,
+                              keyboardType: _systemKeyboardType(),
+                              textInputAction: TextInputAction.done,
+                              obscureText: widget.obscureText,
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              onSubmitted: _submitSystemIme,
                             ),
-                            onSubmitted: _submitSystemIme,
                           ),
                         ),
                       ),
@@ -662,6 +694,8 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
                       cursorIndex: _keyboardController.isVisible
                           ? _keyboardController.cursor
                           : null,
+                      followsSelection:
+                          _isSystemImeActive && _hasDesktopKeyboard,
                       caretKey: _caretKey,
                       blinkAnimation: _blinkAnimation,
                       hasError: error != null,
@@ -701,6 +735,9 @@ class _FieldDisplay extends StatelessWidget {
 
   /// Caret position in code units, or null to sit at the end of the text.
   final int? cursorIndex;
+
+  /// Without a [cursorIndex], draws the caret where the text field has it.
+  final bool followsSelection;
   final GlobalKey caretKey;
   final Animation<double> blinkAnimation;
   final bool hasError;
@@ -711,6 +748,7 @@ class _FieldDisplay extends StatelessWidget {
     required this.hasFocus,
     required this.showCursor,
     required this.cursorIndex,
+    required this.followsSelection,
     required this.caretKey,
     required this.blinkAnimation,
     required this.scrollController,
@@ -797,10 +835,11 @@ class _FieldDisplay extends StatelessWidget {
 
                 // The caret splits the text at the editing position, so
                 // characters land and delete where the user put it.
-                final splitAt = (cursorIndex ?? value.text.length).clamp(
-                  0,
-                  value.text.length,
-                );
+                final selected = followsSelection && value.selection.isValid
+                    ? value.selection.extentOffset
+                    : null;
+                final splitAt = (cursorIndex ?? selected ?? value.text.length)
+                    .clamp(0, value.text.length);
                 final beforeRaw = value.text.substring(0, splitAt);
                 final afterRaw = value.text.substring(splitAt);
                 final before = widget.obscureText

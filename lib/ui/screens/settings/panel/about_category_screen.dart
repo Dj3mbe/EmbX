@@ -8,7 +8,9 @@ class _AboutCategoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appVersion = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
+    final appVersion = PcUpdates.versionLabel(
+      AppBeta.label(GetIt.instance<DeviceInfo>().appVersion),
+    );
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: buildSettingsAppBar(context, const Text('Support & About')),
@@ -151,6 +153,35 @@ class _SupportGroup extends StatefulWidget {
 class _SupportGroupState extends State<_SupportGroup> {
   bool _focused = false;
 
+  void _open() => unawaited(
+    launchUrl(
+      Uri.parse(_SupportGroup._supportUrl),
+      mode: LaunchMode.externalApplication,
+    ),
+  );
+
+  Widget _code(bool lit) => Container(
+    padding: const EdgeInsets.all(7),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(
+        color: lit ? AppColorScheme.accent : Colors.white,
+        width: 3.6,
+      ),
+    ),
+    child: Semantics(
+      label: 'Scan for EmbX support',
+      child: QrImageView(
+        data: _SupportGroup._supportUrl,
+        version: QrVersions.auto,
+        size: 168,
+        padding: EdgeInsets.zero,
+        backgroundColor: Colors.white,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -169,36 +200,23 @@ class _SupportGroupState extends State<_SupportGroup> {
                   }
                   setState(() => _focused = focused);
                 },
-                child: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _focused ? AppColorScheme.accent : Colors.white,
-                      width: 3.6,
-                    ),
-                  ),
-                  child: Semantics(
-                    label: 'Scan for EmbX support',
-                    child: QrImageView(
-                      data: _SupportGroup._supportUrl,
-                      version: QrVersions.auto,
-                      size: 168,
-                      padding: EdgeInsets.zero,
-                      backgroundColor: Colors.white,
-                    ),
-                  ),
-                ),
+                child: PlatformDetection.isPc
+                    ? PcPointed.wrap(
+                        _focused,
+                        (lit) => GestureDetector(onTap: _open, child: _code(lit)),
+                      )
+                    : _code(_focused),
               ),
               const SizedBox(width: 29),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Scan for EmbX support',
-                      style: TextStyle(
+                    Text(
+                      PlatformDetection.isPc
+                          ? 'Click the code for EmbX support'
+                          : 'Scan for EmbX support',
+                      style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -206,7 +224,7 @@ class _SupportGroupState extends State<_SupportGroup> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      'Opens our Discord on your phone.',
+                      pcWords('Opens our Discord on your phone.'),
                       style: TextStyle(
                         fontSize: 17,
                         color: Colors.white.withValues(alpha: 0.6),
@@ -233,6 +251,36 @@ class _CheckForUpdatesTile extends StatefulWidget {
 class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
   bool _checking = false;
 
+  /// The last answer, which a window on Windows shows in the row.
+  DesktopUpdateCheckStatus? _answer;
+
+  Future<void> _checkPc() async {
+    setState(() => _checking = true);
+    final result = await GetIt.instance<AppUpdateService>()
+        .checkForUpdateNowDetailed();
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _answer = result.status;
+    });
+    if (result.update case final update?) await showPcUpdate(context, update);
+  }
+
+  Widget _pcRow(AppLocalizations l10n) => EmbxSettingsRow(
+    title: Text(l10n.settingsCheckForUpdates),
+    caption: l10n.settingsCheckForUpdatesSubtitle,
+    value: _checking
+        ? 'Checking…'
+        : switch (_answer) {
+            DesktopUpdateCheckStatus.upToDate => 'Up to date',
+            DesktopUpdateCheckStatus.updateAvailable => 'Update available',
+            null => null,
+            _ => "Couldn't check. Try again.",
+          },
+    chevron: true,
+    onTap: _checking ? null : _checkPc,
+  );
+
   Future<void> _check() async {
     setState(() => _checking = true);
     await checkAndShowUpdateResult(context);
@@ -243,6 +291,7 @@ class _CheckForUpdatesTileState extends State<_CheckForUpdatesTile> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (PlatformDetection.isPc) return _pcRow(l10n);
     return _TvSettingsListTile(
       leading: _checking
           ? const SizedBox(

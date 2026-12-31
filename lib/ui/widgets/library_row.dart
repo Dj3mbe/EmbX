@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:embx_design/embx_design.dart';
@@ -7,6 +9,7 @@ import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 import 'horizontal_scroll_section.dart';
 import 'media_card.dart';
+import 'pc_row_arrows.dart';
 import 'skeleton/skeleton_home_row.dart';
 
 class LibraryRow extends StatefulWidget {
@@ -20,6 +23,10 @@ class LibraryRow extends StatefulWidget {
   /// Draws the loading cards as wide stills rather than posters.
   final bool wideCards;
 
+  /// Where the title and the first card start, in place of the row's own room
+  /// at its sides.
+  final double? side;
+
   const LibraryRow({
     super.key,
     required this.title,
@@ -29,6 +36,7 @@ class LibraryRow extends StatefulWidget {
     this.scrollController,
     this.isLoading = false,
     this.wideCards = false,
+    this.side,
   });
 
   @override
@@ -49,9 +57,14 @@ class _LibraryRowState extends State<LibraryRow> {
     final isMobile = PlatformDetection.useMobileUi;
     final baseHeight = widget.rowHeight ?? 220.0;
     final estArtworkHeight = (baseHeight - 45.0).clamp(60.0, 400.0);
-    final upwardGrowth = cardFocusExpansion && !isMobile
+    final growth = cardFocusExpansion && !isMobile
         ? estArtworkHeight * (MediaCard.focusScale - 1.0)
         : 0.0;
+    // A page that sets its own sides lets a card grow into the room under the
+    // title too.
+    final upwardGrowth = widget.side == null
+        ? growth
+        : math.max(0.0, growth - 7.0 * desktopScale);
     final rowHeight = (baseHeight * desktopScale) + upwardGrowth;
     final itemSpacing = cardFocusExpansion && !isMobile
         ? MediaCard.focusGap(130.0 * desktopScale, minimum: 12.0 * desktopScale)
@@ -68,7 +81,7 @@ class _LibraryRowState extends State<LibraryRow> {
         fontWeight: FontWeight.w700,
       ),
       headerPadding: EdgeInsets.fromLTRB(
-        16 * desktopScale,
+        widget.side ?? 16 * desktopScale,
         16 * desktopScale,
         8 * desktopScale,
         8 * desktopScale,
@@ -88,15 +101,15 @@ class _LibraryRowState extends State<LibraryRow> {
                 cardWidth: loadingCardHeight * (widget.wideCards ? 16 / 9 : 2 / 3),
                 imageHeight: loadingCardHeight,
                 itemSpacing: itemSpacing,
-                leadingPadding: 20 * desktopScale,
+                leadingPadding: widget.side ?? 20 * desktopScale,
               )
             : hasItems
-                ? ListView.separated(
+                ? PcRowArrows.wrap(edge: widget.side == null ? 0 : 14, below: 56, ListView.separated(
                     controller: scrollController,
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
                     padding: EdgeInsets.fromLTRB(
-                      isMobile ? 16 : 20 * desktopScale,
+                      widget.side ?? (isMobile ? 16 : 20 * desktopScale),
                       topPadding,
                       20 * desktopScale,
                       5 * desktopScale,
@@ -105,7 +118,7 @@ class _LibraryRowState extends State<LibraryRow> {
                     separatorBuilder: (_, _) =>
                         SizedBox(width: itemSpacing),
                     itemBuilder: (_, i) => widget.children[i],
-                  )
+                  ))
                 : Center(
                     child: Text(
                       l10n.noItems,

@@ -10,6 +10,7 @@ class _EmbxSettingsRail extends StatelessWidget {
     required this.onCategoryFocused,
     required this.onCategoryEntered,
     required this.onSignOut,
+    required this.onClose,
   });
 
   final List<_SettingsCategory> categories;
@@ -18,6 +19,7 @@ class _EmbxSettingsRail extends StatelessWidget {
   final ValueChanged<int> onCategoryFocused;
   final ValueChanged<int> onCategoryEntered;
   final VoidCallback onSignOut;
+  final VoidCallback onClose;
 
   static const width = 294.0;
   static const _rowHeight = 57.6;
@@ -27,21 +29,34 @@ class _EmbxSettingsRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final title = Text(
+      l10n.settings,
+      style: const TextStyle(
+        fontSize: 27.6,
+        height: 1.2,
+        fontWeight: FontWeight.w700,
+        color: EmbxSettingsMetrics.text,
+      ),
+    );
     return FocusTraversalGroup(
-      child: Column(
+      child: _fitted(
+        context,
+        Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: _rowPadding, bottom: 7.2),
-            child: Text(
-              l10n.settings,
-              style: const TextStyle(
-                fontSize: 27.6,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-                color: EmbxSettingsMetrics.text,
-              ),
-            ),
+            padding: PlatformDetection.isPc
+                ? const EdgeInsets.only(bottom: 10)
+                : const EdgeInsets.only(left: _rowPadding, bottom: 7.2),
+            child: PlatformDetection.isPc
+                ? Row(
+                    children: [
+                      EmbxPcBack(onPressed: onClose),
+                      const SizedBox(width: 12),
+                      title,
+                    ],
+                  )
+                : title,
           ),
           const _EmbxProfileIndicator(),
           const SizedBox(height: 10.8),
@@ -72,9 +87,21 @@ class _EmbxSettingsRail extends StatelessWidget {
             child: _EmbxRailFooter(),
           ),
         ],
+        ),
       ),
     );
   }
+
+  /// A window can be lower than the rail, which then scrolls.
+  static Widget _fitted(BuildContext context, Widget rail) =>
+      PlatformDetection.isPc
+      ? ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: CustomScrollView(
+            slivers: [SliverFillRemaining(hasScrollBody: false, child: rail)],
+          ),
+        )
+      : rail;
 }
 
 /// One rail row: a soft fill while it's the open section, an accent outline
@@ -120,8 +147,10 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final foreground = lit
         ? EmbxSettingsMetrics.focusedText
         : widget.destructive
         ? EmbxSettingsMetrics.destructive
@@ -143,19 +172,19 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
             horizontal: _EmbxSettingsRail._rowPadding,
           ),
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedFill
                 : widget.selected
                 ? EmbxSettingsMetrics.railSelected
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
             border: Border.all(
-              color: _focused
+              color: lit
                   ? AppColorScheme.accent
                   : widget.selected
                   ? EmbxSettingsMetrics.specular
                   : Colors.transparent,
-              width: _focused ? 2 : 1,
+              width: lit ? 2 : 1,
             ),
           ),
           child: Row(

@@ -405,7 +405,16 @@ class SignInBackScope extends StatefulWidget {
   final VoidCallback onBack;
   final Widget child;
 
-  const SignInBackScope({super.key, required this.onBack, required this.child});
+  /// Shows a back arrow in the corner in a window on Windows. Off for a page
+  /// that has one of its own.
+  final bool pcArrow;
+
+  const SignInBackScope({
+    super.key,
+    required this.onBack,
+    required this.child,
+    this.pcArrow = true,
+  });
 
   @override
   State<SignInBackScope> createState() => _SignInBackScopeState();
@@ -437,6 +446,18 @@ class _SignInBackScopeState extends State<SignInBackScope> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _handleBack();
     },
-    child: widget.child,
+    child: PlatformDetection.isPc && widget.pcArrow
+        ? Stack(
+            fit: StackFit.expand,
+            children: [
+              widget.child,
+              Positioned(
+                left: 28,
+                top: 24,
+                child: EmbxPcBack(onPressed: _handleBack),
+              ),
+            ],
+          )
+        : widget.child,
   );
 }

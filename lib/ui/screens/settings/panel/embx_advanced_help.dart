@@ -52,6 +52,16 @@ abstract final class _AdvancedHelp {
     when: 'HDR video looks washed out or dim on a non-HDR TV.',
     fallback: 'Off',
   );
+  static const autoHdr = EmbxHelp(
+    does: 'Turns on HDR in Windows when an HDR video starts, and off again when it ends. The screen goes black for a moment each time.',
+    when: 'You keep HDR off in Windows but want it for films. With HDR on in Windows, films use it by themselves.',
+    fallback: 'Disabled',
+  );
+  static const pcPassthrough = EmbxHelp(
+    does: 'Sends surround sound untouched over HDMI to your soundbar or receiver. Manual lets you pick formats. The volume is then set on the receiver. Night Mode turns passthrough off.',
+    when: 'Your receiver plays these formats itself. Disable it if you get silence or noise.',
+    fallback: 'Disabled',
+  );
   static const passthrough = EmbxHelp(
     does: 'Sends surround sound untouched to your soundbar or receiver. Auto follows what’s detected; Manual lets you pick formats. Night Mode turns passthrough off.',
     when: 'Leave on Auto. Disable it if you get silence or noise.',

@@ -96,7 +96,9 @@ class _DelayFooterState extends State<DelayFooter> {
         ])
           _DelayRow(
             label: name,
-            value: '◂  ${(step * 1000).round()} ms  ▸',
+            value: PlatformDetection.isPc
+                ? '${(step * 1000).round()} ms'
+                : '◂  ${(step * 1000).round()} ms  ▸',
             autofocus: step == _coarseStep,
             onStep: (direction) => _adjust(step * direction),
           ),
@@ -247,6 +249,7 @@ class _DelayRowState extends State<_DelayRow> {
     label: widget.label,
     value: widget.value,
     onSelect: widget.onSelect ?? () {},
+    onStep: widget.onStep,
     onKey: (event) {
       final direction = event.logicalKey == LogicalKeyboardKey.arrowLeft
           ? -1

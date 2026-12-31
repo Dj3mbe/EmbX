@@ -6,6 +6,7 @@ import 'package:embx_design/embx_design.dart';
 
 import '../../../data/services/background_service.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/fullscreen_backdrop_switcher.dart';
@@ -106,16 +107,49 @@ class HomeBackdrop extends StatelessWidget {
       child: FractionallySizedBox(
         widthFactor: _CornerFade.width,
         heightFactor: _CornerFade.height,
-        child: CustomPaint(
-          foregroundPainter: _CornerFade(AppColorScheme.background),
+        child: _fadeCorner(
           // Kept inside the fade: where the box ends partway through a pixel,
           // both would cover only part of it and the picture would show
           // through as a line.
-          child: Padding(
+          Padding(
             padding: const EdgeInsets.only(left: 2, bottom: 2),
             child: backdrop,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _fadeCorner(Widget picture) => PlatformDetection.isPc
+      ? _dissolve(picture)
+      : CustomPaint(
+          foregroundPainter: _CornerFade(AppColorScheme.background),
+          child: picture,
+        );
+
+  /// [_CornerFade] taken out of the picture itself. With Glass Quality at full,
+  /// as a PC can run it, the page behind isn't the gradient that one paints.
+  Widget _dissolve(Widget picture) {
+    Widget fade(Alignment start, Alignment end, double share, Widget child) =>
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: LinearGradient(
+            begin: start,
+            end: end,
+            colors: const [Color(0x00000000), Color(0xFF000000)],
+            stops: [0, share],
+          ).createShader,
+          child: child,
+        );
+    return fade(
+      Alignment.centerLeft,
+      Alignment.centerRight,
+      _CornerFade._fullFrom,
+      fade(
+        Alignment.bottomCenter,
+        Alignment.topCenter,
+        1 - _CornerFade._fullUntil,
+        picture,
       ),
     );
   }

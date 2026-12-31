@@ -2500,7 +2500,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Merges a fresh first page of Continue Watching and Next Up into the
   /// resume row, deduped the way [appendNewArrivals] does it.
   void _applyMergedResumeRows(HomeRow? resumeRow, HomeRow? nextUpRow) {
-    if (resumeRow == null && nextUpRow == null) return;
+    if (resumeRow == null && nextUpRow == null) {
+      if (PlatformDetection.isPc) _askAgainForHalf(resumeRow, nextUpRow);
+      return;
+    }
     if (resumeRow != null && nextUpRow != null) _resumeLoadedAt = DateTime.now();
     _askAgainForHalf(resumeRow, nextUpRow);
     _updateIosWidget(playbackOnly: true);

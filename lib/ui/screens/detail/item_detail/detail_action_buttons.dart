@@ -1605,7 +1605,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   }
 
   void _openSubtitleSelector(BuildContext context, AggregatedItem item) {
-    final selectedSource = selectedMediaSourceForItem(
+    final selectedSource = shownMediaSourceForItem(
+      viewModel,
       item,
       widget.selectedMediaSourceId,
     );
@@ -1870,7 +1871,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final tracksFromEpisode = isSeries && trackItem.type == 'Episode';
     final versionSources = [
       ...trackItem.mediaSources,
-      if (tracksFromEpisode)
+      if (tracksFromEpisode || (PlatformDetection.isPc && isPlayableVideo))
         for (final copy in viewModel.crossLibraryCopies)
           ...copy.episode.mediaSources,
     ];
@@ -1879,7 +1880,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // row doesn't change shape when they do.
     final alwaysTracks =
         widget.embxRow && !widget.omitTrackButtons && (isPlayableVideo || isSeries);
-    final selectedSource = selectedMediaSourceForItem(
+    final selectedSource = shownMediaSourceForItem(
+      viewModel,
       trackItem,
       widget.selectedMediaSourceId,
     );
@@ -3519,6 +3521,22 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     );
   }
 
+  /// The audio and subtitles [version] starts on, chosen as Play chooses them.
+  TrackPicks _tracksOf(PlayVersion version) {
+    final streams = mediaSourceStreams(version.source);
+    List<Map<String, dynamic>> ofType(String type) =>
+        streams.where((s) => s['Type'] == type).toList();
+    final audio = ofType('Audio');
+    return (
+      audio: _effectiveAudioStreamIndex(audio),
+      subtitle: _effectiveSubtitleStreamIndex(
+        ofType('Subtitle'),
+        audio,
+        item: _selectedSubtitleIndex == null ? version.item : null,
+      ),
+    );
+  }
+
   Future<bool> _shouldForceTranscodeForDolbyVision(
     BuildContext context,
     List<AggregatedItem> queue, {
@@ -3527,6 +3545,18 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     List<AggregatedItem>? playQueue,
     int startIndex = 0,
   }) async {
+    if (PlatformDetection.isPc && queue.isNotEmpty) {
+      await playFittingVersion(
+        viewModel,
+        queue.first,
+        mediaSourceId: mediaSourceId ?? widget.selectedMediaSourceId,
+        startPosition: startPosition,
+        playQueue: playQueue,
+        startIndex: startIndex,
+        tracksOf: _tracksOf,
+      );
+      return false;
+    }
     return shouldForceTranscodeForDolbyVisionQueue(
       context,
       queue,
@@ -4631,10 +4661,19 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               seriesQueue = otherCopy.episodes;
               idx = otherCopy.index;
             }
-            final startPosition =
+            var startPosition =
                 resume && (rewatch != null || !isFullyWatched)
                 ? (selectedEpisode.playbackPosition ?? Duration.zero)
                 : Duration.zero;
+            // Auto can move the episode to another library, which may not know
+            // where the page's copy was left.
+            if (PlatformDetection.isPc &&
+                otherCopy != null &&
+                resume &&
+                startPosition == Duration.zero) {
+              startPosition =
+                  viewModel.playEpisode?.playbackPosition ?? Duration.zero;
+            }
 
             ensureLaunchStillWanted(launchSession);
             final prerolls = await _prerollsForStart(
@@ -5322,7 +5361,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   List<Map<String, dynamic>> _mediaStreamsForCurrentSelection(
     AggregatedItem item,
   ) {
-    final selectedSource = selectedMediaSourceForItem(
+    final selectedSource = shownMediaSourceForItem(
+      viewModel,
       item,
       widget.selectedMediaSourceId,
     );
@@ -5904,9 +5944,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     BuildContext context,
     List<Map<String, dynamic>> sources,
   ) async {
-    final pickedIndex = widget.selectedMediaSourceId == null
+    final pickedId = PlatformDetection.isPc
+        ? viewModel.pickedMediaSourceId
+        : widget.selectedMediaSourceId;
+    final pickedIndex = pickedId == null
         ? -1
-        : sources.indexWhere((s) => s['Id'] == widget.selectedMediaSourceId);
+        : sources.indexWhere((s) => s['Id'] == pickedId);
     final result = await TrackSelectorDialog.show(
       context,
       title: AppLocalizations.of(context).version,

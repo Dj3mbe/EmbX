@@ -183,7 +183,8 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
 
     // Gate focus visuals to keyboard/D-pad input
     final focusVisible = InputModeTracker.showFocusVisuals(context, _isFocused);
-    final hoverActive = _isHovered && !isTV;
+    final hoverEnabled = !isTV || PlatformDetection.isPc;
+    final hoverActive = _isHovered && hoverEnabled;
     final leanbackFocused = focusVisible && !isMobile;
     final isExpanded =
         atlas || widget.forceExpanded || focusVisible || hoverActive;
@@ -203,7 +204,6 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
       ? (useBaseForFocus ? baseColor : focusColor)
       : baseColor;
 
-    final hoverEnabled = !isTV;
     return MouseRegion(
       cursor: hoverEnabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: hoverEnabled ? (_) => setState(() => _isHovered = true) : null,

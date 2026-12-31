@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/services/local_avatar.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/pc_words.dart';
 import '../../../util/platform_detection.dart';
 import '../../widgets/image_source.dart';
 import '../../widgets/login_scaffold.dart' show LoginPhoneButton;
@@ -158,6 +159,7 @@ class _AvatarPackPageState extends State<AvatarPackPage>
                   lit: _focused || !remote,
                   onDrag: _drag,
                   onGoTo: _goTo,
+                  onChoose: PlatformDetection.isPc ? _choose : null,
                 ),
               ),
             ),
@@ -165,7 +167,7 @@ class _AvatarPackPageState extends State<AvatarPackPage>
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(
-                  isSaved ? 'Saved' : 'Press OK to choose',
+                  isSaved ? 'Saved' : pcWords('Press OK to choose'),
                   style: TextStyle(
                     fontSize: 19.2,
                     color: isSaved
@@ -215,6 +217,7 @@ class _Carousel extends StatelessWidget {
     required this.lit,
     required this.onDrag,
     required this.onGoTo,
+    this.onChoose,
   });
 
   final AnimationController position;
@@ -225,6 +228,9 @@ class _Carousel extends StatelessWidget {
   final bool lit;
   final ValueChanged<double> onDrag;
   final ValueChanged<int> onGoTo;
+
+  /// What a click on the middle one does in a window on Windows.
+  final VoidCallback? onChoose;
 
   /// The ring's room, above and below together.
   static const margin = 24.0;
@@ -257,7 +263,10 @@ class _Carousel extends StatelessWidget {
 
   void _onTapUp(TapUpDetails details) {
     final from = details.localPosition.dx - width / 2;
-    if (from.abs() <= size / 2) return;
+    if (from.abs() <= size / 2) {
+      onChoose?.call();
+      return;
+    }
     final places = from.abs() <= size / 2 + size * _scales[1] * 0.8 ? 1 : 2;
     onGoTo(position.value.round() + (from < 0 ? -places : places));
   }

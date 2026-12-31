@@ -29,6 +29,7 @@ import '../../../data/models/home_row.dart';
 import '../../../data/repositories/mdblist_repository.dart';
 import '../../../data/repositories/tmdb_repository.dart' show tmdbPosterKey;
 import '../../../data/repositories/user_views_repository.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../widgets/modern_row.dart';
 import '../../../data/services/home_show_counts.dart';
 import '../../../data/services/clean_backdrop_service.dart';
@@ -56,6 +57,8 @@ import '../../widgets/embx_whats_new.dart';
 import '../../widgets/exit_confirmation_dialog.dart';
 import '../../widgets/explore_all_art.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/pc_row_arrows.dart';
+import '../../widgets/pc_scrollbar.dart';
 import '../../widgets/quick_return_wrapper.dart';
 import '../../../util/app_exit.dart';
 import '../../../util/global_shortcut_focus.dart';
@@ -777,11 +780,16 @@ class HomeRowListState extends State<HomeRowList>
     implements AudioOwnable {
   static const double _kHomeRowLabelInset = 16.0;
   static const double _kHomeRowTrailingInset = 20.0;
+
+  /// Room left of the rows on Windows, so their titles line up with the top bar.
+  static const double _pcRowInset = pcPageSide - _kHomeRowLabelInset;
   static const double _focusedRowExtraSpacing = 20.0;
   static const Duration _focusedRowSpacingDuration = Duration(
     milliseconds: 200,
   );
-  final _scrollController = WheelScrollController();
+  late final _scrollController = WheelScrollController(
+    landing: PlatformDetection.isPc ? _pcLanding : null,
+  );
   final _mediaBarFocusNode = FocusNode(debugLabel: 'home_media_bar_focus');
   // Holds focus while Back scrolls up to a top row that isn't built yet.
   // Focusable only for that, so the scope's focus history never falls back to
@@ -1561,6 +1569,7 @@ class HomeRowListState extends State<HomeRowList>
     if (!listEquals(rowExtents, _rowExtents)) _rowExtents = rowExtents;
     _overlayBottom = overlayBottom;
     _plainOverlayBottom = plainOverlayBottom;
+    if (PlatformDetection.isPc) _restPcRowsSoon();
   }
 
   @override
@@ -1658,6 +1667,10 @@ class HomeRowListState extends State<HomeRowList>
           _previousFocusContentFromNavbarCallback;
     }
     _scrollIdleTimer?.cancel();
+    if (PlatformDetection.isPc) {
+      _mouseRestTimer?.cancel();
+      _pcRestTimer?.cancel();
+    }
     _activeFocusedRowNotifier.removeListener(_updateIsScrolledToTop);
     _mediaBarFocusNode.removeListener(_updateIsScrolledToTop);
     _mediaBarFocusNode.dispose();
@@ -2694,9 +2707,16 @@ class HomeRowListState extends State<HomeRowList>
       final items = rows[rowIndex].items;
       unawaited(
         HeroLogos.warm([
-          for (final i in heroLogoOrder(index, items.length)) items[i],
+          for (final i
+              in PlatformDetection.isPc
+                  ? pcHeroLogoOrder(index, items.length)
+                  : heroLogoOrder(index, items.length))
+            items[i],
           for (final near in [rowIndex + 1, rowIndex - 1])
-            if (near >= 0 && near < rows.length) ...rows[near].items.take(2),
+            if (near >= 0 && near < rows.length)
+              ...rows[near].items.take(
+                PlatformDetection.isPc ? pcHeroLogoReach : 2,
+              ),
         ], widget.prefs),
       );
     });
@@ -3295,6 +3315,108 @@ class HomeRowListState extends State<HomeRowList>
       );
 
   static const double _loadMoreTriggerDistance = 600.0;
+
+  /// Moves focus to a clicked card before its page opens, so coming back
+  /// lands on it and not on the row the keys were last in.
+  void _focusClicked(int rowIndex, int index) {
+    _mouseRestTimer?.cancel();
+    _rowStateOf(rowIndex)?.requestFocusAt(index);
+    FocusManager.instance.applyFocusChangesIfNeeded();
+  }
+
+  /// Whether the mouse, a touchpad or the scroll bar moved the rows since they
+  /// last came to rest.
+  bool _pcScrolled = false;
+  bool _pcScrollsDown = true;
+  bool _pcPointerDown = false;
+  Timer? _pcRestTimer;
+
+  /// The card under the mouse.
+  ({int row, int index})? _pcPointed;
+
+  /// The offsets the rows rest at on Windows, the same ones the arrow keys
+  /// stop at, so a row is never left half behind the details over it.
+  List<double> _pcRests() =>
+      {
+        if (_isMediaBarIncluded()) 0.0,
+        for (var i = 0; i < _rowTopOffsets.length; i++)
+          ?_restingOffsetForRow(i),
+      }.toList()
+        ..sort();
+
+  /// Each notch of the wheel goes on by at least one row.
+  double _pcLanding(double from, double to) {
+    final rests = _pcRests();
+    if (rests.isEmpty) return to;
+    final ahead = rests.where((r) => to > from ? r > from + 1 : r < from - 1);
+    if (ahead.isEmpty) return to > from ? rests.last : rests.first;
+    return ahead.reduce((a, b) => (a - to).abs() <= (b - to).abs() ? a : b);
+  }
+
+  void _restPcRowsSoon() {
+    _pcRestTimer?.cancel();
+    _pcRestTimer = Timer(const Duration(milliseconds: 120), _restPcRows);
+  }
+
+  /// Brings the rows to rest after a touchpad or the scroll bar let go between
+  /// two of them, then puts focus and the details on the row they rest at.
+  void _restPcRows() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (_pcPointerDown || position.isScrollingNotifier.value) {
+      _restPcRowsSoon();
+      return;
+    }
+    final rests = _pcRests();
+    if (rests.isEmpty) return;
+    final at = position.pixels;
+    final above = rests.lastWhere((r) => r <= at + 1, orElse: () => rests.first);
+    final below = rests.firstWhere((r) => r >= at - 1, orElse: () => rests.last);
+    if ((at - above).abs() > 1 && (below - at).abs() > 1) {
+      final passed = (at - above) / (below - above);
+      unawaited(
+        _scrollController.animateTo(
+          passed > (_pcScrollsDown ? 0.2 : 0.8) ? below : above,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+      return;
+    }
+    if (!_pcScrolled) return;
+    _pcScrolled = false;
+    if (!_mayRestoreHomeFocus()) return;
+    bool restsHere(int row) =>
+        ((_restingOffsetForRow(row) ?? double.infinity) - at).abs() <= 1;
+    final pointed = _pcPointed;
+    if (pointed != null && restsHere(pointed.row)) {
+      _focusClicked(pointed.row, pointed.index);
+      return;
+    }
+    final row = [
+      for (var i = 0; i < _rowTopOffsets.length; i++)
+        if (restsHere(i)) i,
+    ].firstOrNull;
+    if (row == null) return;
+    final state = _rowStateOf(row);
+    if (state != null && !state.hasFocusedItem) state.requestFocusInView();
+  }
+
+  Timer? _mouseRestTimer;
+
+  /// Runs [point] for the card the mouse stops on. On Windows the ones it only
+  /// crosses, or that a wheel moves under it, leave the details alone.
+  void _onceMouseRests(({int row, int index}) card, VoidCallback point) {
+    if (!PlatformDetection.isPc) {
+      point();
+      return;
+    }
+    _pcPointed = card;
+    _mouseRestTimer?.cancel();
+    _mouseRestTimer = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) point();
+    });
+  }
 
   Timer? _resizeCheckDebounce;
 
@@ -4378,6 +4500,11 @@ class HomeRowListState extends State<HomeRowList>
     }
     final previousOffset = _scrollOffset;
     final scrollingUp = offset < previousOffset;
+    if (PlatformDetection.isPc) {
+      if (offset != previousOffset) _pcScrollsDown = !scrollingUp;
+      if (_pcPointerDown) _pcScrolled = true;
+      _restPcRowsSoon();
+    }
     _updateIsScrolledToTop();
 
     final isDesktop = !PlatformDetection.isTV && !PlatformDetection.useMobileUi;
@@ -4446,7 +4573,7 @@ class HomeRowListState extends State<HomeRowList>
       () {
         if (!mounted) return;
         _isActivelyScrolling = false;
-        _snapToNearestRow();
+        if (!PlatformDetection.isPc) _snapToNearestRow();
       },
     );
     if (_activePreviewKey != null) {
@@ -5199,7 +5326,11 @@ class HomeRowListState extends State<HomeRowList>
         navbarIsTop && PlatformDetection.isTV && !PlatformDetection.useMobileUi
             ? tvTopNavbarRowInset
             : 0.0;
-    final navbarLeftInset = navbarIsTop ? 16.0 + tvTopNavbarInset : 56.0;
+    final navbarLeftInset = PlatformDetection.isPc
+        ? _pcRowInset
+        : navbarIsTop
+        ? 16.0 + tvTopNavbarInset
+        : 56.0;
     final platformScale = homeRowPlatformScale(_desktopUiScaleFactor());
     final v2ImageHeight =
         modernImageHeight(posterSize, platformScale);
@@ -5417,13 +5548,14 @@ class HomeRowListState extends State<HomeRowList>
         navbarIsTop && PlatformDetection.isTV && !PlatformDetection.useMobileUi
         ? tvTopNavbarRowInset
         : 0.0;
-    final rowLeftInset =
-        (navbarIsLeft && !PlatformDetection.useMobileUi
-            ? 56.0
-            : tvTopNavbarInset) +
-        (PlatformDetection.useMobileUi
-            ? MediaQuery.paddingOf(context).left
-            : 16.0);
+    final rowLeftInset = PlatformDetection.isPc
+        ? _pcRowInset
+        : (navbarIsLeft && !PlatformDetection.useMobileUi
+                  ? 56.0
+                  : tvTopNavbarInset) +
+              (PlatformDetection.useMobileUi
+                  ? MediaQuery.paddingOf(context).left
+                  : 16.0);
     final infoTopPadding = _infoTopPadding();
     // Reserve the info band height up-front so revealing/hiding the InfoArea
     // overlay (a Stack child) does not shift row positions in the ListView.
@@ -5533,9 +5665,20 @@ class HomeRowListState extends State<HomeRowList>
 
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _markUserGesture(),
+      onPointerDown: (_) {
+        _markUserGesture();
+        if (PlatformDetection.isPc) _pcPointerDown = true;
+      },
+      onPointerUp: PlatformDetection.isPc ? (_) => _pcPointerDown = false : null,
+      onPointerCancel: PlatformDetection.isPc
+          ? (_) => _pcPointerDown = false
+          : null,
+      onPointerPanZoomStart: PlatformDetection.isPc
+          ? (_) => _pcScrolled = true
+          : null,
       onPointerSignal: (pointerSignal) {
         if (pointerSignal is PointerScrollEvent) {
+          _pcScrolled = PlatformDetection.isPc;
           _lastMouseWheelTime = DateTime.now();
           // A wheel tick is the user taking over, so the delayed realign on
           // return must not fight it.
@@ -5566,7 +5709,10 @@ class HomeRowListState extends State<HomeRowList>
             canRequestFocus: false,
             skipTraversal: true,
             onKeyEvent: (_, event) => _handleRowsKeyEvent(event),
-            child: _pullToRefresh(ListView.builder(
+            child: _pullToRefresh(PcScrollbar.wrap(
+              context,
+              controller: _scrollController,
+              page: ListView.builder(
               controller: _scrollController,
               // A Home too short to scroll still has to take the pull.
               physics: PlatformDetection.useMobileUi
@@ -5856,7 +6002,7 @@ class HomeRowListState extends State<HomeRowList>
                     }
                     return keepRow(row, rowIndex, itemWidget);
                   },
-                )),
+                ))),
               ),
             ),
         ValueListenableBuilder<bool>(
@@ -6094,15 +6240,16 @@ class HomeRowListState extends State<HomeRowList>
     final v2FocusedWidth = v2ImageHeight * v2FocusedAspect;
     final navbarIsTopV2 =
         widget.prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
-    final rowLeftInsetV2 =
-        (navbarIsTopV2
-            ? (PlatformDetection.isTV && !PlatformDetection.useMobileUi
-                  ? tvTopNavbarRowInset
-                  : 0.0)
-            : (!PlatformDetection.useMobileUi ? 56.0 : 0.0)) +
-        (PlatformDetection.useMobileUi
-            ? MediaQuery.paddingOf(context).left
-            : 16.0);
+    final rowLeftInsetV2 = PlatformDetection.isPc
+        ? _pcRowInset
+        : (navbarIsTopV2
+                  ? (PlatformDetection.isTV && !PlatformDetection.useMobileUi
+                        ? tvTopNavbarRowInset
+                        : 0.0)
+                  : (!PlatformDetection.useMobileUi ? 56.0 : 0.0)) +
+              (PlatformDetection.useMobileUi
+                  ? MediaQuery.paddingOf(context).left
+                  : 16.0);
     final v2ExtendedWidth = isRowsV2
         ? (MediaQuery.of(context).size.width -
                   rowLeftInsetV2 -
@@ -6222,6 +6369,7 @@ class HomeRowListState extends State<HomeRowList>
       rowIndex: rowIndex,
       hasItems: row.items.isNotEmpty,
       height: rowTotalHeight,
+      belowArt: math.max(0, lockedRowHeight - rowPadding * 2 - maxImageHeight),
       child: _withCarouselPanel(
         row: row,
         isCarousel: isCarousel,
@@ -6661,11 +6809,12 @@ class HomeRowListState extends State<HomeRowList>
                     cardFocusExpansion: _modernSpacing(row) ? false : cardExpansion && !showPreviewVideo,
                     externalIsFocused: v2Highlighted,
                     suppressImageFocusBorder: showPreviewVideo,
-                    onHoverStart: () {
+                    onHoverStart: () => _onceMouseRests((row: rowIndex, index: idx), () {
                       unawaited(
                         _revealAndScrollToPinnedInfo(fromMouseHover: true),
                       );
                       widget.onItemSelected(item);
+                      if (PlatformDetection.isPc) _warmHeroLogos(rowIndex, idx);
                       if (isCarousel) _carouselIndex(row.id).value = idx;
                       if (isRowsV2) {
                         _v2Expansion.hoveredKey.value = previewKey;
@@ -6678,8 +6827,14 @@ class HomeRowListState extends State<HomeRowList>
                       } else {
                         _finishSharedPreview();
                       }
-                    },
+                    }),
                     onHoverEnd: () {
+                      if (PlatformDetection.isPc) {
+                        _mouseRestTimer?.cancel();
+                        if (_pcPointed == (row: rowIndex, index: idx)) {
+                          _pcPointed = null;
+                        }
+                      }
                       if (isRowsV2) {
                         if (_v2Expansion.hoveredKey.value == previewKey) {
                           _v2Expansion.hoveredKey.value = null;
@@ -6711,6 +6866,9 @@ class HomeRowListState extends State<HomeRowList>
                         return;
                       }
 
+                      if (PlatformDetection.isPc) {
+                        _focusClicked(rowIndex, idx);
+                      }
                       if (isRowsV2) _v2Expansion.clearPointer();
                       _finishSharedPreview(releaseResources: true);
                       navigateToItem();
@@ -7015,6 +7173,7 @@ class HomeRowListState extends State<HomeRowList>
     required int rowIndex,
     required bool hasItems,
     required double height,
+    double belowArt = 0,
     required Widget child,
   }) {
     final rows = widget.viewModel.rows;
@@ -7147,7 +7306,7 @@ class HomeRowListState extends State<HomeRowList>
               ],
             ),
           ),
-          child,
+          PcRowArrows.wrap(child, edge: 14, below: belowArt),
         ],
       ),
       ),

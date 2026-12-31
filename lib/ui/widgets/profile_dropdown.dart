@@ -14,6 +14,7 @@ import '../../util/user_image_url.dart';
 import '../navigation/destinations.dart';
 import '../screens/settings/settings_side_panel.dart';
 import 'overlay_sheet.dart';
+import 'pc_pointed.dart';
 import 'profile_carousel.dart' show profileInitialsColor;
 import 'settings/embx_settings_style.dart';
 import 'settings/settings_panel.dart';
@@ -275,8 +276,10 @@ class _DropdownRowState extends State<_DropdownRow> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
-    final color = _focused
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
+    final color = lit
         ? EmbxSettingsMetrics.focusedText
         : widget.destructive
         ? EmbxSettingsMetrics.destructive
@@ -298,12 +301,12 @@ class _DropdownRowState extends State<_DropdownRow> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: _focused
+              color: lit
                   ? EmbxSettingsMetrics.focusedFill
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _focused ? AppColorScheme.accent : Colors.transparent,
+                color: lit ? AppColorScheme.accent : Colors.transparent,
                 width: 2,
               ),
             ),

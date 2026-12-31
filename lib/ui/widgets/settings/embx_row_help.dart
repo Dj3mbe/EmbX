@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../../../util/pc_words.dart';
 import 'embx_settings_style.dart';
 
 /// What the help card says about one setting. The card's name is the row's
@@ -154,9 +155,9 @@ class _EmbxHelpText extends StatelessWidget {
           ),
         ),
         for (final (label, text) in [
-          ('What it does', help.does),
-          ('When to use it', help.when),
-          ('Default', help.fallback),
+          ('What it does', pcWords(help.does)),
+          ('When to use it', pcWords(help.when)),
+          ('Default', pcWords(help.fallback)),
         ]) ...[
           const SizedBox(height: 12),
           Text(

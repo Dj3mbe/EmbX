@@ -18,12 +18,15 @@ import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/detail_section_layout.dart';
 import '../../../../preference/user_preferences.dart';
+import '../../../../util/tv_ui_scale.dart';
 import '../../../navigation/destinations.dart';
 import '../../../navigation/playback_launcher.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
 import '../../../widgets/navigation_layout.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_page_hold.dart';
+import '../../../widgets/pc_scrollbar.dart';
 import '../../../widgets/rating_display.dart';
 import '../detail_backdrop.dart';
 import '../detail_buttons.dart';
@@ -50,6 +53,7 @@ import '../../../../util/platform_detection.dart';
 import '../../../../util/playback_time_label.dart';
 import '../../../../util/advisory_age.dart';
 import '../../../../util/overview_text.dart';
+import '../../../../util/wheel_scroll_controller.dart';
 import '../detail_hold.dart';
 
 /// The smallest detail screen: artwork, the title, one play button and the
@@ -100,7 +104,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   bool _synopsisFocusable = false;
   // EmbX's page: its first screen, and the scroll that keeps it at the top.
   final _firstScreenKey = GlobalKey();
-  late final _embxScroll = _FirstScreenScroll(_firstScreenKey);
+  final _sectionsKey = GlobalKey();
+  final _pageHold = PcPageHold();
+  late final _embxScroll = _FirstScreenScroll(_firstScreenKey, _pageHold);
   final _phoneActions = GlobalKey<DetailActionButtonsState>();
 
   /// EmbX's page on a phone or a tablet, laid out for touch.
@@ -258,12 +264,14 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pageHold.follow(context);
   }
 
   @override
   void dispose() {
+    _pageHold.dispose();
     _embxScroll.dispose();
     _episodesFocusNode.dispose();
     _synopsisFocusNode.dispose();
@@ -340,7 +348,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           ),
         ),
         DetailHold(
-          child: SingleChildScrollView(
+          child: _behindSections(PcScrollbar.wrap(
+            context,
+            controller: _embxScroll,
+            top: pcBackRoom,
+            fades: true,
+            page: SingleChildScrollView(
             controller: _embxScroll,
             physics: const ClampingScrollPhysics(),
             child: Column(
@@ -359,7 +372,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                             minHeight: height - _castPeek,
                           ),
                           alignment: Alignment.bottomLeft,
-                          padding: const EdgeInsets.fromLTRB(64, 24, 64, 4),
+                          padding: EdgeInsets.fromLTRB(
+                            pageSide(64),
+                            PlatformDetection.isPc ? pcBackRoom : 24,
+                            pageSide(64),
+                            4,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -367,6 +385,36 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                               _embxHeader(item),
                               const SizedBox(height: 16),
                               _embxActions(item),
+                            ],
+                          ),
+                        )
+                      : PlatformDetection.isPc
+                      // Under the back arrow, and taller than a short window
+                      // rather than over it: the wheel shows the rest.
+                      ? Container(
+                          width: double.infinity,
+                          constraints: BoxConstraints(minHeight: height),
+                          padding: EdgeInsets.fromLTRB(
+                            pcPageSide,
+                            pcBackRoom,
+                            pcPageSide,
+                            bottomGap,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _embxHeader(item),
+                              const SizedBox(height: 16),
+                              _embxActions(item),
+                              const SizedBox(height: 16),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: height * 0.34,
+                                ),
+                                child: episodes,
+                              ),
                             ],
                           ),
                         )
@@ -404,14 +452,31 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                           ),
                         ),
                 ),
-                EmbxDetailSections(viewModel: _vm, prefs: widget.prefs),
+                EmbxDetailSections(
+                  key: _sectionsKey,
+                  viewModel: _vm,
+                  prefs: widget.prefs,
+                ),
               ],
             ),
-          ),
+          ))),
         ),
       ],
     );
   }
+
+  /// On Windows what scrolls fades out under the back arrow, and the dark
+  /// panel of the sections mustn't fade with it, so it's painted behind them.
+  Widget _behindSections(Widget page) => PlatformDetection.isPc
+      ? CustomPaint(
+          painter: _SectionsPanel(
+            scroll: _embxScroll,
+            firstScreen: _firstScreenKey,
+            sections: _sectionsKey,
+          ),
+          child: page,
+        )
+      : page;
 
   /// EmbX's page for a phone: the title and facts over the artwork, Play and
   /// its buttons, the description, a show's episodes, then the TV's sections.
@@ -685,7 +750,11 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             item,
             logoUrl: logoUrl,
             // Smaller on a movie, so its cast fits on the first screen.
-            logoHeight: isMovie ? 96 : 130,
+            logoHeight: isMovie
+                ? 96
+                : PlatformDetection.isPc
+                ? (MediaQuery.sizeOf(context).height - 548).clamp(72.0, 130.0)
+                : 130,
             title: title,
             overview: overview,
             synopsisTitle: synopsisTitle ?? item.name,
@@ -1081,7 +1150,8 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
   Widget? _lastTrackLine;
 
   Widget _embxTrackLine(AggregatedItem item) {
-    final source = selectedMediaSourceForItem(
+    final source = shownMediaSourceForItem(
+      _vm,
       item.type == 'Series' ? (_vm.playEpisode ?? item) : item,
       widget.selectedMediaSourceId,
     );
@@ -1231,7 +1301,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
 
     return (
       version: [
-        choice(widget.selectedMediaSourceId != null),
+        choice(
+          PlatformDetection.isPc
+              ? _vm.pickedMediaSourceId != null &&
+                    _vm.pickedMediaSourceId == widget.selectedMediaSourceId
+              : widget.selectedMediaSourceId != null,
+        ),
         ?resolution,
         ?range,
       ].join(' · '),
@@ -1752,27 +1827,37 @@ typedef _TrackTexts = ({
 /// seasons and episodes never moves it, and coming back up from the sections
 /// glides it home. Rows inside still scroll sideways as usual.
 class _FirstScreenScroll extends ScrollController {
-  _FirstScreenScroll(this.firstScreen);
+  _FirstScreenScroll(this.firstScreen, this.pageHold);
 
   final GlobalKey firstScreen;
+  final PcPageHold pageHold;
 
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) => _FirstScreenPosition(
-    firstScreen,
-    physics: physics,
-    context: context,
-    oldPosition: oldPosition,
-    initialPixels: initialScrollOffset,
-    keepScrollOffset: keepScrollOffset,
-    debugLabel: debugLabel,
-  );
+  ) => PlatformDetection.isPc
+      ? _FirstScreenWheelPosition(
+          firstScreen,
+          stays: () => pageHold.holding,
+          physics: physics,
+          context: context,
+          oldPosition: oldPosition,
+        )
+      : _FirstScreenPosition(
+          firstScreen,
+          physics: physics,
+          context: context,
+          oldPosition: oldPosition,
+          initialPixels: initialScrollOffset,
+          keepScrollOffset: keepScrollOffset,
+          debugLabel: debugLabel,
+        );
 }
 
-class _FirstScreenPosition extends ScrollPositionWithSingleContext {
+class _FirstScreenPosition extends ScrollPositionWithSingleContext
+    with _HoldsFirstScreen {
   _FirstScreenPosition(
     this.firstScreen, {
     required super.physics,
@@ -1783,7 +1868,27 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext {
     super.debugLabel,
   });
 
+  @override
   final GlobalKey firstScreen;
+}
+
+/// The same with a mouse wheel's glide.
+class _FirstScreenWheelPosition extends WheelScrollPosition
+    with _HoldsFirstScreen {
+  _FirstScreenWheelPosition(
+    this.firstScreen, {
+    super.stays,
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  @override
+  final GlobalKey firstScreen;
+}
+
+mixin _HoldsFirstScreen on ScrollPositionWithSingleContext {
+  GlobalKey get firstScreen;
 
   @override
   Future<void> ensureVisible(
@@ -1817,6 +1922,46 @@ class _FirstScreenPosition extends ScrollPositionWithSingleContext {
       curve: Curves.easeOut,
     );
   }
+}
+
+/// The panel under the sections of a title's page, following them as the page
+/// scrolls.
+class _SectionsPanel extends CustomPainter {
+  _SectionsPanel({
+    required this.scroll,
+    required this.firstScreen,
+    required this.sections,
+  }) : super(repaint: scroll);
+
+  final ScrollController scroll;
+  final GlobalKey firstScreen;
+  final GlobalKey sections;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final above = firstScreen.currentContext?.findRenderObject();
+    final below = sections.currentContext?.findRenderObject();
+    final position = scroll.positions.singleOrNull;
+    if (above is! RenderBox || below is! RenderBox || position == null) return;
+    if (!above.hasSize || !below.hasSize || below.size.height == 0) return;
+    final panel = Rect.fromLTWH(
+      0,
+      above.size.height - position.pixels,
+      size.width,
+      below.size.height,
+    );
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
+      ..drawRect(
+        panel,
+        Paint()..shader = EmbxDetailSections.panel.createShader(panel),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_SectionsPanel old) => true;
 }
 
 /// BK's main button while the rail rests on an episode still to air: its air

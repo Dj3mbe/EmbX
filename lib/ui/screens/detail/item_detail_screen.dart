@@ -84,6 +84,7 @@ import '../../widgets/quick_return_wrapper.dart';
 import '../../widgets/detail_reviews.dart';
 import '../../widgets/trailer_picker.dart';
 import '../../../playback/ask_ahead.dart';
+import '../../../playback/pc_auto_version.dart';
 import '../../../playback/quality_caps.dart';
 import '../playback/tv/tv_play_versions.dart';
 import '../playback/tv/tv_player_chrome.dart';
@@ -655,13 +656,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     personTree: activePersonLayout(_prefs) != null,
   );
 
+  String? get _shownMediaSourceId => PlatformDetection.isPc
+      ? _viewModel.pcSourceId(_selectedMediaSourceId)
+      : _selectedMediaSourceId;
+
   DetailContentArgs get _contentArgs => DetailContentArgs(
     viewModel: _viewModel,
     prefs: _prefs,
     backdropUrl: _backdropUrl,
-    selectedMediaSourceId: _selectedMediaSourceId,
+    selectedMediaSourceId: _shownMediaSourceId,
     onSelectedMediaSourceChanged: (id) {
       setState(() => _selectedMediaSourceId = id);
+      // The page already holds another library's copy in full.
+      if (PlatformDetection.isPc && _viewModel.crossSource(id) != null) return;
       _viewModel.load(mediaSourceId: id, keepPage: true);
     },
     initialFocusNode: _ensureInitialFocusNode(),
@@ -675,7 +682,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
         _viewModel,
         _viewModel.item!,
         position,
-        _selectedMediaSourceId,
+        _shownMediaSourceId,
       ),
     ),
     onToggleNavbar: (show) => setState(() => _showNavbar = show),
@@ -807,9 +814,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // the top area. On mobile they need the back arrow like every other screen.
     final isPlaylist = type == 'Playlist';
     // EmbX's own pages are full screen, as BK's are: no top bar, and Back
-    // leaves.
+    // leaves. A window on Windows has a back arrow as well.
     final embxPage =
         _screen == DetailScreen.embx || _screen == DetailScreen.embxPerson;
+    final pc = PlatformDetection.isPc;
     final showNavigationChrome =
         !embxPage &&
         _viewModel.state == ItemDetailState.ready &&
@@ -826,6 +834,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     final showBackButton =
         !kidsPage &&
         !(embxPage &&
+            !pc &&
             (PlatformDetection.isTV ||
                 _viewModel.state == ItemDetailState.ready && !_held)) &&
         (_viewModel.state != ItemDetailState.ready || _showNavbar);

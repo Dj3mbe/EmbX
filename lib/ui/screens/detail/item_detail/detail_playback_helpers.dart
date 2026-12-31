@@ -29,6 +29,18 @@ Map<String, dynamic>? selectedMediaSourceForItem(
   return item.mediaSources.first;
 }
 
+/// The file the page describes for [item]. On a PC that can be another
+/// library's copy, which [item] doesn't list.
+Map<String, dynamic>? shownMediaSourceForItem(
+  ItemDetailViewModel viewModel,
+  AggregatedItem item,
+  String? selectedMediaSourceId,
+) =>
+    (PlatformDetection.isPc
+        ? viewModel.crossSource(selectedMediaSourceId)
+        : null) ??
+    selectedMediaSourceForItem(item, selectedMediaSourceId);
+
 List<Map<String, dynamic>> mediaStreamsForItem(
   AggregatedItem item,
   Map<String, dynamic>? mediaSource,
@@ -184,6 +196,13 @@ Future<void> playDetailFromChapter(
     manager: manager,
     destination: Destinations.videoPlayer,
     startPlayback: (launchSession) async {
+      await playFittingVersion(
+        viewModel,
+        item,
+        mediaSourceId: mediaSourceId,
+        startPosition: startPosition,
+      );
+      if (!context.mounted) return false;
       final forceTranscode = await shouldForceTranscodeForDolbyVisionQueue(
         context,
         [item],
@@ -307,6 +326,96 @@ List<AggregatedItem> queueWithAdditionalParts(
   }
   return (index, position);
 }
+
+typedef TrackPicks = ({int? audio, int? subtitle});
+
+/// On a PC, throws [PlayOtherVersionException] when [item] should play from
+/// another library's copy: the version the page is on, or, when Auto would
+/// play 4K on a smaller monitor, the copy that fits it.
+Future<void> playFittingVersion(
+  ItemDetailViewModel viewModel,
+  AggregatedItem item, {
+  required String? mediaSourceId,
+  required Duration startPosition,
+  List<AggregatedItem>? playQueue,
+  int startIndex = 0,
+  TrackPicks Function(PlayVersion version)? tracksOf,
+}) async {
+  if (!PlatformDetection.isPc ||
+      !const {'Movie', 'Episode', 'Video'}.contains(item.type)) {
+    return;
+  }
+  final isPageItem = item.id == viewModel.item?.id;
+  var sourceId = mediaSourceId;
+  bool owned() => item.mediaSources.any((s) => s['Id'] == sourceId);
+  if (isPageItem && PcAutoVersion.avoids4k) {
+    await viewModel.otherCopiesLookup.timeout(
+      _versionLookupPatience,
+      onTimeout: () {},
+    );
+    sourceId = viewModel.pcSourceId(sourceId);
+  }
+
+  PlayVersion? version;
+  final copy = isPageItem ? viewModel.crossCopyForSource(sourceId) : null;
+  if (copy != null) {
+    version = PlayVersion(
+      item: copy.episode,
+      source: viewModel.crossSource(sourceId)!,
+      season: copy.episodes,
+    );
+  } else if (sourceId != mediaSourceId && owned()) {
+    version = PlayVersion(
+      item: item,
+      source: selectedMediaSourceForItem(item, sourceId)!,
+    );
+  } else if (_isPickedVersion(viewModel, sourceId) && owned()) {
+    return;
+  } else {
+    final source = selectedMediaSourceForItem(item, sourceId);
+    if ((source != null && !PcAutoVersion.is4k(source)) ||
+        !PcAutoVersion.avoids4k) {
+      return;
+    }
+    final lookup = await PlayVersionFinder(_clientOf(item))
+        .find(item)
+        .timeout(
+          _versionLookupPatience,
+          onTimeout: () => (versions: const <PlayVersion>[], summary: ''),
+        );
+    version = lookup.versions.where((v) => v.isHd).firstOrNull;
+  }
+  if (version == null) return;
+  // The lookup asks for little, so the copy's chapters come with the full item.
+  var target = version.item;
+  try {
+    target = AggregatedItem(
+      id: target.id,
+      serverId: target.serverId,
+      rawData: await _clientOf(
+        item,
+      ).itemsApi.getItem(target.id).timeout(_versionLookupPatience),
+    );
+  } catch (_) {}
+  final tracks = tracksOf?.call(version);
+  throw PlayOtherVersionException(
+    queue: version.followedBy(playQueue ?? [item], startIndex, target),
+    startIndex: startIndex,
+    startPosition: startPosition,
+    mediaSourceId: version.sourceId,
+    audioStreamIndex: tracks?.audio,
+    subtitleStreamIndex: tracks?.subtitle,
+  );
+}
+
+/// How long a start waits to hear of a title's other copies.
+const _versionLookupPatience = Duration(seconds: 4);
+
+MediaServerClient _clientOf(AggregatedItem item) =>
+    GetIt.instance<MediaServerClientFactory>().getClientIfExists(
+      item.serverId,
+    ) ??
+    GetIt.instance<MediaServerClient>();
 
 /// Whether Android TV playback of [queue] must stream a Dolby Vision
 /// transcode instead of direct playing the original. A 4K title this device

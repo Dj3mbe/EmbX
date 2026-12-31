@@ -3,7 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:embx/data/services/app_update_service.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/ui/widgets/app_update_banner.dart';
+import 'package:embx/preference/preference_constants.dart';
+import 'package:embx/ui/navigation/destinations.dart';
+import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/ui/widgets/status_banner_pill.dart';
+import 'package:embx/util/platform_detection.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   Widget wrap(Future<DesktopUpdateInfo?> Function() check) {
@@ -50,4 +55,53 @@ void main() {
 
     expect(find.byType(StatusBannerPill), findsNothing);
   });
+
+  testWidgets("waits for Home on Windows, where it's a card", (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    PlatformDetection.setTvMode(true);
+    addTearDown(() {
+      PlatformDetection.setTvMode(false);
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    });
+    GoRoute page(String path) => GoRoute(
+      path: path,
+      builder: (_, _) => Focus(
+        autofocus: true,
+        child: SizedBox(key: ValueKey(path)),
+      ),
+    );
+    final router = GoRouter(
+      initialLocation: '/startup',
+      routes: [page('/startup'), page(Destinations.home), page('/item')],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+        builder: (_, child) => Stack(
+          children: [
+            child!,
+            AppUpdateBanner(checkForUpdate: () async => update, router: router),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(EmbxPickerCard), findsNothing);
+
+    router.go(Destinations.home);
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.byType(EmbxPickerCard), findsOneWidget);
+    expect(find.textContaining('2.3.3'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.byType(EmbxPickerCard), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EmbxPickerCard), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

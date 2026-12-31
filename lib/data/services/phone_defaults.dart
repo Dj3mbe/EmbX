@@ -3,8 +3,8 @@ import '../../preference/home_rows.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 
-/// Puts phones on the TV's colours and Home, once, wherever the viewer never
-/// chose their own.
+/// Puts phones, and Windows installs from before it took the defaults, on the
+/// TV's colours and Home, once, wherever the viewer never chose their own.
 abstract final class PhoneDefaults {
   /// The settings that give the app its colours. One saved value means the
   /// viewer has been there, and their phone stays as it is.
@@ -18,9 +18,12 @@ abstract final class PhoneDefaults {
     UserPreferences.oledMode,
   ];
 
+  static bool get _applies =>
+      PlatformDetection.useMobileUi || PlatformDetection.isPc;
+
   /// Runs before the first frame, so the colours never change on screen.
   static Future<void> prepareColors(UserPreferences prefs) async {
-    if (!PlatformDetection.useMobileUi ||
+    if (!_applies ||
         prefs.containsPreference(UserPreferences.phoneTvColors)) {
       return;
     }
@@ -31,7 +34,7 @@ abstract final class PhoneDefaults {
 
   /// Runs for each account the first time its Home opens.
   static Future<void> prepareHome(UserPreferences prefs) async {
-    if (!PlatformDetection.useMobileUi ||
+    if (!_applies ||
         prefs.get(UserPreferences.phoneTvHomeChecked)) {
       return;
     }

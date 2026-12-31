@@ -7,6 +7,7 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
+import '../../util/tv_ui_scale.dart';
 import '../../util/overlay_color_palette.dart';
 import 'bottom_nav/bottom_nav_controller.dart';
 import 'bottom_nav/bottom_navbar.dart';
@@ -14,6 +15,7 @@ import 'bottom_nav/home_top_bar.dart';
 import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
 import 'nav_styles/nav_button_style.dart';
+import 'settings/embx_settings_style.dart';
 import 'top_toolbar.dart';
 
 import 'dart:async';
@@ -31,6 +33,10 @@ class NavigationLayout extends StatefulWidget {
   /// Keep the top toolbar fixed instead of letting it translate away as the
   /// content scrolls. No effect off-TV, where the toolbar is already fixed.
   final bool pinTopToolbar;
+
+  /// Whether the top bar shades what's behind and just under it. A page that
+  /// keeps clear of the bar does without.
+  final bool topShade;
 
   /// The crown and the avatar over a page other than Home, with a phone's
   /// bottom bar.
@@ -161,6 +167,7 @@ class NavigationLayout extends StatefulWidget {
     this.showBackButton = false,
     this.showNavigationChrome = true,
     this.pinTopToolbar = false,
+    this.topShade = true,
     this.showsPhoneTopBar = false,
   });
 
@@ -437,6 +444,11 @@ class _NavigationLayoutState extends State<NavigationLayout>
     );
   }
 
+  /// A page opened from another one in a window on Windows, where a mouse
+  /// needs a way back.
+  bool get _isPcSubpage =>
+      PlatformDetection.isPc && (ModalRoute.of(context)?.canPop ?? false);
+
   /// Scrolls away with the page, as the TV's top bar does, unless the page
   /// pins it.
   Widget _buildHomeTopBar() {
@@ -464,7 +476,10 @@ class _NavigationLayoutState extends State<NavigationLayout>
   }
 
   Widget _buildToolbar() {
-    final translateWithScroll = PlatformDetection.isTV && !widget.pinTopToolbar;
+    final translateWithScroll =
+        PlatformDetection.isTV &&
+        !PlatformDetection.isPc &&
+        !widget.pinTopToolbar;
     final content = _content;
     final toolbar = ListenableBuilder(
       listenable: NavigationLayout.trailerChromeListenable,
@@ -485,8 +500,9 @@ class _NavigationLayoutState extends State<NavigationLayout>
         excluding: !widget.showNavigationChrome,
         child: TopToolbar(
           activeRoute: widget.activeRoute,
-          showBackButton: widget.showBackButton,
+          showBackButton: widget.showBackButton || _isPcSubpage,
           contentFocusNode: _contentFocusNode,
+          shade: widget.topShade,
         ),
       ),
     );
@@ -548,11 +564,11 @@ class _NavigationLayoutState extends State<NavigationLayout>
                   child: toolbar,
                 ),
               if (widget.showBackButton &&
-                  !PlatformDetection.isTV &&
+                  (!PlatformDetection.isTV || PlatformDetection.isPc) &&
                   !widget.showNavigationChrome)
                 Positioned(
-                  top: 16,
-                  left: 16,
+                  top: PlatformDetection.isPc ? pcBackTop : 16,
+                  left: PlatformDetection.isPc ? pcPageSide : 16,
                   child: SafeArea(child: _buildFloatingBackButton()),
                 ),
             ],
@@ -640,6 +656,12 @@ class _NavigationLayoutState extends State<NavigationLayout>
     );
     final opacity = _prefs.get(UserPreferences.navbarOpacity) / 100.0;
     final solid = overlayColor.withValues(alpha: opacity);
+    if (PlatformDetection.isPc) {
+      return EmbxPcBack(
+        rest: AppColorScheme.navFill(solid),
+        onPressed: () => context.popOrHome(),
+      );
+    }
 
     final button = Container(
       width: 40,

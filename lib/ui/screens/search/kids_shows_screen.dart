@@ -10,6 +10,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/destinations.dart';
 import '../../widgets/embx_spinner.dart';
 import '../../widgets/focus/focus_theme.dart';
@@ -18,6 +20,7 @@ import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/kids/kids_pieces.dart';
 import '../../widgets/nav_styles/nav_back_guard.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../widgets/pc_scrollbar.dart';
 
 /// My Shows or My Movies in Kids Mode: everything the child may watch as a big
 /// round picture, most watched first, since a young child knows the characters
@@ -42,6 +45,7 @@ class KidsShowsScreen extends StatefulWidget {
 class _KidsShowsScreenState extends State<KidsShowsScreen> {
   final _client = GetIt.instance<MediaServerClient>();
   final _prefs = GetIt.instance<UserPreferences>();
+  final _scroll = WheelScrollController();
   final _firstShow = FocusNode(debugLabel: 'kids_first_show');
   final _firstKey = FocusNode(debugLabel: 'kids_first_key');
   final _spellPill = FocusNode(debugLabel: 'kids_spell_it');
@@ -62,6 +66,7 @@ class _KidsShowsScreenState extends State<KidsShowsScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _firstShow.dispose();
     _firstKey.dispose();
     _spellPill.dispose();
@@ -145,7 +150,7 @@ class _KidsShowsScreenState extends State<KidsShowsScreen> {
           ] else
             _faceGrid(matches, size, hPad, tv),
         ];
-        Widget body = CustomScrollView(slivers: faces);
+        Widget body = _scrolling(faces);
         if (_spelling) {
           Widget pad({double? fitHeight}) => _LetterPad(
             typed: _typed,
@@ -167,19 +172,17 @@ class _KidsShowsScreenState extends State<KidsShowsScreen> {
                         child: pad(fitHeight: constraints.maxHeight - 56),
                       ),
                     ),
-                    Expanded(child: CustomScrollView(slivers: faces)),
+                    Expanded(child: _scrolling(faces)),
                   ],
                 );
               }
-              return CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 0),
-                    sliver: SliverToBoxAdapter(child: pad()),
-                  ),
-                  ...faces,
-                ],
-              );
+              return _scrolling([
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 0),
+                  sliver: SliverToBoxAdapter(child: pad()),
+                ),
+                ...faces,
+              ]);
             },
           );
         }
@@ -189,6 +192,16 @@ class _KidsShowsScreenState extends State<KidsShowsScreen> {
       },
     );
   }
+
+  Widget _scrolling(List<Widget> slivers) => PcScrollbar.wrap(
+    context,
+    controller: _scroll,
+    top: 4,
+    page: CustomScrollView(
+      controller: PlatformDetection.isPc ? _scroll : null,
+      slivers: slivers,
+    ),
+  );
 
   Widget _faceGrid(
     List<AggregatedItem> shows,
@@ -235,7 +248,7 @@ class _KidsPage extends StatelessWidget {
     this.header,
   });
 
-  static double get sidePadding => PlatformDetection.isTV ? 48.0 : 16.0;
+  static double get sidePadding => PlatformDetection.isTV ? pageSide(48) : 16.0;
 
   static Widget empty(String text) => Center(
     child: Text(

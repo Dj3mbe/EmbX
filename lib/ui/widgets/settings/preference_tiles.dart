@@ -13,6 +13,7 @@ import '../../../util/focus/input_mode_tracker.dart';
 import '../adaptive/adaptive_icons.dart';
 import '../adaptive/sf_symbol.dart';
 import '../overlay_sheet.dart';
+import '../pc_pointed.dart';
 import 'embx_settings_style.dart';
 import 'multi_select_dialog.dart';
 import 'preference_binding.dart';
@@ -284,7 +285,8 @@ void ensureSettingsTileVisible(
 }) {
   // Only a D-pad or keyboard scrolls here. On touch, autofocus fires again
   // whenever a lazy list rebuilds the tile and would pull the list back to it.
-  if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+  if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional ||
+      (PlatformDetection.isPc && InputModeTracker.pointerInUse)) {
     return;
   }
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1621,9 +1623,14 @@ class _TvFocusHighlightState extends State<TvFocusHighlight> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // Gate the tile highlight to keyboard/D-pad
-    final focusVisible = InputModeTracker.showFocusVisuals(context, _focused);
+  Widget build(BuildContext context) =>
+      PcPointed.wrap(_focused, _build, enabled: widget.enabled);
+
+  Widget _build(bool lit) {
+    // Gate the tile highlight to keyboard/D-pad, or the mouse on a PC
+    final focusVisible = PlatformDetection.isPc
+        ? lit
+        : InputModeTracker.showFocusVisuals(context, _focused);
     final highlighted = focusVisible && settingsTileInvertsOnFocus;
     return Focus(
       focusNode: _effectiveFocusNode,

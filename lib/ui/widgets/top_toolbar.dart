@@ -24,6 +24,7 @@ import '../../util/clock_format.dart';
 import '../../util/live_tv_library.dart';
 import '../../util/overlay_color_palette.dart';
 import '../../util/platform_detection.dart';
+import '../../util/tv_ui_scale.dart';
 import '../../util/user_image_url.dart';
 import '../navigation/destinations.dart';
 import '../navigation/library_route.dart';
@@ -37,6 +38,8 @@ import 'nav_styles/nav_back_guard.dart';
 import 'nav_styles/nav_button_style.dart';
 import 'overlay_sheet.dart';
 import 'navigation_layout.dart';
+import 'pc_pointed.dart';
+import 'settings/embx_settings_style.dart';
 import 'settings/settings_panel.dart';
 import '../screens/downloads/downloads_panel.dart';
 import '../screens/settings/settings_side_panel.dart';
@@ -76,6 +79,9 @@ class TopToolbar extends StatefulWidget {
   final bool showBackButton;
   final FocusNode? contentFocusNode;
 
+  /// The dark fade from the top of the window to just under the bar.
+  final bool shade;
+
   /// True while focus is inside the toolbar or its Atlas panel, so screens can
   /// avoid stealing its d-pad keys. Mirrors [LeftSidebar.isFocusedNotifier].
   static final ValueNotifier<bool> isFocusedNotifier = ValueNotifier<bool>(
@@ -87,6 +93,7 @@ class TopToolbar extends StatefulWidget {
     this.activeRoute,
     this.showBackButton = false,
     this.contentFocusNode,
+    this.shade = true,
   });
 
   /// Height of the toolbar for the current platform.
@@ -780,7 +787,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   bool get _showAvatar =>
       !PlatformDetection.useMobileUi || _isActive(Destinations.home);
 
-  bool get _showBackArrow => widget.showBackButton && !PlatformDetection.isTV;
+  bool get _showBackArrow =>
+      widget.showBackButton &&
+      (!PlatformDetection.isTV || PlatformDetection.isPc);
 
   TopNavbarStyle get _style =>
       NavigationLayout.sanitizeNavbarPosition(
@@ -972,8 +981,14 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   /// Tabline's start: the crown and search, in one pill.
   Widget _buildTablineStart() {
     final l10n = AppLocalizations.of(context);
+    void search() {
+      if (_isActive(Destinations.search)) return;
+      context.navigateTopLevel(Destinations.search);
+    }
+
     return _TablinePill(
       highlightOnFocus: true,
+      onPressed: search,
       builder: (context, lit) => NavButtonStyle(
         style: TopNavbarStyle.classic,
         child: Row(
@@ -991,10 +1006,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 key: const ValueKey('toolbar_search'),
                 icon: Icons.search_rounded,
                 tooltip: l10n.search,
-                onPressed: () {
-                  if (_isActive(Destinations.search)) return;
-                  context.navigateTopLevel(Destinations.search);
-                },
+                onPressed: search,
               ),
             ),
           ],
@@ -1009,6 +1021,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     if (!clock && !_showAvatar) return const SizedBox.shrink();
     return _TablinePill(
       highlightOnFocus: true,
+      onPressed: _showAvatar ? _showUserMenu : null,
       builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1103,7 +1116,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
     final hPad = isTV
-        ? _kOverscanH
+        ? pageSide(_kOverscanH)
         : isMobile
         ? 12.0
         : 32.0;
@@ -1251,6 +1264,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       case TopNavbarStyle.classic:
         return scoped;
       case TopNavbarStyle.tabline:
+        if (!widget.shade) return scoped;
         final top = MediaQuery.paddingOf(context).top;
         return Stack(
           clipBehavior: Clip.none,
@@ -1364,30 +1378,36 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           if (_showAvatar && avatar) _buildAvatar(),
           if (_showBackArrow) ...[
             if (_showAvatar && avatar) const SizedBox(width: 8),
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.popOrHome(),
-                child: onNavGlass(
-                  radius: 20,
-                  fallback: _solidSurfaceColor(),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _toolbarSurfaceColor(),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_back,
-                      size: 20,
-                      color: Colors.white.withValues(alpha: 0.9),
+            if (PlatformDetection.isPc)
+              EmbxPcBack(
+                rest: _toolbarSurfaceColor(),
+                onPressed: () => context.popOrHome(),
+              )
+            else
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.popOrHome(),
+                  child: onNavGlass(
+                    radius: 20,
+                    fallback: _solidSurfaceColor(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _toolbarSurfaceColor(),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_back,
+                        size: 20,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ],
       ),
@@ -1417,7 +1437,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         }
         return KeyEventResult.ignored;
       },
-      child: GestureDetector(
+      child: _clickable(GestureDetector(
         onTap: _showUserMenu,
         child: AnimatedScale(
           scale: avatarFocusVisible && zoomOnFocus ? 1.08 : 1.0,
@@ -1443,7 +1463,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1491,7 +1511,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         ((alwaysExpanded &&
                 (PlatformDetection.isTV || PlatformDetection.useMobileUi)) ||
             ((PlatformDetection.isAndroid || PlatformDetection.isAppleTV) &&
-                PlatformDetection.isTV));
+                PlatformDetection.isTV) ||
+            PlatformDetection.isPc);
 
     int order = 1;
     var navSlot = 0;
@@ -2131,6 +2152,15 @@ class _AndroidTvExpandableLibrariesButtonState
 
   @override
   Widget build(BuildContext context) {
+    if (!PlatformDetection.isPc) return _build(context);
+    return TapRegion(
+      groupId: this,
+      onTapOutside: (_) => _returnToPage(),
+      child: _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final libraries = widget.entries;
     return Focus(
       canRequestFocus: false,
@@ -2150,6 +2180,7 @@ class _AndroidTvExpandableLibrariesButtonState
             child: Align(
               alignment: Alignment.topLeft,
               child: _LibraryPanel(
+                tapGroup: PlatformDetection.isPc ? this : null,
                 heading: widget.heading,
                 children: [
                   for (final entry in libraries.indexed)
@@ -2193,6 +2224,7 @@ class _AndroidTvExpandableLibrariesButtonState
             alwaysExpanded: widget.alwaysExpanded,
             onMoveDown: _focusOpenLibrary,
             onFocused: () => _setExpanded(true),
+            onTap: PlatformDetection.isPc && _expanded ? _returnToPage : null,
             onPressed: () {
               if (_expanded && libraries.any((entry) => entry.isOpen)) {
                 _returnToPage();
@@ -2214,10 +2246,19 @@ class _LibraryPanel extends StatelessWidget {
 
   final String? heading;
 
-  const _LibraryPanel({this.heading, required this.children});
+  /// The tab this list belongs to, so a click in it isn't one outside.
+  final Object? tapGroup;
+
+  const _LibraryPanel({this.heading, required this.children, this.tapGroup});
 
   @override
   Widget build(BuildContext context) {
+    final group = tapGroup;
+    if (group == null) return _build();
+    return TapRegion(groupId: group, child: _build());
+  }
+
+  Widget _build() {
     return FocusTraversalGroup(
       child: Container(
         constraints: const BoxConstraints(minWidth: 220, maxWidth: 380),
@@ -2270,6 +2311,9 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
   final VoidCallback? onFocused;
   final VoidCallback onPressed;
 
+  /// What a click does when it isn't what a key does.
+  final VoidCallback? onTap;
+
   const _ToolbarLibrariesTriggerButton({
     super.key,
     required this.label,
@@ -2282,6 +2326,7 @@ class _ToolbarLibrariesTriggerButton extends StatefulWidget {
     this.onMoveDown,
     this.onFocused,
     required this.onPressed,
+    this.onTap,
   });
 
   @override
@@ -2325,8 +2370,11 @@ class _ToolbarLibrariesTriggerButtonState
       fgColor = active ? focusColor : base;
     }
 
-    final hoverEnabled = !isLeanback;
+    final hoverEnabled = !isLeanback || PlatformDetection.isPc;
     return MouseRegion(
+      cursor: PlatformDetection.isPc
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: hoverEnabled
           ? (_) {
               if (mounted && !_hovered) setState(() => _hovered = true);
@@ -2362,7 +2410,7 @@ class _ToolbarLibrariesTriggerButtonState
           return KeyEventResult.ignored;
         },
         child: GestureDetector(
-          onTap: widget.onPressed,
+          onTap: widget.onTap ?? widget.onPressed,
           child: NavButtonStyle.of(context) == TopNavbarStyle.tabline
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2464,11 +2512,16 @@ class _ToolbarLibraryLabelButtonState
   Widget build(BuildContext context) {
     final isLeanback = PlatformDetection.useLeanbackUi;
     final active = _focused || _hovered;
+    final pointed =
+        PlatformDetection.isPc &&
+        _hovered &&
+        InputModeTracker.pointerIsLive(context);
     final Color bgColor;
     final Color fgColor;
     if (isLeanback) {
-      bgColor = _focused ? AppColorScheme.accent : Colors.transparent;
-      fgColor = _focused
+      final lit = _focused || pointed;
+      bgColor = lit ? AppColorScheme.accent : Colors.transparent;
+      fgColor = lit
           ? readableOnFocusFill(AppColorScheme.accent)
           : Colors.white;
     } else {
@@ -2483,9 +2536,13 @@ class _ToolbarLibraryLabelButtonState
           : AppColorScheme.onSurface.withValues(alpha: 0.85);
     }
 
-    final hoverEnabled = !isLeanback;
-    final showFocus = InputModeTracker.showFocusVisuals(context, _focused);
+    final hoverEnabled = !isLeanback || PlatformDetection.isPc;
+    final showFocus =
+        InputModeTracker.showFocusVisuals(context, _focused) || pointed;
     return MouseRegion(
+      cursor: PlatformDetection.isPc
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: hoverEnabled
           ? (_) {
               if (mounted && !_hovered) setState(() => _hovered = true);
@@ -3060,12 +3117,19 @@ typedef _LibraryGroup = ({
 
 /// The rounded glass pill Tabline's start and end sit in.
 class _TablinePill extends StatefulWidget {
-  const _TablinePill({required this.builder, this.highlightOnFocus = false});
+  const _TablinePill({
+    required this.builder,
+    this.highlightOnFocus = false,
+    this.onPressed,
+  });
 
   final Widget Function(BuildContext context, bool lit) builder;
 
   /// Outlines the whole pill in the accent while anything inside it has focus.
   final bool highlightOnFocus;
+
+  /// What a click anywhere on the pill does in a window on Windows.
+  final VoidCallback? onPressed;
 
   @override
   State<_TablinePill> createState() => _TablinePillState();
@@ -3076,9 +3140,22 @@ class _TablinePillState extends State<_TablinePill> {
 
   @override
   Widget build(BuildContext context) {
-    final lit =
-        widget.highlightOnFocus &&
-        InputModeTracker.showFocusVisuals(context, _focused);
+    final onPressed = widget.onPressed;
+    return PcPointed.wrap(
+      widget.highlightOnFocus &&
+          InputModeTracker.showFocusVisuals(context, _focused),
+      (lit) => PlatformDetection.isPc
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPressed,
+              child: _pill(context, lit),
+            )
+          : _pill(context, lit),
+      enabled: onPressed != null,
+    );
+  }
+
+  Widget _pill(BuildContext context, bool lit) {
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -3159,7 +3236,7 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
           }
           return KeyEventResult.ignored;
         },
-        child: GestureDetector(
+        child: _clickable(GestureDetector(
           onTap: widget.onPressed,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
@@ -3176,9 +3253,14 @@ class _TablineIconButtonState extends State<_TablineIconButton> {
               color: Colors.white,
             ),
           ),
-        ),
+        )),
       ),
     );
   }
 }
+
+/// Shows the hand over [child] in a window on Windows.
+Widget _clickable(Widget child) => PlatformDetection.isPc
+    ? MouseRegion(cursor: SystemMouseCursors.click, child: child)
+    : child;
 

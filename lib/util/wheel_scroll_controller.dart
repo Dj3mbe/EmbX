@@ -10,10 +10,24 @@ import 'scroll_sensitivity_binding.dart';
 /// there in one frame. Every other platform keeps Flutter's own scroll
 /// position.
 class WheelScrollController extends ScrollController {
+  WheelScrollController({
+    this.landing,
+    this.stays,
+    super.initialScrollOffset,
+    super.keepScrollOffset,
+  });
+
+  /// Where a notch that would go from [from] to [to] stops instead, for a list
+  /// that only rests at certain places.
+  final double Function(double from, double to)? landing;
+
+  /// Whether the page keeps its place for now, whatever takes the focus.
+  final bool Function()? stays;
+
   /// Where a running glide will stop, or null when there isn't one.
   double? get glideTarget {
     final position = positions.singleOrNull;
-    return position is _WheelScrollPosition ? position._glide?.target : null;
+    return position is WheelScrollPosition ? position._glide?.target : null;
   }
 
   @override
@@ -22,20 +36,40 @@ class WheelScrollController extends ScrollController {
     ScrollContext context,
     ScrollPosition? oldPosition,
   ) => PlatformDetection.isDesktop
-      ? _WheelScrollPosition(
+      ? WheelScrollPosition(
           physics: physics,
           context: context,
           oldPosition: oldPosition,
+          landing: landing,
+          stays: stays,
         )
       : super.createScrollPosition(physics, context, oldPosition);
 }
 
-class _WheelScrollPosition extends ScrollPositionWithSingleContext {
-  _WheelScrollPosition({
+/// The position behind [WheelScrollController], for a page whose own
+/// controller needs the same glide.
+class WheelScrollPosition extends ScrollPositionWithSingleContext {
+  WheelScrollPosition({
     required super.physics,
     required super.context,
     super.oldPosition,
+    this.landing,
+    this.stays,
   });
+
+  final double Function(double from, double to)? landing;
+  final bool Function()? stays;
+
+  // The wheel and a dragged bar don't come through here, only what follows
+  // the focus.
+  @override
+  Future<void> animateTo(
+    double to, {
+    required Duration duration,
+    required Curve curve,
+  }) => stays?.call() ?? false
+      ? Future<void>.value()
+      : super.animateTo(to, duration: duration, curve: curve);
 
   /// Trackpoints and high resolution wheels also report as a mouse, in steps
   /// smaller than this. They're already smooth, so a glide would only add lag.
@@ -70,10 +104,9 @@ class _WheelScrollPosition extends ScrollPositionWithSingleContext {
     // the sideways part of a diagonal scroll.
     final adds =
         glide != null && (small || (glide.target - pixels) * delta > 0);
-    final target = ((adds ? glide.target : pixels) + delta).clamp(
-      minScrollExtent,
-      maxScrollExtent,
-    );
+    final from = adds ? glide.target : pixels;
+    final to = (from + delta).clamp(minScrollExtent, maxScrollExtent);
+    final target = small ? to : landing?.call(from, to) ?? to;
     if (glide != null) {
       // A new activity would restart the ticker, which holds still for its
       // first frame, so a fast spin would stutter.

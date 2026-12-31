@@ -2921,6 +2921,13 @@ class UserPreferences extends ChangeNotifier {
     values: AutoHdrSwitchingBehavior.values,
   );
 
+  /// Windows only. The viewer's word that the screen can't show HDR, which
+  /// beats what Windows says about it.
+  static final pcScreenIsSdr = Preference(
+    key: 'pc_screen_is_sdr',
+    defaultValue: false,
+  );
+
   /// Windows only. A native window that fails to start falls back to the
   /// texture by itself.
   static final videoRenderer = EnumPreference(
@@ -3144,7 +3151,10 @@ class UserPreferences extends ChangeNotifier {
 
   static final audioPassthroughMode = EnumPreference(
     key: 'pref_audio_passthrough_mode',
-    defaultValue: AudioPassthroughMode.auto,
+    // Nothing on Windows says what the receiver takes, so it's a choice there.
+    defaultValue: PlatformDetection.isWindows
+        ? AudioPassthroughMode.disabled
+        : AudioPassthroughMode.auto,
     values: AudioPassthroughMode.values,
   );
 

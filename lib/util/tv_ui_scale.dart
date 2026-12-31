@@ -14,7 +14,11 @@
 /// itself through UnscaledPlatformView rather than being sized from here.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import 'platform_detection.dart';
 
 /// The canvas width every TV normalizes to. A 1080p panel lands on 1150x647
 /// at an effective density of about 1.67, which is what the ten foot layouts
@@ -45,6 +49,29 @@ Size tvUiLogicalSize(Size realSize) {
 bool tvUiScaleIsNegligible(double realWidth) =>
     (tvUiScaleFor(realWidth) - 1.0).abs() < 0.005;
 
+/// How much to magnify a window of [size] on Windows. Between a small window
+/// and a very wide one everything keeps its size, so a wider window shows more
+/// titles. The layouts don't fit under 1000 by 640, and past 1920 across they
+/// get too small to read.
+double pcUiScaleFor(Size size) {
+  if (size.isEmpty) return 1;
+  final fits = math.min(size.width / 1000, size.height / 640);
+  final wide = size.width / 1920;
+  return math.max(math.min(1.0, fits), math.min(wide, fits));
+}
+
+/// A page's room at its left and right edges: [tv], which keeps clear of the
+/// edges some TVs cut off, or the one narrower margin every page has in a
+/// window on Windows.
+double pageSide(double tv) => PlatformDetection.isPc ? pcPageSide : tv;
+
+const pcPageSide = 28.0;
+
+/// The back arrow of a page with no top bar in a window on Windows: how far
+/// down it sits, and how much of the page's top is kept for it.
+const pcBackTop = 16.0;
+const pcBackRoom = 66.0;
+
 /// Lays [child] out on the design canvas and scales it to fill the screen.
 class TvUiScale extends StatelessWidget {
   const TvUiScale({super.key, required this.child});
@@ -55,9 +82,12 @@ class TvUiScale extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final realSize = mq.size;
-    if (tvUiScaleIsNegligible(realSize.width)) return child;
-    final scale = tvUiScaleFor(realSize.width);
-    final logicalSize = tvUiLogicalSize(realSize);
+    // A window changes size as it's dragged, so it never drops the box around
+    // [child]: that would start the whole app over.
+    final pc = PlatformDetection.isPc;
+    if (!pc && tvUiScaleIsNegligible(realSize.width)) return child;
+    final scale = pc ? pcUiScaleFor(realSize) : tvUiScaleFor(realSize.width);
+    final logicalSize = pc ? realSize / scale : tvUiLogicalSize(realSize);
     EdgeInsets scaleInsets(EdgeInsets insets, {bool zeroTop = false}) =>
         EdgeInsets.fromLTRB(
           insets.left / scale,

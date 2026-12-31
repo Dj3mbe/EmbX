@@ -7,6 +7,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/app_distribution.dart';
 import '../../util/embx_build.dart';
+import '../../util/platform_detection.dart';
+import 'pc_updates.dart';
 
 enum DesktopUpdateCheckStatus {
   updateAvailable,
@@ -37,10 +39,14 @@ class DesktopUpdateInfo {
   final Uri downloadUri;
   final String releaseNotesUrl;
 
+  /// What the downloaded file has to hash to, when the release says.
+  final String? sha256;
+
   const DesktopUpdateInfo({
     required this.version,
     required this.downloadUri,
     required this.releaseNotesUrl,
+    this.sha256,
   });
 }
 
@@ -127,6 +133,8 @@ class AppUpdateService {
       }
     }
 
+    if (PlatformDetection.isPc) return _checkForPcUpdate();
+
     final now = DateTime.now().toUtc();
     final lastCheckMs = _store.getInt(_lastCheckMsKey);
     // Lab builds land every hour or two, so Lab asks on every launch.
@@ -177,6 +185,24 @@ class AppUpdateService {
         releaseNotesUrl: release.releaseNotesUrl,
       ),
     );
+  }
+
+  /// Asks on every launch, as the TV does, and again after Later.
+  Future<DesktopUpdateCheckResult> _checkForPcUpdate() async {
+    final update = await PcUpdates.latest();
+    if (update == null) {
+      return const DesktopUpdateCheckResult(
+        status: DesktopUpdateCheckStatus.checkFailed,
+      );
+    }
+    return _isNewerVersion(update.version, await _currentAppVersion())
+        ? DesktopUpdateCheckResult(
+            status: DesktopUpdateCheckStatus.updateAvailable,
+            update: update,
+          )
+        : const DesktopUpdateCheckResult(
+            status: DesktopUpdateCheckStatus.upToDate,
+          );
   }
 
   /// Whether a store installed this copy. Only the Android APK channel can end

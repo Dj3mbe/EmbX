@@ -9,6 +9,7 @@ import '../../../util/platform_detection.dart';
 import '../../navigation/destinations.dart';
 import '../focus/focusable_wrapper.dart';
 import '../offline_aware_image.dart';
+import '../pc_pointed.dart';
 import '../top_toolbar.dart';
 
 /// The room a Kids Mode screen leaves for the nav. A phone's top bar or
@@ -87,7 +88,9 @@ class _KidsFaceState extends State<KidsFace> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     final show = widget.show;
     final size = widget.size;
     void open() => context.push(Destinations.item(show.id));
@@ -99,7 +102,7 @@ class _KidsFaceState extends State<KidsFace> {
           // The theme's thin focus line gets lost against the colored rings,
           // so the focused face also turns its ring white and grows.
           AnimatedScale(
-            scale: _focused ? 1.1 : 1,
+            scale: lit ? 1.1 : 1,
             duration: const Duration(milliseconds: 150),
             child: FocusableWrapper(
               focusNode: widget.focusNode,
@@ -116,8 +119,8 @@ class _KidsFaceState extends State<KidsFace> {
                 show,
                 widget.imageApi,
                 size,
-                _focused ? Colors.white : widget.ring,
-                _focused ? 7 : 5,
+                lit ? Colors.white : widget.ring,
+                lit ? 7 : 5,
                 widget.placeholder,
               ),
             ),

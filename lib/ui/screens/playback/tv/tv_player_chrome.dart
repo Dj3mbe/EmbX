@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
+import '../../../widgets/pc_pointed.dart';
+
 /// The TV player's look, after BK's (Silo's TvPlayerChrome): smoked panels
 /// over the picture, Paper for whatever has focus with Ink content on it,
 /// the theme accent as the focus outline, never a scale.
@@ -194,6 +196,8 @@ class TvTransportButton extends StatefulWidget {
     this.primary = false,
     this.isOpen = false,
     this.enabled = true,
+    this.restsLit = false,
+    this.onPointed,
   });
 
   final FocusNode focusNode;
@@ -207,6 +211,13 @@ class TvTransportButton extends StatefulWidget {
   final bool primary;
   final bool isOpen;
   final bool enabled;
+
+  /// Drawn as focused while neither focus nor the mouse is on it, for the
+  /// button that Space presses in a window on Windows.
+  final bool restsLit;
+
+  /// Told when the mouse comes over the button on Windows, and when it goes.
+  final ValueChanged<bool>? onPointed;
 
   @override
   State<TvTransportButton> createState() => _TvTransportButtonState();
@@ -253,8 +264,14 @@ class _TvTransportButtonState extends State<TvTransportButton> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final focused = widget.focusNode.hasFocus;
+  Widget build(BuildContext context) => PcPointed.wrap(
+    widget.focusNode.hasFocus,
+    (lit) => _build(lit || widget.restsLit),
+    enabled: widget.enabled,
+    onPointed: widget.onPointed,
+  );
+
+  Widget _build(bool focused) {
     final fill = focused
         ? TvPlayerChrome.paper
         : widget.isOpen
@@ -374,6 +391,8 @@ class TvTimelineBar extends StatelessWidget {
     required this.scrubbing,
     this.seekRate = 0,
     this.rainbow = false,
+    this.byMouse = false,
+    this.pointedAt,
   });
 
   final double played;
@@ -387,6 +406,13 @@ class TvTimelineBar extends StatelessWidget {
   final int seekRate;
 
   final bool rainbow;
+
+  /// Whether a mouse works the bar, in a window on Windows: its puck always
+  /// shows, since there is no focus to show it.
+  final bool byMouse;
+
+  /// Where the mouse is along the bar, marked with a thin line.
+  final double? pointedAt;
 
   /// The shortest stretch between two chapter gaps that still reads as a bar.
   /// The same at every height, so gaps don't go when the bar takes focus.
@@ -406,9 +432,9 @@ class TvTimelineBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trackHeight = scrubbing ? 8.4 : (focused ? 6.0 : 4.8);
+    final trackHeight = scrubbing ? 8.4 : (focused || byMouse ? 6.0 : 4.8);
     final puck = focused || scrubbing ? 25.0 : 18.0;
-    final trackAlpha = scrubbing ? 0.45 : (focused ? 0.32 : 0.22);
+    final trackAlpha = scrubbing ? 0.45 : (focused || byMouse ? 0.32 : 0.22);
     return SizedBox(
       height: TvPlayerChrome.timelineHeight,
       child: LayoutBuilder(
@@ -441,7 +467,16 @@ class TvTimelineBar extends StatelessWidget {
                   ),
                 ),
               ),
-              if (focused || scrubbing)
+              if (pointedAt case final at?)
+                Positioned(
+                  left: width * at - 0.75,
+                  child: Container(
+                    width: 1.5,
+                    height: 20,
+                    color: TvPlayerChrome.paper,
+                  ),
+                ),
+              if (focused || scrubbing || byMouse)
                 Positioned(
                   left: (x - puck / 2).clamp(-puck / 2, width - puck / 2),
                   child: Container(

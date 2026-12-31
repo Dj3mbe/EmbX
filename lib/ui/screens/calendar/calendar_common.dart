@@ -12,6 +12,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/date_format_util.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/tv_ui_scale.dart';
 import '../../navigation/destinations.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/embx_spinner.dart';
@@ -52,8 +53,8 @@ EdgeInsets calendarChromeInsets(BuildContext context) {
   }
   return EdgeInsets.only(
     top: top + (PlatformDetection.isTV ? 95 : 80),
-    left: 48,
-    right: 48,
+    left: pageSide(48),
+    right: pageSide(48),
   );
 }
 

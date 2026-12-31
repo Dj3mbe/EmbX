@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:embx/preference/user_preferences.dart';
+import 'package:embx/util/focus/input_mode_tracker.dart';
 import 'package:embx/util/platform_detection.dart';
 
 /// The Focus Border Color the user picked. Theme Default follows the theme.
@@ -17,8 +18,12 @@ mixin FocusStateMixin<T extends StatefulWidget> on State<T> {
   bool get focused => _focused;
   bool get hovered => _hovered;
   /// A pointer left resting on a TV screen isn't focus.
-  bool get showFocusBorder =>
-      _focused || (_hovered && !PlatformDetection.isTV);
+  bool get showFocusBorder {
+    if (PlatformDetection.isPc && InputModeTracker.pointerIsLive(context)) {
+      return _hovered;
+    }
+    return _focused || (_hovered && !PlatformDetection.isTV);
+  }
   
   Color get focusColor => userFocusColor();
 

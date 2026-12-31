@@ -2,12 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import 'package:embx_design/embx_design.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/services/app_update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../util/platform_detection.dart';
+import '../navigation/app_router.dart';
+import '../navigation/destinations.dart';
+import 'embx_whats_new.dart';
+import 'pc_update_dialog.dart';
 import 'status_banner_pill.dart';
 
 /// Floating glass pill announcing a newer GitHub release. Mirrors the offline
@@ -18,7 +23,10 @@ class AppUpdateBanner extends StatefulWidget {
   /// [AppUpdateService]'s cooldown-respecting check.
   final Future<DesktopUpdateInfo?> Function()? checkForUpdate;
 
-  const AppUpdateBanner({super.key, this.checkForUpdate});
+  /// Stands in for the app's own router in tests.
+  final GoRouter? router;
+
+  const AppUpdateBanner({super.key, this.checkForUpdate, this.router});
 
   @override
   State<AppUpdateBanner> createState() => _AppUpdateBannerState();
@@ -51,6 +59,9 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    if (PlatformDetection.isPc) {
+      _router.routerDelegate.addListener(_onPcPage);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_check());
     });
@@ -58,6 +69,9 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
 
   @override
   void dispose() {
+    if (PlatformDetection.isPc) {
+      _router.routerDelegate.removeListener(_onPcPage);
+    }
     _autoDismissTimer?.cancel();
     _entranceCurve.dispose();
     _entrance.dispose();
@@ -71,10 +85,50 @@ class _AppUpdateBannerState extends State<AppUpdateBanner>
           GetIt.instance<AppUpdateService>().checkForUpdateIfDue;
       final update = await check();
       if (!mounted || update == null) return;
+      if (PlatformDetection.isPc) {
+        await _offerPcUpdate(update);
+        return;
+      }
       setState(() => _update = update);
       _entrance.forward();
       _autoDismissTimer = Timer(_autoDismissDuration, _dismiss);
     } catch (_) {}
+  }
+
+  /// A window on Windows gets the card a TV's updater asks with, in the app's
+  /// navigator, which this banner is outside of. The pages before Home replace
+  /// each other and would take the card with them, so it waits for Home. Never
+  /// over a video.
+  Future<void> _offerPcUpdate(DesktopUpdateInfo update) async {
+    _onPcPage();
+    while (!_canOfferPcUpdate) {
+      final moved = _pcPageMoved = Completer<void>();
+      await moved.future;
+      if (!mounted) return;
+    }
+    // Home is named before it's drawn, while the page it replaces is still up.
+    await WidgetsBinding.instance.endOfFrame;
+    await EmbxWhatsNew.homeHasFocus();
+    if (!mounted) return;
+    if (!_canOfferPcUpdate) return _offerPcUpdate(update);
+    final page = _router.routerDelegate.navigatorKey.currentContext;
+    if (page == null || !page.mounted) return;
+    await showPcUpdate(page, update);
+  }
+
+  bool _reachedHome = false;
+  Completer<void>? _pcPageMoved;
+
+  GoRouter get _router => widget.router ?? appRouter;
+  String get _path => _router.routerDelegate.currentConfiguration.uri.path;
+
+  bool get _canOfferPcUpdate => _reachedHome && !_path.startsWith('/player/');
+
+  void _onPcPage() {
+    if (_path == Destinations.home) _reachedHome = true;
+    final moved = _pcPageMoved;
+    _pcPageMoved = null;
+    moved?.complete();
   }
 
   Future<void> _dismiss() async {

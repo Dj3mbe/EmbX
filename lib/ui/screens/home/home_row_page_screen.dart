@@ -14,8 +14,10 @@ import '../../../data/services/user_data_sync.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/artwork_request_size.dart';
+import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/tv_ui_scale.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/destinations.dart';
 import '../../util/error_message.dart';
 import '../../widgets/embx_spinner.dart';
@@ -25,6 +27,8 @@ import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../widgets/pc_scrollbar.dart';
+import '../../widgets/top_toolbar.dart';
 import '../detail/detail_layout_metrics.dart';
 import '../detail/item_detail_screen.dart' show filmographyLabels;
 import '../detail/phone/phone_detail_parts.dart';
@@ -48,6 +52,9 @@ typedef _Grid = ({int columns, double side, double gap, double rowGap});
 class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
   final _prefs = GetIt.instance<UserPreferences>();
   final _first = FocusNode(debugLabel: 'row_page_first');
+
+  /// Only a window on Windows uses it, for its scrollbar and wheel.
+  final _scroll = WheelScrollController();
   List<AggregatedItem>? _titles;
   Object? _error;
 
@@ -69,6 +76,7 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
     CleanPoster.instance.removeListener(_onPosters);
     userDataSync.removeListener(_onUserData);
     _first.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -123,7 +131,8 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
     return Scaffold(
       backgroundColor: AppColorScheme.background,
       body: NavigationLayout(
-        showNavigationChrome: false,
+        showNavigationChrome: PlatformDetection.isPc,
+        pinTopToolbar: PlatformDetection.isPc,
         showBackButton:
             !PlatformDetection.isTV && !PlatformDetection.useMobileUi,
         // Only once the titles are in, since a slow server can take longer
@@ -137,16 +146,26 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
 
   // BK's measures, in px on a 1920 wide panel.
   Widget _tvPage(double width) {
+    final pc = PlatformDetection.isPc;
     final grid = (
-      columns: 6,
-      side: tvPx(80),
+      // A wider window shows more titles of the size a TV draws.
+      columns: pc
+          ? math.max(4, (width - pcPageSide * 2 + tvPx(40)) ~/ tvPx(300))
+          : 6,
+      side: pageSide(tvPx(80)),
       gap: tvPx(40),
       rowGap: tvPx(48),
     );
-    return CustomScrollView(
+    final page = CustomScrollView(
+      controller: pc ? _scroll : null,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(grid.side, tvPx(64), grid.side, tvPx(40)),
+          padding: EdgeInsets.fromLTRB(
+            grid.side,
+            pc ? TopToolbar.heightFor(context) + tvPx(20) : tvPx(64),
+            grid.side,
+            tvPx(40),
+          ),
           sliver: SliverToBoxAdapter(
             child: _heading(
               TextStyle(
@@ -161,6 +180,12 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
         ),
         _body(width, grid, bottom: tvPx(72)),
       ],
+    );
+    return PcScrollbar.wrap(
+      context,
+      controller: _scroll,
+      fades: true,
+      page: page,
     );
   }
 
@@ -281,14 +306,18 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
   }
 
   /// Keeps the focused row in the middle, so the next one is always built.
-  void _reveal(BuildContext card) => unawaited(
-    Scrollable.ensureVisible(
-      card,
-      alignment: 0.5,
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOutCubic,
-    ),
-  );
+  void _reveal(BuildContext card) {
+    // A clicked card is on screen already.
+    if (PlatformDetection.isPc && InputModeTracker.pointerInUse) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        card,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
 
   Widget _card(
     BuildContext context,

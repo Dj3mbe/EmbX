@@ -1,0 +1,141 @@
+name: Windows check
+
+# Installs a build on a clean Windows machine and uses it against
+# the made-up server. Builds and publishes nothing.
+on:
+  push:
+    branches: [windows]
+    paths: ['tool/windows/**', '.github/workflows/windows-check.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: subtitles
+            walk: subtitles
+            run: '53025292302'
+            file: windows-exe
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install EmbX
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tzutil /s "Eastern Standard Time"
+          gh run download ${{ matrix.run }} --name ${{ matrix.file }}
+          # A silent install opens EmbX, as an update does, so only the installer is waited for.
+          $setup = Start-Process .\EmbX-Windows-Setup.exe '/VERYSILENT', '/SUPPRESSMSGBOXES', '/LOG=install.log' -PassThru
+          if (-not $setup.WaitForExit(180000)) { Get-Content install.log -Tail 40; throw 'The installer did not finish' }
+          Start-Sleep 5
+          Get-Process EmbX | Format-List Name, StartTime
+          Stop-Process -Name EmbX -Force
+          if ('${{ matrix.next }}') {
+            Remove-Item EmbX-Windows-Setup.exe
+            gh run download ${{ matrix.next }} --name ${{ matrix.file }}
+          }
+          Get-Item "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe" | Format-List FullName, Length
+      - uses: actions/cache@v5
+        id: art
+        with:
+          path: art
+          key: art-sound-${{ hashFiles('tool/pictures/make_art.py', 'tool/pictures/titles.py', 'tool/pictures/clip.mkv') }}
+      - name: Give it speakers
+        shell: pwsh
+        run: |
+          choco search vb-cable --exact --detail | Select-Object -First 30
+          Start-Service AudioEndpointBuilder, Audiosrv
+          choco install vb-cable -y --no-progress | Select-Object -Last 8
+          # The driver only goes in quietly once its maker's certificate is trusted.
+          $cable = Get-ChildItem C:\ProgramData\chocolatey\lib\vb-cable -Recurse -Include *.sys, *.cat, VBCABLE_Setup_x64.exe
+          $cable | ForEach-Object { (Get-AuthenticodeSignature $_.FullName).SignerCertificate } | Where-Object { $_ } | Sort-Object Thumbprint -Unique | ForEach-Object {
+            Write-Host "$($_.Subject)"; Export-Certificate -Cert $_ -FilePath maker.cer | Out-Null
+            Import-Certificate -FilePath maker.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          }
+          $setup = $cable | Where-Object Name -eq VBCABLE_Setup_x64.exe | Select-Object -First 1
+          $done = Start-Process $setup.FullName '-i', '-h' -WorkingDirectory $setup.DirectoryName -PassThru
+          if (-not $done.WaitForExit(90000)) { Write-Host 'the setup is still open' }
+          python -m pip install -q numpy sounddevice comtypes
+          # Lets the walk record what the speakers play.
+          foreach ($at in 'HKLM:', 'HKCU:') {
+            $rights = "$at\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($key in $rights, "$rights\NonPackaged") { New-Item $key -Force | Out-Null; Set-ItemProperty $key Value Allow }
+          }
+          Start-Sleep 5
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          python -c "import sounddevice; print(sounddevice.query_devices())"
+          python tool/windows/sound.py speakers 2
+          python tool/windows/sound.py share
+          python tool/windows/sound.py hear 1 2
+      - name: Use it
+        shell: pwsh
+        env:
+          WALK: ${{ matrix.walk }}
+        run: |
+          # Keeps this machine's reports and made-up titles out of the real ones.
+          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 embx-reports.dddrumzzz.workers.dev`n127.0.0.1 embx-helper.dddrumzzz.workers.dev"
+          python -m pip install -q pillow numpy
+          choco install tesseract -y --no-progress | Out-Null
+          if (-not (Test-Path art)) {
+            python tool/pictures/make_art.py art
+            choco install ffmpeg -y --no-progress | Out-Null
+            ffmpeg -v error -y -stream_loop 65 -i tool/pictures/clip.mkv -c copy art/film.mkv
+          }
+          # The machine has no sound card, and the player takes that for a lost stream.
+          if (-not (Test-Path art/silent.mkv)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            ffmpeg -v error -y -i art/film.mkv -an -c copy art/silent.mkv
+          }
+          # Films with a tone for each speaker, and one in HDR10.
+          if (-not (Test-Path art/hdr.mkv)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            $tone = { param($hz) "0.2*sin(2*PI*$hz*t)" }
+            $two = "aevalsrc=$(& $tone 440)|$(& $tone 880):c=stereo:s=48000:d=120"
+            $six = "aevalsrc=$(($(300, 500, 700, 80, 1100, 1300) | ForEach-Object { & $tone $_ }) -join '|'):c=5.1:s=48000:d=120"
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $two -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a aac -b:a 192k art/stereo.mkv
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $six -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a ac3 -b:a 640k art/surround.mkv
+            ffmpeg -v error -y -stream_loop 5 -i art/silent.mkv -f lavfi -i $six -t 120 -map 0:v:0 -map 1:a -c:v copy -c:a truehd -strict -2 art/lossless.mkv
+            ffmpeg -v error -y -f lavfi -i "smptehdbars=s=1280x720:r=24" -f lavfi -i "testsrc2=s=320x180:r=24" -f lavfi -i $two -t 120 `
+              -filter_complex "[0][1]overlay=480:270,zscale=tin=bt709:pin=bt709:min=bt709:rin=tv:t=smpte2084:p=bt2020:m=bt2020nc:r=tv:npl=203,format=yuv420p10le" `
+              -map 2:a -c:a aac -c:v libx265 -preset ultrafast -crf 20 -x265-params "log-level=error:hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400" art/hdr.mkv
+            Get-ChildItem art/*.mkv | Format-Table Name, Length
+          }
+          # A trailer to play where YouTube turns this machine away.
+          if (-not (Test-Path art/hls_variant/trailer.m3u8)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            New-Item art/hls_variant -ItemType Directory -Force | Out-Null
+            ffmpeg -v error -y -i art/film.mkv -t 40 -map 0:v:0 -c copy -f hls -hls_time 4 -hls_list_size 0 art/hls_variant/trailer.m3u8
+            Set-Content art/hls_variant/master.m3u8 "#EXTM3U`n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS=`"avc1.640028`"`ntrailer.m3u8"
+          }
+          if ($env:WALK -eq 'mpv') {
+            python tool/windows/sound.py speakers 6
+            python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
+            exit $LASTEXITCODE
+          }
+          if ($env:WALK -eq 'subtitles') {
+            choco install ffmpeg -y --no-progress | Out-Null
+            python -u -X faulthandler tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled 2>&1 | Out-Host
+            $code = $LASTEXITCODE; Write-Host "ended with $code"
+            exit $code
+          }
+          $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
+          Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null
+          Import-Certificate -FilePath youtube.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Export-PfxCertificate -Cert $cert -FilePath youtube.pfx -Password (ConvertTo-SecureString made-up -AsPlainText -Force) | Out-Null
+          & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -in youtube.pfx -out youtube.pem -nodes -passin pass:made-up
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $server = Start-Process python '-u', 'tool/windows/server.py', 'art', 'art/silent.mkv' -PassThru -NoNewWindow -RedirectStandardOutput server.log
+          python -u tool/windows/drive.py "$env:LOCALAPPDATA\Programs\EmbX\EmbX.exe"
+          $code = $LASTEXITCODE
+          Stop-Process $server
+          Get-Content server.log -Tail 160
+          exit $code

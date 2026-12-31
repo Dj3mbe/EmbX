@@ -13,6 +13,8 @@ import '../../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../util/item_watch_state.dart';
+import '../../../../util/platform_detection.dart';
+import '../../../../util/wheel_scroll_controller.dart';
 import '../../../navigation/destinations.dart';
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../../widgets/focus/focusable_wrapper.dart';
@@ -21,6 +23,9 @@ import '../../../widgets/focus/locked_focus_row.dart';
 import '../../../widgets/kids/kids_pieces.dart';
 import '../../../widgets/logo_view.dart';
 import '../../../widgets/offline_aware_image.dart';
+import '../../../widgets/pc_pointed.dart';
+import '../../../widgets/pc_row_arrows.dart';
+import '../../../widgets/pc_scrollbar.dart';
 import '../../../widgets/scroll_edge_arrows.dart';
 import '../item_detail_screen.dart';
 import '../minimalist/widgets/minimalist_episodes_section.dart'
@@ -62,6 +67,7 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
   final _actions = GlobalKey<DetailActionButtonsState>();
   final _rail = GlobalKey<LockedFocusRowState<AggregatedItem>>();
   final _railScroll = ScrollController();
+  final _pageScroll = WheelScrollController();
   final _surpriseNode = FocusNode(debugLabel: 'kids-surprise');
   final _loveNode = FocusNode(debugLabel: 'kids-love');
   final _seasonNodes = <int, FocusNode>{};
@@ -79,6 +85,7 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
   @override
   void dispose() {
     _railScroll.dispose();
+    _pageScroll.dispose();
     _surpriseNode.dispose();
     _loveNode.dispose();
     for (final node in _seasonNodes.values) {
@@ -277,7 +284,8 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
                     ),
                   );
 
-                  return SingleChildScrollView(
+                  final page = SingleChildScrollView(
+                    controller: PlatformDetection.isPc ? _pageScroll : null,
                     padding: EdgeInsets.fromLTRB(
                       room.left + side,
                       room.top,
@@ -350,6 +358,11 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
                           ),
                       ],
                     ),
+                  );
+                  return PcScrollbar.wrap(
+                    context,
+                    controller: _pageScroll,
+                    page: page,
                   );
                 },
               ),
@@ -704,12 +717,14 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
     // always built and can be scrolled to.
     return SizedBox(
       height: 72 * k,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        child: Row(
-          spacing: 16 * k,
-          children: [for (final n in seasons) pill(n)],
+      child: PcRowArrows.wrap(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            spacing: 16 * k,
+            children: [for (final n in seasons) pill(n)],
+          ),
         ),
       ),
     );
@@ -762,34 +777,37 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
                     label: other.name,
                     child: GestureDetector(
                       onTap: () => open(other),
-                      child: SizedBox(
-                        width: 160 * k,
-                        child: Column(
-                          spacing: 8 * k,
-                          children: [
-                            AnimatedScale(
-                              scale: focused ? 1.1 : 1,
-                              duration: const Duration(milliseconds: 150),
-                              child: kidsFacePicture(
-                                other,
-                                _vm.imageApi,
-                                128 * k,
-                                focused
-                                    ? Colors.white
-                                    : KidsColors.rings[i %
-                                          KidsColors.rings.length],
-                                (focused ? 7 : 5) * k,
-                                Icons.movie_rounded,
+                      child: PcPointed.wrap(
+                        focused,
+                        (lit) => SizedBox(
+                          width: 160 * k,
+                          child: Column(
+                            spacing: 8 * k,
+                            children: [
+                              AnimatedScale(
+                                scale: lit ? 1.1 : 1,
+                                duration: const Duration(milliseconds: 150),
+                                child: kidsFacePicture(
+                                  other,
+                                  _vm.imageApi,
+                                  128 * k,
+                                  lit
+                                      ? Colors.white
+                                      : KidsColors.rings[i %
+                                            KidsColors.rings.length],
+                                  (lit ? 7 : 5) * k,
+                                  Icons.movie_rounded,
+                                ),
                               ),
-                            ),
-                            Text(
-                              other.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: kidsBold(19 * k, KidsColors.text),
-                            ),
-                          ],
+                              Text(
+                                other.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: kidsBold(19 * k, KidsColors.text),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -844,61 +862,64 @@ class _KidsDetailContentState extends State<KidsDetailContent> {
             label: n == null ? episode.name : l10n.episodeNumber(n),
             child: GestureDetector(
               onTap: () => _playEpisode(episode),
-              child: AnimatedScale(
-                scale: focused ? 1.06 : 1,
-                duration: const Duration(milliseconds: 150),
-                child: Container(
-                  width: 238 * k,
-                  decoration: BoxDecoration(
-                    color: KidsColors.panel,
-                    borderRadius: BorderRadius.circular(26 * k),
-                    border: Border.all(
-                      color: focused ? Colors.white : ring,
-                      width: (focused ? 7 : 5) * k,
+              child: PcPointed.wrap(
+                focused,
+                (lit) => AnimatedScale(
+                  scale: lit ? 1.06 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: Container(
+                    width: 238 * k,
+                    decoration: BoxDecoration(
+                      color: KidsColors.panel,
+                      borderRadius: BorderRadius.circular(26 * k),
+                      border: Border.all(
+                        color: lit ? Colors.white : ring,
+                        width: (lit ? 7 : 5) * k,
+                      ),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20 * k),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (minimalistEpisodeImageUrl(
-                              episode,
-                              _vm,
-                              prefs: widget.prefs,
-                              cardWidth: 238 * k,
-                              devicePixelRatio: dpr,
-                            )
-                            case final url?)
-                          OfflineAwareImage(imageUrl: url, fit: BoxFit.cover),
-                        if (n != null)
-                          Positioned(
-                            left: 10 * k,
-                            top: 10 * k,
-                            child: _numberBadge(n, 68 * k, ring, 36 * k, k),
-                          ),
-                        if (episode.isPlayed)
-                          Positioned(
-                            right: 10 * k,
-                            top: 10 * k,
-                            child: kidsCircle(
-                              44 * k,
-                              KidsColors.accent,
-                              Icon(
-                                Icons.check_rounded,
-                                size: 30 * k,
-                                color: KidsColors.onAccent,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20 * k),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (minimalistEpisodeImageUrl(
+                                episode,
+                                _vm,
+                                prefs: widget.prefs,
+                                cardWidth: 238 * k,
+                                devicePixelRatio: dpr,
+                              )
+                              case final url?)
+                            OfflineAwareImage(imageUrl: url, fit: BoxFit.cover),
+                          if (n != null)
+                            Positioned(
+                              left: 10 * k,
+                              top: 10 * k,
+                              child: _numberBadge(n, 68 * k, ring, 36 * k, k),
+                            ),
+                          if (episode.isPlayed)
+                            Positioned(
+                              right: 10 * k,
+                              top: 10 * k,
+                              child: kidsCircle(
+                                44 * k,
+                                KidsColors.accent,
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 30 * k,
+                                  color: KidsColors.onAccent,
+                                ),
                               ),
                             ),
-                          ),
-                        if (hasResumePosition(episode))
-                          Positioned(
-                            left: 12 * k,
-                            right: 12 * k,
-                            bottom: 12 * k,
-                            child: kidsProgressBar(episode, 14 * k),
-                          ),
-                      ],
+                          if (hasResumePosition(episode))
+                            Positioned(
+                              left: 12 * k,
+                              right: 12 * k,
+                              bottom: 12 * k,
+                              child: kidsProgressBar(episode, 14 * k),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

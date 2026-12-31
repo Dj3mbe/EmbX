@@ -47,6 +47,9 @@ PreferredSizeWidget? buildSettingsAppBar(
         title: title,
         blurb: info?.blurb,
         actions: actions,
+        onBack: PlatformDetection.isPc && Navigator.of(context).canPop()
+            ? () => Navigator.of(context).maybePop()
+            : null,
       ),
     );
   }

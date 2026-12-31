@@ -7,8 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/focus/input_mode_tracker.dart';
 import '../../../util/focus/key_event_utils.dart';
 import '../../../util/focus/scroll_utils.dart';
+import '../../../util/platform_detection.dart';
 import 'hub_focus_memory.dart';
 import 'row_glide.dart';
 
@@ -259,6 +261,24 @@ class LockedFocusRowState<T> extends State<LockedFocusRow<T>>
     requestFocusAt(idx);
   }
 
+  /// Takes focus on the card the row last had, or the first whole one on
+  /// screen where the mouse scrolled past that, so the row stays put.
+  void requestFocusInView() {
+    final remembered = HubFocusMemory.getForHub(
+      widget.hubKey,
+      widget.items.length,
+    );
+    var index = remembered;
+    if (!_restsUnderMouse(remembered)) {
+      final inView = [
+        for (var i = 0; i < widget.items.length; i++)
+          if (_restsUnderMouse(i)) i,
+      ].firstOrNull;
+      index = inView ?? remembered;
+    }
+    requestFocusAt(index);
+  }
+
   void _onRowFocusChange() {
     if (!mounted) return;
     final has = _focusNode.hasFocus;
@@ -293,7 +313,20 @@ class LockedFocusRowState<T> extends State<LockedFocusRow<T>>
     }
   }
 
+  /// Whether a mouse is on Windows and the card already shows whole, so the
+  /// row stays put under it.
+  bool _restsUnderMouse(int index) {
+    if (!PlatformDetection.isPc || !InputModeTracker.pointerInUse) return false;
+    final position = _scrollController.positions.singleOrNull;
+    if (position == null || !position.hasContentDimensions) return false;
+    final start = _offsetOf(index);
+    return start >= position.pixels - 1 &&
+        start + widget.itemExtent <=
+            position.pixels + position.viewportDimension;
+  }
+
   void _scrollToIndex(int index) {
+    if (_restsUnderMouse(index)) return;
     if (widget.glide != null) {
       widget.glide!.moveTo(index);
       _runGlide();

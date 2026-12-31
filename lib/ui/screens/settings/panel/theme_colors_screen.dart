@@ -361,18 +361,22 @@ class _PanelTileState extends State<_PanelTile> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     return Focus(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: (focused) {
         if (focused) {
           widget.onFocused?.call();
-          Scrollable.ensureVisible(
-            context,
-            alignment: 0.5,
-            duration: const Duration(milliseconds: 100),
-          );
+          if (!PlatformDetection.isPc || !InputModeTracker.pointerInUse) {
+            Scrollable.ensureVisible(
+              context,
+              alignment: 0.5,
+              duration: const Duration(milliseconds: 100),
+            );
+          }
         }
         setState(() => _focused = focused);
       },
@@ -391,17 +395,17 @@ class _PanelTileState extends State<_PanelTile> {
         child: Container(
           height: widget.height,
           decoration: BoxDecoration(
-            color: _focused
+            color: lit
                 ? EmbxSettingsMetrics.focusedFill
                 : Colors.white.withValues(alpha: widget.current ? 0.12 : 0.05),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: _focused ? AppColorScheme.accent : Colors.transparent,
+              color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2,
             ),
           ),
           child: widget.builder(
-            _focused ? EmbxSettingsMetrics.focusedText : Colors.white,
+            lit ? EmbxSettingsMetrics.focusedText : Colors.white,
           ),
         ),
       ),
@@ -1060,7 +1064,9 @@ class _GridSwatchState extends State<_GridSwatch> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+
+  Widget _build(bool lit) {
     return Focus(
       autofocus: widget.autofocus,
       onFocusChange: (focused) {
@@ -1087,7 +1093,7 @@ class _GridSwatchState extends State<_GridSwatch> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: _focused ? Colors.white : Colors.transparent,
+              color: lit ? Colors.white : Colors.transparent,
               width: 2,
             ),
           ),

@@ -34,6 +34,8 @@ import '../services/title_handover.dart';
 import '../services/user_data_sync.dart';
 import '../models/upcoming_episode_info.dart';
 import '../services/upcoming_episode_service.dart';
+import '../../playback/pc_auto_version.dart';
+import '../../ui/screens/playback/tv/tv_play_versions.dart';
 
 enum CollectionSortOption {
   server,
@@ -555,6 +557,83 @@ class ItemDetailViewModel extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// The lookup of a film's or an episode's copies in other libraries, which
+  /// only a PC makes, once Auto needs one that fits the monitor.
+  Future<void>? _otherCopiesLookup;
+  Future<void> get otherCopiesLookup =>
+      _otherCopiesLookup ?? Future<void>.value();
+
+  Future<void> _loadOtherCopies() async {
+    final item = _item;
+    final own = item?.mediaSources ?? const [];
+    if (item == null ||
+        !PcAutoVersion.avoids4k ||
+        own.isEmpty ||
+        PcAutoVersion.bestUnder4k(own) != null ||
+        !PcAutoVersion.is4k(own.first)) {
+      return;
+    }
+    final request = ++_crossCopiesRequest;
+    final lookup = await PlayVersionFinder(_client).find(item);
+    if (_isDisposed || request != _crossCopiesRequest) return;
+    final found = <String, CrossLibraryCopy>{};
+    for (final version in lookup.versions) {
+      final copy = version.item;
+      if (copy.id == item.id || found.containsKey(copy.id)) continue;
+      final at = version.season.indexWhere((e) => e.id == copy.id);
+      found[copy.id] = CrossLibraryCopy(
+        episodes: at < 0
+            ? [copy]
+            : [
+                for (final (i, episode) in version.season.indexed)
+                  if (i == at) copy else episode,
+              ],
+        index: at < 0 ? 0 : at,
+      );
+    }
+    if (found.isEmpty) return;
+    _crossCopies = found.values.toList();
+    notifyListeners();
+  }
+
+  /// The source with [id] in another library's copy of what the page plays.
+  Map<String, dynamic>? crossSource(String? id) => crossCopyForSource(id)
+      ?.episode
+      .mediaSources
+      .where((source) => source['Id']?.toString() == id)
+      .firstOrNull;
+
+  /// Every file of what the page plays, its own first.
+  List<Map<String, dynamic>> get _allSources {
+    final target = _item?.type == 'Series' ? playEpisode : _item;
+    if (target == null) return const [];
+    // The copies found for one episode stay until the next one's are in.
+    bool isTarget(AggregatedItem copy) =>
+        copy.indexNumber == target.indexNumber &&
+        copy.parentIndexNumber == target.parentIndexNumber;
+    return [
+      ...target.mediaSources,
+      for (final copy in _crossCopies)
+        if (isTarget(copy.episode)) ...copy.episode.mediaSources,
+    ];
+  }
+
+  /// The version the page shows and plays on a PC: the viewer's own pick, or
+  /// the one that fits the monitor, or [selected].
+  String? pcSourceId(String? selected) {
+    final sources = _allSources;
+    final picked = pickedMediaSourceId;
+    if (picked != null && sources.any((s) => s['Id']?.toString() == picked)) {
+      return picked;
+    }
+    if (sources.isEmpty ||
+        !PcAutoVersion.is4k(sources.first) ||
+        !PcAutoVersion.avoids4k) {
+      return selected;
+    }
+    return PcAutoVersion.bestUnder4k(sources)?['Id']?.toString() ?? selected;
   }
 
   /// Counts Next Up requests, so an older answer that arrives late can't
@@ -1375,6 +1454,9 @@ class ItemDetailViewModel extends ChangeNotifier {
     final afterDraw = <Future<void> Function()>[];
 
     unawaited(forActions(_loadProbedMediaSources()));
+    if (PlatformDetection.isPc && (type == 'Movie' || type == 'Episode')) {
+      unawaited(_otherCopiesLookup = _loadOtherCopies());
+    }
     if (type == 'Person') {
       futures.add(_earlyFilmography ?? _loadFilmography());
       futures.add(forActions(_loadPersonAccounts()));
