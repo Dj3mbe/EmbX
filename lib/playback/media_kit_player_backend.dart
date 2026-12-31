@@ -428,6 +428,7 @@ class MediaKitPlayerBackend extends PlayerBackend
   /// state still describes the previous one.
   VideoParams? _decodedVideoParams;
   StreamSubscription<VideoParams>? _videoParamsSub;
+  StreamSubscription<bool>? _pcStallSub;
 
   /// Bumped by every open, stop and dispose, so a play() still awaiting an
   /// earlier step can tell it has been overtaken and leave the player alone.
@@ -802,6 +803,13 @@ class MediaKitPlayerBackend extends PlayerBackend
       unawaited(_applyPendingSecondarySubtitle());
     });
     _videoParamsSub = _player.stream.videoParams.listen(_onVideoParams);
+    if (PlatformDetection.isPc) {
+      // A receiver switched off mid-film stops it the same way as one that
+      // never took the format.
+      _pcStallSub = _player.stream.buffering.listen((stalled) {
+        if (stalled) unawaited(_decodeRefusedPassthrough());
+      });
+    }
     hdrOutput.status.addListener(_refreshSubtitleFontSize);
     _secondaryPositionSub = _player.stream.position.listen((_) {
       if (_secondarySubtitleRequested && supportsSecondarySubtitlePosition) {
@@ -1226,6 +1234,7 @@ class MediaKitPlayerBackend extends PlayerBackend
     _updateStaleState();
     await _applyLinuxHwdecFallbackIfNeeded(media, openPaused: openPaused);
     unawaited(_applyLinuxPassthroughFallbackIfNeeded(generation));
+    if (PlatformDetection.isPc) unawaited(_decodeRefusedPassthrough());
     if (!_useLibass) {
       _enableNativeSubtitleRendering();
     }
@@ -2157,6 +2166,39 @@ class MediaKitPlayerBackend extends PlayerBackend
       return;
     }
     debugPrint('[audio] $format output never played, decoding instead');
+    await _decodeInstead(native, generation);
+  }
+
+  /// Windows speakers that refuse a bitstream hold the film on its first
+  /// frame: mpv drops the output and never opens another. Like Linux above,
+  /// passthrough then stays off until its settings change.
+  Future<void> _decodeRefusedPassthrough() async {
+    final generation = _playbackGeneration;
+    final check = ++_pcPassthroughCheck;
+    final native = _player.platform;
+    if (native is! NativePlayer) return;
+    var refused = 0;
+    // The format is only known once the first sound has loaded.
+    for (var i = 0; i < 60; i++) {
+      final spdif = _appliedAudioPassthroughProperties?['audio-spdif'] ?? '';
+      if (spdif.isEmpty) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!_ownsPlayback(generation) || check != _pcPassthroughCheck) return;
+      final format = await _tryNativeGetProperty(native, 'audio-params/format');
+      if (format == null) continue;
+      if (!format.startsWith('spdif')) return;
+      if (await _tryNativeGetProperty(native, 'current-ao') != null) return;
+      if (++refused < 2) continue;
+      if (!_ownsPlayback(generation) || check != _pcPassthroughCheck) return;
+      debugPrint('[audio] $format was refused, decoding instead');
+      await _decodeInstead(native, generation);
+      return;
+    }
+  }
+
+  int _pcPassthroughCheck = 0;
+
+  Future<void> _decodeInstead(NativePlayer native, int generation) async {
     await _nativeSetProperty(native, 'audio-spdif', '');
     // Before mpv 0.41, audio-spdif only takes effect once the audio decoder
     // is recreated, which selecting the track again does. Queued with
@@ -4346,6 +4388,7 @@ class MediaKitPlayerBackend extends PlayerBackend
     _prefs.removeListener(_onPreferencesChanged);
     _ccTracksSub?.cancel();
     _videoParamsSub?.cancel();
+    _pcStallSub?.cancel();
     _secondaryPositionSub?.cancel();
     _secondaryMetricsTimer?.cancel();
     _textureSizeTimer?.cancel();
