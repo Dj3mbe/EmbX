@@ -200,6 +200,17 @@ def do(step):
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
         case ('lines', name, up): lines(name, up)
+        case ('second', film, stream): close(); second(film, stream); start()
+
+
+def second(film, stream):
+    """A second subtitle picked for a film earlier, as a phone or tablet can."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        saved = json.loads(file.read_text(encoding='utf-8'))
+        who = f"{saved['flutter.pref_last_server_id']}_{saved['flutter.pref_last_user_id']}"
+        saved['flutter.pref_secondary_subtitles_enabled'] = True
+        saved[f'flutter.pref_item_secondary_subtitle_selection_{who}_{film}'] = json.dumps({'index': stream, 'ordinal': stream - 1, 'identity': {'Language': 'fre', 'DisplayTitle': 'French (SRT)', 'Codec': 'srt', 'IsExternal': False, 'IsForced': False}})
+        file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: French second for {film}', flush=True)
 
 
 def lines(name, up):
@@ -213,8 +224,8 @@ def lines(name, up):
             rows = numpy.where((numpy.abs(data - rgb).sum(axis=2) < 110).sum(axis=1) > 5)[0]
             if len(rows): seen[color] = f'{rows[0] / len(data):.3f}-{(rows[-1] + 1) / len(data):.3f}'
         time.sleep(.25)
-    foot = [f'{y:.2f} {text}' for text, _, y in read(first) if y > .5]
-    print(f'== {name}, controls {"up" if up else "away"}: ' + (' '.join(f'{color} {at}' for color, at in seen.items()) or 'no subtitle') + f' | film window {film()} | below the middle: ' + ' / '.join(foot), flush=True)
+    foot = [f'{y:.2f} {text}' for text, _, y in read(first) if y > .35]
+    print(f'== {name}, controls {"up" if up else "away"}: ' + (' '.join(f'{color} {at}' for color, at in seen.items()) or 'no subtitle') + f' | film window {film()} | reads: ' + ' / '.join(foot), flush=True)
 
 
 def sound(*what):
