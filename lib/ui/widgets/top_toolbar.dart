@@ -1259,10 +1259,14 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
               left: 0,
               right: 0,
               top: 0,
-              height: top + totalHeight * 1.9,
-              child: const IgnorePointer(
+              height: top + totalHeight * (PlatformDetection.isTV ? 1 : 1.9),
+              child: IgnorePointer(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: kTablineScrim),
+                  decoration: BoxDecoration(
+                    gradient: PlatformDetection.isTV
+                        ? kTvTablineScrim
+                        : kTablineScrim,
+                  ),
                 ),
               ),
             ),

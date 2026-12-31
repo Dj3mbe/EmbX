@@ -1,9 +1,10 @@
-import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:embx/ui/screens/home/home_backdrop.dart';
+import 'package:embx_design/embx_design.dart';
 
 void main() {
   for (final screen in const [
@@ -17,46 +18,71 @@ void main() {
       tester.view.physicalSize = screen;
       tester.view.devicePixelRatio = screen.width / 1150;
       addTearDown(tester.view.reset);
-      final boundary = GlobalKey();
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: RepaintBoundary(
-            key: boundary,
-            child: ColoredBox(
-              color: Colors.black,
-              child: HomeBackdrop.cornerLayout(
-                const ColoredBox(color: Colors.white),
+
+      Future<Uint8List> pixels(Widget? picture) async {
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: RepaintBoundary(
+              key: boundary,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const DecoratedBox(
+                    decoration: BoxDecoration(gradient: GlassBackdrop.sheen),
+                  ),
+                  ColoredBox(color: AppColorScheme.background),
+                  if (picture != null) HomeBackdrop.cornerLayout(picture),
+                ],
               ),
             ),
           ),
-        ),
-      );
-
-      final render =
-          boundary.currentContext!.findRenderObject()!
-              as RenderRepaintBoundary;
-      final (pixels, width, height) = (await tester.runAsync(() async {
-        final image = await render.toImage(
-          pixelRatio: tester.view.devicePixelRatio,
         );
-        final data = await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        );
-        final size = (data!, image.width, image.height);
-        image.dispose();
-        return size;
-      }))!;
-      int red(double x, double y) => pixels.getUint8(
-        ((y * height).floor() * width + (x * width).floor()) * 4,
-      );
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        return (await tester.runAsync(() async {
+          final image = await render.toImage(
+            pixelRatio: tester.view.devicePixelRatio,
+          );
+          final data = await image.toByteData();
+          image.dispose();
+          return data!.buffer.asUint8List();
+        }))!;
+      }
 
-      expect(red(0.95, 0.2), greaterThan(240), reason: 'the picture shows');
-      for (final line in [
-        [for (var i = -4; i <= 4; i++) red(0.36 + i / width, 0.2)],
-        [for (var i = -4; i <= 4; i++) red(0.95, 0.7 + i / height)],
-      ]) {
-        expect(line.every((value) => value < 24), isTrue, reason: '$line');
+      final width = screen.width.toInt();
+      final height = screen.height.toInt();
+      final page = await pixels(null);
+      final shown = await pixels(const ColoredBox(color: Colors.white));
+      List<int> at(Uint8List image, double x, double y, int dx, int dy) {
+        final i =
+            (((y * height).floor() + dy) * width + (x * width).floor() + dx) *
+            4;
+        return image.sublist(i, i + 3);
+      }
+
+      expect(at(shown, 0.95, 0.2, 0, 0).first, greaterThan(240));
+      for (var i = -6; i <= 6; i++) {
+        for (final (x, y, dx, dy) in [
+          (0.36, 0.05, i, 0),
+          (0.36, 0.35, i, 0),
+          (0.36, 0.65, i, 0),
+          (0.45, 0.7, 0, i),
+          (0.7, 0.7, 0, i),
+          (0.99, 0.7, 0, i),
+        ]) {
+          final before = at(page, x, y, dx, dy);
+          final after = at(shown, x, y, dx, dy);
+          for (var c = 0; c < 3; c++) {
+            expect(
+              (after[c] - before[c]).abs(),
+              lessThan(9),
+              reason: '$x, $y, $i px: page $before, with the picture $after',
+            );
+          }
+        }
       }
     });
   }
