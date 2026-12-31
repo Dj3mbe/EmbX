@@ -2337,7 +2337,23 @@ class MediaKitPlayerBackend extends PlayerBackend
     final channels = audioChannelsFor(_prefs);
     if (_appliedAudioChannels == channels) return;
     await _nativeSetProperty(native, 'audio-channels', channels);
+    await _applyPcDownmix(native);
     _appliedAudioChannels = channels;
+  }
+
+  static const String _pcDownmixLabel = '@embx-downmix';
+
+  /// Windows takes as many channels as it has speakers, whatever mpv asks for,
+  /// so the sound is mixed down before it gets there.
+  Future<void> _applyPcDownmix(NativePlayer native) async {
+    final channels = audioChannelsFor(_prefs);
+    await _nativeCommand(native, ['af', 'remove', _pcDownmixLabel]);
+    if (channels != 'stereo' && channels != 'mono') return;
+    await _nativeCommand(native, [
+      'af',
+      'add',
+      '$_pcDownmixLabel:format:channels=$channels',
+    ]);
   }
 
   /// Sizes the video texture to the crop, and on desktop to no more than the
@@ -2509,9 +2525,12 @@ class MediaKitPlayerBackend extends PlayerBackend
         } catch (_) {}
         if (key == 'af') replacedAf = true;
       }
-      // An af line replaces the whole chain, so the night filter has to go
+      // An af line replaces the whole chain, so EmbX's own filters have to go
       // back on.
-      if (replacedAf) await _applyNightMode();
+      if (replacedAf) {
+        if (PlatformDetection.isPc) await _applyPcDownmix(native);
+        await _applyNightMode();
+      }
 
       _appliedCustomMpvConfPath = path;
       _appliedCustomMpvConfMtime = stat.modified;
