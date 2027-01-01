@@ -98,12 +98,13 @@ class TvUpNextBackdrop extends StatelessWidget {
                   ),
                 ),
                 if (box != null)
+                  // Square, like the picture, with room for the video view to
+                  // land a pixel or two off without covering a side.
                   Positioned.fromRect(
-                    rect: box.inflate(1.5 * u),
+                    rect: box.inflate(5 * u),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: Colors.black,
-                        borderRadius: BorderRadius.circular(8 * u),
                         border: Border.all(
                           color: AppColorScheme.onSurface.withValues(alpha: 0.16),
                           width: 1.5 * u,
