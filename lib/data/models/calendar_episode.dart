@@ -3,7 +3,7 @@ import '../services/clean_backdrop_service.dart' show TmdbSchedule;
 /// Which first episode a calendar card marks.
 enum CalendarPremiere { series, season }
 
-/// A show the viewer follows, with its air dates once they are in.
+/// A show of the calendar, with its air dates once they are in.
 class CalendarShow {
   const CalendarShow({
     required this.tmdbId,
@@ -121,7 +121,7 @@ class CalendarShow {
   }
 }
 
-/// One episode of a followed show, aired or still to come.
+/// One episode of a [CalendarShow], aired or still to come.
 class CalendarEpisode {
   const CalendarEpisode({
     required this.season,

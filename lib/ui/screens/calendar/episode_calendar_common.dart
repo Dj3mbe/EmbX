@@ -6,6 +6,7 @@ import 'package:server_core/server_core.dart';
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/models/calendar_episode.dart';
 import '../../../data/services/episode_calendar.dart';
+import '../../../data/services/library_scope_service.dart';
 import '../../../data/viewmodels/item_detail_view_model.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
@@ -13,6 +14,32 @@ import '../../../preference/user_preferences.dart';
 import '../../navigation/destinations.dart';
 
 /// What the TV's and the phone's Calendar share.
+
+/// The signed-in account's calendar of [list].
+EpisodeCalendar calendarOf(CalendarList list) => EpisodeCalendar.of(
+  GetIt.instance<MediaServerClient>(),
+  GetIt.instance<LibraryScopeService>(),
+  list,
+);
+
+String calendarListLabel(AppLocalizations l10n, CalendarList list) =>
+    switch (list) {
+      CalendarList.following => l10n.calendarFollowing,
+      CalendarList.trending => l10n.trending,
+    };
+
+/// What stands in for a week of [calendar] with no shows.
+({String title, String? body}) calendarEmptyText(
+  AppLocalizations l10n,
+  EpisodeCalendar calendar,
+) => switch (calendar.list) {
+  CalendarList.trending => (title: l10n.calendarNothingTrending, body: null),
+  CalendarList.following when calendar.hasNoShows => (
+    title: l10n.calendarFollowsNothing,
+    body: l10n.calendarFollowsNothingHint,
+  ),
+  CalendarList.following => (title: l10n.calendarNothingThisWeek, body: null),
+};
 
 /// The first day of the week holding [day].
 DateTime calendarWeekOf(

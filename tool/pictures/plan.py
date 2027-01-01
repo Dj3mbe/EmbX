@@ -181,6 +181,7 @@ def small_pages(device):
     page('/calendar', f'{device}-calendar-shows'); side(f'{device}-calendar-shows')
     if tap('22', 'text'): shot(f'{device}-calendar-empty-day')
     if tap('26', 'text'): shot(f'{device}-calendar-last-day')
+    if tap('Trending', 'text'): shot(f'{device}-calendar-trending'); side(f'{device}-calendar-trending')
     back()
     do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
     if tap('Appearance', 'text') and tap('Details Page', 'text'):
@@ -296,7 +297,8 @@ if tap('Appearance', 'text') and tap('Change Avatar', 'text'):
     for _ in range(3): sh('input keyevent KEYCODE_DPAD_RIGHT'); time.sleep(.3)
     time.sleep(1); shot('tv-avatars-turned')
 do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
-page('/calendar', 'tv-calendar'); back()
+page('/calendar', 'tv-calendar'); key('KEYCODE_DPAD_UP'); key('KEYCODE_DPAD_RIGHT'); key('KEYCODE_DPAD_CENTER'); time.sleep(2); shot('tv-calendar-trending')
+do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
 page('/item/201s1e4', 'tv-episode')
 tap('Resume', 'text', exact=False); time.sleep(24)
 sh('input keyevent KEYCODE_DPAD_DOWN'); time.sleep(1.2); shot('tv-player'); time.sleep(12)

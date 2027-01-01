@@ -905,6 +905,7 @@ class UserPreferences extends ChangeNotifier {
     'pref_show_calendar_button',
     'pref_calendar_style',
     'pref_calendar_week_start',
+    'embx_calendar_list',
     'pref_calendar_scope',
     'pref_calendar_show_episodes',
     'pref_calendar_show_movies',
@@ -4289,6 +4290,12 @@ class UserPreferences extends ChangeNotifier {
     key: 'pref_calendar_week_start',
     defaultValue: CalendarWeekStart.locale,
     values: CalendarWeekStart.values,
+  );
+
+  static final calendarList = EnumPreference(
+    key: 'embx_calendar_list',
+    defaultValue: CalendarList.following,
+    values: CalendarList.values,
   );
 
   static final calendarScope = EnumPreference(

@@ -8,37 +8,39 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../preference/preference_constants.dart' show CalendarList;
 import '../../util/lab_timer.dart';
 import '../models/calendar_episode.dart';
 import 'clean_backdrop_service.dart';
 import 'library_scope_service.dart';
 
-/// Air dates of the shows the account follows, for the Calendar screen:
-/// favourites, and any it has watched an episode of, that are still running.
+/// Air dates of one [CalendarList] of shows that are still running, for the
+/// Calendar screen: those the account follows, its favourites and any it has
+/// watched an episode of, or the week's trending ones that the server has.
 ///
 /// The server is only asked which shows those are. The dates come from
 /// embx-helper, are asked for once a day per show, and are kept on the device
-/// so the screen opens on them. Nothing loads until the screen does.
+/// so the screen opens on them. Nothing loads until the screen shows the list.
 class EpisodeCalendar extends ChangeNotifier {
-  EpisodeCalendar(this._client, this._libraries);
+  EpisodeCalendar(this._client, this._libraries, this.list);
 
-  static EpisodeCalendar? _current;
+  static final _current = <CalendarList, EpisodeCalendar>{};
 
-  /// The signed-in account's calendar, kept between visits.
+  /// The signed-in account's calendar of [list], kept between visits.
   static EpisodeCalendar of(
     MediaServerClient client,
     LibraryScopeService libraries,
+    CalendarList list,
   ) {
-    final kept = _current;
+    final kept = _current[list];
     if (kept != null &&
         identical(kept._client, client) &&
         kept._account == _accountOf(client)) {
       return kept;
     }
-    return _current = EpisodeCalendar(client, libraries);
+    return _current[list] = EpisodeCalendar(client, libraries, list);
   }
 
-  static const _followedFor = Duration(hours: 1);
   static const _datesFor = Duration(hours: 24);
   static const _seriesFields = 'ProviderIds,Status';
   static const _seriesLimit = 500;
@@ -48,14 +50,15 @@ class EpisodeCalendar extends ChangeNotifier {
 
   final MediaServerClient _client;
   final LibraryScopeService _libraries;
+  final CalendarList list;
   late final String _account = _accountOf(_client);
 
   static String _accountOf(MediaServerClient client) =>
       '${client.baseUrl}|${client.userId}';
 
-  /// The followed shows by TMDB id.
+  /// The list's shows by TMDB id.
   var _shows = <String, CalendarShow>{};
-  DateTime? _followedAt;
+  DateTime? _listedAt;
   Map<DateTime, List<CalendarCard>> _days = const {};
   Future<void>? _restored;
   Future<void>? _loading;
@@ -86,17 +89,23 @@ class EpisodeCalendar extends ChangeNotifier {
   /// Whether a show's dates are still to come for the first time.
   bool get isLoading =>
       _loading != null &&
-      (_followedAt == null || _shows.values.any((show) => show.datesAt == null));
+      (_listedAt == null || _shows.values.any((show) => show.datesAt == null));
 
   /// Whether nothing could be loaded, now or before.
   bool get failed =>
       _loading == null &&
-      (_followedAt == null ||
+      (_listedAt == null ||
           (_shows.isNotEmpty &&
               _shows.values.every((show) => show.datesAt == null)));
 
-  /// Whether the account follows no running show.
-  bool get followsNothing => _followedAt != null && _shows.isEmpty;
+  /// Whether the list has no running show.
+  bool get hasNoShows => _listedAt != null && _shows.isEmpty;
+
+  /// How long the list of shows stands before it is asked for again.
+  Duration get _listedFor => switch (list) {
+    CalendarList.following => const Duration(hours: 1),
+    CalendarList.trending => const Duration(hours: 24),
+  };
 
   /// Brings the calendar up to date, asking only for what is missing or old.
   Future<void> load(String tmdbApiKey) =>
@@ -109,19 +118,22 @@ class EpisodeCalendar extends ChangeNotifier {
     LabTimer.start('calendar');
     await (_restored ??= _restore());
     var changed = false;
-    if (!_isFresh(_followedAt, _followedFor)) {
+    if (!_isFresh(_listedAt, _listedFor)) {
       try {
-        final followed = await _askFollowed();
+        final listed = await switch (list) {
+          CalendarList.following => _askFollowed(),
+          CalendarList.trending => _askTrending(tmdbApiKey),
+        };
         _shows = {
-          for (final show in followed)
+          for (final show in await _visibleShows(listed))
             show.tmdbId: show.withDatesOf(_shows[show.tmdbId]),
         };
-        _followedAt = DateTime.now();
+        _listedAt = DateTime.now();
         changed = true;
-        LabTimer.lap('calendar', 'Calendar, ${_shows.length} shows followed');
+        LabTimer.lap('calendar', 'Calendar, ${_shows.length} ${list.name} shows');
         _arrange();
       } catch (e) {
-        debugPrint('[Calendar] followed shows: $e');
+        debugPrint('[Calendar] ${list.name} shows: $e');
       }
     }
     final due = [
@@ -159,7 +171,7 @@ class EpisodeCalendar extends ChangeNotifier {
   /// Favourites, shows watched to the last episode there is, and shows with a
   /// next episode waiting. Between them that is every show the account has
   /// started, for three requests, and a fourth to name the last kind.
-  Future<List<CalendarShow>> _askFollowed() async {
+  Future<Map<String, Map<String, dynamic>>> _askFollowed() async {
     final items = _client.itemsApi;
     final (favorites, watched, nextUp) = await (
       _askSeries((fields) => items.getItems(
@@ -198,7 +210,42 @@ class EpisodeCalendar extends ChangeNotifier {
         series['${raw['Id']}'] = raw;
       }
     }
+    return series;
+  }
 
+  /// The week's trending shows that the server has, for one request to it.
+  Future<Map<String, Map<String, dynamic>>> _askTrending(
+    String tmdbApiKey,
+  ) async {
+    final trending = await CleanBackdropService.instance.trendingShows(
+      tmdbApiKey,
+    );
+    if (trending.isEmpty) return const {};
+    final found = await _askSeries((fields) => _client.itemsApi.getItems(
+      includeItemTypes: const ['Series'],
+      recursive: true,
+      anyProviderIdEquals: [for (final id in trending) 'tmdb.$id'].join(','),
+      // Room for a 4K and an HD copy of each, and a bound on the answer of a
+      // server that ignores the filter.
+      limit: trending.length * 3,
+      fields: fields,
+      enableUserData: false,
+      enableTotalRecordCount: false,
+    ));
+    final wanted = trending.toSet();
+    return {
+      for (final raw in found)
+        if (wanted.contains(CleanBackdropService.tmdbIdOf(raw)))
+          '${raw['Id']}': raw,
+    };
+  }
+
+  /// The running shows among [listed], a server's series by id, without those
+  /// in a library the viewer has hidden.
+  Future<List<CalendarShow>> _visibleShows(
+    Map<String, Map<String, dynamic>> listed,
+  ) async {
+    final series = {...listed};
     for (final library in await _libraries.hiddenLibraryIds(const ['Series'])) {
       final ids = series.keys.toList();
       for (var i = 0; i < ids.length; i += _idsPerRequest) {
@@ -263,8 +310,13 @@ class EpisodeCalendar extends ChangeNotifier {
 
   // Saved on the device, best effort.
 
-  static Future<String> _path() async =>
-      '${(await getApplicationSupportDirectory()).path}/episode_calendar.json';
+  Future<String> _path() async {
+    final name = switch (list) {
+      CalendarList.following => 'episode_calendar',
+      CalendarList.trending => 'trending_calendar',
+    };
+    return '${(await getApplicationSupportDirectory()).path}/$name.json';
+  }
 
   // Off the UI thread, since a long list takes a weak stick a few frames.
   static Future<Object?> _read(String path) =>
@@ -282,7 +334,7 @@ class EpisodeCalendar extends ChangeNotifier {
           CalendarShow.fromJson((json as Map).cast<String, dynamic>()),
       ];
       _shows = {for (final show in shows) show.tmdbId: show};
-      _followedAt = DateTime.tryParse(saved['followedAt'] as String? ?? '');
+      _listedAt = DateTime.tryParse(saved['followedAt'] as String? ?? '');
       LabTimer.lap('calendar', 'Calendar, saved list');
       _arrange();
     } catch (_) {}
@@ -292,7 +344,7 @@ class EpisodeCalendar extends ChangeNotifier {
     try {
       await _write(await _path(), {
         'account': _account,
-        'followedAt': _followedAt?.toIso8601String(),
+        'followedAt': _listedAt?.toIso8601String(),
         'shows': [for (final show in _shows.values) show.toJson()],
       });
     } catch (_) {}

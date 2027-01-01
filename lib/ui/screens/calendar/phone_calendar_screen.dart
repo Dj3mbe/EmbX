@@ -4,12 +4,11 @@ import 'dart:math' as math;
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
-import 'package:server_core/server_core.dart';
 
 import '../../../data/models/calendar_episode.dart';
 import '../../../data/services/episode_calendar.dart';
-import '../../../data/services/library_scope_service.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../preference/preference_constants.dart' show CalendarList;
 import '../../../preference/user_preferences.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/clock_format.dart';
@@ -27,8 +26,8 @@ import '../detail/phone/phone_detail_parts.dart';
 import 'calendar_common.dart' show calendarChromeInsets;
 import 'episode_calendar_common.dart';
 
-/// The TV's Calendar on a phone: the whole week on one line, and from the
-/// picked day on a line for each show.
+/// The TV's Calendar on a phone: Following and Trending, the whole week on one
+/// line, and from the picked day on a line for each show.
 class PhoneCalendarScreen extends StatefulWidget {
   const PhoneCalendarScreen({super.key});
 
@@ -40,11 +39,10 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
     with RouteAware {
   static const _aWeek = Duration(days: 7);
 
-  final _calendar = EpisodeCalendar.of(
-    GetIt.instance<MediaServerClient>(),
-    GetIt.instance<LibraryScopeService>(),
-  );
   final _prefs = GetIt.instance<UserPreferences>();
+  late EpisodeCalendar _calendar = calendarOf(
+    _prefs.get(UserPreferences.calendarList),
+  );
 
   ModalRoute<dynamic>? _route;
   DateTime _picked = EpisodeCalendar.today;
@@ -82,6 +80,15 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
     if (mounted) setState(() {});
   }
 
+  void _showList(CalendarList list) {
+    if (list == _calendar.list) return;
+    _calendar.removeListener(_onCalendar);
+    _calendar = calendarOf(list)..addListener(_onCalendar);
+    unawaited(_prefs.set(UserPreferences.calendarList, list));
+    _load();
+    setState(() {});
+  }
+
   DateTime _weekOf(DateTime day) => calendarWeekOf(context, _prefs, day);
 
   void _pick(DateTime day) => setState(() => _picked = day);
@@ -109,7 +116,16 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
           ? null
           : () => _pick(EpisodeCalendar.today),
     );
+    final lists = [
+      for (final list in CalendarList.values)
+        PhonePill(
+          label: calendarListLabel(l10n, list),
+          selected: list == _calendar.list,
+          onTap: () => _showList(list),
+        ),
+    ];
     final tvMenu = NavigationLayout.showsPhoneTvMenu;
+    final short = PhoneDetail.isShort(context);
     return Scaffold(
       backgroundColor: AppColorScheme.background,
       body: NavigationLayout(
@@ -127,8 +143,18 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
                   PhoneLibraryHeader(
                     underTopBar: tvMenu,
                     title: tvMenu ? '' : l10n.calendar,
+                    tabs: short ? const [] : lists,
                     pills: const [],
-                    field: month,
+                    // On its side the phone has the one line for both.
+                    field: short
+                        ? Row(
+                            spacing: 8,
+                            children: [
+                              ...lists,
+                              Expanded(child: month),
+                            ],
+                          )
+                        : month,
                   )
                 else
                   Padding(
@@ -138,7 +164,14 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
                       side,
                       8,
                     ),
-                    child: month,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: [
+                        PhonePillRow(padding: EdgeInsets.zero, children: lists),
+                        month,
+                      ],
+                    ),
                   ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(side, 6, side, 12),
@@ -170,8 +203,8 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
   Widget _buildDays(AppLocalizations l10n, List<DateTime> days, double side) {
     if (days.any((day) => _calendar.on(day).isNotEmpty)) {
       return _DayList(
-        // Back at the top for another day.
-        key: ValueKey(_picked),
+        // Back at the top for another day or list.
+        key: ValueKey((_calendar.list, _picked)),
         calendar: _calendar,
         days: [
           for (final day in days)
@@ -197,15 +230,11 @@ class _PhoneCalendarScreenState extends State<PhoneCalendarScreen>
         ),
       );
     }
-    if (_calendar.followsNothing) {
-      return _Message(
-        title: l10n.calendarFollowsNothing,
-        body: l10n.calendarFollowsNothingHint,
-      );
-    }
+    final (:title, :body) = calendarEmptyText(l10n, _calendar);
     final next = _calendar.firstAfter(days.last);
     return _Message(
-      title: l10n.calendarNothingThisWeek,
+      title: title,
+      body: body,
       button: next == null
           ? null
           : PhonePill(

@@ -4,12 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:embx_design/embx_design.dart';
-import 'package:server_core/server_core.dart';
 
 import '../../../data/models/calendar_episode.dart';
 import '../../../data/services/episode_calendar.dart';
-import '../../../data/services/library_scope_service.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../preference/preference_constants.dart' show CalendarList;
 import '../../../preference/user_preferences.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/clock_format.dart';
@@ -39,8 +38,8 @@ import '../browse/library_bk_panels.dart';
 import 'calendar_common.dart' show calendarChromeInsets;
 import 'episode_calendar_common.dart';
 
-/// BK's Calendar (TvCalendarScreen.kt), its Following view: a week strip that
-/// stays put over a heading and a row of posters for each day.
+/// BK's Calendar (TvCalendarScreen.kt): Following and Trending and a week strip
+/// that stay put over a heading and a row of posters for each day.
 class EpisodeCalendarScreen extends StatefulWidget {
   const EpisodeCalendarScreen({super.key});
 
@@ -52,11 +51,14 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
     with RouteAware {
   static const _scrollTime = Duration(milliseconds: 220);
 
-  final _calendar = EpisodeCalendar.of(
-    GetIt.instance<MediaServerClient>(),
-    GetIt.instance<LibraryScopeService>(),
-  );
   final _prefs = GetIt.instance<UserPreferences>();
+  late EpisodeCalendar _calendar = calendarOf(
+    _prefs.get(UserPreferences.calendarList),
+  );
+  final _listNodes = {
+    for (final list in CalendarList.values)
+      list: FocusNode(debugLabel: 'Calendar ${list.name}'),
+  };
   final _previousNode = FocusNode(debugLabel: 'CalendarPreviousWeek');
   final _nextNode = FocusNode(debugLabel: 'CalendarNextWeek');
   final _todayNode = FocusNode(debugLabel: 'CalendarToday');
@@ -137,6 +139,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
       _todayNode,
       _retryNode,
       _upcomingNode,
+      ..._listNodes.values,
       ..._dayNodes,
     ]) {
       node.dispose();
@@ -149,6 +152,18 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
   void _onCalendar() {
     if (!mounted) return;
     _settleOnAnchor();
+    setState(() {});
+  }
+
+  /// Changes to [list], on the day that is lit.
+  void _showList(CalendarList list) {
+    if (list == _calendar.list) return;
+    _calendar.removeListener(_onCalendar);
+    _calendar = calendarOf(list)..addListener(_onCalendar);
+    unawaited(_prefs.set(UserPreferences.calendarList, list));
+    _openAt(_selected.value);
+    _settleOnAnchor();
+    _load();
     setState(() {});
   }
 
@@ -165,7 +180,12 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
   void _openWeek(DateTime week) {
     _week = week;
     final today = EpisodeCalendar.today.difference(week).inDays;
-    _anchor = _entry = _selected.value = today >= 0 && today < 7 ? today : 0;
+    _openAt(today >= 0 && today < 7 ? today : 0);
+  }
+
+  /// Starts the list of days afresh, on [day] of the week.
+  void _openAt(int day) {
+    _anchor = _entry = _selected.value = day;
     _past = 0;
     _shelves = [for (var i = 0; i < 7; i++) GlobalKey<_DayShelfState>()];
   }
@@ -331,13 +351,63 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
                       insets.right,
                       tvPx(30),
                     ),
-                    child: _buildStrip(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildLists(context),
+                        SizedBox(height: tvPx(22)),
+                        _buildStrip(context),
+                      ],
+                    ),
                   ),
                   Expanded(child: _buildDays(context, insets)),
                 ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Following and Trending in one capsule.
+  Widget _buildLists(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void step(CalendarList from, int by) {
+      final to = from.index + by;
+      if (to >= 0 && to < CalendarList.values.length) {
+        _listNodes[CalendarList.values[to]]!.requestFocus();
+      }
+    }
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        padding: EdgeInsets.all(tvPx(7)),
+        decoration: BoxDecoration(
+          color: AppColorScheme.onSurface.withValues(alpha: 0.08),
+          borderRadius: AppRadius.circular(100),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: tvPx(7),
+          children: [
+            for (final list in CalendarList.values)
+              _StripCell(
+                focusNode: _listNodes[list]!,
+                label: calendarListLabel(l10n, list),
+                selected: list == _calendar.list,
+                onPressed: () => _showList(list),
+                onStep: (by) => step(list, by),
+                onDown: _focusStrip,
+                builder: (focused) => _PillFace(
+                  label: calendarListLabel(l10n, list),
+                  focused: focused,
+                  selected: list == _calendar.list,
+                  restFill: Colors.transparent,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -366,6 +436,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
       label: label,
       onPressed: onPressed,
       onStep: (by) => step(node, by),
+      onUp: _listNodes[_calendar.list]!.requestFocus,
       onDown: _enterDays,
       builder: builder,
     );
@@ -420,7 +491,7 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
             label: l10n.upcomingEpisodeToday,
             onPressed: _goToToday,
             builder: (focused) =>
-                _TodayFace(label: l10n.upcomingEpisodeToday, focused: focused),
+                _PillFace(label: l10n.upcomingEpisodeToday, focused: focused),
           ),
         ],
         Expanded(
@@ -451,11 +522,6 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
       message = const PageSpinner();
     } else if (_calendar.failed) {
       message = _buildFailed(l10n);
-    } else if (_calendar.followsNothing) {
-      message = _Message(
-        title: l10n.calendarFollowsNothing,
-        body: l10n.calendarFollowsNothingHint,
-      );
     } else {
       message = _buildEmptyWeek(l10n);
     }
@@ -502,7 +568,8 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
               : null,
           itemBuilder: (context, index) {
             final day = _dayAt(index);
-            final hubKey = 'calendar|${day.toIso8601String()}';
+            final hubKey =
+                'calendar|${_calendar.list.name}|${day.toIso8601String()}';
             _hubKeys.add(hubKey);
             return _DayShelf(
               key: _shelves[index],
@@ -528,11 +595,12 @@ class _EpisodeCalendarScreenState extends State<EpisodeCalendarScreen>
 
   Widget _buildEmptyWeek(AppLocalizations l10n) {
     final next = _calendar.firstAfter(_dayAt(6));
+    final (:title, :body) = calendarEmptyText(l10n, _calendar);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Message(title: l10n.calendarNothingThisWeek),
+          _Message(title: title, body: body),
           if (next != null) ...[
             SizedBox(height: tvPx(28)),
             LibraryBkPill(
@@ -671,7 +739,7 @@ class _Backdrop extends StatelessWidget {
   }
 }
 
-/// One stop of the week strip.
+/// One stop of the week strip, or of the lists over it.
 class _StripCell extends StatefulWidget {
   const _StripCell({
     required this.focusNode,
@@ -680,14 +748,22 @@ class _StripCell extends StatefulWidget {
     required this.onStep,
     required this.onDown,
     required this.builder,
+    this.onUp,
+    this.selected,
   });
 
   final FocusNode focusNode;
   final String label;
+
+  /// Read aloud, where one of a group is.
+  final bool? selected;
   final VoidCallback onPressed;
 
   /// Left and Right along the strip: -1 or 1.
   final ValueChanged<int> onStep;
+
+  /// To the top bar when null.
+  final VoidCallback? onUp;
   final VoidCallback onDown;
   final Widget Function(bool focused) builder;
 
@@ -714,8 +790,12 @@ class _StripCellState extends State<_StripCell> {
       widget.onDown();
       return KeyEventResult.handled;
     }
-    if (key.isUpKey && NavigationLayout.focusNavbar()) {
-      return KeyEventResult.handled;
+    if (key.isUpKey) {
+      if (widget.onUp case final onUp?) {
+        onUp();
+        return KeyEventResult.handled;
+      }
+      if (NavigationLayout.focusNavbar()) return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -725,6 +805,7 @@ class _StripCellState extends State<_StripCell> {
 
   Widget _build(bool lit) => Semantics(
     button: true,
+    selected: widget.selected,
     label: widget.label,
     excludeSemantics: true,
     child: Focus(
@@ -775,11 +856,20 @@ class _ArrowFace extends StatelessWidget {
   }
 }
 
-class _TodayFace extends StatelessWidget {
-  const _TodayFace({required this.label, required this.focused});
+class _PillFace extends StatelessWidget {
+  const _PillFace({
+    required this.label,
+    required this.focused,
+    this.selected = false,
+    this.restFill,
+  });
 
   final String label;
   final bool focused;
+  final bool selected;
+
+  /// Behind it when it is neither focused nor selected.
+  final Color? restFill;
 
   @override
   Widget build(BuildContext context) {
@@ -788,7 +878,11 @@ class _TodayFace extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: tvPx(24), vertical: tvPx(12)),
       decoration: BoxDecoration(
-        color: focused ? fill : ink.withValues(alpha: 0.08),
+        color: focused
+            ? fill
+            : selected
+            ? AppColorScheme.selectedFill
+            : restFill ?? ink.withValues(alpha: 0.08),
         borderRadius: AppRadius.circular(100),
         border: Border.all(
           color: focused ? userFocusColor() : Colors.transparent,
@@ -803,6 +897,8 @@ class _TodayFace extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: focused
               ? readableOnFocusFill(fill)
+              : selected
+              ? AppColorScheme.selectedContent
               : ink.withValues(alpha: 0.82),
         ),
       ),

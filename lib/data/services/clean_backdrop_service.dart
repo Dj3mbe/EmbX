@@ -574,17 +574,40 @@ class CleanBackdropService {
         )
       : null;
 
+  /// The TMDB ids of the week's trending shows, most watched first. Throws
+  /// when TMDB can't be reached.
+  Future<List<String>> trendingShows(String apiKey) async {
+    final pages = await Future.wait([
+      for (var page = 1; page <= _trendingPages; page++)
+        _askTmdb('trending/tv/week', apiKey, {'page': page}),
+    ]);
+    return {
+      for (final page in pages)
+        for (final show in page['results'] as List? ?? const [])
+          if (show case {'id': final num id}) '${id.toInt()}',
+    }.toList();
+  }
+
+  /// Twenty shows to a page.
+  static const _trendingPages = 3;
+
+  Future<Map> _askTmdb(
+    String path,
+    String apiKey, [
+    Map<String, Object> query = const {},
+  ]) async {
+    final response = await _dio.get<Object?>(
+      'https://api.themoviedb.org/3/$path',
+      queryParameters: {...query, if (!_isToken(apiKey)) 'api_key': apiKey},
+      options: _isToken(apiKey)
+          ? Options(headers: {'Authorization': 'Bearer $apiKey'})
+          : null,
+    );
+    return response.data as Map;
+  }
+
   Future<TmdbSchedule?> _fetchSchedule(String tmdbId, String apiKey) async {
-    Future<Map> ask(String path) async {
-      final response = await _dio.get<Object?>(
-        'https://api.themoviedb.org/3/tv/$path',
-        queryParameters: {if (!_isToken(apiKey)) 'api_key': apiKey},
-        options: _isToken(apiKey)
-            ? Options(headers: {'Authorization': 'Bearer $apiKey'})
-            : null,
-      );
-      return response.data as Map;
-    }
+    Future<Map> ask(String path) => _askTmdb('tv/$path', apiKey);
 
     try {
       final show = await ask(tmdbId);

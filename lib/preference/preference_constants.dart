@@ -1253,6 +1253,10 @@ enum CalendarStyle { agenda, countdown }
 
 enum CalendarWeekStart { locale, sunday, monday }
 
+/// Whose shows the Calendar has: those the account follows, or the week's most
+/// watched.
+enum CalendarList { following, trending }
+
 /// [myShows] keeps episodes of series the user favorited or has watched.
 enum CalendarScope { everything, myShows }
 

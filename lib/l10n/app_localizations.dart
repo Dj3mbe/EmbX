@@ -35168,6 +35168,18 @@ abstract class AppLocalizations {
   /// **'Shows you watch or add to Favorites appear here.'**
   String get calendarFollowsNothingHint;
 
+  /// Calendar: button for the shows the account follows, beside Trending
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get calendarFollowing;
+
+  /// Calendar: over a week with no trending shows
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing trending this week'**
+  String get calendarNothingTrending;
+
   /// Label for the phone setting that opens descriptions in full
   ///
   /// In en, this message translates to:

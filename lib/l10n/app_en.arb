@@ -20689,6 +20689,14 @@
   "@calendarFollowsNothingHint": {
     "description": "Calendar: under Nothing from shows you follow"
   },
+  "calendarFollowing": "Following",
+  "@calendarFollowing": {
+    "description": "Calendar: button for the shows the account follows, beside Trending"
+  },
+  "calendarNothingTrending": "Nothing trending this week",
+  "@calendarNothingTrending": {
+    "description": "Calendar: over a week with no trending shows"
+  },
   "detailFullDescriptions": "Show Full Descriptions",
   "@detailFullDescriptions": {
     "description": "Label for the phone setting that opens descriptions in full"
