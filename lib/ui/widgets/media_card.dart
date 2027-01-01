@@ -27,6 +27,7 @@ import 'media_badge.dart';
 import 'poster_badges.dart';
 import '../mixins/focus_state_mixin.dart';
 import '../../preference/user_preferences.dart';
+import 'watch_progress_line.dart';
 
 class MediaCard extends StatefulWidget {
   /// How much a focused card grows. It grows from the bottom of its artwork,
@@ -1041,13 +1042,9 @@ class _CardImage extends StatelessWidget {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: LinearProgressIndicator(
+                    child: WatchProgressLine(
                       value: playedPercentage! / 100,
-                      minHeight: 4,
-                      backgroundColor: AppColorScheme.scrim.withValues(
-                        alpha: 0.6,
-                      ),
-                      color: AppColorScheme.accent,
+                      background: AppColorScheme.scrim.withValues(alpha: 0.6),
                     ),
                   ),
                 // The other corners, clear of the watched tick and the

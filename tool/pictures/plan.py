@@ -260,6 +260,8 @@ def picked(name, **look):
     page('/settings', f'{name}-settings')
     if tap('Appearance', 'text') and tap('Change Avatar', 'text'):
         time.sleep(2); key(right); key(ok); time.sleep(2); key(right, 2); time.sleep(1); shot(f'{name}-avatars')
+start('tv', '1920x1080', 320, prefs={'embx_rainbow_progress_bar': True})
+shot('tv-rainbow-home'); page('/item/201', 'tv-rainbow-show')
 if want('selected'):
     picked('tv-white', color='white')
     picked('tv-navy', color='navy')

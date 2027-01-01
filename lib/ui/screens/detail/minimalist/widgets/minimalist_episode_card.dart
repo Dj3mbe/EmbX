@@ -11,6 +11,7 @@ import '../../../../../util/platform_detection.dart';
 import '../../../../../util/playback_time_label.dart';
 import '../../../../widgets/media_badge.dart';
 import '../../../../widgets/offline_aware_image.dart';
+import '../../../../widgets/watch_progress_line.dart';
 import 'episode_tag.dart';
 
 /// One episode in the Minimalist rail: the still with its number, the title,
@@ -220,13 +221,11 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                             left: 0,
                             right: 0,
                             bottom: 0,
-                            child: LinearProgressIndicator(
+                            child: WatchProgressLine(
                               value: (played / 100).clamp(0.0, 1.0),
-                              minHeight: 4,
-                              backgroundColor: AppColors.black.withValues(
+                              background: AppColors.black.withValues(
                                 alpha: 0.45,
                               ),
-                              color: AppColorScheme.accent,
                             ),
                           ),
                       ],

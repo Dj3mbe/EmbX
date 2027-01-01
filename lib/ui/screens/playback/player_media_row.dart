@@ -10,6 +10,7 @@ import '../../theme/focus_foreground.dart';
 import '../../widgets/adaptive/sf_symbol.dart';
 import '../../widgets/anime_marker_badge.dart';
 import '../../widgets/offline_aware_image.dart';
+import '../../widgets/watch_progress_line.dart';
 import 'episode_browser.dart';
 
 const _rowGap = 10.0;
@@ -207,11 +208,10 @@ class _PlayerMediaRowState extends State<PlayerMediaRow> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: LinearProgressIndicator(
+                child: WatchProgressLine(
                   value: progress,
-                  minHeight: 3,
-                  backgroundColor: Colors.black38,
-                  valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  height: 3,
+                  background: Colors.black38,
                 ),
               ),
             if (widget.isPlaying)

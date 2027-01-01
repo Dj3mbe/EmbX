@@ -17,6 +17,7 @@ import '../../../../util/focus/dpad_keys.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/pc_pointed.dart';
 import '../../../widgets/pc_row_arrows.dart';
+import '../../../widgets/watch_progress_line.dart';
 import 'tv_player_chrome.dart';
 
 // BK's full-screen Up Next on TV (TvNextUpOverlay in TvPlayerScreen.kt).
@@ -929,12 +930,11 @@ class _OnDeckCardState extends State<_OnDeckCard> {
                           height: 3 * u,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(2 * u),
-                            child: LinearProgressIndicator(
+                            child: WatchProgressLine(
                               value: progress,
-                              backgroundColor: AppColorScheme.onSurface
-                                  .withValues(alpha: 0.27),
-                              valueColor: AlwaysStoppedAnimation(
-                                AppColorScheme.accent,
+                              height: 3 * u,
+                              background: AppColorScheme.onSurface.withValues(
+                                alpha: 0.27,
                               ),
                             ),
                           ),

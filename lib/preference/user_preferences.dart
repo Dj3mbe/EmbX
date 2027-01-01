@@ -2018,7 +2018,8 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
-  /// Whether the player's progress bar is a rainbow and not the accent.
+  /// Whether progress, in the player and on cards, is a rainbow and not the
+  /// accent.
   static final rainbowProgressBar = Preference(
     key: 'embx_rainbow_progress_bar',
     defaultValue: false,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../../../widgets/pc_pointed.dart';
+import '../../../widgets/watch_progress_line.dart';
 
 /// The TV player's look, after BK's (Silo's TvPlayerChrome): smoked panels
 /// over the picture, Paper for whatever has focus with Ink content on it,
@@ -364,17 +365,6 @@ abstract final class TvTimelineBandColors {
   static const credits = Color(0xFFC27AFF);
   static const preview = Color(0xFF00D3F2);
 }
-
-const rainbowBarGradient = LinearGradient(
-  colors: [
-    Color(0xFFFF3B30),
-    Color(0xFFFF9500),
-    Color(0xFFFFD60A),
-    Color(0xFF30D158),
-    Color(0xFF0A84FF),
-    Color(0xFFAF52DE),
-  ],
-);
 
 /// BK's timeline bar: a capsule split at chapter starts, the played part in the
 /// accent colour or a rainbow, segment marks under it, and a puck only while it
