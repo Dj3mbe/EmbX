@@ -47,6 +47,10 @@ class BackgroundService {
   // Counts backdrop requests, so a late TMDB answer never overrides a newer one.
   int _request = 0;
 
+  /// Numbers the latest request, so a page can tell its own backdrop from
+  /// another page's.
+  int get request => _request;
+
   String? get currentUrl => _currentUrl;
   BlurContext get blurContext => _blurContext;
   Stream<String?> get backgroundStream => _backgroundController.stream;

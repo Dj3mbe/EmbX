@@ -990,6 +990,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   /// The download service notifies on every progress tick, so only rebuild
   /// when the resolved offline availability actually changes.
   Future<void> _checkOffline() async {
+    if (!PlatformDetection.supportsOfflineDownloads) return;
     final item = viewModel.item;
     if (item == null || !_isDownloadable(item.type)) return;
     final repo = GetIt.instance<OfflineRepository>();

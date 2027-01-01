@@ -701,7 +701,9 @@ void setActiveStreamResolver(MediaServerClient client) {
   // reachable).
   final resolver = LocalFirstMediaStreamResolver(
     inner: serverResolver,
-    offline: _getIt<OfflineStreamResolver>(),
+    offline: PlatformDetection.supportsOfflineDownloads
+        ? _getIt<OfflineStreamResolver>()
+        : null,
     streamFromServer: () => _getIt<PlaybackManager>().streamsFromServer,
     restoreSubtitles: (itemId) async {
       if (_getIt.isRegistered<DownloadService>()) {

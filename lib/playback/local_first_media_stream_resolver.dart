@@ -20,13 +20,14 @@ import 'offline_stream_resolver.dart';
 class LocalFirstMediaStreamResolver extends MediaStreamResolver
     implements StreamReplanner, StreamCredentialRefresher {
   final MediaStreamResolver _inner;
-  final OfflineStreamResolver _offline;
+  final OfflineStreamResolver? _offline;
   final Future<void> Function(String itemId)? _restoreSubtitles;
   final bool Function()? _streamFromServer;
 
+  /// Without [offline] no item has a local copy, and none is looked for.
   LocalFirstMediaStreamResolver({
     required MediaStreamResolver inner,
-    required OfflineStreamResolver offline,
+    required OfflineStreamResolver? offline,
     Future<void> Function(String itemId)? restoreSubtitles,
     bool Function()? streamFromServer,
   }) : _inner = inner,
@@ -53,11 +54,12 @@ class LocalFirstMediaStreamResolver extends MediaStreamResolver
     if (enableDirectPlay) {
       // A play from server pick skips the download, unless the server is out
       // of reach and the download is the only copy left.
+      final offline = _offline;
       final skipLocal =
           (_streamFromServer?.call() ?? false) && !shouldUseOfflineCatalog();
-      final local = skipLocal
+      final local = offline == null || skipLocal
           ? null
-          : await _tryResolveLocal(mediaItem, mediaSourceId);
+          : await _tryResolveLocal(offline, mediaItem, mediaSourceId);
       if (local != null) return local;
       // With no local copy and no server, the network resolve below just
       // burns through its timeouts before failing anyway. TV now has both
@@ -124,13 +126,14 @@ class LocalFirstMediaStreamResolver extends MediaStreamResolver
   }
 
   Future<StreamResolutionResult?> _tryResolveLocal(
+    OfflineStreamResolver offline,
     dynamic mediaItem,
     String? requestedMediaSourceId,
   ) async {
     try {
       final itemId = MediaStreamResolver.extractItemId(mediaItem);
       await _restoreMissingSubtitles(itemId);
-      final local = await _offline.resolve(itemId);
+      final local = await offline.resolve(itemId);
       if (local == null) return null;
 
       // An explicit alternate-version selection must stream that version.

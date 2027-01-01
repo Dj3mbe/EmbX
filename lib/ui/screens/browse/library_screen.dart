@@ -172,7 +172,13 @@ class _RecommendedPageState extends State<_RecommendedPage> with RouteAware {
       NavigationLayout.focusDetailsPlayButtonNotifier.value = _pageButtonFocus;
 
   @override
+  void didPushNext() {
+    if (routeLifecycleObserver.lastPushed is! PopupRoute) _selection.cover();
+  }
+
+  @override
   void didPopNext() {
+    _selection.uncover();
     if (!PlatformDetection.useMobileUi) _claimBelowTopBar();
     unawaited(_refreshWatching());
   }

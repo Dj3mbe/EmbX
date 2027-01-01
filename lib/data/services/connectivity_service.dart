@@ -29,6 +29,7 @@ class ConnectivityService extends ChangeNotifier {
   Timer? _retryTimer;
   int _retryAttempt = 0;
   final Duration _retryBase;
+  final bool _syncsDownloads;
   static const _retryCap = Duration(seconds: 30);
 
   static const _probeAttempts = 2;
@@ -55,8 +56,8 @@ class ConnectivityService extends ChangeNotifier {
 
   bool get canReachServer => _isOnline && _serverReachable;
 
-  /// Whether the reconnect sync (ratings, progress, metadata, then removing
-  /// watched downloads) is running.
+  /// Whether the reconnect sync (ratings, then the progress and metadata of
+  /// downloads and removing watched ones) is running.
   bool get isSyncing => _inFlightSync != null;
 
   /// Whether the only link is mobile data. Read by prefetchers that should
@@ -101,8 +102,11 @@ class ConnectivityService extends ChangeNotifier {
   ConnectivityService({
     @visibleForTesting Connectivity? connectivity,
     @visibleForTesting Duration retryBase = const Duration(seconds: 5),
+    @visibleForTesting bool? syncsDownloads,
   }) : _connectivity = connectivity ?? Connectivity(),
-       _retryBase = retryBase;
+       _retryBase = retryBase,
+       _syncsDownloads =
+           syncsDownloads ?? PlatformDetection.supportsOfflineDownloads;
 
   void initialize() {
     _subscription =
@@ -208,22 +212,7 @@ class ConnectivityService extends ChangeNotifier {
       return;
     }
     _inFlightSyncClient = client;
-    // Ratings push first, so the metadata refresh at the end of the chain
-    // pulls back items that already carry them.
-    _inFlightSync = syncService
-        .syncPendingRatings(client, serverId: serverId)
-        .then(
-          (_) => syncService.syncPlaybackProgress(client, serverId: serverId),
-        )
-        .then((_) => syncService.refreshMetadata(client, serverId: serverId))
-        // Last, so it judges the played state the refresh just pulled in.
-        .then((_) async {
-          if (!getIt.isRegistered<RemoveWatchedService>()) return;
-          await getIt<RemoveWatchedService>().runSafely(
-            client,
-            serverId: serverId,
-          );
-        })
+    _inFlightSync = _sync(syncService, client, serverId)
         .catchError((Object e) {
           ServerLog.network(
             'Progress sync failed',
@@ -239,6 +228,23 @@ class ConnectivityService extends ChangeNotifier {
             _startSyncChain();
           }
         });
+  }
+
+  /// Ratings push first, so the metadata refresh pulls back items that already
+  /// carry them. Without downloads they are all there is to sync.
+  Future<void> _sync(
+    SyncService syncService,
+    MediaServerClient client,
+    String serverId,
+  ) async {
+    await syncService.syncPendingRatings(client, serverId: serverId);
+    if (!_syncsDownloads) return;
+    await syncService.syncPlaybackProgress(client, serverId: serverId);
+    await syncService.refreshMetadata(client, serverId: serverId);
+    // Last, so it judges the played state the refresh just pulled in.
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<RemoveWatchedService>()) return;
+    await getIt<RemoveWatchedService>().runSafely(client, serverId: serverId);
   }
 
   bool _isForegroundOrPlaying() {

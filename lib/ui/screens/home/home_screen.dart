@@ -507,6 +507,8 @@ class _HomeShellState extends State<_HomeShell>
 
   @override
   void didPushNext() {
+    // Home stays in view behind a dialog.
+    if (routeLifecycleObserver.lastPushed is! PopupRoute) _selection.cover();
     // Going from one top bar page to another replaces the page over Home and
     // calls this again; what counts is what was playing when Home was left.
     if (!_left) {
@@ -531,6 +533,7 @@ class _HomeShellState extends State<_HomeShell>
 
   @override
   void didPopNext() {
+    _selection.uncover();
     if (!_isHomeRouteActive()) {
       _themeMusicService.fadeOutAndStop();
       return;

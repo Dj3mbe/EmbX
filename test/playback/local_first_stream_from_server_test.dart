@@ -72,6 +72,19 @@ void main() {
     expect(result.streamUrl, '/downloads/movie.mp4');
   });
 
+  test('without downloads the server is asked at once', () async {
+    final looked = <String>[];
+    final result = await LocalFirstMediaStreamResolver(
+      inner: _ServerResolver(),
+      offline: null,
+      restoreSubtitles: (itemId) async => looked.add(itemId),
+    ).resolve(movie);
+
+    expect(result.isLocalMedia, isFalse);
+    expect(result.streamUrl, 'https://server/movie');
+    expect(looked, isEmpty);
+  });
+
   group('credential renewal', () {
     const stream = StreamResolutionResult(
       streamUrl: 'https://server/movie',
