@@ -7,6 +7,7 @@ import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:embx/auth/repositories/user_repository.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/services/cast/cast_service.dart';
 import 'package:embx/data/services/cast/cast_target.dart';
@@ -21,6 +22,7 @@ import 'package:embx/playback/playback_lifecycle_handler.dart';
 import 'package:embx/playback/sleep_timer_controller.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/playback/tv/tv_controls.dart';
+import 'package:embx/ui/screens/playback/tv/tv_controls_shelf.dart';
 import 'package:embx/ui/screens/playback/tv/tv_player_chrome.dart';
 import 'package:embx/ui/screens/playback/tv/tv_player_info_panel.dart';
 import 'package:embx/ui/screens/playback/tv/tv_player_menu.dart';
@@ -194,6 +196,7 @@ void main() {
     final get = GetIt.instance;
     get.registerSingleton<PlaybackManager>(manager);
     get.registerSingleton<UserPreferences>(prefs);
+    get.registerSingleton<UserRepository>(UserRepository());
     get.registerSingleton<MediaServerClient>(client);
     get.registerSingleton<MediaServerClientFactory>(_Factory());
     get.registerSingleton<CastService>(_Cast());

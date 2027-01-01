@@ -28,6 +28,7 @@ import '../../widgets/playback/track_choices.dart';
 import 'tv/pc_player_controls.dart';
 import 'tv/tv_controls.dart';
 import 'tv/tv_controls_model.dart';
+import 'tv/tv_controls_shelf.dart';
 import 'tv/tv_player_chrome.dart';
 import 'tv/tv_player_info_panel.dart';
 import '../../../playback/pc_auto_version.dart';
