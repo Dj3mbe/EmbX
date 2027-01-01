@@ -123,26 +123,23 @@ void main() {
     expect(find.textContaining('8 episodes'), findsOneWidget);
   });
 
-  testWidgets('a title only in Seerr has its runtime but no Ends at', (
+  testWidgets('a film has its runtime and when it ends', (
     tester,
   ) async {
-    AggregatedItem movie(String serverId) => AggregatedItem(
-      id: 'movie',
-      serverId: serverId,
-      rawData: const {
-        'Id': 'movie',
-        'Name': 'Movie',
-        'Type': 'Movie',
-        'RunTimeTicks': 90 * 60 * 10000000,
-      },
+    await _pump(
+      tester,
+      item: AggregatedItem(
+        id: 'movie',
+        serverId: 's',
+        rawData: const {
+          'Id': 'movie',
+          'Name': 'Movie',
+          'Type': 'Movie',
+          'RunTimeTicks': 90 * 60 * 10000000,
+        },
+      ),
     );
-
-    await _pump(tester, item: movie('s'));
     expect(find.text('1h 30m'), findsOneWidget);
     expect(find.textContaining('Ends at'), findsOneWidget);
-
-    await _pump(tester, item: movie('seerr'));
-    expect(find.text('1h 30m'), findsOneWidget);
-    expect(find.textContaining('Ends at'), findsNothing);
   });
 }

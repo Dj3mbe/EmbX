@@ -67,7 +67,6 @@ typedef _Case = ({
   bool useSeriesThumbs,
   bool isMyMediaRow,
   String? expected,
-  String serverId,
 });
 
 _Case _case(
@@ -78,7 +77,6 @@ _Case _case(
   String? expected, {
   bool useSeriesThumbs = false,
   bool isMyMediaRow = false,
-  String serverId = 'srv',
 }) => (
   name: name,
   type: type,
@@ -87,7 +85,6 @@ _Case _case(
   useSeriesThumbs: useSeriesThumbs,
   isMyMediaRow: isMyMediaRow,
   expected: expected,
-  serverId: serverId,
 );
 
 void main() {
@@ -256,28 +253,25 @@ void main() {
       'P/item?h=280&t=p',
     ),
     _case(
-      'a Seerr poster row uses the TMDB poster',
+      'a poster row leaves an outside list\'s own poster path alone',
       'Movie',
       {'PosterPath': '/poster.jpg', 'BackdropPath': 'https://full/bd.jpg'},
       ImageType.poster,
-      'https://image.tmdb.org/t/p/w300/poster.jpg',
-      serverId: 'seerr',
+      null,
     ),
     _case(
-      'a Seerr thumb row uses the backdrop as is',
+      'a thumb row leaves an outside list\'s own backdrop alone',
       'Movie',
       {'PosterPath': '/poster.jpg', 'BackdropPath': 'https://full/bd.jpg'},
       ImageType.thumb,
-      'https://full/bd.jpg',
-      serverId: 'seerr',
+      null,
     ),
     _case(
-      'a Seerr banner row with only a poster uses the poster',
+      'a banner row leaves an outside list\'s own poster path alone',
       'Movie',
       {'PosterPath': '/poster.jpg'},
       ImageType.banner,
-      'https://image.tmdb.org/t/p/w300/poster.jpg',
-      serverId: 'seerr',
+      null,
     ),
   ];
 
@@ -316,7 +310,7 @@ void main() {
       test(c.name, () {
         final item = AggregatedItem(
           id: 'item',
-          serverId: c.serverId,
+          serverId: 'srv',
           rawData: {'Id': 'item', 'Type': c.type, ...c.raw},
         );
         expect(
