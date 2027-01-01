@@ -160,6 +160,9 @@ class _TvControlsShelfState extends State<TvControlsShelf>
         if (widget.cardWidthOf(row) case final cardWidth?)
           Expanded(
             child: _ShelfCards(
+              // Opens where the film is by then, not where it was when the
+              // row was first laid out, or both places load their pictures.
+              key: ValueKey(_opened.contains(row)),
               model: widget.model,
               row: row,
               count: widget.countOf(row),
@@ -185,6 +188,7 @@ class _TvControlsShelfState extends State<TvControlsShelf>
 
 class _ShelfCards extends StatefulWidget {
   const _ShelfCards({
+    super.key,
     required this.model,
     required this.row,
     required this.count,
