@@ -150,41 +150,6 @@ _castAndCrew(ItemDetailViewModel viewModel, AppLocalizations l10n) {
   );
 }
 
-/// The collection BK gives a movie its own row for: its franchise, a TMDB
-/// collection with at least one other film, the one TMDB names for the film
-/// when the server has that. Lists the server builds itself, which carry no
-/// TMDB id (charts, holidays), stay under Also in.
-ParentCollection? _franchise(
-  AggregatedItem item,
-  List<ParentCollection> collections,
-) {
-  if (item.type != 'Movie') return null;
-  final own = _providerId(item.rawData, 'TmdbCollection');
-  ParentCollection? best;
-  for (final collection in collections) {
-    if (collection.items.length < 2) continue;
-    final tmdb = _providerId(collection.boxSetItem.rawData, 'Tmdb');
-    if (tmdb == null) continue;
-    if (tmdb == own) return collection;
-    if (best == null || collection.items.length < best.items.length) {
-      best = collection;
-    }
-  }
-  return best;
-}
-
-String? _providerId(Map<String, dynamic> data, String provider) {
-  if (data['ProviderIds'] case final Map ids) {
-    for (final MapEntry(:key, :value) in ids.entries) {
-      if ('$key'.toLowerCase() == provider.toLowerCase()) {
-        final id = '${value ?? ''}'.trim();
-        return id.isEmpty ? null : id;
-      }
-    }
-  }
-  return null;
-}
-
 /// Every section [viewModel]'s title has something for, or null before it's in.
 List<Widget>? _detailSections(
   BuildContext context,
@@ -200,7 +165,7 @@ List<Widget>? _detailSections(
       ? DetailSectionVisibility.of(prefs)
       : DetailSectionVisibility.all;
   final (:people, :labels) = _castAndCrew(viewModel, l10n);
-  final franchise = _franchise(item, viewModel.parentCollections);
+  final franchise = filmSeriesOf(item, viewModel.parentCollections);
   final collections = [
     for (final c in viewModel.parentCollections)
       if (c.id != franchise?.id) c,

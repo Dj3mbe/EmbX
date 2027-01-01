@@ -271,7 +271,7 @@ void main() {
     itemsApi.pending['show-1']!.complete(show);
     await loading;
 
-    await vm.loadParentCollections(seriesContents: false);
+    await vm.loadParentCollections(contents: false);
     expect(vm.parentCollections.single.name, 'A set');
     expect(vm.parentCollections.single.items, isEmpty);
     expect(itemsApi.contentsAskedFor, isNot(contains('set-1')));
@@ -282,12 +282,13 @@ void main() {
     expect(itemsApi.contentsAskedFor.where((id) => id == 'set-1'), hasLength(1));
   });
 
-  test("a film's collections still come with their titles", () async {
+  test("an older page's film collections still come with their titles",
+      () async {
     final vm = vmFor('movie-1', _card({..._movie, 'OfficialRating': 'PG'}));
     final loading = vm.load();
     itemsApi.pending['movie-1']!.complete({..._movie, 'OfficialRating': 'PG'});
     await loading;
-    await vm.loadParentCollections(seriesContents: false);
+    await vm.loadParentCollections();
     expect(vm.parentCollections.single.items, hasLength(2));
   });
 
@@ -314,7 +315,7 @@ void main() {
       final loading = vm.load();
       itemsApi.pending['movie-1']!.complete(film);
       await loading;
-      await vm.loadParentCollections(seriesContents: false);
+      await vm.loadParentCollections();
       expect(vm.parentCollections, hasLength(shown ? 1 : 0));
     });
   }

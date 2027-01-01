@@ -761,11 +761,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
         drawsCollections &&
         _sectionVisibility.shows(section)) {
       // EmbX's page never asks thousands of collections one by one, and shows
-      // a show's collections without their titles until they're opened.
+      // them without their titles until they're opened.
       unawaited(
         _viewModel.loadParentCollections(
           scanAll: _screen != DetailScreen.embx,
-          seriesContents: _screen != DetailScreen.embx,
+          contents: _screen != DetailScreen.embx,
         ),
       );
     }
