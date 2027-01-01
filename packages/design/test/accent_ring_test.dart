@@ -20,6 +20,12 @@ void main() {
     }
   });
 
+  test('the rainbow starts at the lower left and comes back to it', () {
+    expect(rainbowAt(0.375), rainbowColors.first);
+    expect(rainbowAt(1.375), rainbowColors.first);
+    expect(rainbowAt(0.374).r, greaterThan(0.9));
+  });
+
   testWidgets('it draws on rounded, square and round boxes', (tester) async {
     AppColorScheme.accentIsRainbow = true;
     final ring = AccentRing.all(color: accent, width: 3);

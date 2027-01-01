@@ -13,11 +13,25 @@ const rainbowColors = [
   Color(0xFFAF52DE),
 ];
 
-/// The rainbow once around, red at the lower left, meeting itself unseen.
+/// Where red is on a round rainbow, in turns from the right: the lower left.
+const _rainbowStart = 0.375;
+
+/// The rainbow once around, meeting itself unseen.
 final rainbowSweep = SweepGradient(
   colors: [...rainbowColors, rainbowColors.first],
-  transform: const GradientRotation(math.pi * 0.75),
+  transform: const GradientRotation(_rainbowStart * 2 * math.pi),
 );
+
+/// The color [rainbowSweep] has at [turn], in turns from the right.
+Color rainbowAt(double turn) {
+  final place = (turn - _rainbowStart) % 1 * rainbowColors.length;
+  final index = place.floor() % rainbowColors.length;
+  return Color.lerp(
+    rainbowColors[index],
+    rainbowColors[(index + 1) % rainbowColors.length],
+    place - place.floor(),
+  )!;
+}
 
 /// An outline that is a rainbow. [all] and [of] give one for the accent while
 /// the viewer's accent is the rainbow, and a plain [Border] otherwise.

@@ -3,7 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart'
-    show AppColorScheme, rainbowSweep;
+    show AppColorScheme, rainbowAt;
 
 import '../../util/platform_detection.dart';
 
@@ -127,18 +127,9 @@ class _SpinnerPainter extends CustomPainter {
   final bool rainbow;
   final double strokeWidth;
 
-  Size? _shadedSize;
-  Shader? _shader;
-
-  /// Made once per size, not every frame.
-  Shader? _shaderFor(Size size) {
-    if (!rainbow) return null;
-    if (_shadedSize != size) {
-      _shadedSize = size;
-      _shader = rainbowSweep.createShader(Offset.zero & size);
-    }
-    return _shader;
-  }
+  /// The rainbow is drawn in pieces this long, in turns, each in one color: a
+  /// gradient redrawn every frame stopped the app on some graphics drivers.
+  static const _piece = 1 / 36;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -147,22 +138,32 @@ class _SpinnerPainter extends CustomPainter {
     if (radius <= 0) return;
     final center = size.center(Offset.zero);
     final arc = spinnerArc(progress.value);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    void draw(double start, double sweep, Color color) => canvas.drawArc(
+      rect,
+      start * 2 * math.pi,
+      sweep * 2 * math.pi,
+      false,
+      paint..color = color,
+    );
     canvas
       ..save()
-      ..clipRect(Rect.fromCenter(center: center, width: side, height: side))
-      ..drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        arc.start * 2 * math.pi,
-        arc.sweep * 2 * math.pi,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeCap = StrokeCap.round
-          ..color = color
-          ..shader = _shaderFor(size),
-      )
-      ..restore();
+      ..clipRect(Rect.fromCenter(center: center, width: side, height: side));
+    if (rainbow) {
+      final pieces = (arc.sweep / _piece).ceil();
+      final length = arc.sweep / pieces;
+      for (var i = 0; i < pieces; i++) {
+        final start = arc.start + i * length;
+        draw(start, length, rainbowAt(start + length / 2));
+      }
+    } else {
+      draw(arc.start, arc.sweep, color);
+    }
+    canvas.restore();
   }
 
   @override

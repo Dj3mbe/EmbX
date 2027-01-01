@@ -1,3 +1,4 @@
+import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:embx/ui/widgets/embx_spinner.dart';
@@ -31,6 +32,31 @@ void main() {
     final end = spinnerArc(1);
     expect(end.start % 1, closeTo(spinnerArc(0).start, 0.001));
     expect(end.sweep, closeTo(spinnerArc(0).sweep, 0.001));
+  });
+
+  testWidgets('the rainbow draws at any point of its cycle, in plain colors', (
+    tester,
+  ) async {
+    AppColorScheme.accentIsRainbow = true;
+    addTearDown(() => AppColorScheme.accentIsRainbow = false);
+    await tester.pumpWidget(
+      const Center(child: SizedBox.square(dimension: 77, child: EmbxSpinner())),
+    );
+    final spinner = find.descendant(
+      of: find.byType(EmbxSpinner),
+      matching: find.byType(CustomPaint),
+    );
+    for (var i = 0; i < 13; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        spinner,
+        paints..everything((method, arguments) {
+          if (method != #drawArc) return true;
+          return (arguments.last as Paint).shader == null;
+        }),
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('draws at any point of its cycle', (tester) async {
