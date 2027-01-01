@@ -20716,5 +20716,30 @@
   "accountUser": "User",
   "@accountUser": {
     "description": "Avatar menu on a phone: the account is not an administrator"
+  },
+  "playerReturnTo": "Return to {place}",
+  "@playerReturnTo": {
+    "description": "Button in the TV player that goes back to where a long jump started, such as 18:50, or to the episode before, such as E1",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "playerNextEpisodes": "Next Episodes",
+  "@playerNextEpisodes": {
+    "description": "Heading of the row of following episodes in the TV player"
+  },
+  "playerInfo": "Info",
+  "@playerInfo": {
+    "description": "Heading of the details row in the TV player"
+  },
+  "playerInfoHint": "Select for full details",
+  "@playerInfoHint": {
+    "description": "Under the details row in the TV player while it has focus: pressing Select opens all of them"
+  },
+  "playerPickHint": "Press Select to jump here · Back to cancel",
+  "@playerPickHint": {
+    "description": "Shown in the TV player while a place on the timeline is being picked"
   }
 }

@@ -7,6 +7,7 @@ import 'package:embx_design/embx_design.dart';
 import '../../../../util/platform_detection.dart';
 import '../../../widgets/embx_spinner.dart';
 import '../../../widgets/pc_pointed.dart';
+import 'tv_controls.dart';
 import 'tv_player_chrome.dart';
 
 /// The player's menus, after BK's (Silo's TvPlayerMenu): Audio, Subtitles
@@ -151,7 +152,12 @@ class TvPlayerMenuPanel extends StatefulWidget {
     required this.menuLabel,
     required this.onClose,
     required this.onSide,
+    this.left,
   });
+
+  /// Where the button that opened it starts, for a menu that stands above it
+  /// over the timeline. At the right just above the buttons without one.
+  final double? left;
 
   /// Left (-1) or Right (1) on the root level.
   final ValueChanged<int> onSide;
@@ -269,17 +275,33 @@ class _TvPlayerMenuPanelState extends State<TvPlayerMenuPanel> {
       width = TvPlayerChrome.menuWidth;
       body = _buildPage((level as TvMenuPageBuilder)(), level);
     }
+    final left = widget.left;
+    const side = TvControlsMetrics.side;
     return Padding(
-      padding: const EdgeInsets.only(
-        top: TvPlayerChrome.menuTopInset,
-        right: TvPlayerChrome.sideInset,
-        bottom: TvPlayerChrome.menuBottomInset,
-      ),
+      padding: left == null
+          ? const EdgeInsets.only(
+              top: TvPlayerChrome.menuTopInset,
+              right: TvPlayerChrome.sideInset,
+              bottom: TvPlayerChrome.menuBottomInset,
+            )
+          : EdgeInsets.only(
+              top: TvPlayerChrome.menuTopInset,
+              left: left.clamp(
+                side,
+                MediaQuery.sizeOf(context).width - side - width,
+              ),
+              bottom: TvControlsMetrics.menuBottom,
+            ),
       child: Align(
-        alignment: Alignment.bottomRight,
+        alignment: left == null ? Alignment.bottomRight : Alignment.bottomLeft,
         child: FocusTraversalGroup(
           child: Container(
             width: width,
+            constraints: left == null
+                ? null
+                : const BoxConstraints(
+                    maxHeight: TvControlsMetrics.menuMaxHeight,
+                  ),
             decoration: TvPlayerChrome.panel(
               color: level is TvMenuPicker ? TvPlayerChrome.card : null,
             ),

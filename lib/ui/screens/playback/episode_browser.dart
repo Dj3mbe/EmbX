@@ -63,6 +63,21 @@ class EpisodeBrowserController extends ChangeNotifier {
     return withoutBlockedItems(list, fallbackRating: _playing.officialRating);
   }
 
+  /// The episodes of [item]'s own season, whichever one is open. Empty until
+  /// they have been fetched.
+  List<AggregatedItem> seasonOf(AggregatedItem item) => withoutBlockedItems(
+    _episodesBySeason[_seasonIdOf(item)] ?? const [],
+    fallbackRating: item.officialRating,
+  );
+
+  /// Fetches [item]'s season, unless an earlier episode of it or the browser
+  /// already did.
+  Future<void> loadSeasonOf(AggregatedItem item) async {
+    final seasonId = _seasonIdOf(item);
+    if (_episodesBySeason.containsKey(seasonId)) return;
+    await _loadSeason(seasonId);
+  }
+
   bool get failed =>
       !_episodesBySeason.containsKey(_selectedSeasonId) &&
       _failedSeasons.contains(_selectedSeasonId);
@@ -77,7 +92,7 @@ class EpisodeBrowserController extends ChangeNotifier {
     _playing = playing;
     _selectedSeasonId = _seasonIdOf(playing) ?? _selectedSeasonId;
     notifyListeners();
-    _loadSeason(_selectedSeasonId);
+    unawaited(_loadSeason(_selectedSeasonId));
     unawaited(_loadSeasons(_generation));
   }
 
@@ -87,7 +102,7 @@ class EpisodeBrowserController extends ChangeNotifier {
     if (seasonId == _selectedSeasonId) return;
     _selectedSeasonId = seasonId;
     notifyListeners();
-    _loadSeason(seasonId);
+    unawaited(_loadSeason(seasonId));
   }
 
   /// Plays [episode] in place of what's on, with the rest of its season queued
@@ -118,7 +133,7 @@ class EpisodeBrowserController extends ChangeNotifier {
       if (seasons.isNotEmpty &&
           !seasons.any((season) => season.id == _selectedSeasonId)) {
         _selectedSeasonId = seasons.first.id;
-        _loadSeason(_selectedSeasonId);
+        unawaited(_loadSeason(_selectedSeasonId));
       }
       notifyListeners();
     } catch (_) {
@@ -126,27 +141,25 @@ class EpisodeBrowserController extends ChangeNotifier {
     }
   }
 
-  void _loadSeason(String? seasonId) {
+  Future<void> _loadSeason(String? seasonId) async {
     if (seasonId == null || !_requestedSeasons.add(seasonId)) return;
     final generation = _generation;
-    unawaited(() async {
-      try {
-        final data = await client.itemsApi.getEpisodes(
-          seriesId,
-          seasonId: seasonId,
-          fields: _episodeFields,
-        );
-        if (generation != _generation || _disposed) return;
-        _episodesBySeason[seasonId] = orderSeasonEpisodes(
-          _mapItems(data).where(isEligibleNextEpisodeCandidate).toList(),
-        );
-        _failedSeasons.remove(seasonId);
-      } catch (_) {
-        if (generation != _generation || _disposed) return;
-        _failedSeasons.add(seasonId);
-      }
-      notifyListeners();
-    }());
+    try {
+      final data = await client.itemsApi.getEpisodes(
+        seriesId,
+        seasonId: seasonId,
+        fields: _episodeFields,
+      );
+      if (generation != _generation || _disposed) return;
+      _episodesBySeason[seasonId] = orderSeasonEpisodes(
+        _mapItems(data).where(isEligibleNextEpisodeCandidate).toList(),
+      );
+      _failedSeasons.remove(seasonId);
+    } catch (_) {
+      if (generation != _generation || _disposed) return;
+      _failedSeasons.add(seasonId);
+    }
+    notifyListeners();
   }
 
   List<AggregatedItem> _mapItems(Map<String, dynamic> data) => [

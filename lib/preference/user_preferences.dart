@@ -4549,6 +4549,13 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  /// EmbX Lab: the TV player's new controls. Off brings back the ones the
+  /// release has.
+  static final labNewPlayerControls = Preference(
+    key: 'embx_lab_new_player_controls',
+    defaultValue: true,
+  );
+
   static final bufferingQualityMode = EnumPreference(
     key: 'embx_buffering_quality_mode',
     defaultValue: BufferingQualityMode.ask,

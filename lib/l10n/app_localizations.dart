@@ -35209,6 +35209,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get accountUser;
+
+  /// Button in the TV player that goes back to where a long jump started, such as 18:50, or to the episode before, such as E1
+  ///
+  /// In en, this message translates to:
+  /// **'Return to {place}'**
+  String playerReturnTo(String place);
+
+  /// Heading of the row of following episodes in the TV player
+  ///
+  /// In en, this message translates to:
+  /// **'Next Episodes'**
+  String get playerNextEpisodes;
+
+  /// Heading of the details row in the TV player
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get playerInfo;
+
+  /// Under the details row in the TV player while it has focus: pressing Select opens all of them
+  ///
+  /// In en, this message translates to:
+  /// **'Select for full details'**
+  String get playerInfoHint;
+
+  /// Shown in the TV player while a place on the timeline is being picked
+  ///
+  /// In en, this message translates to:
+  /// **'Press Select to jump here · Back to cancel'**
+  String get playerPickHint;
 }
 
 class _AppLocalizationsDelegate

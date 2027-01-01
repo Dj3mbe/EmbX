@@ -26,6 +26,8 @@ import '../../../playback/sleep_timer_controller.dart';
 import '../../../playback/subtitle_appearance_options.dart';
 import '../../widgets/playback/track_choices.dart';
 import 'tv/pc_player_controls.dart';
+import 'tv/tv_controls.dart';
+import 'tv/tv_controls_model.dart';
 import 'tv/tv_player_chrome.dart';
 import 'tv/tv_player_info_panel.dart';
 import '../../../playback/pc_auto_version.dart';
@@ -47,6 +49,8 @@ import '../../../playback/subtitle_view_config.dart';
 import '../../../playback/system_volume.dart';
 import '../../../util/embx_build.dart';
 import '../../../util/lab_timer.dart';
+import '../../../util/clock_format.dart';
+import '../../../util/episode_labels.dart';
 import '../../../util/fullscreen_helper.dart';
 import '../../../util/scroll_sensitivity_binding.dart';
 import '../../widgets/horizontal_scroll_section.dart';
@@ -151,6 +155,7 @@ import 'video_queue_panel.dart';
 
 part 'video_player_pc.dart';
 part 'video_player_phone_osd.dart';
+part 'video_player_tv_controls.dart';
 part 'video_player_tv_osd.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
@@ -598,6 +603,43 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   final _tvSkipChip = ValueNotifier<TvSkipChipState?>(null);
   Duration? _tvSkipChipOrigin;
   Timer? _tvSkipChipTimer;
+
+  /// The new TV controls, in [_TvPlayerControls].
+  late final _tvControls = TvControlsModel(firstCard: _tvFirstCard)
+    ..addListener(_onTvControlsMoved);
+  late final Listenable _tvCardTicks = Listenable.merge([
+    _tvControls,
+    _clockTick,
+  ]);
+  final _tvFrameKey = GlobalKey();
+  final _tvButtonKeys = {
+    for (final button in TvControlsButton.values) button: GlobalKey(),
+  };
+  double _tvMenuLeft = 0;
+
+  /// The menu request whose tracks are still being read.
+  int? _tvMenuOpening;
+
+  /// The timeline shows by itself, after a skip over the picture.
+  bool _tvPeeking = false;
+  Timer? _tvPeekTimer;
+  bool _tvScanFromPicture = false;
+
+  /// Where the last long jump started, while Return to is offered.
+  Duration? _tvReturnTo;
+  DateTime? _tvReturnAt;
+  Timer? _tvReturnTimer;
+  final _tvTitleReturns = TvTitleReturns<dynamic>();
+  Timer? _tvTitleReturnTimer;
+  List<AggregatedItem> _tvUpcoming = const [];
+
+  /// The item whose season was last asked for.
+  String? _tvSeasonItemId;
+  Object? _tvMarksOf;
+  (List<double>, List<TvTimelineBand>) _tvMarks = (const [], const []);
+
+  /// When the skip prompt on screen came up.
+  DateTime? _tvPromptAt;
 
   /// The held seek's speed, signed; zero when none is running.
   int _tvSeekRate = 0;
@@ -1194,6 +1236,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _directSeekTarget = null;
       _closeEpisodeBrowser();
       if (!_queueButtonEligible) _closeQueuePanel();
+      if (_newTvControls) _tvOnNewItem();
       _loadSegmentsForCurrentItem();
       unawaited(_loadNextAirDate());
       _manager.suppressAutoNext = false;
@@ -1448,6 +1491,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _clearPcWindowTitle();
     _tvSkipChip.dispose();
     _tvSkipChipTimer?.cancel();
+    _tvPeekTimer?.cancel();
+    _tvReturnTimer?.cancel();
+    _tvTitleReturnTimer?.cancel();
+    _tvControls.dispose();
     _tvSeekTicker?.cancel();
     _tvSeekRamp?.cancel();
     _tvSeekHold?.cancel();
@@ -2037,7 +2084,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       unawaited(_fillMissingSegments(item, segments));
     }
     unawaited(_ensureChaptersForCurrentItem());
-    if (PlatformDetection.isTV) unawaited(_loadVersionsForCurrentItem());
+    if (PlatformDetection.isTV) {
+      unawaited(_loadVersionsForCurrentItem());
+      unawaited(_loadTvSeason());
+    }
     await trickplayLoad;
     await _pushMedia3UiMetadata();
   }
@@ -2575,7 +2625,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // The chapter cards' frames, fetched once playback has settled so Info
     // opens with them drawn rather than filling in one by one.
     Timer(const Duration(seconds: 10), () {
-      if (mounted && generation == _trickplayLoadGeneration) {
+      if (mounted &&
+          generation == _trickplayLoadGeneration &&
+          // Their row fetches them when it opens.
+          !_newTvControls) {
         _precacheChapterFrames();
       }
     });
@@ -2912,9 +2965,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       setState(() {
         _skipSegment = result.segment;
         _skipTo = skipTo;
-        _controlsVisible = false;
+        if (!_newTvControls) _controlsVisible = false;
       });
       _hideTimer?.cancel();
+      _tvPromptAt = clock.now();
       _scheduleSkipSegmentAutoHide();
       _focusTvSkipSegment();
     } else if (_skipReturnsAfterJump(result)) {
@@ -2947,33 +3001,52 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// has no fill.
   Widget _tvSkipPill(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final segment = _skipSegment!;
     final undo = _skipIsUndo;
-    final Duration? fill;
-    if (undo) {
-      fill = _introUndoTime;
-    } else if (_skipSegmentAutoHidePending) {
-      fill = Duration(
-        seconds: _prefs.get(UserPreferences.mediaSegmentAutoHide).seconds,
-      );
-    } else if (_skipSegmentAutoHideEnabled) {
-      fill = null;
-    } else {
-      fill = segment.end - _state.position;
-    }
+    final fill = _tvPromptStands;
     return TvSkipPill(
-      key: ValueKey('${segment.id}:$undo:${fill != null}'),
-      label: undo ? l10n.watchIntro : l10n.skipSegment(segment.type.displayName),
+      key: ValueKey('${_skipSegment!.id}:$undo:${fill != null}'),
+      label: _tvPromptLabel(l10n),
       caption: undo ? l10n.introSkipped : null,
       onSelect: _skipCurrentSegment,
       focusNode: _tvSkipSegmentFocus,
       fillDuration: fill,
+      fillElapsed: _newTvControls ? _tvPromptElapsed : Duration.zero,
       bottomInset: _controlsVisible
           ? (_bottomOverlayHeight ??
                     TrickplayPreviewLayout.verticalTravelBottomMargin) +
                 AppSpacing.spaceXs
+          : _tvPeeking
+          ? TvControlsMetrics.cornerOverPeek
           : TvSkipPill.restingInset,
     );
+  }
+
+  String _tvPromptLabel(AppLocalizations l10n) => _skipIsUndo
+      ? l10n.watchIntro
+      : l10n.skipSegment(_skipSegment!.type.displayName);
+
+  /// How long the prompt on screen stands. Null once it is only back with
+  /// the controls.
+  Duration? get _tvPromptStands {
+    if (_skipIsUndo) return _introUndoTime;
+    if (_skipSegmentAutoHidePending) {
+      return Duration(
+        seconds: _prefs.get(UserPreferences.mediaSegmentAutoHide).seconds,
+      );
+    }
+    return _skipSegmentAutoHideEnabled
+        ? null
+        : _skipSegment!.end - _state.position;
+  }
+
+  /// How much of that is over, for a prompt that moves between the picture
+  /// and the controls. One that stands to the end of its segment counts from
+  /// now.
+  Duration get _tvPromptElapsed {
+    final since = _tvPromptAt;
+    return since != null && (_skipIsUndo || _skipSegmentAutoHidePending)
+        ? clock.now().difference(since)
+        : Duration.zero;
   }
 
   void _offerIntroUndo(MediaSegment intro) {
@@ -2982,9 +3055,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     setState(() {
       _skipSegment = intro;
       _skipTo = intro.start;
-      _controlsVisible = false;
+      if (!_newTvControls) _controlsVisible = false;
     });
     _hideTimer?.cancel();
+    _tvPromptAt = clock.now();
     _introUndoTimer = Timer(_introUndoTime, () {
       _introUndoTimer = null;
       if (mounted && _skipIsUndo) _clearSkipSegment();
@@ -3676,7 +3750,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (!PlatformDetection.isTV) {
       _showControls(focusSeekbar: true);
     } else if (_controlsVisible) {
-      _focusPreferredTvOverlayTarget();
+      if (!_newTvControls) _focusPreferredTvOverlayTarget();
     } else {
       _overlayFocus.requestFocus();
     }
@@ -3924,6 +3998,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
       if (!_state.isPlaying && !_hasPausedDescriptionCard) return;
       setState(() => _controlsVisible = false);
+      _tvAfterHide();
     });
   }
 
@@ -3936,8 +4011,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   /// A TV menu or a held seek keeps the controls up.
   bool get _tvControlsHeld =>
-      (_tvOpenMenu != null && _tvOpenMenu != TvPlayerMenu.info) ||
-      _tvSeekRate != 0;
+      (_tvOpenMenu != null &&
+          (_newTvControls || _tvOpenMenu != TvPlayerMenu.info)) ||
+      _tvSeekRate != 0 ||
+      _tvControls.picking;
 
   // The paused description covers the picture where the controls sit, so
   // with one to show the controls still hide while paused and it shows once
@@ -3974,7 +4051,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   // After a transport action from a remote key, reveal the OSD and focus the
   // seekbar when it was hidden, or the primary button when it was already up.
   void _revealControlsAfterTransport() {
-    if (!_controlsVisible) {
+    if (_newTvControls) {
+      _openOnControls();
+    } else if (!_controlsVisible) {
       _showControls(focusSeekbar: true);
     } else {
       _showControls();
@@ -4009,6 +4088,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         (!_isSkipSegmentButtonVisible && !_isCinemaSkipVisible)) {
       return;
     }
+    if (_newTvControls && _controlsVisible && !_isCinemaSkipVisible) {
+      return _tvFocusPrompt();
+    }
     final generation = _cinemaSkip.generation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
@@ -4034,6 +4116,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _focusNextUpPlay();
       return;
     }
+    if (_newTvControls && !_isCinemaSkipVisible) {
+      return _tvFocusControls(onPause: preferPlay);
+    }
     if (_skipPromptAsks || _isCinemaSkipVisible) {
       _focusTvSkipSegment();
       return;
@@ -4053,6 +4138,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
     // Info stands in for the controls, so they replace it.
     if (_tvOpenMenu == TvPlayerMenu.info) _closeTvMenu();
+    if (_newTvControls && !_controlsVisible) _tvBeforeShow();
     // Called on every key while the controls are up, where a rebuild of the
     // whole player would only slow each move down, so only showing rebuilds.
     if (!_controlsVisible) {
@@ -4152,6 +4238,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (_dismissTopOverlayRouteIfAny()) {
       return true;
     }
+    if (_controlsVisible && _newTvControls && _tvControls.leaveRow()) {
+      return true;
+    }
     if (controls && _controlsVisible) {
       _suppressBackNavigation(duration: const Duration(milliseconds: 500));
       _hideTimer?.cancel();
@@ -4168,6 +4257,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _seekDirect(Duration target) {
     _dropScrubSession(resume: true);
     _directSeekTarget = target;
+    if (_newTvControls) _tvScrubTick.value++;
     _directSeekSettle?.cancel();
     _directSeekSettle = Timer(
       _scrubSeekConvergeTimeout,
@@ -4190,6 +4280,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _dropScrubSession({required bool resume}) {
     _tvStopScan();
+    _tvControls.picking = false;
     if (_pendingScrubSeekTarget == null &&
         !_isPausedScrubActive &&
         !_isSeeking) {
@@ -4314,6 +4405,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// scrub session - the actual "go" signals, not a timer guess.
   void _commitPendingScrub() {
     _tvStopScan();
+    _tvControls.picking = false;
     _noteViewerActivity();
     _isPausedScrubActive = false;
     final pendingTarget = _pendingScrubSeekTarget;
@@ -4747,6 +4839,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
 
       return KeyEventResult.ignored;
+    }
+
+    if (_newTvControls) {
+      final handled = _onTvControlsKey(event);
+      if (handled != KeyEventResult.ignored) return handled;
     }
 
     if (event is KeyUpEvent) {
@@ -5342,7 +5439,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           child: ColoredBox(color: Colors.black),
                         ),
                       _buildPausedDescriptionOverlay(),
-                      if (_controlsVisible &&
+                      if (_newTvControls)
+                        _buildTvControls(context)
+                      else if (_controlsVisible &&
                           !_isOsdLocked &&
                           !hideOsdForPreroll &&
                           _tvOpenMenu != TvPlayerMenu.info)
@@ -5447,9 +5546,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           },
                           onKeep: _keepOffer,
                           bottomInset:
-                              (_controlsVisible
-                                  ? _bottomOverlayHeight ?? 0
-                                  : 0) +
+                              (!_controlsVisible
+                                  ? 0
+                                  : _newTvControls
+                                  ? TvControlsMetrics.dock
+                                  : _bottomOverlayHeight ?? 0) +
                               TvPlayerChrome.bottomInset,
                         ),
                       if (_dvNotice case final cause? when _offer == null)
@@ -5459,8 +5560,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           focusNode: _dvFocus,
                           onToggle: _toggleDvRemember,
                         ),
-                      if (_isSkipSegmentButtonVisible && PlatformDetection.isTV)
+                      // The new TV controls draw it in their corner.
+                      if (_newTvControls && _controlsVisible)
+                        const SizedBox.shrink()
+                      else if (_isSkipSegmentButtonVisible &&
+                          PlatformDetection.isTV)
                         _tvSkipPill(context)
+                      else if (_newTvControls &&
+                          _tvReturnTo != null &&
+                          !_showNextUp)
+                        _tvReturnOverPicture(context)
                       else if (_isSkipSegmentButtonVisible && !_phoneMenuOpen)
                         SkipSegmentOverlay(
                           segment: _skipSegment!,
@@ -5909,6 +6018,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _tvOverlayArea() => TvOverlayArea(
+    whole: _newTvControls,
     spinnerSize: _prefs.get(UserPreferences.loadingAnimationSize).pixelSize,
   );
 
@@ -6137,6 +6247,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       );
       return;
     }
+    if (_newTvControls) return _tvLiftSubtitles();
     final backend = _activeMedia3Backend;
     if (backend == null) return;
     var lift = 0.0;
@@ -6176,7 +6287,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       right: tv ? 48 : AppSpacing.spaceLg,
       // Below the top bar while it's up, so the title isn't covered.
       top: controlsUp
-          ? (_topOverlayHeight ?? top) + AppSpacing.spaceSm
+          ? (_newTvControls
+                    ? TvControlsMetrics.headerBottom
+                    : _topOverlayHeight ?? top) +
+                AppSpacing.spaceSm
           : top + (tv ? 27 : AppSpacing.spaceLg),
       child: Align(
         alignment: Alignment.topLeft,
@@ -9598,19 +9712,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     offline: _manager.isOfflinePlayback,
   );
 
+  EpisodeBrowserController _episodeBrowserFor(AggregatedItem item) {
+    final existing = _episodeBrowser;
+    if (existing != null && existing.isFor(item)) return existing;
+    existing?.dispose();
+    return _episodeBrowser = EpisodeBrowserController(
+      client: _clientForItem(item),
+      playing: item,
+    );
+  }
+
   void _showEpisodes() {
     final item = _queue.currentItem;
     if (item is! AggregatedItem || !_canBrowseEpisodes(item)) return;
     final client = _clientForItem(item);
-    final existing = _episodeBrowser;
-    final browser = existing != null && existing.isFor(item)
-        ? existing
-        : EpisodeBrowserController(client: client, playing: item);
-    if (!identical(browser, existing)) {
-      existing?.dispose();
-      _episodeBrowser = browser;
-    }
-    browser.open(item);
+    final browser = _episodeBrowserFor(item)..open(item);
     final logoUrl = _logoUrlForQueueItem(item);
     final sidePanel = PlatformDetection.useMobileUi;
     setState(() => _episodesOpen = true);

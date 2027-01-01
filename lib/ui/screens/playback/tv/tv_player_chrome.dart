@@ -150,9 +150,16 @@ abstract final class TvPlayerType {
 /// frame. The spinner reaches above the controls' shade, so the bar jumped
 /// when it left.
 class TvOverlayArea extends StatelessWidget {
-  const TvOverlayArea({super.key, required this.spinnerSize});
+  const TvOverlayArea({
+    super.key,
+    required this.spinnerSize,
+    this.whole = false,
+  });
 
   final double spinnerSize;
+
+  /// The whole screen, which the new controls reach over.
+  final bool whole;
 
   static const _aboveSpinner = 8.0;
 
@@ -161,7 +168,8 @@ class TvOverlayArea extends StatelessWidget {
     left: 0,
     right: 0,
     bottom: 0,
-    height: math.max(
+    top: whole ? 0 : null,
+    height: whole ? null : math.max(
       TvPlayerChrome.scrimHeight,
       (MediaQuery.sizeOf(context).height + spinnerSize) / 2 + _aboveSpinner,
     ),

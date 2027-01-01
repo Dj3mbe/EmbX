@@ -496,7 +496,8 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       controller: _tvMenu,
       menuLabel: _tvMenuLabel(menu),
       onClose: _closeTvMenu,
-      onSide: _tvSideMenu,
+      onSide: _newTvControls ? (_) {} : _tvSideMenu,
+      left: _newTvControls ? _tvMenuLeft : null,
     );
   }
 
@@ -530,17 +531,28 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     // A later move overtakes a menu still reading its tracks.
     final request = ++_tvMenuRequest;
     if (menu != TvPlayerMenu.info) {
-      // The track lists are read once per opening, so the menu is complete
-      // the moment it shows.
-      final l10n = AppLocalizations.of(context);
-      if (menu == TvPlayerMenu.audio) {
-        _tvAudioChoices = await TrackChoices.load(_manager, l10n, audio: true);
-      } else if (menu == TvPlayerMenu.subtitles) {
-        _tvSubtitleChoices = await TrackChoices.load(
-          _manager,
-          l10n,
-          audio: false,
-        );
+      _tvMenuOpening = request;
+      try {
+        if (_newTvControls) await _tvAnchorMenu(menu);
+        if (!mounted) return;
+        // The track lists are read once per opening, so the menu is complete
+        // the moment it shows.
+        final l10n = AppLocalizations.of(context);
+        if (menu == TvPlayerMenu.audio) {
+          _tvAudioChoices = await TrackChoices.load(
+            _manager,
+            l10n,
+            audio: true,
+          );
+        } else if (menu == TvPlayerMenu.subtitles) {
+          _tvSubtitleChoices = await TrackChoices.load(
+            _manager,
+            l10n,
+            audio: false,
+          );
+        }
+      } finally {
+        if (_tvMenuOpening == request) _tvMenuOpening = null;
       }
       if (!mounted || request != _tvMenuRequest) return;
     }
@@ -570,6 +582,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     _scheduleHide();
     if (_phoneOsd) return;
     if (PlatformDetection.isPc) return _focusPcPlayer();
+    if (_newTvControls) return _overlayFocus.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controlsVisible || _tvMenuOpen) return;
       final button = _tvMenuButtons[menu];
@@ -586,6 +599,11 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
   bool _tvBack() {
     if (_tvSeekRate != 0) {
       _tvCancelScan();
+      return true;
+    }
+    if (_tvControls.picking) {
+      _dropScrubSession(resume: true);
+      _scheduleHide();
       return true;
     }
     final menu = _tvOpenMenu;
@@ -646,19 +664,20 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         ),
       TvMenuSection(
         header: 'Timing',
-        items: [
-          TvMenuItem(
-            label: l10n.audioDelay,
-            value: delay == null
-                ? 'Unavailable'
-                : TrackPicker.formatDelay(l10n, delay),
-            enabled: delay != null,
-            onSelect: () => unawaited(_tvOpenDelay(audio: true)),
-          ),
-        ],
+        items: [_tvAudioDelayItem(l10n, delay)],
       ),
     ];
   }
+
+  TvMenuItem _tvAudioDelayItem(AppLocalizations l10n, double? delay) =>
+      TvMenuItem(
+        label: l10n.audioDelay,
+        value: delay == null
+            ? 'Unavailable'
+            : TrackPicker.formatDelay(l10n, delay),
+        enabled: delay != null,
+        onSelect: () => unawaited(_tvOpenDelay(audio: true)),
+      );
 
   /// Keeps the menu up while the delay box gets ready (the subtitle lines
   /// can take a moment), then swaps the menu for the box in one step, focus
@@ -681,7 +700,9 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     _refresh(() => _tvOpenMenu = null);
     unawaited(
       show(
-        restoreFocusTo: button?.context == null || PlatformDetection.isPc
+        restoreFocusTo: _newTvControls
+            ? _overlayFocus
+            : button?.context == null || PlatformDetection.isPc
             ? null
             : button,
       ),
@@ -1050,8 +1071,14 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
   List<TvMenuSection> _tvPlaybackPage({bool withEpisodes = true}) {
     final l10n = AppLocalizations.of(context);
     final item = _queue.currentItem;
+    // The new controls have a row for them, and no Audio button for one track.
     final hasChapters =
-        item is AggregatedItem && _playingChapters(item).isNotEmpty;
+        !_newTvControls &&
+        item is AggregatedItem &&
+        _playingChapters(item).isNotEmpty;
+    final audioDelay = _newTvControls && _tvAudioTracks < 2
+        ? TrackPicker.currentDelay(_manager, audio: true)
+        : null;
     final hasEpisodes = withEpisodes && _canBrowseEpisodes(item);
     final cap = _manager.maxBitrateOverrideMbps;
     final sleep = GetIt.instance<SleepTimerController>();
@@ -1170,6 +1197,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               ),
             ),
           ),
+          if (audioDelay != null) _tvAudioDelayItem(l10n, audioDelay),
           TvMenuItem(
             label: 'Skip intros',
             value: switch (intro) {
@@ -1446,6 +1474,10 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       _tvSeekHold?.cancel();
       _tvSeekPressKey = null;
       if (!_tvSeekPressHeld && _clickpadSeekAllowed) {
+        if (_newTvControls) {
+          _tvSkip(direction);
+          return KeyEventResult.handled;
+        }
         final hidden = !_controlsVisible;
         final from = _seekBasePosition;
         final ms = direction < 0
@@ -1499,6 +1531,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       _seekValue = start.inMilliseconds.toDouble();
     });
     _tvSetSeekRate(TvSeekRateLadder.baseRate * direction);
+    _tvScanFromPicture = !_controlsVisible;
     if (!_controlsVisible) {
       _showControls(focusSeekbar: true);
     } else {
@@ -1567,9 +1600,14 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
   }
 
   void _tvCommitScan() {
+    final from = _transportPosition;
+    final to = _pendingScrubSeekTarget;
     _tvStopScan();
     _commitPendingScrub();
     _showControls(focusSeekbar: true);
+    if (!_newTvControls) return;
+    if (_tvScanFromPicture) _tvFocusControls(onPause: true);
+    if (to != null) _tvOfferReturn(from, to);
   }
 
   void _tvCancelScan() {

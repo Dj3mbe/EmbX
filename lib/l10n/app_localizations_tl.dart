@@ -20661,4 +20661,21 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get accountUser => 'User';
+
+  @override
+  String playerReturnTo(String place) {
+    return 'Return to $place';
+  }
+
+  @override
+  String get playerNextEpisodes => 'Next Episodes';
+
+  @override
+  String get playerInfo => 'Info';
+
+  @override
+  String get playerInfoHint => 'Select for full details';
+
+  @override
+  String get playerPickHint => 'Press Select to jump here · Back to cancel';
 }

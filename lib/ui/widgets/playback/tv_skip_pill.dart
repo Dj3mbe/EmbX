@@ -19,6 +19,7 @@ class TvSkipPill extends StatefulWidget {
     this.caption,
     this.focusNode,
     this.fillDuration,
+    this.fillElapsed = Duration.zero,
     this.rightInset = 38.4,
   });
 
@@ -32,6 +33,9 @@ class TvSkipPill extends StatefulWidget {
   /// How long the fill takes from when the pill appears; none draws no fill,
   /// for a pill back with the controls after its timer ran out.
   final Duration? fillDuration;
+
+  /// How much of that was over when the pill appeared.
+  final Duration fillElapsed;
 
   /// Above the controls while they're up, else [restingInset]. The pill glides
   /// between the two.
@@ -66,7 +70,9 @@ class _TvSkipPillState extends State<TvSkipPill>
     final duration = widget.fillDuration;
     if (duration != null && duration > Duration.zero) {
       _fill.duration = duration;
-      _fill.forward();
+      _fill.forward(
+        from: widget.fillElapsed.inMilliseconds / duration.inMilliseconds,
+      );
     }
   }
 
