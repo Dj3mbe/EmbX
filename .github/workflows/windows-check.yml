@@ -125,7 +125,7 @@ jobs:
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
             exit $LASTEXITCODE
           }
-          if ($env:WALK -in 'subtitles', 'remembered') {
+          if ($env:WALK -in 'subtitles', 'remembered', 'again', 'again in the app') {
             choco install ffmpeg -y --no-progress | Out-Null
             python tool/windows/subtitled.py art
           }
