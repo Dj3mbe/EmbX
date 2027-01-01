@@ -519,7 +519,7 @@ void main() {
     );
     expect(service.reportedVolumes, [(42, false)]);
     await tester.pump();
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 10));
     expect(service.reportedVolumes, [(42, false), (42, false)]);
     manager.dispose();
   });
@@ -552,7 +552,7 @@ void main() {
           {'Id': 'volume', 'Type': 'Movie'},
         ]);
         manager.reportVolumeState(volume: 40, isMuted: false);
-        await tester.pump(const Duration(seconds: 5));
+        await tester.pump(const Duration(seconds: 10));
         manager.reportVolumeState(
           volume: 50,
           isMuted: false,
@@ -563,7 +563,7 @@ void main() {
           isMuted: false,
           reportImmediately: true,
         );
-        await tester.pump(const Duration(seconds: 5));
+        await tester.pump(const Duration(seconds: 10));
         expect(service.reportedVolumes, [(40, false)]);
         if (fail) {
           service.progressRequests.single.completer.completeError(
