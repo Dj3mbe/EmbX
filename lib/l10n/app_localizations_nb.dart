@@ -20527,6 +20527,12 @@ class AppLocalizationsNb extends AppLocalizations {
       'Shows you watch or add to Favorites appear here.';
 
   @override
+  String get calendarFollowing => 'Following';
+
+  @override
+  String get calendarNothingTrending => 'Nothing trending this week';
+
+  @override
   String get detailFullDescriptions => 'Show Full Descriptions';
 
   @override

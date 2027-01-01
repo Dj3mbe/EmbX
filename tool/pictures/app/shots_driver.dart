@@ -62,7 +62,7 @@ Future<void> shotsSeed() async {
   }
 }
 
-/// The calendar as the app keeps it, for the week the pictures are taken in.
+/// The calendar's two lists as the app keeps them, for the week the pictures are taken in.
 Future<void> _seedCalendar() async {
   final now = DateTime.now().toIso8601String();
   Map<String, Object?> show(
@@ -87,25 +87,31 @@ Future<void> _seedCalendar() async {
     ],
   };
   final folder = await getApplicationSupportDirectory();
-  await File('${folder.path}/episode_calendar.json').writeAsString(
-    jsonEncode({
-      'account': '$_host|shotsuser',
-      'followedAt': now,
-      'shows': [
-        show('201', 'Harbour Nine', 21 * 60, [
-          (2, 5, 'What the Tide Kept', 20),
-          (2, 6, 'The Second Boat', 27),
-        ]),
-        show('204', 'Foxglove Lane', 22 * 60, [(3, 1, 'Slack Water', 20)]),
-        show('203', 'Station Kestrel', null, [(1, 1, 'The Lamp Room', 20)]),
-        show('202', 'The Long Fields', 20 * 60, [(2, 6, 'Low Ground', 23)]),
-        show('205', 'Nightferry', 21 * 60, [
-          (1, 8, 'Landfall', 23),
-          (1, 9, 'The Long Way Round the Lighthouse at the Edge', 25),
-        ]),
-      ],
-    }),
-  );
+  Future<void> keep(String name, List<Map<String, Object?>> shows) =>
+      File('${folder.path}/$name.json').writeAsString(
+        jsonEncode({
+          'account': '$_host|shotsuser',
+          'followedAt': now,
+          'shows': shows,
+        }),
+      );
+  await keep('episode_calendar', [
+    show('201', 'Harbour Nine', 21 * 60, [
+      (2, 5, 'What the Tide Kept', 20),
+      (2, 6, 'The Second Boat', 27),
+    ]),
+    show('204', 'Foxglove Lane', 22 * 60, [(3, 1, 'Slack Water', 20)]),
+    show('203', 'Station Kestrel', null, [(1, 1, 'The Lamp Room', 20)]),
+    show('202', 'The Long Fields', 20 * 60, [(2, 6, 'Low Ground', 23)]),
+    show('205', 'Nightferry', 21 * 60, [
+      (1, 8, 'Landfall', 23),
+      (1, 9, 'The Long Way Round the Lighthouse at the Edge', 25),
+    ]),
+  ]);
+  await keep('trending_calendar', [
+    show('203', 'Station Kestrel', null, [(1, 1, 'The Lamp Room', 20)]),
+    show('205', 'Nightferry', 21 * 60, [(1, 8, 'Landfall', 23)]),
+  ]);
 }
 
 Future<void> shotsSignIn() async {
