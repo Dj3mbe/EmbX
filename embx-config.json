@@ -148,6 +148,16 @@
       "Phones: Settings is tidier, with the preview only where it helps",
       "Phones: Subtitle Customization always shows how your subtitles will look",
       "The \"Exit EmbX?\" box now uses the correct font on TVs and phones"
+    ],
+    "EmbX Dec 31 v1": [
+      "Movie and show pages have a new look, with the picture melting into the page",
+      "Home, Movies and TV Shows show a title's logo artwork (switch in Settings > Appearance > Title Art)",
+      "Home's picture is bigger and brighter, and says when a title ends",
+      "The player's progress bar can be your theme color or a rainbow (Theme Colors), on cards too",
+      "Quieter watched ticks and a thinner progress line on cards",
+      "Buttons, menus and the picked letter are easier to read in every color",
+      "The player's menus hold still, and Continue Watching fills in more reliably",
+      "Windows is now the same version as the TV app, plus other small improvements"
     ]
   }
 }
