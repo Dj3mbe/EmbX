@@ -56,20 +56,26 @@ class _FakeAdminSystemApi extends Fake implements AdminSystemApi {
 }
 
 class _FakeUsersApi extends Fake implements AdminUsersApi {
+  final lookedUp = <String>[];
+
   @override
-  Future<List<ServerUser>> getUsers({bool? isDisabled, bool? isHidden}) async =>
-      const [ServerUser(id: 'u1', name: 'Axl')];
+  Future<ServerUser> getUserById(String userId) async {
+    lookedUp.add(userId);
+    return ServerUser(id: userId, name: 'Axl');
+  }
 }
 
 void main() {
   late _FakeAdminSystemApi api;
+  late _FakeUsersApi users;
   late AppLocalizations l10n;
 
   setUp(() async {
     api = _FakeAdminSystemApi();
+    users = _FakeUsersApi();
     final client = _MockMediaServerClient();
     when(() => client.adminSystemApi).thenReturn(api);
-    when(() => client.adminUsersApi).thenReturn(_FakeUsersApi());
+    when(() => client.adminUsersApi).thenReturn(users);
     await GetIt.instance.reset();
     GetIt.instance
       ..registerSingleton<MediaServerClient>(client)
@@ -111,73 +117,42 @@ void main() {
     expect(find.text(l10n.adminActivityAllUsers), findsNothing);
   });
 
-  testWidgets('every level is offered and goes to the server', (tester) async {
+  testWidgets('filters Emby has no answer for are not offered', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.text(l10n.adminActivitySeverityAll));
-    await tester.pumpAndSettle();
-    // Only Information rows are loaded, the list still has every level.
-    for (final level in [
-      l10n.adminLogLevelTrace,
-      l10n.adminLogLevelDebug,
-      l10n.adminLogLevelWarning,
-      l10n.adminLogLevelError,
-      l10n.adminLogLevelNone,
-    ]) {
-      expect(find.text(level), findsOneWidget);
-    }
-    await tester.tap(find.text(l10n.adminLogLevelCritical));
-    await tester.pumpAndSettle();
-
-    expect(api.calls.last, containsPair('severity', 'Critical'));
-    expect(api.calls.last, containsPair('startIndex', 0));
+    expect(find.text(l10n.adminActivitySeverityAll), findsNothing);
+    expect(api.calls.single, containsPair('severity', null));
   });
 
-  testWidgets('paging keeps the server filters', (tester) async {
+  testWidgets('paging keeps the picked view', (tester) async {
     await pump(tester);
-    await tester.tap(find.text(l10n.adminActivitySeverityAll));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.adminLogLevelError));
+    await tester.tap(find.text(l10n.userActivity));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView), const Offset(0, -4000));
     await tester.pumpAndSettle();
 
     expect(api.calls.last, containsPair('startIndex', 25));
-    expect(api.calls.last, containsPair('severity', 'Error'));
+    expect(api.calls.last, containsPair('hasUserId', true));
   });
 
-  testWidgets('a user filters by username and names show on rows', (
+  testWidgets('a user is looked up once and named on rows, with no filter', (
     tester,
   ) async {
     await pump(tester);
+
     expect(find.text('Axl'), findsWidgets);
-
-    await tester.tap(find.text(l10n.adminActivityAllUsers));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Axl').last);
-    await tester.pumpAndSettle();
-
-    expect(api.calls.last, containsPair('username', 'Axl'));
-    expect(api.calls.last, containsPair('startIndex', 0));
+    expect(users.lookedUp, ['u1']);
+    expect(find.text(l10n.adminActivityAllUsers), findsNothing);
   });
 
-  testWidgets('a date range goes to the server as whole days', (tester) async {
+  testWidgets('no date range is offered, as Emby takes no end date', (
+    tester,
+  ) async {
     await pump(tester);
 
-    await tester.tap(find.text(l10n.adminActivityDateRange));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.pumpAndSettle();
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), '10/01/2026');
-    await tester.enterText(fields.at(1), '10/05/2026');
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-
-    expect(api.calls.last['minDate'], DateTime(2026, 10, 1));
-    expect(api.calls.last['maxDate'], DateTime(2026, 10, 5, 23, 59, 59));
-    expect(api.calls.last, containsPair('startIndex', 0));
+    expect(find.text(l10n.adminActivityDateRange), findsNothing);
+    expect(api.calls.single, containsPair('maxDate', null));
   });
 
   // A window tall enough for the whole first page never scrolls, which left

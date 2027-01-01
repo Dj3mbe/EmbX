@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -55,20 +56,29 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: AdminStreamingScreen()),
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: AdminStreamingScreen()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  String shown(WidgetTester tester) =>
-      tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+  /// The bitrate limit, above the stream limit.
+  final limit = find.byType(TextFormField).first;
+
+  String shown(WidgetTester tester) => tester
+      .widget<EditableText>(
+        find.descendant(of: limit, matching: find.byType(EditableText)),
+      )
+      .controller
+      .text;
 
   Future<int> postAfterTyping(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextFormField), text);
+    await tester.enterText(limit, text);
     await tester.pump();
     expect(await AdminDraft.active.value!.save(), isTrue);
     // Save re-keys the field, let that frame run before the next edit.
@@ -100,7 +110,7 @@ void main() {
 
   testWidgets('save keeps keys another page changed meanwhile', (tester) async {
     await pump(tester);
-    await tester.enterText(find.byType(TextFormField), '8');
+    await tester.enterText(limit, '8');
     await tester.pump();
     api.server = {...api.server, 'MinResumePct': 9};
 

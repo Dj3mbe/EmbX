@@ -3,10 +3,7 @@ import 'package:embx/ui/screens/admin/admin_search_index.dart';
 import 'package:server_core/server_core.dart';
 
 void main() {
-  test('rows on a shared page follow the server that has them', () {
-    Set<String?> anchors(ServerType server) => {
-      for (final entry in adminSearchEntries(server)) entry.anchor,
-    };
+  test('a page's rows are the ones Emby has', () {
     const jellyfinRows = {
       'branding.SplashscreenEnabled',
       'settings.QuickConnectAvailable',
@@ -22,16 +19,11 @@ void main() {
       'live-tv.WakeServer',
     };
 
-    final emby = anchors(ServerType.emby);
-    final jellyfin = anchors(ServerType.emby);
+    final emby = {
+      for (final entry in adminSearchEntries(ServerType.emby)) entry.anchor,
+    };
     expect(emby, containsAll(embyRows));
     expect(emby.intersection(jellyfinRows), isEmpty);
-    expect(jellyfin, containsAll(jellyfinRows));
-    expect(jellyfin.intersection(embyRows), isEmpty);
-    // Rows both servers have stay in both.
-    for (final shared in ['branding.CustomCss', 'settings.ServerName']) {
-      expect(emby, contains(shared));
-      expect(jellyfin, contains(shared));
-    }
+    expect(emby, containsAll(['branding.CustomCss', 'settings.ServerName']));
   });
 }

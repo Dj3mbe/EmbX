@@ -338,6 +338,7 @@ void main() {
   testWidgets('Restart shows without CanSelfRestart and asks first', (
     tester,
   ) async {
+    info.info = Map.of(_embyInfo)..remove('CanSelfRestart');
     await pumpDashboard(tester);
 
     await tester.tap(find.text(l10n.adminRestartServer));
@@ -350,9 +351,10 @@ void main() {
     expect(system.restarts, 1);
   });
 
-  testWidgets('Jellyfin keeps the disk tile', (tester) async {
+  testWidgets('no disk tile when the folders don\'t load', (tester) async {
     await pumpDashboard(tester);
-    expect(find.text(l10n.disk), findsOneWidget);
+    expect(system.storage, isNull);
+    expect(find.text(l10n.disk), findsNothing);
   });
 
   group('on Emby', () {
