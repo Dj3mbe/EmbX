@@ -1,8 +1,10 @@
 # EmbX
 
-A fast Emby app for Android TV and Fire TV. It also runs on Android phones.
+A fast, modern Emby app for Android phones and tablets, Android TV, Google TV, Fire TV sticks and Windows.
 
-**Install:** https://github.com/Dj3mbe/EmbX/releases/latest/download/EmbX-tv.apk
+**Install on Android and Fire TV:** https://github.com/Dj3mbe/EmbX/releases/latest/download/EmbX-tv.apk
+
+**Install on Windows:** https://github.com/Dj3mbe/EmbX/releases/latest/download/EmbX-Windows-Setup.exe
 
 **Help:** https://discord.gg/SEZkGxyRDR
 
