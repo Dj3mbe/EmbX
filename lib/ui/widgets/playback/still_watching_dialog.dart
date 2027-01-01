@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:embx_design/embx_design.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../util/platform_detection.dart';
 import '../adaptive/adaptive_glass.dart';
 import '../overlay_sheet.dart';
 
@@ -32,6 +33,20 @@ class StillWatchingDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (PlatformDetection.useMobileUi) {
+      return AlertDialog(
+        title: Text(l10n.stillWatching),
+        content: Text(l10n.stillWatchingContent),
+        actions: [
+          TextButton(onPressed: onStop, child: Text(l10n.stillWatchingStop)),
+          FilledButton(
+            autofocus: true,
+            onPressed: onContinue,
+            child: Text(l10n.stillWatchingContinue),
+          ),
+        ],
+      );
+    }
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,

@@ -20,6 +20,7 @@ import '../../widgets/media_card.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/quick_return_wrapper.dart';
+import 'phone/phone_library_header.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
@@ -241,7 +242,8 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
       backgroundColor: AppColorScheme.background,
       body: NavigationLayout(
         activeRoute: '/folder/${widget.folderId}',
-        showBackButton: true,
+        // A phone's header has its own.
+        showBackButton: !PlatformDetection.useMobileUi,
         child: QuickReturnWrapper(
           scrollController: _scrollController,
           topFocusNode: _vm.items.isNotEmpty ? _getGridItemFocusNode(0) : null,
@@ -251,12 +253,20 @@ class _FolderBrowseScreenState extends State<FolderBrowseScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 80),
-                  if (_vm.breadcrumbs.isNotEmpty) _buildBreadcrumbs(),
-                  Divider(
-                    color: ThemeRegistry.active.borders.chipBorder.color,
-                    height: 1,
-                  ),
+                  if (PlatformDetection.useMobileUi)
+                    PhoneLibraryHeader(
+                      underTopBar: false,
+                      title: _vm.breadcrumbs.lastOrNull?.name ?? '',
+                      pills: const [],
+                    )
+                  else ...[
+                    const SizedBox(height: 80),
+                    if (_vm.breadcrumbs.isNotEmpty) _buildBreadcrumbs(),
+                    Divider(
+                      color: ThemeRegistry.active.borders.chipBorder.color,
+                      height: 1,
+                    ),
+                  ],
                   Expanded(child: _buildBody()),
                 ],
               ),

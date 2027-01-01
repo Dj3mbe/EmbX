@@ -54,7 +54,7 @@ Future<AddServerOutcome?> showAddServerDialog({
 bool get _isEmbx => ThemeRegistry.active.id == ThemeRegistry.embxId;
 
 Color _fg(double alpha) =>
-    (_isEmbx || PlatformDetection.isTV
+    (_isEmbx || !PlatformDetection.useDesktopUi
             ? Colors.white
             : AppColorScheme.onSurface)
         .withValues(alpha: alpha);
@@ -557,8 +557,8 @@ class _AddServerDialogState extends State<AddServerDialog> {
   }
 
   Widget _panel(Widget child) {
-    // On TV, Settings' Theatre Glass card, like the sign-in card behind it.
-    if (PlatformDetection.isTV) {
+    // Settings' Theatre Glass card, like the sign-in card behind it on a TV.
+    if (!PlatformDetection.useDesktopUi) {
       return DecoratedBox(
         decoration: EmbxPanel.decoration(radius: 24),
         child: child,

@@ -68,8 +68,17 @@ const _authRoutes = {
   Destinations.login,
 };
 
-/// The admin area has no TV layout. The settings tile is hidden there and on
-/// servers it doesn't cover, and this stops deep links too.
+/// The pages nothing on a phone leads to: the TV's menus have none of them, and
+/// an old link or a saved tab could still name one.
+bool _phoneHasNot(String path) =>
+    path == Destinations.allGenres ||
+    path == Destinations.notifications ||
+    path.startsWith('/kids-ask/') ||
+    path.startsWith('/live-tv') ||
+    RegExp(r'^/(library/[^/]+/(genres|letters)|item/[^/]+/list)$').hasMatch(path);
+
+/// The admin area is the desktop's alone. The settings tile is hidden elsewhere
+/// and on servers it doesn't cover, and this stops deep links too.
 bool _adminAvailable() =>
     PlatformDetection.useDesktopUi && adminServerSupported();
 
@@ -189,6 +198,10 @@ final appRouter = GoRouter(
           !activeServerSupports((f) => f.supportsAdmin)) {
         return Destinations.home;
       }
+    }
+
+    if (PlatformDetection.useMobileUi && _phoneHasNot(path)) {
+      return Destinations.home;
     }
 
     // The hard gate for Kids Mode. Hiding a nav entry is presentation, but a

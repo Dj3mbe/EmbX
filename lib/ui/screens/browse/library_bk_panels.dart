@@ -835,12 +835,12 @@ class _FilterPanelState extends State<_FilterPanel> {
         _Facet.multi(l10n.tags, [
           for (final tag in facets.tags) (tag, tag),
         ], (d) => d.tags),
-      if (!PlatformDetection.isTV) ..._phoneFacets(l10n),
+      if (PlatformDetection.useDesktopUi) ..._desktopFacets(l10n),
     ];
   }
 
-  /// The filters phones and tablets had before they took the TV's panel.
-  List<_Facet> _phoneFacets(AppLocalizations l10n) {
+  /// The filters the desktop had before it took the TV's panel.
+  List<_Facet> _desktopFacets(AppLocalizations l10n) {
     final vm = widget.vm;
     final ratings = vm.facetValues.officialRatings;
     final extra = vm.supportsExtraFilters;
@@ -1031,7 +1031,7 @@ class _FilterPanelState extends State<_FilterPanel> {
           ],
         ),
       ),
-      if (!PlatformDetection.isTV && widget.vm.canFolderView)
+      if (widget.vm.canFolderView)
         _gap(
           _PanelRow(
             onTap: () =>

@@ -89,20 +89,20 @@ class BottomNavTabGates {
     UserPreferences prefs, {
     bool calendarAvailable = false,
   }) {
-    // A phone has no switch for these two. Pinning one is what brings it out.
-    final pinned = PlatformDetection.useMobileUi
-        ? parsePinnedBottomNavTabs(prefs.get(UserPreferences.bottomNavbarTabs))
-        : const <BottomNavTab>[];
+    final phone = PlatformDetection.useMobileUi;
     return BottomNavTabGates(
       kidsMode: prefs.get(UserPreferences.kidsModeEnabled),
       showLibraries: prefs.get(UserPreferences.showLibrariesInToolbar),
       showFavorites:
           prefs.get(UserPreferences.showFavoritesButton) ||
-          pinned.contains(BottomNavTab.favorites),
-      showGenres:
-          prefs.get(UserPreferences.showGenresButton) ||
-          pinned.contains(BottomNavTab.genres),
-      showLiveTv: prefs.get(UserPreferences.showLiveTvButton),
+          // A phone has no switch for it. Pinning it is what brings it out.
+          phone &&
+              parsePinnedBottomNavTabs(
+                prefs.get(UserPreferences.bottomNavbarTabs),
+              ).contains(BottomNavTab.favorites),
+      // The TV's menu has neither, so a phone hasn't either.
+      showGenres: !phone && prefs.get(UserPreferences.showGenresButton),
+      showLiveTv: !phone && prefs.get(UserPreferences.showLiveTvButton),
       showCalendar: prefs.get(UserPreferences.showCalendarButton),
       calendarAvailable: calendarAvailable,
     );
@@ -111,7 +111,10 @@ class BottomNavTabGates {
   /// What a phone's Settings offers to pin, on a server with or without the
   /// calendar.
   factory BottomNavTabGates.forPinning({required bool calendarAvailable}) =>
-      BottomNavTabGates(calendarAvailable: calendarAvailable);
+      BottomNavTabGates(
+        showGenres: false,
+        calendarAvailable: calendarAvailable,
+      );
 
   // Kids Mode drops Libraries (the My Media row stands in), Live TV (its route
   // bounces home) and the calendar.

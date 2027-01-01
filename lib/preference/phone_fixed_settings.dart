@@ -15,6 +15,7 @@ abstract final class PhoneFixedSettings {
   static T resolve<T>(Preference<T> pref, T saved) {
     final key = pref.key;
     if (_fixed.containsKey(key)) return _fixed[key] as T;
+    if (_perLibrary.any(key.startsWith)) return pref.defaultValue;
     if (key == UserPreferences.hiddenDetailSectionsMobile.key) {
       return _titleArtOnly(saved as String) as T;
     }
@@ -55,6 +56,13 @@ abstract final class PhoneFixedSettings {
     return actions;
   }
 
+  /// Settings each library once had of its own, which end in its id.
+  static const _perLibrary = [
+    'library_image_type_',
+    'library_scroll_dir_',
+    'library_folder_view_',
+  ];
+
   static final Map<String, Object?> _fixed = {
     for (final pref in _atDefault) pref.key: pref.defaultValue,
 
@@ -77,6 +85,7 @@ abstract final class PhoneFixedSettings {
     UserPreferences.oledMode,
     UserPreferences.interfaceStyle,
     UserPreferences.glassQuality,
+    UserPreferences.desktopUiScale,
     UserPreferences.pageTransitionSpeed,
     UserPreferences.navigationAnimationSpeed,
     UserPreferences.modernCardTransitionSpeed,
@@ -189,6 +198,7 @@ abstract final class PhoneFixedSettings {
 
     // Libraries.
     UserPreferences.libraryStyle,
+    UserPreferences.playlistsGroupByType,
     UserPreferences.showMediaDetailsOnLibraryPage,
     UserPreferences.libraryCardTitles,
     UserPreferences.useDetailedSubHeadings,
@@ -273,6 +283,15 @@ abstract final class PhoneFixedSettings {
     UserPreferences.playbackEnginePreference,
     UserPreferences.customMpvConfEnabled,
     UserPreferences.externalPlayerLiveTvOnly,
+    UserPreferences.preferExoPlayerFfmpeg,
+    UserPreferences.av1SoftwareUhdDirectPlay,
+    UserPreferences.upscaleLowResolutionVideo,
+    UserPreferences.upscaleFullHdVideo,
+    UserPreferences.upscaleAnimationLineArt,
+    UserPreferences.binauralHeadphones,
+    UserPreferences.loudnessTargetLufs,
+    UserPreferences.playerTransportPosition,
+    UserPreferences.secondarySubtitlesEnabled,
     UserPreferences.subtitlesShadowIntensity,
     UserPreferences.subtitlesShadowOffset,
     UserPreferences.subtitlesShadowBlur,

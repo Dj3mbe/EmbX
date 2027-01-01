@@ -18,6 +18,7 @@ import '../../../preference/user_preferences.dart';
 import '../../../util/calendar_days.dart';
 import '../../../util/date_format_util.dart';
 import '../../../util/platform_detection.dart';
+import '../../screens/playback/phone/phone_player_prompts.dart';
 import '../adaptive/adaptive_glass.dart';
 import '../anime_marker_badge.dart';
 
@@ -166,6 +167,7 @@ class _NextUpOverlayState extends State<NextUpOverlay>
     final l10n = AppLocalizations.of(context);
     final item = widget.nextItem;
     final airDate = widget.airDate;
+    if (PlatformDetection.useMobileUi) return _buildPhone(context, l10n);
     final tvFocusMode =
         widget.focusNode != null || widget.dismissFocusNode != null;
     final epInfo = airDate != null
@@ -553,17 +555,69 @@ class _NextUpOverlayState extends State<NextUpOverlay>
       ),
     );
 
-    // A landscape phone has no room above the bottom controls, so the card
-    // sits centered on the right edge there.
-    if (PlatformDetection.useMobileUi) {
-      return Positioned(
-        top: 0,
-        bottom: 0,
-        right: 24,
-        child: Center(widthFactor: 1, child: card),
-      );
-    }
     return Positioned(right: 24, bottom: 120, child: card);
+  }
+
+  Widget _buildPhone(BuildContext context, AppLocalizations l10n) {
+    final item = widget.nextItem;
+    final airDate = widget.airDate;
+    final episode = airDate != null
+        ? 'S${airDate.seasonNumber} E${airDate.episodeNumber}'
+        : item?.indexNumber != null
+        ? 'S${item!.parentIndexNumber ?? '?'} E${item.episodeNumberText}'
+        : null;
+    final primary = item != null
+        ? AnimatedBuilder(
+            animation: _countdownController,
+            builder: (_, _) => PhoneTimedPill(
+              label: l10n.playNext,
+              icon: Icons.play_arrow_rounded,
+              elapsed: widget.timeoutMs > 0 ? _countdownController.value : 0,
+              focusNode: widget.focusNode,
+              onTap: widget.onPlayNext!,
+            ),
+          )
+        : widget.reminder != null
+        ? PhoneTimedPill(
+            label: _reminderSet ? l10n.calendarReminderSet : l10n.calendarRemindMe,
+            icon: _reminderSet
+                ? Icons.notifications_active_rounded
+                : Icons.notifications_none_rounded,
+            focusNode: widget.focusNode,
+            onTap: _toggleReminder,
+          )
+        : null;
+    final card = PhoneUpNextCard(
+      eyebrow: l10n.upNext,
+      title: [
+        ?episode,
+        item?.name ?? widget.airDateTitle ?? '',
+      ].join(' · '),
+      detail: airDate == null ? null : _airsText(context, l10n, airDate),
+      imageUrl: widget.isMinimal ? null : widget.imageUrl,
+      primary: primary,
+      closeLabel: l10n.close,
+      onClose: widget.onDismiss,
+      // A lone Close takes the node the player focuses.
+      closeFocus: primary == null ? widget.focusNode : widget.dismissFocusNode,
+    );
+    // On its side a phone has no room above the bottom controls, so the card
+    // sits at the middle of the right edge there.
+    final upright =
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    return upright
+        ? Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.viewPaddingOf(context).bottom + 24,
+            child: Center(heightFactor: 1, child: card),
+          )
+        : Positioned(
+            top: 0,
+            bottom: 0,
+            right: 24,
+            child: Center(widthFactor: 1, child: card),
+          );
   }
 }
 

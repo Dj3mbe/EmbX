@@ -437,14 +437,9 @@ extension _PhonePlayerOsd on _VideoPlayerScreenState {
 
   /// The tracks themselves, where the TV has them a page further in.
   List<TvMenuSection> _phoneSubtitlesPage() {
-    final l10n = AppLocalizations.of(context);
     final item = _queue.currentItem;
     final canSearch =
         item is AggregatedItem && TrackPicker.canDownloadRemoteSubtitles(item);
-    final secondary =
-        _manager.backend is SecondarySubtitleBackend &&
-        (_manager.secondarySubtitleStreamIndex != null ||
-            _prefs.get(UserPreferences.secondarySubtitlesEnabled));
     return [
       if (_hasSubtitleStreams)
         TvMenuSection(
@@ -452,21 +447,8 @@ extension _PhonePlayerOsd on _VideoPlayerScreenState {
             for (final section in _tvSubtitleTracksPage()) ...section.items,
           ],
         ),
-      if (canSearch || secondary)
-        TvMenuSection(
-          header: 'Find more',
-          items: [
-            if (canSearch) _tvSearchSubtitlesItem(),
-            if (secondary)
-              TvMenuItem(
-                label: l10n.secondarySubtitleTrack,
-                icon: Icons.subtitles_rounded,
-                onSelect: () => _tvAfterClose(
-                  () => _showTrackSelector(audio: false, secondary: true),
-                ),
-              ),
-          ],
-        ),
+      if (canSearch)
+        TvMenuSection(header: 'Find more', items: [_tvSearchSubtitlesItem()]),
     ];
   }
 
@@ -478,33 +460,7 @@ extension _PhonePlayerOsd on _VideoPlayerScreenState {
   /// of its own here.
   List<TvMenuSection> _phonePlaybackPage() {
     final l10n = AppLocalizations.of(context);
-    final item = _queue.currentItem;
-    final canFavorite =
-        !_isPrerollQueueItem(item) &&
-        ((_itemIdForQueueItem(item)?.isNotEmpty) ?? false);
-    final isFavorite = canFavorite && _queueItemIsFavorite(item);
     final extras = {
-      if (canFavorite)
-        OsdButton.favorite: TvMenuItem(
-          label: isFavorite
-              ? l10n.contextMenuRemoveFromFavorites
-              : l10n.contextMenuAddToFavorites,
-          icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-          chevron: false,
-          onSelect: _toggleCurrentItemFavorite,
-        ),
-      if (_queueButtonEligible)
-        OsdButton.queue: TvMenuItem(
-          label: l10n.playerQueue,
-          icon: Icons.playlist_play_rounded,
-          onSelect: () => _tvAfterClose(_showQueue),
-        ),
-      if (_hasCastCrew(item))
-        OsdButton.castAndCrew: TvMenuItem(
-          label: l10n.castAndCrew,
-          icon: Icons.people_outline_rounded,
-          onSelect: () => _tvAfterClose(() => unawaited(_showCast())),
-        ),
       OsdButton.cast: TvMenuItem(
         label: l10n.cast,
         icon: Icons.cast,

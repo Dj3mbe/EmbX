@@ -13,8 +13,8 @@ const _kScrolledAwayThreshold = 20.0;
 /// Sends a scrolled screen back to its start.
 ///
 /// On TV the remote's Back key does it, through [InlineBackInterceptor], and
-/// only once the screen has actually been scrolled. Everywhere else a floating
-/// button fades in over the lower right corner.
+/// only once the screen has actually been scrolled. On a desktop a floating
+/// button fades in over the lower right corner. A phone has neither.
 ///
 /// Wrap the scrolling body, not the whole screen, so the button lands above
 /// any bottom chrome the screen draws rather than on top of it.
@@ -197,7 +197,7 @@ class _QuickReturnWrapperState extends State<QuickReturnWrapper>
 
   @override
   Widget build(BuildContext context) {
-    if (PlatformDetection.isTV) return widget.child;
+    if (!PlatformDetection.useDesktopUi) return widget.child;
 
     // Only screens that really show the bottom navbar have the scope, and its
     // height already counts the system inset.

@@ -22,9 +22,13 @@ class PhoneEpisodeRow extends StatelessWidget {
     required this.onTap,
     required this.onPlay,
     required this.onLongPress,
+    this.title,
   });
 
   final AggregatedItem episode;
+
+  /// In place of the episode's number and name, outside its own season.
+  final String? title;
   final String? imageUrl;
   final bool isCurrent;
   final bool blurImage;
@@ -63,7 +67,7 @@ class PhoneEpisodeRow extends StatelessWidget {
     final played = episode.playedPercentage ?? 0;
     return _Row(
       filled: isCurrent,
-      title: _title(episode),
+      title: title ?? _title(episode),
       facts: [
         Text(_facts(episode, AppLocalizations.of(context)), style: _Row.faint),
       ],

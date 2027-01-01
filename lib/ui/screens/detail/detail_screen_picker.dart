@@ -28,6 +28,9 @@ enum DetailScreen {
   /// EmbX's person page, on a TV and on a phone.
   embxPerson,
 
+  /// EmbX's playlist page on a phone.
+  phonePlaylist,
+
   /// Quick Look's drawer for an item it can't draw. The full page replaces
   /// it right away.
   none;
@@ -45,7 +48,7 @@ enum DetailScreen {
     quickLook || none => DetailScreenStyle.quickLook,
     frost => DetailScreenStyle.frost,
     marquee => DetailScreenStyle.marquee,
-    embx || embxPerson => DetailScreenStyle.minimalist,
+    embx || embxPerson || phonePlaylist => DetailScreenStyle.minimalist,
   };
 }
 
@@ -100,6 +103,9 @@ DetailScreen pickDetailScreen({
   if (type == 'Person') {
     if (personTree) return DetailScreen.personTree;
     if (ownPages) return DetailScreen.embxPerson;
+  }
+  if (type == 'Playlist' && PlatformDetection.useMobileUi) {
+    return DetailScreen.phonePlaylist;
   }
   if (detailsTree && detailPageDraws(type)) return DetailScreen.detailsTree;
   return _styleScreen(style, type);

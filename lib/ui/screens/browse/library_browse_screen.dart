@@ -1727,17 +1727,11 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
             label: l10n.posterSize,
             onTap: _showPosterSizeDialog,
           ),
-        if (_vm.isPlaylistBrowse)
-          PhonePill(
-            icon: Icons.tune,
-            label: l10n.display,
-            onTap: () => _showSettingsDialog(context),
-          ),
       ],
     );
   }
 
-  /// Phones and desktops keep their library header, under the tabs.
+  /// Desktops keep their library header, under the tabs.
   Widget _withFavoriteTabs(Widget page) => Builder(
     builder: (context) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,

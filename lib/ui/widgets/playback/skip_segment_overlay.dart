@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/platform_detection.dart';
+import '../../screens/playback/phone/phone_player_prompts.dart';
 import '../adaptive/adaptive_glass.dart';
 import '../anime_marker_badge.dart';
 import '../focus/focus_theme.dart';
@@ -132,6 +133,23 @@ class _SkipSegmentOverlayState extends State<SkipSegmentOverlay> {
     final progress = segmentDuration.inMilliseconds > 0
         ? (1.0 - (elapsed.inMilliseconds / segmentDuration.inMilliseconds)).clamp(0.0, 1.0)
         : 0.0;
+
+    if (PlatformDetection.useMobileUi) {
+      return Positioned(
+        right: widget.rightInset,
+        bottom: widget.bottomInset,
+        child: PhoneSkipPrompt(
+          label:
+              widget.actionLabel ??
+              l10n.skipSegment(widget.segment.type.displayName),
+          dismissLabel: l10n.dismiss,
+          elapsed: 1 - progress,
+          onSkip: widget.onSkip,
+          onDismiss: widget.onDismiss,
+          focusNode: widget.focusNode,
+        ),
+      );
+    }
 
     final remaining = widget.segment.end - _currentPosition;
     final remainingSec = remaining.inSeconds.clamp(0, segmentDuration.inSeconds);

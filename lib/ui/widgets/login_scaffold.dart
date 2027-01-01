@@ -398,6 +398,108 @@ class LoginPhoneButton extends StatelessWidget {
   }
 }
 
+/// A labelled box to type in. A password can be shown while typing it.
+class LoginPhoneField extends StatefulWidget {
+  const LoginPhoneField({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.label,
+    required this.enabled,
+    required this.textInputAction,
+    required this.onSubmitted,
+    this.password = false,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String label;
+  final bool enabled;
+  final bool password;
+  final TextInputAction textInputAction;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  State<LoginPhoneField> createState() => _LoginPhoneFieldState();
+}
+
+class _LoginPhoneFieldState extends State<LoginPhoneField> {
+  late bool _hidden = widget.password;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ink = LoginPhoneCard.ink;
+    OutlineInputBorder edge(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    final resting = edge(ink.withValues(alpha: 0.12));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 7),
+            child: ExcludeSemantics(
+              child: Text(
+                widget.label,
+                style: TextStyle(
+                  color: ink.withValues(alpha: 0.78),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            label: widget.label,
+            child: TextField(
+              controller: widget.controller,
+              focusNode: widget.focusNode,
+              enabled: widget.enabled,
+              obscureText: _hidden,
+              autocorrect: false,
+              enableSuggestions: !widget.password,
+              textInputAction: widget.textInputAction,
+              onSubmitted: widget.onSubmitted,
+              cursorColor: AppColorScheme.accent,
+              style: TextStyle(color: ink, fontSize: 16),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: ink.withValues(alpha: 0.06),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+                border: resting,
+                enabledBorder: resting,
+                disabledBorder: resting,
+                focusedBorder: edge(AppColorScheme.accent, 1.5),
+                suffixIcon: widget.password
+                    ? IconButton(
+                        tooltip: _hidden
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
+                        onPressed: () => setState(() => _hidden = !_hidden),
+                        icon: Icon(
+                          _hidden ? Icons.visibility : Icons.visibility_off,
+                          size: 21,
+                          color: ink.withValues(alpha: 0.9),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Sign-in pages are opened with go, so the router has nothing to pop and Back
 /// would offer to exit the app, or on newer Android close it outright. This
 /// hands Back to [onBack] instead, unless a dialog sits on top of the page.

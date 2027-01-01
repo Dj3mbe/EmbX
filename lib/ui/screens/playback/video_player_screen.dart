@@ -8282,6 +8282,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
+  /// A phone's volume, seek and lock pills match its player's buttons.
+  BoxDecoration _onScreenPill(BoxDecoration other) =>
+      PlatformDetection.useMobileUi
+      ? BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: TvPlayerChrome.paper.withValues(alpha: 0.25),
+          ),
+        )
+      : other;
+
   Widget _buildTopPill(Widget child) {
     return Positioned(
       top: MediaQuery.paddingOf(context).top + AppSpacing.spaceLg,
@@ -8291,9 +8303,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         child: Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.6),
-              borderRadius: AppRadius.circular(14),
+            decoration: _onScreenPill(
+              BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.6),
+                borderRadius: AppRadius.circular(14),
+              ),
             ),
             child: child,
           ),
@@ -8311,9 +8325,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final fillHeight = barHeight * value.clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: AppRadius.circular(14),
+      decoration: _onScreenPill(
+        BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.6),
+          borderRadius: AppRadius.circular(14),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -8373,9 +8389,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               : const Alignment(-0.6, 0.0),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: AppRadius.circular(40),
+            decoration: _onScreenPill(
+              BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: AppRadius.circular(40),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -8430,12 +8448,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     horizontal: AppSpacing.spaceLg,
                     vertical: AppSpacing.spaceMd,
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.72),
-                    borderRadius: AppRadius.circular(20),
-                    border: Border.fromBorderSide(
-                      ThemeRegistry.active.borders.cardBorder.copyWith(
-                        color: Colors.white.withValues(alpha: 0.18),
+                  decoration: _onScreenPill(
+                    BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: AppRadius.circular(20),
+                      border: Border.fromBorderSide(
+                        ThemeRegistry.active.borders.cardBorder.copyWith(
+                          color: Colors.white.withValues(alpha: 0.18),
+                        ),
                       ),
                     ),
                   ),

@@ -205,7 +205,101 @@ class _EmbyConnectScreenState extends State<EmbyConnectScreen> {
       pcArrow: false,
       child: RequestInitialFocus(
         targetNode: showingCredentials ? _usernameFocus : null,
-        child: _buildContent(context),
+        child: PlatformDetection.useMobileUi
+            ? _buildPhone(context)
+            : _buildContent(context),
+      ),
+    );
+  }
+
+  Widget _buildPhone(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ink = LoginPhoneCard.ink;
+    final busy =
+        _phase == _EmbyConnectPhase.authenticating ||
+        _phase == _EmbyConnectPhase.connectingToServer;
+    final choosing =
+        _phase == _EmbyConnectPhase.serverList ||
+        _phase == _EmbyConnectPhase.connectingToServer;
+    return LoginPhonePage(
+      logoHeight: 96,
+      onBack: _goBack,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  choosing ? l10n.selectAServer : l10n.embyConnect,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (!choosing) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.embyConnectSignInSubtitle,
+                    style: TextStyle(
+                      color: ink.withValues(alpha: 0.6),
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (choosing)
+            for (final server in _servers)
+              LoginPhoneCard(
+                icon: Icons.dns_rounded,
+                title: server.name,
+                subtitle:
+                    server.candidateAddresses.firstOrNull ??
+                    l10n.noReachableAddress,
+                onTap: busy ? null : () => _connectToServer(server),
+              )
+          else ...[
+            LoginPhoneField(
+              controller: _usernameController,
+              focusNode: _usernameFocus,
+              label: l10n.emailOrUsername,
+              enabled: !busy,
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => _passwordFocus.requestFocus(),
+            ),
+            LoginPhoneField(
+              controller: _passwordController,
+              focusNode: _passwordFocus,
+              label: l10n.password,
+              enabled: !busy,
+              password: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _signIn(),
+            ),
+          ],
+          if (_errorMessage case final message?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                message,
+                style: TextStyle(color: AppColorScheme.statusRequested),
+              ),
+            ),
+          const SizedBox(height: 4),
+          if (!choosing)
+            LoginPhoneButton(
+              label: l10n.signIn,
+              onPressed: busy ? null : _signIn,
+              busy: busy,
+            )
+          else if (busy)
+            const Center(child: EmbxSpinner(strokeWidth: 2)),
+        ],
       ),
     );
   }

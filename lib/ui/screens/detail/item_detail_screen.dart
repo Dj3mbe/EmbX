@@ -158,6 +158,7 @@ import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';
 import 'detail_layout_metrics.dart';
 import 'phone/phone_detail_parts.dart';
+import 'phone/phone_playlist_page.dart';
 import 'play_item_on_screen.dart';
 
 part 'item_detail/classic_detail_content.dart';
@@ -754,7 +755,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
       DetailScreen.kids ||
       DetailScreen.none ||
       DetailScreen.personTree ||
-      DetailScreen.embxPerson => false,
+      DetailScreen.embxPerson ||
+      DetailScreen.phonePlaylist => false,
       final screen => section.styles.contains(screen.skeletonStyle),
     };
     if (!widget.quickLook &&
@@ -817,7 +819,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     // EmbX's own pages are full screen, as BK's are: no top bar, and Back
     // leaves. A window on Windows has a back arrow as well.
     final embxPage =
-        _screen == DetailScreen.embx || _screen == DetailScreen.embxPerson;
+        _screen == DetailScreen.embx ||
+        _screen == DetailScreen.embxPerson ||
+        _screen == DetailScreen.phonePlaylist;
     final pc = PlatformDetection.isPc;
     final showNavigationChrome =
         !embxPage &&
@@ -1130,6 +1134,14 @@ Widget buildDetailContent(DetailScreen screen, DetailContentArgs a) =>
         viewModel: a.viewModel,
         prefs: a.prefs,
         initialFocusNode: a.initialFocusNode,
+      ),
+      DetailScreen.phonePlaylist => PhonePlaylistPage(
+        viewModel: a.viewModel,
+        prefs: a.prefs,
+        backdropUrl: a.backdropUrl,
+        initialFocusNode: a.initialFocusNode,
+        onSelectedMediaSourceChanged: a.onSelectedMediaSourceChanged,
+        autoPlay: a.autoPlay,
       ),
       DetailScreen.embx => MinimalistDetailContent(
         embx: true,

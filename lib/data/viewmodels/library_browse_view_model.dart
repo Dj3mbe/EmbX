@@ -763,7 +763,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     _folderViewChoice = _prefs.containsPreference(folderViewPref)
         ? _prefs.get(folderViewPref)
         : null;
-    if (PlatformDetection.isTV) _dropRetiredChoices();
+    if (!PlatformDetection.useDesktopUi) _dropRetiredChoices();
     _prefs.addListener(_onPrefsChanged);
     userDataSync.addListener(_onUserDataChanged);
   }
@@ -2636,8 +2636,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   }
 
   Future<void> _syncImageTypeFromServer() async {
-    // TV has no image type to pick, and the first posters wait for this.
-    if (PlatformDetection.isTV || _imagePrefKey.isEmpty || _isFavoritesPage) {
+    // Only the desktop has an image type to pick, and the first posters wait
+    // for this.
+    if (!PlatformDetection.useDesktopUi || _imagePrefKey.isEmpty || _isFavoritesPage) {
       return;
     }
     try {
@@ -2711,7 +2712,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           includeItemTypes!.any((t) => t == 'Movie' || t == 'Series'));
 
   bool get canFolderView =>
-      !PlatformDetection.isTV &&
+      PlatformDetection.useDesktopUi &&
       !isFilterBrowse && !isMergedBrowse && includeItemTypes == null;
 
   bool? _folderViewChoice;
