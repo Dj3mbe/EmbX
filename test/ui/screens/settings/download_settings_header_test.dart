@@ -8,6 +8,7 @@ import 'package:embx/data/providers/offline_providers.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/settings/download_settings_screen.dart';
+import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/util/download_utils.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,17 +45,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.automaticallyImplyLeading, isFalse);
-    expect(appBar.leading, isA<SizedBox>());
-    expect(appBar.scrolledUnderElevation, 0);
+    final header = find.byType(EmbxSettingsPaneHeader);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Storage')),
+      find.descendant(of: header, matching: find.text('Storage')),
       findsOneWidget,
     );
+    // Back leaves on a remote, so the header draws no arrow.
+    expect(tester.widget<EmbxSettingsPaneHeader>(header).onBack, isNull);
+    expect(find.byType(AppBar), findsNothing);
   });
 
-  testWidgets('TV offers the offline downloads opt-in as the first row', (
+  testWidgets('TV offers the picture cache and nothing to download', (
     tester,
   ) async {
     final prefs = GetIt.instance<UserPreferences>();
@@ -72,19 +73,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The initial focus grab scrolls the TV list to its end; the opt-in
-    // lives at the top, so scroll back before asserting.
-    await tester.drag(find.byType(Scrollable), const Offset(0, 800));
-    await tester.pumpAndSettle();
-
-    final toggle = find.text('Enable Offline Downloads');
-    expect(toggle, findsOneWidget);
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(showsTvDownloadActions(prefs), isTrue);
-    // The switch is the TV Download button, which follows the user around.
-    expect(prefs.get(UserPreferences.hiddenDetailButtonsTv), isEmpty);
+    for (final title in [
+      'Enable Offline Downloads',
+      'Remove Watched Downloads',
+      'Clear All Downloads',
+    ]) {
+      expect(find.text(title), findsNothing, reason: title);
+    }
+    final cacheLimit = find.text('Image Cache Limit');
+    expect(cacheLimit, findsOneWidget);
+    expect(Focus.of(tester.element(cacheLimit)).hasFocus, isTrue);
   });
 
   testWidgets('non-TV platforms never see the opt-in toggle', (tester) async {
@@ -181,7 +179,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final tile = find.text('Remove Watched Downloads');
+    final tile = find.text('Image Cache Limit');
     await tester.scrollUntilVisible(tile, 200);
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
@@ -189,7 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
 
-    await tester.fling(find.text('Ask me'), const Offset(0, 300), 1000);
+    await tester.fling(find.text('No limit'), const Offset(0, 300), 1000);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
   });
