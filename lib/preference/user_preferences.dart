@@ -20,6 +20,7 @@ import 'home_rows.dart';
 import 'home_section_config.dart';
 import 'media_bar_style.dart';
 import 'accent_preset.dart';
+import 'phone_fixed_settings.dart';
 import 'preference_constants.dart';
 
 class UserPreferences extends ChangeNotifier {
@@ -952,7 +953,11 @@ class UserPreferences extends ChangeNotifier {
     return pref.withKey('${pref.key}_$scopeSuffix');
   }
 
-  T get<T>(Preference<T> pref) {
+  T get<T>(Preference<T> pref) => PlatformDetection.useMobileUi
+      ? PhoneFixedSettings.resolve(pref, _saved(pref))
+      : _saved(pref);
+
+  T _saved<T>(Preference<T> pref) {
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
       if (scoped != null && _store.containsKey(scoped.key)) {
@@ -1045,6 +1050,7 @@ class UserPreferences extends ChangeNotifier {
   /// How every Home row looks for the active account. An account that hasn't
   /// been moved over yet reads its old settings.
   HomeRowsSettings get homeRowsSettings {
+    if (PlatformDetection.useMobileUi) return PhoneFixedSettings.homeRows;
     final raw = get(homeRows);
     if (raw.isNotEmpty) {
       if (raw != _homeRowsCacheRaw) {

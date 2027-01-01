@@ -6,7 +6,9 @@ part of '../settings_side_panel.dart';
 /// A pick applies at once and the panel stays open until Back. "Custom…"
 /// opens the named colour grid.
 Future<void> showThemeColorsPanel(BuildContext context) =>
-    showFocusRestoringDialog<void>(
+    PlatformDetection.useMobileUi
+    ? context.pushSettingsScreen(const _PhoneThemeColorsPage())
+    : showFocusRestoringDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => const _ThemeColorsPanel(),
@@ -157,7 +159,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
     ),
   );
 
-  Future<void> _pick(
+  static Future<void> _pick(
     BuildContext context,
     UserPreferences prefs, {
     required AccentPreset preset,
@@ -859,25 +861,28 @@ class _ThemeColorsRowSamples extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: _previewGround,
-            borderRadius: BorderRadius.circular(10),
+        // A phone's row has room for the two colours alone.
+        if (!PlatformDetection.useMobileUi) ...[
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: _previewGround,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            // Not const: the tabs read the live colours on every rebuild.
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PreviewTab('Home', _PreviewTabState.selected, compact: true),
+                const SizedBox(width: 3),
+                _PreviewTab('Movies', _PreviewTabState.focused, compact: true),
+                const SizedBox(width: 3),
+                _PreviewTab('Series', _PreviewTabState.idle, compact: true),
+              ],
+            ),
           ),
-          // Not const: the tabs read the live colours on every rebuild.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _PreviewTab('Home', _PreviewTabState.selected, compact: true),
-              const SizedBox(width: 3),
-              _PreviewTab('Movies', _PreviewTabState.focused, compact: true),
-              const SizedBox(width: 3),
-              _PreviewTab('Series', _PreviewTabState.idle, compact: true),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
+          const SizedBox(width: 12),
+        ],
         _tile(AppColorScheme.selected),
         const SizedBox(width: 6),
         _tile(AppColorScheme.accent),
@@ -895,7 +900,9 @@ class _ColorGridDialog extends StatefulWidget {
   final String title;
   final Color? current;
 
-  static const columns = 12;
+  /// Twelve, or half as many where a phone is held upright.
+  static int columnsFor(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 600 ? 6 : 12;
 
   static const palette = <(String, Color)>[
     ('Red', Color(0xFFFE052C)),
@@ -966,7 +973,7 @@ class _ColorGridDialogState extends State<_ColorGridDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = _ColorGridDialog.palette;
-    final columns = _ColorGridDialog.columns;
+    final columns = _ColorGridDialog.columnsFor(context);
     final current = widget.current?.toARGB32();
     return Center(
       child: Material(
@@ -988,8 +995,8 @@ class _ColorGridDialogState extends State<_ColorGridDialog> {
                 children: [
                   Text(
                     widget.title,
-                    style: const TextStyle(
-                      fontSize: 25,
+                    style: TextStyle(
+                      fontSize: PlatformDetection.useMobileUi ? 20 : 25,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),

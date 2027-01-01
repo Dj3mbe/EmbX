@@ -7,6 +7,10 @@ part of '../settings_side_panel.dart';
 /// of the screen edge.
 const _embxPageBottomPad = 96.0;
 
+/// From this width a phone or tablet has room for a page's [_EmbxPage.aside]
+/// beside its rows.
+const _phoneAsideWidth = 640.0;
+
 /// One of the rail's pages. The page widget that builds it rebuilds on any
 /// settings change (see [_EmbxRebuilding]), so its rows show what is saved.
 class _EmbxPage extends StatelessWidget {
@@ -15,7 +19,8 @@ class _EmbxPage extends StatelessWidget {
   final String title;
   final List<Widget> children;
 
-  /// Docked to the right of the rows, as BK's subtitle preview.
+  /// Docked to the right of the rows, as BK's subtitle preview. A phone held
+  /// upright has it over them.
   final Widget? aside;
 
   @override
@@ -25,10 +30,18 @@ class _EmbxPage extends StatelessWidget {
       children: children,
     );
     final aside = this.aside;
+    final stacked =
+        PlatformDetection.useMobileUi &&
+        MediaQuery.sizeOf(context).width < _phoneAsideWidth;
     return Scaffold(
       appBar: buildSettingsAppBar(context, Text(title)),
       body: aside == null
           ? list
+          : stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [aside, Expanded(child: list)],
+            )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -87,6 +100,9 @@ Widget _embxEntry(
 );
 
 UserPreferences get _embxPrefs => GetIt.instance<UserPreferences>();
+
+/// A TV with its remote, which a PC and a phone aren't.
+bool get _onTv => !PlatformDetection.isPc && !PlatformDetection.useMobileUi;
 
 /// A row showing a value that opens BK's picker.
 /// [_EmbxPickerRow] over options that carry their own labels.
@@ -280,8 +296,15 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
                 subtitle: l10n.showConfirmationBeforeExiting,
                 icon: Icons.exit_to_app,
               ),
+              if (PlatformDetection.useMobileUi && PlatformDetection.isAndroid)
+                SwitchPreferenceTile(
+                  preference: UserPreferences.remoteMediaNotification,
+                  title: l10n.remoteMediaNotificationTitle,
+                  subtitle: l10n.remoteMediaNotificationSubtitle,
+                  icon: Icons.cast_connected,
+                ),
               // The setup's checks are a TV's.
-              if (!PlatformDetection.isPc)
+              if (_onTv)
                 EmbxSettingsRow(
                   title: const Text('Run setup again'),
                   caption:
@@ -304,12 +327,11 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
             ),
           ],
         ),
-        _SectionHeader(
-          PlatformDetection.isPc ? 'Clock' : 'Clock & Keyboard',
-        ),
+        _SectionHeader(_onTv ? 'Clock & Keyboard' : 'Clock'),
         adaptiveListSection(
           children: [
-            const ClockDisplayTile(),
+            // A phone has its own clock over the app.
+            if (!PlatformDetection.useMobileUi) const ClockDisplayTile(),
             SwitchPreferenceTile(
               preference: UserPreferences.use24HourClock,
               title: l10n.settingsTwentyFourHourClock,
@@ -327,7 +349,7 @@ class _EmbxGeneralPage extends _EmbxRebuilding {
                 DateFormatSetting.dayMonth => l10n.dateFormatDayMonth,
               },
             ),
-            if (!PlatformDetection.isPc)
+            if (_onTv)
               EnumPreferenceTile<KeyboardStyle>(
                 preference: UserPreferences.keyboardStyle,
                 title: 'Keyboard',
@@ -433,6 +455,14 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => unawaited(openHomeSections(context)),
           ),
+          if (PlatformDetection.useMobileUi)
+            EmbxSettingsRow(
+              title: Text(l10n.bottomNavbarTabs),
+              caption: _bottomBarTabsNote,
+              chevron: true,
+              onTap: () =>
+                  context.pushSettingsScreen(const _BottomNavTabsScreen()),
+            ),
           ],
         ),
         const _SectionHeader('Cards'),
@@ -517,6 +547,12 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             title: 'Hide unwatched episode descriptions',
             subtitle: 'Hides spoilers until you start an episode.',
           ),
+          if (PlatformDetection.useMobileUi)
+            SwitchPreferenceTile(
+              preference: UserPreferences.detailFullDescriptions,
+              title: l10n.detailFullDescriptions,
+              subtitle: l10n.detailFullDescriptionsSubtitle,
+            ),
         ],
       ),
       if (_showRemovedRows) ...[
@@ -816,6 +852,39 @@ class _EmbxPlaybackPage extends _EmbxRebuilding {
             ),
           ],
         ),
+        if (PlatformDetection.useMobileUi) ...[
+          const _SectionHeader('Touch controls'),
+          adaptiveListSection(
+            children: [
+              SwitchPreferenceTile(
+                preference: UserPreferences.playerSwipeGestures,
+                title: l10n.playerSwipeGestures,
+                subtitle: l10n.playerSwipeGesturesDescription,
+              ),
+              if (prefs.get(UserPreferences.playerSwipeGestures))
+                EnumPreferenceTile<GestureIndicatorPlacement>(
+                  preference: UserPreferences.gestureIndicatorPlacement,
+                  title: l10n.invertGestureIndicators,
+                  description: l10n.invertGestureIndicatorsDescription,
+                  labelOf: (v) => switch (v) {
+                    GestureIndicatorPlacement.same => l10n.gestureIndicatorSame,
+                    GestureIndicatorPlacement.inverted =>
+                      l10n.gestureIndicatorInverted,
+                  },
+                ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.playerSwipeSeek,
+                title: l10n.playerSwipeSeek,
+                subtitle: l10n.playerSwipeSeekDescription,
+              ),
+              SwitchPreferenceTile(
+                preference: UserPreferences.osdLockEnabled,
+                title: l10n.osdLockButton,
+                subtitle: l10n.osdLockButtonDescription,
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -837,41 +906,28 @@ class _EmbxAdvancedPage extends StatelessWidget {
               icon: Icons.high_quality_outlined,
               title: 'Video & Decoding',
               subtitle: 'Buffer, decoders, HDR, refresh rate and Dolby Vision',
-              page: () => const _EmbxAdvancedGroupPage(
-                title: 'Video & Decoding',
-                groups: [_QualityDecodingScreen(embedded: true)],
-              ),
+              page: _advancedVideoPage,
             ),
             _embxEntry(
               context,
               icon: Icons.surround_sound_outlined,
               title: 'Audio',
               subtitle: 'Passthrough, output, delay and audio tracks',
-              page: () => const _EmbxAdvancedGroupPage(
-                title: 'Audio',
-                groups: [_AudioPreferencesScreen(embedded: true)],
-              ),
+              page: _advancedAudioPage,
             ),
             _embxEntry(
               context,
               icon: Icons.play_circle_outline,
               title: 'Player',
               subtitle: 'Picture, controls, previews and the external player',
-              page: () => const _EmbxAdvancedGroupPage(
-                title: 'Player',
-                groups: [_VideoPlaybackScreen(embedded: true)],
-              ),
+              page: _advancedPlayerPage,
             ),
             _embxEntry(
               context,
               icon: Icons.skip_next_outlined,
               title: 'Skip Button & Next Up',
               subtitle: 'How long they show, and the next episode',
-              page: () => const _EmbxAdvancedGroupPage(
-                title: 'Skip Button & Next Up',
-                titled: true,
-                groups: [_AutomationQueueScreen(embedded: true)],
-              ),
+              page: _advancedSkipPage,
             ),
             _embxEntry(
               context,
@@ -886,6 +942,32 @@ class _EmbxAdvancedPage extends StatelessWidget {
     );
   }
 }
+
+Widget _advancedVideoPage() => const _EmbxAdvancedGroupPage(
+  title: 'Video & Decoding',
+  groups: [_QualityDecodingScreen(embedded: true)],
+);
+
+Widget _advancedAudioPage() => const _EmbxAdvancedGroupPage(
+  title: 'Audio',
+  groups: [_AudioPreferencesScreen(embedded: true)],
+);
+
+Widget _advancedPlayerPage() => const _EmbxAdvancedGroupPage(
+  title: 'Player',
+  groups: [_VideoPlaybackScreen(embedded: true)],
+);
+
+Widget _advancedSkipPage() => const _EmbxAdvancedGroupPage(
+  title: 'Skip Button & Next Up',
+  titled: true,
+  groups: [_AutomationQueueScreen(embedded: true)],
+);
+
+/// The focused row's help beside an Advanced page's rows. A phone's rows say
+/// it themselves.
+Widget? _helpCard({required bool belowTitle}) =>
+    PlatformDetection.useMobileUi ? null : EmbxHelpCard(belowTitle: belowTitle);
 
 /// One Advanced group on its own page.
 class _EmbxAdvancedGroupPage extends StatelessWidget {
@@ -906,7 +988,7 @@ class _EmbxAdvancedGroupPage extends StatelessWidget {
       EmbxHelpHost(
         child: _EmbxPage(
           title: title,
-          aside: EmbxHelpCard(belowTitle: titled),
+          aside: _helpCard(belowTitle: titled),
           children: groups,
         ),
       );
@@ -1205,7 +1287,9 @@ class _EmbxSubtitlesPage extends _EmbxRebuilding {
             SwitchPreferenceTile(
               preference: UserPreferences.quickSubtitleToggle,
               title: l10n.quickSubtitleToggle,
-              subtitle: l10n.quickSubtitleToggleDescriptionTv,
+              subtitle: PlatformDetection.useMobileUi
+                  ? l10n.quickSubtitleToggleDescriptionMobile
+                  : l10n.quickSubtitleToggleDescriptionTv,
             ),
             if (prefs.get(UserPreferences.quickSubtitleToggle))
               SwitchPreferenceTile(
@@ -1369,7 +1453,7 @@ class _EmbxAdvancedSubtitlesPage extends _EmbxRebuilding {
     return EmbxHelpHost(
       child: _EmbxPage(
         title: 'Subtitles',
-        aside: const EmbxHelpCard(belowTitle: true),
+        aside: _helpCard(belowTitle: true),
         children: [
           const _SectionHeader('Track Choice'),
           adaptiveListSection(
@@ -1487,9 +1571,22 @@ class _SubtitlePreviewCard extends StatelessWidget {
                 ),
               ];
         const sample = 'Subtitles look like this';
+        final phone = PlatformDetection.useMobileUi;
+        final stacked =
+            phone && MediaQuery.sizeOf(context).width < _phoneAsideWidth;
         return Container(
-          width: 298,
-          margin: const EdgeInsets.only(top: 29, right: 4),
+          width: stacked ? null : 298,
+          margin: stacked
+              ? const EdgeInsets.fromLTRB(
+                  EmbxPhoneMetrics.side,
+                  4,
+                  EmbxPhoneMetrics.side,
+                  4,
+                )
+              : EdgeInsets.only(
+                  top: 29,
+                  right: phone ? EmbxPhoneMetrics.side : 4,
+                ),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.06),

@@ -91,12 +91,13 @@ class _AboutCategoryScreen extends StatelessWidget {
                   subtitle: 'Timings and the audio line in the corner',
                   icon: Icons.timer_outlined,
                 ),
-                SwitchPreferenceTile(
-                  preference: UserPreferences.labNewPlayerControls,
-                  title: 'New player controls',
-                  subtitle: 'Off brings back the old ones on the TV',
-                  icon: Icons.smart_display_outlined,
-                ),
+                if (!PlatformDetection.useMobileUi)
+                  SwitchPreferenceTile(
+                    preference: UserPreferences.labNewPlayerControls,
+                    title: 'New player controls',
+                    subtitle: 'Off brings back the old ones on the TV',
+                    icon: Icons.smart_display_outlined,
+                  ),
               ],
             ),
           ],
@@ -188,6 +189,19 @@ class _SupportGroupState extends State<_SupportGroup> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SettingsSectionHeader('Need help?'),
+        // A phone can't scan its own screen.
+        if (PlatformDetection.useMobileUi)
+          adaptiveListSection(
+            children: [
+              EmbxSettingsRow(
+                title: const Text('EmbX support'),
+                caption: 'Opens our Discord.',
+                chevron: true,
+                onTap: _open,
+              ),
+            ],
+          )
+        else
         Padding(
           padding: const EdgeInsets.only(left: 14, top: 5),
           child: Row(

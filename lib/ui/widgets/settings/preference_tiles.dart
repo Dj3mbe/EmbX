@@ -774,6 +774,7 @@ class SettingsPickerOption extends StatelessWidget {
       return EmbxPickerOption(
         label: label,
         subtitle: subtitle,
+        leading: PlatformDetection.useMobileUi ? leading : null,
         selected: selected,
         autofocus: autofocus,
         onTap: onTap,

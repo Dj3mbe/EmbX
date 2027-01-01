@@ -1,8 +1,19 @@
 import 'platform_detection.dart';
 
 /// Settings text written for a TV and its remote, said for a PC in a window on
-/// Windows. Everywhere else [text] stays as it is.
-String pcWords(String text) => PlatformDetection.isPc ? forPc(text) : text;
+/// Windows and for a phone or tablet. On a TV [text] stays as it is.
+String pcWords(String text) => PlatformDetection.isPc
+    ? forPc(text)
+    : PlatformDetection.useMobileUi
+    ? forPhone(text)
+    : text;
+
+/// [text] with a phone's words in place of a TV's.
+String forPhone(String text) => text
+    .replaceAll('this TV', 'this device')
+    .replaceAll('your TV', 'your screen')
+    .replaceAll('Press OK to', 'Tap to')
+    .replaceAll('OK tests again', 'Tap to test again');
 
 /// [text] with a PC's words in place of a TV's.
 String forPc(String text) => text

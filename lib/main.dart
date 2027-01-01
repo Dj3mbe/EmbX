@@ -300,8 +300,12 @@ Future<void> _applyInterfaceLayoutOverride() async {
   try {
     final store = PreferenceStore();
     await store.init();
+    final saved = store.get(UserPreferences.interfaceLayout);
     PlatformDetection.setInterfaceLayout(
-      store.get(UserPreferences.interfaceLayout),
+      // Phones and tablets have one layout.
+      saved == InterfaceLayout.desktop && PlatformDetection.isAndroid
+          ? InterfaceLayout.automatic
+          : saved,
     );
   } catch (_) {}
 }
@@ -927,6 +931,9 @@ void main() async {
   await _applyInterfaceLayoutOverride();
   await _readPerformanceModeOverride();
   await _detectAndSetTvMode();
+  if (PlatformDetection.useMobileUi) {
+    _startupPerformanceMode = DevicePerformanceMode.auto;
+  }
   await _seedCapabilitiesFromCache();
   await Future.wait([
     _detectAndSetDisplayCapabilities(),

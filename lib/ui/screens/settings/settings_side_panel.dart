@@ -46,7 +46,6 @@ import '../../util/home_row_title_localizer.dart';
 import '../../../util/overlay_color_palette.dart';
 import '../../../util/pc_words.dart';
 import '../../../util/trace.dart';
-import '../../../util/device_hinge.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/app_beta.dart';
 import '../../../util/app_distribution.dart';
@@ -185,6 +184,8 @@ part 'panel/advanced_options_screen.dart';
 part 'panel/settings_panel_tiles.dart';
 part 'panel/embx_settings_rail.dart';
 part 'panel/phone_settings_home.dart';
+part 'panel/phone_settings_search.dart';
+part 'panel/phone_theme_colors.dart';
 part 'panel/embx_settings_pages.dart';
 part 'panel/embx_advanced_help.dart';
 
@@ -302,8 +303,7 @@ class SettingsSidePanel extends ConsumerStatefulWidget
   ConsumerState<SettingsSidePanel> createState() => _SettingsSidePanelState();
 }
 
-class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
-    with HingeAware {
+class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel> {
   final _preview = SettingsPreviewController();
   final _caption = EmbxCaptionController();
   final _listNavKey = GlobalKey<NavigatorState>();
@@ -332,10 +332,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   /// whether it shows the search.
   bool _sectionOpen = false;
   bool _searchOpen = false;
-
-  /// The path of the page open in a phone's section, empty on its first page.
-  List<String> _phonePath = const [];
-  late final _phonePages = _PhonePageObserver(_showPhonePage);
 
   bool get _tv => PlatformDetection.useLeanbackUi;
   bool get _phone => PlatformDetection.useMobileUi;
@@ -514,7 +510,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       _sectionOpen = true;
       _searchOpen = false;
     });
-    _showPhonePage(const []);
   }
 
   void _openPhoneSearch() {
@@ -524,31 +519,18 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     });
   }
 
-  /// Opens the section a search result belongs to, with [screen] over it
-  /// unless the section's own page is the result.
-  void _openPhoneResult(
-    AppLocalizations l10n,
-    List<String> path,
-    Widget screen,
-  ) {
-    final subtitles = path.length > 1 && path[1] == l10n.subtitles;
-    final title = subtitles
-        ? l10n.subtitles
-        : switch (path.firstOrNull) {
-            final first when first == l10n.account => _accountTitle,
-            final first
-                when first == l10n.aboutTitle || first == l10n.storage =>
-              _aboutTitle,
-            final first => first,
-          };
-    final index = _categories.indexWhere((c) => c.title == title);
+  /// Opens the section a search result belongs to, with its page over it
+  /// unless it's on the section's own.
+  void _openPhoneResult(_PhoneSetting result) {
+    _searchFieldFocus.unfocus();
+    final index = _categories.indexWhere((c) => c.title == result.section);
     _openPhoneSection(index < 0 ? 0 : index);
-    final own = subtitles ? 2 : 1;
-    if (path.length <= own && path.firstOrNull != l10n.storage) return;
+    final page = result.page;
+    if (page == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final list = _listNavKey.currentContext;
       if (list == null) return;
-      unawaited(list.pushSettingsScreen(screen, previewPath: path));
+      unawaited(list.pushSettingsScreen(page()));
     });
   }
 
@@ -774,8 +756,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         ),
       ];
     }
-    if (_tv) return _embxCategories(l10n);
-    if (_phone) return _phoneCategories(l10n, showAdmin: showAdmin);
+    if (_tv || _phone) return _embxCategories(l10n);
     return [
       if (showAdmin)
         _SettingsCategory(
@@ -841,49 +822,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   static const _accountTitle = 'Account & Server';
   static const _aboutTitle = 'Support & About';
 
-  /// The TV's sections over the phone's own pages.
-  List<_SettingsCategory> _phoneCategories(
-    AppLocalizations l10n, {
-    required bool showAdmin,
-  }) {
-    final [general, appearance, playback, subtitles, account, about] =
-        _embxCategories(l10n);
-    _SettingsCategory section(
-      _SettingsCategory tv,
-      Widget Function() screen,
-    ) => _SettingsCategory(
-      tv.title,
-      tv.subtitle,
-      screen,
-      icon: tv.icon,
-    );
-    return [
-      section(general, () => const _GeneralScreen()),
-      section(appearance, () => const _AppearanceScreen()),
-      section(playback, () => const _PlaybackCategoryScreen()),
-      section(subtitles, () => const SubtitleSettingsScreen()),
-      section(
-        account,
-        () => _AccountScreen(
-          onOpenAdmin: showAdmin
-              ? () {
-                  _closeSettingsPanel();
-                  context.navigateTopLevel(Destinations.admin);
-                }
-              : null,
-        ),
-      ),
-      if (_integrationsOffered)
-        _SettingsCategory(
-          l10n.integrations,
-          '${l10n.calendar}, ${l10n.notificationsTitle}',
-          () => const _ServicesScreen(),
-          icon: Icons.extension_outlined,
-        ),
-      section(about, () => const _AboutCategoryScreen()),
-    ];
-  }
-
   /// EmbX's six sections, in the rail's order.
   List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
     _SettingsCategory(
@@ -930,7 +868,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     // Not for a server EmbX can't administer.
     final showAdmin =
         !kidsMode &&
-        !PlatformDetection.isTV &&
+        PlatformDetection.useDesktopUi &&
         ref.watch(isAdminProvider) &&
         adminServerSupported() &&
         activeServerSupports((f) => f.supportsAdmin);
@@ -969,7 +907,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     if (_phone) {
       return SettingsPreviewScope(
         controller: _preview,
-        child: _buildPhone(context, l10n, showAdmin, kidsMode),
+        child: _buildPhone(context, l10n, kidsMode),
       );
     }
 
@@ -1021,7 +959,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           maintainState: true,
           child: Navigator(
             key: _listNavKey,
-            observers: [if (_phone) _phonePages],
             onGenerateRoute: (_) {
               final category = _categories[_categoryIndex];
               _shownCategory = category.title;
@@ -1251,7 +1188,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
   Widget _buildPhone(
     BuildContext context,
     AppLocalizations l10n,
-    bool showAdmin,
     bool kidsMode,
   ) {
     final Widget page;
@@ -1271,12 +1207,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           Expanded(
             child: _query.isEmpty
                 ? const SizedBox.shrink()
-                : _buildSearchResults(context, l10n, showAdmin),
+                : _buildPhoneResults(l10n),
           ),
         ],
       );
     } else if (_sectionOpen) {
-      page = _buildPhoneSection(context, l10n, showAdmin);
+      page = _buildPhoneSection(context, l10n);
     } else {
       page = _PhoneSettingsHome(
         categories: _categories,
@@ -1297,127 +1233,59 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
     );
   }
 
-  Widget _buildPhoneSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    bool showAdmin,
-  ) {
-    final prefs = GetIt.instance<UserPreferences>();
-    final category = _categories[_categoryIndex];
-    final list = _buildListColumn(context, l10n, showAdmin, false);
-    final scene = _phoneScene(l10n);
-    // An opened folding phone or a tablet on its side has the room to keep the
-    // preview beside the list.
-    final size = MediaQuery.sizeOf(context);
-    final roomy =
-        DeviceHinge.isLaptopPosture(context) ||
-        PlatformDetection.hasTabletSizedScreen(size) &&
-            size.width > size.height;
-    final beside = roomy && scene != null;
-    // Caption style is nothing but its look, so its preview can't be hidden.
-    final canHide =
-        !roomy &&
-        scene != null &&
-        !_phonePath.contains(l10n.subtitleCustomization);
-    final hidden = canHide && prefs.get(UserPreferences.settingsPreviewHidden);
-    final header = _PhoneSettingsHeader(
-      onBack: _handleBack,
-      title: category.title,
-      trailing: canHide
-          ? PhoneRoundButton(
-              icon: hidden
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              label: l10n.settingsLivePreview,
-              onTap: () async {
-                await prefs.set(UserPreferences.settingsPreviewHidden, !hidden);
-                if (mounted) setState(() {});
-              },
-            )
-          : null,
-    );
-    const preview = Center(child: SettingsLivePreview(showHeader: false));
-    // Half open like a laptop, the preview stands on the upper half and the
-    // settings lie on the lower one.
-    if (beside && DeviceHinge.isLaptopPosture(context)) {
-      return DeviceHinge.splitAtFold(
-        context,
-        topOffset: MediaQuery.paddingOf(context).top,
-        upper: const Padding(
-          padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: preview,
-        ),
-        lower: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [header, Expanded(child: list)],
+  Widget _buildPhoneSection(BuildContext context, AppLocalizations l10n) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PhoneSettingsHeader(
+            onBack: _handleBack,
+            title: _categories[_categoryIndex].title,
+          ),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: EmbxPhoneMetrics.maxWidth,
+                ),
+                child: _buildListColumn(context, l10n, false, false),
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _buildPhoneResults(AppLocalizations l10n) {
+    final results = _searchPhoneSettings(l10n, _query);
+    if (results.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(l10n.noResultsForQuery(_query)),
         ),
       );
     }
-    final shown = !roomy && scene != null && !hidden;
-    // Over the list, it would leave a phone on its side no list at all.
-    final short = shown && PhoneDetail.isShort(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        if (shown && !short)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: SizedBox(
-              height: scene == SettingsPreviewScene.player ? 168 : 250,
-              child: preview,
-            ),
-          ),
-        Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 3, child: list),
-              if (beside || short)
-                Expanded(
-                  flex: short ? 2 : 3,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      0,
-                      4,
-                      16,
-                      16 + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: preview,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: EmbxPhoneMetrics.maxWidth),
+        child: ListView(
+          padding: const EdgeInsets.only(top: 4, bottom: _embxPageBottomPad),
+          children: [
+            adaptiveListSection(
+              children: [
+                for (final result in results)
+                  EmbxSettingsRow(
+                    key: ValueKey((result.place, result.title)),
+                    title: Text(result.title),
+                    caption: result.place,
+                    chevron: true,
+                    onTap: () => _openPhoneResult(result),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     );
-  }
-
-  /// What the open phone page changes the look of, null for one whose settings
-  /// can't be seen in the preview. It draws title and library pages as they
-  /// were before the phone got its own, so those have none.
-  SettingsPreviewScene? _phoneScene(AppLocalizations l10n) {
-    for (final title in _phonePath.skip(1)) {
-      if (title == l10n.homeScreen ||
-          title == l10n.navigationBar ||
-          title == l10n.seasonalEffects) {
-        return SettingsPreviewScene.home;
-      }
-      if (title == l10n.subtitleCustomization ||
-          title == l10n.osdButtons ||
-          title == l10n.playbackTimeDisplay ||
-          title == l10n.loadingAnimation) {
-        return SettingsPreviewScene.player;
-      }
-    }
-    return null;
-  }
-
-  void _showPhonePage(List<String> path) {
-    if (!mounted) return;
-    setState(() => _phonePath = path);
-    final scene = _phoneScene(AppLocalizations.of(context));
-    if (scene != null) _preview.openScene(scene);
   }
 
   Widget _buildSearchResults(
@@ -1433,10 +1301,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
       showAdmin: showAdmin,
       showThemeEditor: _showThemeEditorEntry,
       push: (screen) {
-        if (_phone) {
-          _openPhoneResult(l10n, openingPath ?? const [], screen);
-          return;
-        }
         final navigatorContext = _listNavKey.currentContext;
         _searchController.clear();
         if (navigatorContext == null) return;
@@ -1476,9 +1340,6 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
                     ? null
                     : Text(result.subtitle),
                 onTap: () {
-                  if (_phone) {
-                    _searchFieldFocus.unfocus();
-                  }
                   openingPath = result.path;
                   result.onOpen();
                 },
@@ -1487,28 +1348,5 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
         ),
       ],
     );
-  }
-}
-
-/// Tells the phone's Settings which page is on top: its path, or an empty one
-/// for a section's first page.
-class _PhonePageObserver extends NavigatorObserver {
-  _PhonePageObserver(this.onPage);
-
-  final ValueChanged<List<String>> onPage;
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null && route is PageRoute) _report(route);
-  }
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (route is PageRoute) _report(previousRoute);
-  }
-
-  void _report(Route<dynamic>? page) {
-    final path = page?.settings.arguments;
-    onPage(path is List<String> ? path : const []);
   }
 }

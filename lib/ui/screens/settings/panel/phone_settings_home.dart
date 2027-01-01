@@ -11,22 +11,24 @@ class _PhoneSettingsFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SettingsPhoneFrame(
-      child: Theme(
-        data: theme.copyWith(
-          scaffoldBackgroundColor: AppColorScheme.background,
-          switchTheme: SwitchThemeData(
-            thumbColor: const WidgetStatePropertyAll(Colors.white),
-            trackColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? EmbxSettingsMetrics.switchOn
-                  : EmbxSettingsMetrics.switchOff,
-            ),
-            trackOutlineColor: const WidgetStatePropertyAll(
-              Colors.transparent,
+      child: EmbxSettingsScope(
+        child: Theme(
+          data: theme.copyWith(
+            scaffoldBackgroundColor: AppColorScheme.background,
+            switchTheme: SwitchThemeData(
+              thumbColor: const WidgetStatePropertyAll(Colors.white),
+              trackColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? EmbxSettingsMetrics.switchOn
+                    : EmbxSettingsMetrics.switchOff,
+              ),
+              trackOutlineColor: const WidgetStatePropertyAll(
+                Colors.transparent,
+              ),
             ),
           ),
+          child: child,
         ),
-        child: child,
       ),
     );
   }

@@ -70,7 +70,8 @@ const _authRoutes = {
 
 /// The admin area has no TV layout. The settings tile is hidden there and on
 /// servers it doesn't cover, and this stops deep links too.
-bool _adminAvailable() => !PlatformDetection.isTV && adminServerSupported();
+bool _adminAvailable() =>
+    PlatformDetection.useDesktopUi && adminServerSupported();
 
 /// Surfaces that genuinely need the server. Everything else works offline
 /// against the downloads catalog.

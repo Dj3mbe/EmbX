@@ -3147,7 +3147,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         isAdministrator:
             GetIt.instance<UserRepository>().currentUser?.isAdministrator ??
             false,
-        isTV: PlatformDetection.isTV,
+        // A phone has the TV's, without the server's own pages.
+        isTV: PlatformDetection.isTV || PlatformDetection.useMobileUi,
         itemType: item.type,
         canDelete: item.canDelete,
         adminPanel: adminServerSupported(),

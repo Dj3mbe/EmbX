@@ -71,6 +71,25 @@ PreferredSizeWidget? buildSettingsAppBar(
       primary: false,
     );
   }
+  // A page opened from one of EmbX's editors, over its background.
+  if (PlatformDetection.useMobileUi && EmbxSettingsScope.of(context)) {
+    return AppBar(
+      title: title,
+      actions: actions,
+      leading: leading,
+      titleSpacing: 4,
+      centerTitle: false,
+      titleTextStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+      ),
+      foregroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      primary: false,
+    );
+  }
   return AppBar(
     title: title,
     actions: actions,

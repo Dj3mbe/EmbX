@@ -64,6 +64,11 @@ const _unoffered = {
 
 enum _Page { home, topBar, library }
 
+bool get _onPhone => PlatformDetection.useMobileUi;
+
+/// The narrowest window with room for the pages beside the open one.
+const _besideWidth = 640.0;
+
 class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   static const _saveDelay = Duration(milliseconds: 600);
 
@@ -685,7 +690,91 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   // Layout
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _onPhone ? _phone() : _tv();
+
+  /// A phone's: the pages in a strip over the open one, or beside it where
+  /// there's room.
+  Widget _phone() => Scaffold(
+    body: LayoutBuilder(
+      builder: (context, constraints) {
+        final beside = constraints.maxWidth >= _besideWidth;
+        final pages = [
+          for (final (label, page, library) in [
+            ('Home', _Page.home, null),
+            ('Libraries', _Page.topBar, null),
+            for (final l in _pagedLibraries) (l.name, _Page.library, l),
+          ])
+            _PageTab(
+              key: ValueKey(library?.id ?? page),
+              label: label,
+              active: page == _page && library?.id == _library?.id,
+              onPressed: () => _openPage(page, library),
+            ),
+        ];
+        final panel = Expanded(child: _panel(AppLocalizations.of(context)));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () =>
+                      Navigator.of(context, rootNavigator: true).maybePop(),
+                ),
+                const SizedBox(width: 4),
+                const Expanded(
+                  child: Text(
+                    'Home Sections',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (beside)
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 190,
+                      child: ListView.separated(
+                        padding: EdgeInsets.only(
+                          bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+                        ),
+                        itemCount: pages.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 6),
+                        itemBuilder: (_, i) => pages[i],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    panel,
+                  ],
+                ),
+              )
+            else ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(spacing: 8, children: pages),
+              ),
+              const SizedBox(height: 12),
+              panel,
+            ],
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _tv() {
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,13 +860,13 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
               : 'Choose which rows appear on Home.',
           actions: [
             _editButton(rows.length),
-            if (isEmbxLab)
+            if (isEmbxLab && !_onPhone)
               EmbxControlButton(
                 focusNode: _exportFocus,
                 label: 'Export',
                 onPressed: _exportLayout,
               ),
-            _doneButton(),
+            ?_doneButton(),
           ],
           onKey: (event) => _onPanelKey(
             event,
@@ -807,11 +896,13 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
       case _Page.topBar:
         final libraries = _libraries;
         return _ListPanel(
-          title: 'Library menus',
+          title: _onPhone ? 'Libraries' : 'Library menus',
           hint: _editing
               ? 'Move libraries into your preferred order.'
+              : _onPhone
+              ? 'Choose which libraries EmbX shows.'
               : 'Choose which libraries appear in the menus at the top.',
-          actions: [_editButton(libraries?.length ?? 0), _doneButton()],
+          actions: [_editButton(libraries?.length ?? 0), ?_doneButton()],
           onKey: (event) => _onPanelKey(
             event,
             _lines([for (final l in libraries ?? const []) 'library:${l.id}']),
@@ -828,7 +919,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
               id: 'library:${library.id}',
               title: library.name,
               shown: !_hiddenLibraries.contains(library.id),
-              hiddenLabel: 'Hidden from the menus',
+              hiddenLabel: _onPhone ? 'Hidden' : 'Hidden from the menus',
               first: i == 0,
               last: i == libraries.length - 1,
               onToggle: () => _toggleLibrary(library),
@@ -850,7 +941,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
       hint: _editing
           ? 'Move rows into your preferred order.'
           : "Choose which rows appear on this library's page.",
-      actions: [_editButton(rows.length), _doneButton()],
+      actions: [_editButton(rows.length), ?_doneButton()],
       onKey: (event) => _onPanelKey(event, _lines(rows.map(idOf))),
       leads: [_opensOnCard(layout), _useForAllCard(layout)],
       itemCount: rows.length,
@@ -930,6 +1021,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     final merged = _nextUpMerged;
     return _settingCard(
       title: 'Next up episodes',
+      wideButton: true,
       button: EmbxControlButton(
         focusNode: _nextUpFocus,
         label: merged ? 'With Continue Watching' : 'Separate row',
@@ -956,46 +1048,56 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     ),
   );
 
+  /// A [wideButton] goes under the words where a phone is too narrow for both.
   Widget _settingCard({
     required String title,
     required Widget button,
     String? caption,
-  }) => EmbxCard(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    height: 1.2,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
-                  ),
-                ),
-                if (caption != null)
-                  Text(
-                    caption,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.3,
-                      color: Colors.white.withValues(alpha: 0.6),
-                    ),
-                  ),
-              ],
+    bool wideButton = false,
+  }) {
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: _onPhone ? EmbxPhoneMetrics.textSize : 17,
+            height: 1.2,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+          ),
+        ),
+        if (caption != null)
+          Text(
+            caption,
+            style: TextStyle(
+              fontSize: _onPhone ? EmbxPhoneMetrics.captionSize : 14,
+              height: 1.3,
+              color: Colors.white.withValues(alpha: 0.6),
             ),
           ),
-          button,
-        ],
+      ],
+    );
+    return EmbxCard(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        child: _onPhone && wideButton
+            ? OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                overflowSpacing: 8,
+                children: [words, button],
+              )
+            : Row(
+                children: [
+                  Expanded(child: words),
+                  if (_onPhone) const SizedBox(width: 10),
+                  button,
+                ],
+              ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _editButton(int count) => EmbxControlButton(
     focusNode: _editFocus,
@@ -1003,11 +1105,15 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
     onPressed: count >= 2 ? () => setState(() => _editing = !_editing) : null,
   );
 
-  Widget _doneButton() => EmbxControlButton(
-    focusNode: _doneFocus,
-    label: 'Done',
-    onPressed: () => Navigator.of(context, rootNavigator: true).maybePop(),
-  );
+  /// None on a phone, whose Back button sits above.
+  Widget? _doneButton() => _onPhone
+      ? null
+      : EmbxControlButton(
+          focusNode: _doneFocus,
+          label: 'Done',
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).maybePop(),
+        );
 
   Widget _card({
     required String id,
@@ -1023,6 +1129,14 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
   }) {
     final nodes = _nodesFor(id);
     const gap = SizedBox(width: 8);
+    final remove = onRemove == null
+        ? null
+        : EmbxControlButton(
+            icon: Icons.delete_outline,
+            tooltip: 'Remove $title',
+            focusNode: nodes[2],
+            onPressed: onRemove,
+          );
     return EmbxCard(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -1037,10 +1151,10 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: _onPhone ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
+                      style: TextStyle(
+                        fontSize: _onPhone ? EmbxPhoneMetrics.textSize : 17,
                         height: 1.2,
                         fontWeight: FontWeight.w500,
                         color: Colors.white,
@@ -1050,7 +1164,7 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
                       Text(
                         hiddenLabel,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: _onPhone ? EmbxPhoneMetrics.captionSize : 17,
                           height: 1.25,
                           color: Colors.white.withValues(alpha: 0.6),
                         ),
@@ -1060,6 +1174,8 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
               ),
             ),
             if (_editing) ...[
+              // First on a phone, so the arrows line up at the end.
+              if (_onPhone && remove != null) ...[gap, remove],
               gap,
               EmbxControlButton(
                 icon: Icons.keyboard_arrow_up,
@@ -1074,32 +1190,76 @@ class _HomeLayoutScreenState extends State<HomeLayoutScreen> {
                 focusNode: nodes[1],
                 onPressed: last ? null : () => onMove(1, nodes[1]),
               ),
-              if (onRemove != null) ...[
+              if (!_onPhone && remove != null) ...[
                 gap,
-                EmbxControlButton(
-                  icon: Icons.delete_outline,
-                  tooltip: 'Remove $title',
-                  focusNode: nodes[2],
-                  onPressed: onRemove,
-                ),
-              ] else if (removeColumn) ...[
+                remove,
+              ] else if (!_onPhone && removeColumn) ...[
                 // Keeps the arrows in line with the rows that have a bin.
                 gap,
                 const SizedBox(width: EmbxControlButton.size),
               ],
             ],
-            gap,
-            EmbxControlButton(
-              icon: shown ? Icons.visibility : Icons.visibility_off,
-              tooltip: shown ? 'Hide $title' : 'Show $title',
-              focusNode: nodes[3],
-              onPressed: onToggle,
-            ),
+            // A phone has no room for it beside the arrows.
+            if (!_onPhone || !_editing) ...[
+              gap,
+              EmbxControlButton(
+                icon: shown ? Icons.visibility : Icons.visibility_off,
+                tooltip: shown ? 'Hide $title' : 'Show $title',
+                focusNode: nodes[3],
+                onPressed: onToggle,
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+/// One page in a phone's strip or column of them.
+class _PageTab extends StatelessWidget {
+  const _PageTab({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: active,
+    button: true,
+    child: Material(
+      color: active
+          ? EmbxSettingsMetrics.focusedFill
+          : Colors.white.withValues(alpha: 0.07),
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44, maxWidth: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          // Widens to the column, and hugs the name in the strip.
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: EmbxPhoneMetrics.textSize,
+              height: 1.45,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? EmbxSettingsMetrics.focusedText : Colors.white,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A page of cards under BK's header card.
@@ -1168,7 +1328,13 @@ class _ListPanel extends StatelessWidget {
           else
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 29),
+                padding: EdgeInsets.only(
+                  bottom:
+                      29 +
+                      (_onPhone
+                          ? MediaQuery.viewPaddingOf(context).bottom
+                          : 0),
+                ),
                 itemCount: leads.length + itemCount,
                 findChildIndexCallback: (key) {
                   if (key is! ValueKey<String>) return null;
@@ -1230,7 +1396,7 @@ class _HeaderCard extends StatelessWidget {
                 Text(
                   hint,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: _onPhone ? EmbxPhoneMetrics.captionSize : 17,
                     height: 1.2,
                     color: Colors.white.withValues(alpha: 0.6),
                   ),

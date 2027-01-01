@@ -3,11 +3,7 @@ part of '../settings_side_panel.dart';
 /// Account & Server: the server in use, sign-in and PIN, then
 /// Kids Mode and parental controls.
 class _AccountScreen extends StatelessWidget {
-  const _AccountScreen({this.onOpenAdmin});
-
-  /// Null for who can't administer the server, and where Settings lists it
-  /// as a section.
-  final VoidCallback? onOpenAdmin;
+  const _AccountScreen();
 
   @override
   Widget build(BuildContext context) {
@@ -38,21 +34,14 @@ class _AccountScreen extends StatelessWidget {
                   subtitle: Text(server.address),
                   trailing: const SizedBox.shrink(),
                 ),
-                if (onOpenAdmin != null)
-                  _TvSettingsListTile(
-                    leading: const Icon(Icons.admin_panel_settings),
-                    title: Text(l10n.administration),
-                    subtitle: Text(l10n.settingsAdministrationSubtitle),
-                    onTap: onOpenAdmin,
-                  ),
               ],
             ),
           ],
           const _SectionHeader('Profile & Sign-in'),
           adaptiveListSection(
             children: [
-              // On a TV this is in Appearance.
-              if (!PlatformDetection.useLeanbackUi)
+              // On a TV and on a phone this is in Appearance.
+              if (PlatformDetection.useDesktopUi)
                 _TvSettingsListTile(
                   leading: const Icon(Icons.face),
                   title: const Text('Change Avatar'),
@@ -124,7 +113,8 @@ class _AccountScreen extends StatelessWidget {
           ],
           // Settings sync is the server plugin's, which Emby servers don't
           // have. Offered only when a server answered as having it.
-          if (embxPluginOnAnySignedInServer() &&
+          if (!PlatformDetection.useMobileUi &&
+              embxPluginOnAnySignedInServer() &&
               GetIt.instance<PluginSyncService>().pluginAvailable)
             adaptiveListSection(
               children: [

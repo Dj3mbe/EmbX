@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:embx_design/embx_design.dart';
@@ -13,7 +15,8 @@ import 'preference_tiles.dart' show withBackClose;
 import 'settings_preview_scope.dart';
 import '../../screens/playback/tv/tv_player_chrome.dart';
 
-/// BK's Settings look on EmbX's TV canvas: BK's dp sizes times 1.2.
+/// BK's Settings look on EmbX's TV canvas: BK's dp sizes times 1.2. A phone
+/// draws the same rows at a phone's sizes, for a finger.
 ///
 /// Settings marks its subtree with [EmbxSettingsScope], and the shared rows,
 /// group titles and pickers draw BK's way inside it. Everywhere else they
@@ -27,7 +30,7 @@ class EmbxSettingsScope extends InheritedWidget {
 
 /// Whether [context] draws BK's Settings rows.
 bool embxSettingsRows(BuildContext context) =>
-    PlatformDetection.isTV &&
+    (PlatformDetection.isTV || PlatformDetection.useMobileUi) &&
     context.getInheritedWidgetOfExactType<EmbxSettingsScope>() != null;
 
 /// BK's Theatre Glass settings (TheatreGlassTokens.kt), BK dp times 1.2.
@@ -65,6 +68,26 @@ abstract final class EmbxSettingsMetrics {
   static const switchOff = Color(0x29FFFFFF);
   static const switchOffFocused = Color(0x3D060608);
 }
+
+/// The same rows on a phone.
+abstract final class EmbxPhoneMetrics {
+  static const side = 16.0;
+  static const rowHeight = 54.0;
+  static const rowRadius = 14.0;
+  static const rowGap = 6.0;
+  static const textSize = 16.0;
+  static const captionSize = 13.5;
+
+  /// The widest a page's rows grow on a tablet.
+  static const maxWidth = 720.0;
+}
+
+/// Whether a focused control draws its highlight. A finger leaves focus behind
+/// on what it touched, which is nothing to point out.
+bool _lit(bool focused) =>
+    focused &&
+    !(PlatformDetection.useMobileUi &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.touch);
 
 /// The Theatre Glass surface of Settings' picker cards, for the dialogs,
 /// cards and player panels outside Settings that match it. Solid rather than
@@ -405,8 +428,8 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
 
   @override
   Widget build(BuildContext context) => PcPointed.wrap(
-    _focused,
-    _build,
+    _lit(_focused),
+    PlatformDetection.useMobileUi ? _buildPhone : _build,
     enabled: widget.enabled && widget.onTap != null,
     onPointed: (pointed) {
       _reportCaption(pointed);
@@ -414,14 +437,146 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
     },
   );
 
+  Color _foreground(bool lit) => lit
+      ? (widget.destructive
+            ? EmbxSettingsMetrics.destructiveFocused
+            : EmbxSettingsMetrics.focusedText)
+      : (widget.destructive
+            ? EmbxSettingsMetrics.destructive
+            : EmbxSettingsMetrics.text);
+
+  /// The row for a finger. A phone has no caption bar, so what the row says
+  /// about itself sits under its name.
+  Widget _buildPhone(bool lit) {
+    final foreground = _foreground(lit);
+    final about = switch (widget.caption ??
+        _help?.does ??
+        SettingsPreviewDescription.of(context)) {
+      final text? when text.isNotEmpty => pcWords(text),
+      _ => null,
+    };
+    final switchValue = widget.switchValue;
+    final value = switchValue == null && widget.value != about
+        ? widget.value
+        : null;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(EmbxPhoneMetrics.rowRadius),
+      side: BorderSide(
+        color: lit ? AppColorScheme.accent : EmbxSettingsMetrics.hairline,
+        width: lit ? 2 : 1,
+      ),
+    );
+    return Opacity(
+      opacity: widget.enabled ? 1 : 0.42,
+      child: MergeSemantics(
+        child: Semantics(
+          toggled: switchValue,
+          child: Material(
+            color: lit
+                ? EmbxSettingsMetrics.focusedFill
+                : EmbxSettingsMetrics.glass,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              focusNode: widget.focusNode,
+              autofocus: widget.autofocus,
+              canRequestFocus: widget.enabled,
+              onTap: widget.enabled ? widget.onTap : null,
+              onFocusChange: (focused) {
+                setState(() => _focused = focused);
+                widget.onFocusChange?.call(focused);
+              },
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: EmbxPhoneMetrics.rowHeight,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DefaultTextStyle(
+                            style: TextStyle(
+                              fontSize: EmbxPhoneMetrics.textSize,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                              color: foreground,
+                            ),
+                            child: widget.title,
+                          ),
+                          if (about != null)
+                            Text(
+                              about,
+                              style: TextStyle(
+                                fontSize: EmbxPhoneMetrics.captionSize,
+                                height: 1.35,
+                                color: foreground.withValues(alpha: 0.62),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (value != null && value.isNotEmpty) ...[
+                      const SizedBox(width: 14),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: math.min(
+                            MediaQuery.sizeOf(context).width * 0.38,
+                            260,
+                          ),
+                        ),
+                        child: Text(
+                          value,
+                          maxLines: 2,
+                          textAlign: TextAlign.end,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.25,
+                            fontWeight: widget.valueEmphasis
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: foreground.withValues(
+                              alpha: widget.valueEmphasis ? 0.9 : 0.72,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (widget.trailing case final trailing?) ...[
+                      const SizedBox(width: 12),
+                      trailing(lit),
+                    ],
+                    if (switchValue != null) ...[
+                      const SizedBox(width: 14),
+                      EmbxSwitch(value: switchValue, focused: lit),
+                    ],
+                    if (widget.chevron) ...[
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: foreground.withValues(alpha: 0.55),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _build(bool lit) {
-    final foreground = lit
-        ? (widget.destructive
-              ? EmbxSettingsMetrics.destructiveFocused
-              : EmbxSettingsMetrics.focusedText)
-        : (widget.destructive
-              ? EmbxSettingsMetrics.destructive
-              : EmbxSettingsMetrics.text);
+    final foreground = _foreground(lit);
     final value = widget.switchValue == null ? widget.value : null;
     final switchValue = widget.switchValue;
     final row = Focus(
@@ -546,6 +701,8 @@ Future<void> showEmbxStepperBox(
       title: title,
       subtitle: PlatformDetection.isPc
           ? 'The arrows change it. Esc closes.'
+          : PlatformDetection.useMobileUi
+          ? 'The arrows change it.'
           : 'Left and Right change it. OK to close.',
       children: [
         StatefulBuilder(
@@ -573,7 +730,7 @@ Future<void> showEmbxStepperBox(
                 ),
                 border: AccentRing.all(color: AppColorScheme.accent, width: 2),
               ),
-              child: PlatformDetection.isPc
+              child: _stepsByPointer
                   ? _PcStepper(
                       onStep: (direction) => rebuild(() => onStep(direction)),
                       child: builder(boxContext),
@@ -587,7 +744,11 @@ Future<void> showEmbxStepperBox(
   ),
 );
 
-/// A stepper box's value between two arrows the mouse can press.
+/// Whether a stepper box has arrows to press, for a mouse or a finger.
+bool get _stepsByPointer =>
+    PlatformDetection.isPc || PlatformDetection.useMobileUi;
+
+/// A stepper box's value between two arrows the mouse or a finger can press.
 class _PcStepper extends StatelessWidget {
   const _PcStepper({required this.onStep, required this.child});
 
@@ -629,7 +790,7 @@ class EmbxStepperValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    PlatformDetection.isPc ? label : '‹   $label   ›',
+    _stepsByPointer ? label : '‹   $label   ›',
     style: const TextStyle(
       fontSize: EmbxSettingsMetrics.textSize,
       fontWeight: FontWeight.w600,
@@ -656,13 +817,20 @@ class EmbxSettingsGroupTitle extends StatelessWidget {
 
   final String text;
 
+  static const _phonePadding = EdgeInsets.fromLTRB(
+    EmbxPhoneMetrics.side + 4,
+    20,
+    EmbxPhoneMetrics.side,
+    7,
+  );
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: _padding,
+    padding: PlatformDetection.useMobileUi ? _phonePadding : _padding,
     child: Text(
       text.toUpperCase(),
       style: TextStyle(
-        fontSize: _fontSize,
+        fontSize: PlatformDetection.useMobileUi ? 12.5 : _fontSize,
         height: _lineHeight,
         letterSpacing: 1.2,
         fontWeight: FontWeight.w600,
@@ -679,15 +847,28 @@ class EmbxSettingsGroupRows extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) const SizedBox(height: EmbxSettingsMetrics.rowGap),
-        children[i],
+  Widget build(BuildContext context) {
+    final phone = PlatformDetection.useMobileUi;
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0)
+            SizedBox(
+              height: phone
+                  ? EmbxPhoneMetrics.rowGap
+                  : EmbxSettingsMetrics.rowGap,
+            ),
+          children[i],
+        ],
       ],
-    ],
-  );
+    );
+    if (!phone) return rows;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: EmbxPhoneMetrics.side),
+      child: rows,
+    );
+  }
 }
 
 /// The arrow that leaves a Settings page by mouse. The keyboard has Esc, so it
@@ -862,8 +1043,8 @@ class EmbxPickerCard extends StatelessWidget {
     children: [
       Text(
         title,
-        style: const TextStyle(
-          fontSize: 25,
+        style: TextStyle(
+          fontSize: PlatformDetection.useMobileUi ? 20 : 25,
           height: 1.2,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -873,7 +1054,7 @@ class EmbxPickerCard extends StatelessWidget {
       Text(
         subtitle,
         style: TextStyle(
-          fontSize: 17,
+          fontSize: PlatformDetection.useMobileUi ? 14 : 17,
           color: Colors.white.withValues(alpha: 0.6),
         ),
       ),
@@ -881,7 +1062,14 @@ class EmbxPickerCard extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PlatformDetection.useMobileUi
+      ? SafeArea(
+          minimum: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: _card(context),
+        )
+      : _card(context);
+
+  Widget _card(BuildContext context) {
     return Center(
       child: Material(
         color: EmbxSettingsMetrics.elevated,
@@ -942,6 +1130,7 @@ class EmbxPickerOption extends StatefulWidget {
     super.key,
     required this.label,
     this.subtitle,
+    this.leading,
     required this.selected,
     required this.onTap,
     this.autofocus = false,
@@ -949,6 +1138,9 @@ class EmbxPickerOption extends StatefulWidget {
 
   final String label;
   final String? subtitle;
+
+  /// Drawn in front of [label]: a color, an app's icon.
+  final Widget? leading;
   final bool selected;
   final VoidCallback onTap;
   final bool autofocus;
@@ -961,7 +1153,7 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+  Widget build(BuildContext context) => PcPointed.wrap(_lit(_focused), _build);
 
   Widget _build(bool lit) {
     final foreground = lit ? EmbxSettingsMetrics.focusedText : Colors.white;
@@ -1003,6 +1195,10 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
           ),
           child: Row(
             children: [
+              if (widget.leading case final leading?) ...[
+                leading,
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1011,7 +1207,9 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
                     Text(
                       widget.label,
                       style: TextStyle(
-                        fontSize: EmbxSettingsMetrics.textSize,
+                        fontSize: PlatformDetection.useMobileUi
+                            ? EmbxPhoneMetrics.textSize
+                            : EmbxSettingsMetrics.textSize,
                         fontWeight: widget.selected
                             ? FontWeight.w600
                             : FontWeight.w400,
@@ -1022,7 +1220,9 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
                       Text(
                         subtitle,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: PlatformDetection.useMobileUi
+                              ? EmbxPhoneMetrics.captionSize
+                              : 17,
                           color: foreground.withValues(alpha: 0.72),
                         ),
                       ),
@@ -1091,7 +1291,7 @@ class _EmbxControlButtonState extends State<EmbxControlButton> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+  Widget build(BuildContext context) => PcPointed.wrap(_lit(_focused), _build);
 
   Widget _build(bool lit) {
     final enabled = widget.onPressed != null;
@@ -1201,7 +1401,7 @@ class _EmbxPageButtonState extends State<EmbxPageButton> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => PcPointed.wrap(_focused, _build);
+  Widget build(BuildContext context) => PcPointed.wrap(_lit(_focused), _build);
 
   Widget _build(bool lit) {
     final foreground = lit ? EmbxSettingsMetrics.focusedText : Colors.white;
@@ -1320,7 +1520,68 @@ class EmbxSwatchRow extends StatelessWidget {
     (color) => color.toARGB32() & 0xFFFFFF == selected.toARGB32() & 0xFFFFFF,
   );
 
+  /// The box on a phone: every colour, large enough to tap.
+  Future<void> _openPhoneBox(BuildContext context) {
+    var index = _index;
+    return showFocusRestoringDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) => EmbxPickerCard(
+        title: title,
+        subtitle: 'Choose a color',
+        children: [
+          StatefulBuilder(
+            builder: (_, rebuild) => Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < colors.length; i++)
+                  Semantics(
+                    button: true,
+                    selected: i == index,
+                    label: 'Color ${i + 1} of ${colors.length}',
+                    child: InkResponse(
+                      radius: 28,
+                      onTap: () {
+                        rebuild(() => index = i);
+                        onSelect(colors[i]);
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            width: 2,
+                            color: i == index
+                                ? Colors.white
+                                : Colors.transparent,
+                          ),
+                        ),
+                        child: _dot(colors[i]),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dot(Color color) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color.withValues(alpha: 1),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+    ),
+  );
+
   Future<void> _openBox(BuildContext context) {
+    if (PlatformDetection.useMobileUi) return _openPhoneBox(context);
     var index = _index;
     return showEmbxStepperBox(
       context,
@@ -1339,7 +1600,10 @@ class EmbxSwatchRow extends StatelessWidget {
   Widget build(BuildContext context) => EmbxSettingsRow(
     title: Text(title),
     onTap: colors.isEmpty ? null : () => _openBox(context),
-    trailing: (focused) => _dots(_index, focused: focused),
+    chevron: PlatformDetection.useMobileUi,
+    trailing: (focused) => PlatformDetection.useMobileUi
+        ? SizedBox.square(dimension: 24, child: _dot(selected))
+        : _dots(_index, focused: focused),
   );
 
   Widget _dots(int current, {required bool focused}) => Row(

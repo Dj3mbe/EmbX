@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../util/platform_detection.dart';
 import '../pc_scrollbar.dart';
 import 'embx_settings_style.dart';
 
@@ -21,6 +22,13 @@ Future<T?> pushEmbxFullScreen<T>(BuildContext context, Widget page) =>
 abstract final class EmbxFullScreenMetrics {
   static const padding = EdgeInsets.fromLTRB(58, 29, 58, 0);
   static const maxWidth = 989.0;
+
+  static const phonePadding = EdgeInsets.fromLTRB(
+    EmbxPhoneMetrics.side,
+    8,
+    EmbxPhoneMetrics.side,
+    0,
+  );
 }
 
 class _EmbxFullScreen extends StatefulWidget {
@@ -44,6 +52,16 @@ class _EmbxFullScreenState extends State<_EmbxFullScreen> {
     }
   }
 
+  Widget _margins({required Widget child}) => PlatformDetection.useMobileUi
+      ? SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EmbxFullScreenMetrics.phonePadding,
+            child: child,
+          ),
+        )
+      : Padding(padding: EmbxFullScreenMetrics.padding, child: child);
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -59,8 +77,7 @@ class _EmbxFullScreenState extends State<_EmbxFullScreen> {
           child: EmbxSettingsCanvas(
             child: Material(
               type: MaterialType.transparency,
-              child: Padding(
-                padding: EmbxFullScreenMetrics.padding,
+              child: _margins(
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
