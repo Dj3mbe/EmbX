@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart'
     show CupertinoAlertDialog, CupertinoDialogAction;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -169,8 +171,12 @@ void main() {
         await service.refresh();
       });
 
-  Widget app(Widget child, {TargetPlatform? platform}) => MaterialApp(
-    theme: ThemeData(platform: platform),
+  Widget app(
+    Widget child, {
+    TargetPlatform? platform,
+    String? fontFamily,
+  }) => MaterialApp(
+    theme: ThemeData(platform: platform, fontFamily: fontFamily),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: child),
@@ -538,6 +544,19 @@ void main() {
   }
 
   testWidgets('the prompt fits a narrow phone', (tester) async {
+    // The test font is far wider than the one the app draws with, and this is
+    // about what fits.
+    final inter = FontLoader('Inter');
+    for (final weight in ['regular', 'medium', 'semibold', 'bold']) {
+      inter.addFont(
+        Future.value(
+          ByteData.sublistView(
+            File('assets/fonts/Inter-$weight.otf').readAsBytesSync(),
+          ),
+        ),
+      );
+    }
+    await tester.runAsync(inter.load);
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
@@ -562,6 +581,7 @@ void main() {
             child: const Text('Record'),
           ),
         ),
+        fontFamily: 'Inter',
       ),
     );
     await tester.tap(find.text('Record'));

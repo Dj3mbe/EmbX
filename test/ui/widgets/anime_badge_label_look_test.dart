@@ -65,6 +65,9 @@ void main() {
   testWidgets('a pill over artwork takes the label look once it arrives', (
     tester,
   ) async {
+    await tester.runAsync(
+      () => prefs.set(UserPreferences.showPosterLabels, true),
+    );
     await pumpPill(tester, filled: true);
     // An older server sends no look, so the pill keeps its own.
     expect(find.byType(PosterBadgePill), findsNothing);

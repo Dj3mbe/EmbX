@@ -88,26 +88,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder markOf(String serverName) => find.descendant(
-    of: find
-        .ancestor(
-          of: find.text(serverName),
-          // Each option is a private row widget.
-          matching: find.byWidgetPredicate(
-            (widget) => widget.runtimeType.toString() == '_TrackRow',
-          ),
-        )
-        .first,
-    matching: find.byIcon(Icons.check_circle),
-  );
+  // The picker opens on the row it suggests.
+  bool starts(WidgetTester tester, String serverName) =>
+      Focus.of(tester.element(find.text(serverName))).hasFocus;
 
-  testWidgets('the signed-in server’s copy comes marked', (tester) async {
+  testWidgets('the signed-in server’s copy comes picked', (tester) async {
     when(() => session.activeServerId).thenReturn('b');
 
     await openCard(tester);
 
-    expect(markOf('Server b'), findsOneWidget);
-    expect(markOf('Server a'), findsNothing);
+    expect(starts(tester, 'Server b'), isTrue);
+    expect(starts(tester, 'Server a'), isFalse);
     // Closed, so the next test's picker isn't refused as a second one.
     Navigator.of(tester.element(find.text('Server a'))).pop();
     await tester.pumpAndSettle();
