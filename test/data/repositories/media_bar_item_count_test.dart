@@ -26,6 +26,10 @@ void main() {
     await store.init();
     final prefs = UserPreferences(store);
     await prefs.set(UserPreferences.pluginSyncEnabled, false);
+    await prefs.set(
+      UserPreferences.mediaBarMode,
+      UserPreferences.mediaBarModeEmbx,
+    );
     await prefs.set(UserPreferences.mediaBarItemCount, '30');
     // Recently added is a single request, which keeps the fakes small.
     await prefs.set(

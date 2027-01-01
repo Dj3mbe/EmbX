@@ -83,6 +83,10 @@ void main() {
     await store.init();
     final prefs = UserPreferences(store);
     await prefs.set(UserPreferences.pluginSyncEnabled, false);
+    await prefs.set(
+      UserPreferences.mediaBarMode,
+      UserPreferences.mediaBarModeEmbx,
+    );
     await prefs.set(UserPreferences.mediaBarItemCount, '$itemCount');
     await prefs.set(UserPreferences.mediaBarSourceType, source);
     await prefs.set(UserPreferences.hideWatchedInRecentRows, hideWatched);
