@@ -22,6 +22,7 @@ import '../../playback/current_playing_item.dart';
 import '../../playback/server_transcode_capabilities.dart';
 import '../../util/download_grouping.dart' show downloadNotificationLabel;
 import '../../util/download_utils.dart' show formatBytes;
+import '../../util/platform_detection.dart';
 import '../../preference/user_preferences.dart';
 import '../../preview/preview_mode.dart';
 
@@ -112,7 +113,8 @@ void setActiveServerClient(
   _getIt.registerSingleton<DownloadService>(downloadService);
 
   // Absent on the background isolates, which never draw a nav bar.
-  if (_getIt.isRegistered<OfflineRepository>()) {
+  if (PlatformDetection.supportsOfflineDownloads &&
+      _getIt.isRegistered<OfflineRepository>()) {
     _getIt.registerSingleton<SavedMediaPresence>(
       SavedMediaPresence(_getIt<OfflineRepository>(), downloadService),
     );
@@ -124,7 +126,7 @@ void setActiveServerClient(
       downloadService,
       background: background,
     );
-  } else {
+  } else if (PlatformDetection.supportsOfflineDownloads) {
     downloadService.recoverIncompleteDownloads();
   }
 

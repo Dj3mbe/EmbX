@@ -63,6 +63,7 @@ import '../../ui/navigation/destinations.dart';
 import '../../ui/screensaver/screensaver_controller.dart';
 import '../../ui/screens/home/home_view_model.dart';
 import '../../ui/widgets/finished_download_dialog.dart';
+import '../../util/platform_detection.dart';
 
 final _getIt = GetIt.instance;
 
@@ -237,34 +238,36 @@ void registerAppModule() {
   _getIt.registerLazySingleton<SyncService>(
     () => SyncService(_getIt<OfflineRepository>(), _getIt<PendingRatingStore>()),
   );
-  _getIt.registerLazySingleton(
-    () => RemoveWatchedService(
-      repository: _getIt<OfflineRepository>(),
-      prefs: _getIt<UserPreferences>(),
-      // Resolved per delete: the download service is replaced on every
-      // server or account switch.
-      deleteDownload: (item, {required serverId}) async =>
-          _getIt.isRegistered<DownloadService>() &&
-          await _getIt<DownloadService>().deleteServerDownload(
-            item,
-            serverId: serverId,
-          ),
-      signedInServer: () {
-        if (_getIt.isRegistered<ConnectivityService>() &&
-            !_getIt<ConnectivityService>().canReachServer) {
-          return null;
-        }
-        return _activeServer();
-      },
-      activeServer: _activeServer,
-      askToDelete: askToDeleteFinishedDownload,
-      syncInFlight: () =>
-          _getIt.isRegistered<ConnectivityService>() &&
-          _getIt<ConnectivityService>().isSyncing,
-      playingItemId: currentPlayingItemId,
-    )..start(),
-    dispose: (service) => service.dispose(),
-  );
+  if (PlatformDetection.supportsOfflineDownloads) {
+    _getIt.registerLazySingleton(
+      () => RemoveWatchedService(
+        repository: _getIt<OfflineRepository>(),
+        prefs: _getIt<UserPreferences>(),
+        // Resolved per delete: the download service is replaced on every
+        // server or account switch.
+        deleteDownload: (item, {required serverId}) async =>
+            _getIt.isRegistered<DownloadService>() &&
+            await _getIt<DownloadService>().deleteServerDownload(
+              item,
+              serverId: serverId,
+            ),
+        signedInServer: () {
+          if (_getIt.isRegistered<ConnectivityService>() &&
+              !_getIt<ConnectivityService>().canReachServer) {
+            return null;
+          }
+          return _activeServer();
+        },
+        activeServer: _activeServer,
+        askToDelete: askToDeleteFinishedDownload,
+        syncInFlight: () =>
+            _getIt.isRegistered<ConnectivityService>() &&
+            _getIt<ConnectivityService>().isSyncing,
+        playingItemId: currentPlayingItemId,
+      )..start(),
+      dispose: (service) => service.dispose(),
+    );
+  }
   _getIt.registerLazySingleton(() => const ExternalPlayerService());
   _getIt.registerLazySingleton(
     () => RemoteMediaNotificationService(

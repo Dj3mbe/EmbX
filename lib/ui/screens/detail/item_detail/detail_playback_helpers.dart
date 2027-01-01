@@ -262,6 +262,7 @@ Future<void> playDetailTracks(
 Future<bool> _anyItemHasCompletedDownload(
   Iterable<AggregatedItem> items,
 ) async {
+  if (!PlatformDetection.supportsOfflineDownloads) return false;
   final repo = GetIt.instance<OfflineRepository>();
   for (final item in items) {
     final row = await repo.getItem(item.id);

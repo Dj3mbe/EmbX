@@ -155,6 +155,7 @@ void main() {
   late OfflineDatabase db;
   late OfflineRepository repo;
   late SyncService sync;
+  late PendingRatingStore pendingRatings;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -162,7 +163,8 @@ void main() {
     await prefStore.init();
     db = OfflineDatabase(DatabaseConnection(NativeDatabase.memory()));
     repo = OfflineRepository(db);
-    sync = SyncService(repo, PendingRatingStore(prefStore));
+    pendingRatings = PendingRatingStore(prefStore);
+    sync = SyncService(repo, pendingRatings);
   });
 
   tearDown(() async {
@@ -577,8 +579,11 @@ void main() {
 
     String pingUrl() => 'http://${ping.address.address}:${ping.port}';
 
-    ConnectivityService startService() {
-      final service = ConnectivityService(connectivity: connectivity);
+    ConnectivityService startService({bool syncsDownloads = true}) {
+      final service = ConnectivityService(
+        connectivity: connectivity,
+        syncsDownloads: syncsDownloads,
+      );
       addTearDown(service.dispose);
       service.initialize();
       return service;
@@ -636,6 +641,37 @@ void main() {
       expect(server.ticks('m'), 40 * _min);
       expect(await localTicks('m'), 40 * _min);
       expect(await localSynced('m'), isTrue);
+    });
+
+    test('without downloads only ratings are synced', () async {
+      final server = _FakeServer(pingUrl());
+      when(
+        () => server.client.userLibraryApi.updateUserRating(
+          any(),
+          likes: any(named: 'likes'),
+        ),
+      ).thenAnswer((_) async {});
+      await watchedOffline(
+        'm',
+        server,
+        serverTicks: 10 * _min,
+        ticks: 40 * _min,
+      );
+      await pendingRatings.put(
+        const PendingRating(serverId: 'server-a', itemId: 'm', likes: true),
+      );
+
+      final service = startService(syncsDownloads: false);
+      await signIn(service, server, 'server-a');
+      await until(() => pendingRatings.all.isEmpty);
+      await until(() => !service.isSyncing);
+
+      verify(
+        () => server.client.userLibraryApi.updateUserRating('m', likes: true),
+      ).called(1);
+      expect(server.stopReports, isEmpty);
+      expect(server.itemFetches, isEmpty);
+      expect(await localSynced('m'), isFalse);
     });
 
     test('the network coming back while the app is open still syncs', () async {

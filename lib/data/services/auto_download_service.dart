@@ -168,6 +168,7 @@ class AutoDownloadService extends ChangeNotifier {
   /// Phones only: iOS and Android have a background scheduler for the
   /// checks; TV and desktop hide the feature until theirs exist.
   static bool get isSupportedPlatform =>
+      PlatformDetection.supportsOfflineDownloads &&
       (PlatformDetection.isIOS || PlatformDetection.isAndroid) &&
       !PlatformDetection.isTV;
 
