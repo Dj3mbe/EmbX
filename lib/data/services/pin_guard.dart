@@ -50,8 +50,12 @@ class PinChangeRefused implements Exception {
 class PinGuard {
   PinGuard({required this.pin, required this.service, this.account});
 
-  /// The guard for a user's sign in PIN. Without a token to ask the server with
-  /// the PIN on the device decides.
+  /// Whether a server can hold a PIN. That takes a server plugin, which EmbX
+  /// doesn't have, and asking for one held up every sign in.
+  static const serverHoldsPins = false;
+
+  /// The guard for a user's sign in PIN. Without a server that holds PINs, or a
+  /// token to ask it with, the PIN on the device decides.
   factory PinGuard.forAccount({
     required PreferenceStore store,
     required ServerPinService service,
@@ -62,12 +66,11 @@ class PinGuard {
     pin: PinCodeUtil(store, userId),
     service: service,
     account:
-        (server?.address ?? '').isEmpty || (accessToken ?? '').isEmpty
+        !serverHoldsPins ||
+            (server?.address ?? '').isEmpty ||
+            (accessToken ?? '').isEmpty
         ? null
-        : ServerPinAccount(
-            baseUrl: server!.address,
-            accessToken: accessToken!,
-          ),
+        : ServerPinAccount(baseUrl: server!.address, accessToken: accessToken!),
   );
 
   final PinCodeUtil pin;
