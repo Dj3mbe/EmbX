@@ -435,25 +435,6 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
           ),
           ],
         ),
-        const _SectionHeader('Title Art'),
-        adaptiveListSection(
-          children: [
-          if (HeroLogos.available(prefs))
-            EmbxSwitchRow(
-              title: 'On Home',
-              caption: 'Show logo artwork instead of plain text.',
-              value: prefs.get(UserPreferences.homeTitleArt),
-              onChanged: (show) =>
-                  unawaited(prefs.set(UserPreferences.homeTitleArt, show)),
-            ),
-          EmbxSwitchRow(
-            title: 'On movie and show pages',
-            caption: 'Show logo artwork instead of plain text.',
-            value: _showsTitleArt(prefs),
-            onChanged: (show) => unawaited(_setTitleArt(show)),
-          ),
-          ],
-        ),
         const _SectionHeader('Cards'),
         adaptiveListSection(
           children: [
@@ -483,6 +464,25 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             onChanged: (show) => unawaited(
               prefs.set(UserPreferences.hideUnwatchedCount, !show),
             ),
+          ),
+          ],
+        ),
+        const _SectionHeader('Title Art'),
+        adaptiveListSection(
+          children: [
+          if (HeroLogos.available(prefs))
+            EmbxSwitchRow(
+              title: 'On Home',
+              caption: 'Show logo artwork instead of plain text.',
+              value: prefs.get(UserPreferences.homeTitleArt),
+              onChanged: (show) =>
+                  unawaited(prefs.set(UserPreferences.homeTitleArt, show)),
+            ),
+          EmbxSwitchRow(
+            title: 'On movie and show pages',
+            caption: 'Show logo artwork instead of plain text.',
+            value: _showsTitleArt(prefs),
+            onChanged: (show) => unawaited(_setTitleArt(show)),
           ),
           ],
         ),
