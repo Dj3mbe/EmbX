@@ -26,7 +26,7 @@ enum CornerFade {
 
   /// How far out of the corner a title page's picture is whole, and where it
   /// has gone.
-  static const _whole = 0.38;
+  static const _whole = 0.29;
   static const _bottom = 0.97;
 
   /// How much of the picture shows [x] across and [y] down it.

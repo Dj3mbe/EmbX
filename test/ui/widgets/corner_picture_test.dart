@@ -94,7 +94,7 @@ void main() {
     // A box would still show here, halfway along both of its edges' fades.
     expect(fade.shown(0.25, 0.75), lessThan(0.06));
     // As far up and across, the picture is there.
-    expect(fade.shown(0.6, 0.3), greaterThan(0.9));
+    expect(fade.shown(0.6, 0.3), greaterThan(0.8));
   });
 
   test('a page takes BK\'s tint from its picture', () {

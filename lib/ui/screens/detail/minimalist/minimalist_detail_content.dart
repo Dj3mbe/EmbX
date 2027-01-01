@@ -228,8 +228,12 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       });
     }
 
-    // An episode's page on a phone opens under its show's picture.
-    if (_phone && type == null && apiKey.isNotEmpty && _hasEpisodes(item)) {
+    // A season or an episode opens under its show's picture: always on a phone,
+    // elsewhere when it has none of its own.
+    if (type == null &&
+        apiKey.isNotEmpty &&
+        _hasEpisodes(item) &&
+        (_phone || item.backdropImageTags.isEmpty)) {
       _cleanResolved = false;
       unawaited(
         CleanBackdropService.instance
@@ -238,7 +242,11 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
               (art) => show(
                 art == null
                     ? null
-                    : (backdrop: art.backdrop, logo: art.logo, score: null),
+                    : (
+                        backdrop: art.backdrop,
+                        logo: _phone ? art.logo : null,
+                        score: null,
+                      ),
               ),
             ),
       );
@@ -598,7 +606,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       ?age,
       if (runtime != null) formatRuntimeShort(runtime),
       if (item.type == 'Series' && _vm.seasons.isNotEmpty)
-        l10n.seasonCount(_vm.seasons.length),
+        l10n.seasonCount(_seasonCount),
       if (item.genres.isNotEmpty) item.genres.take(2).join(', '),
       if (item.type == 'Series') ..._embxScores(item, PhoneFacts.style),
     ];
@@ -1105,7 +1113,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     );
     final String? length;
     if (item.type == 'Series') {
-      final count = _vm.seasons.length;
+      final count = _seasonCount;
       length = count == 0 ? null : '$count ${count == 1 ? 'Season' : 'Seasons'}';
     } else {
       final runtime = detailRuntimeForItem(item, source, episodes: _vm.episodes);
@@ -1318,6 +1326,31 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
           tag: item.backdropImageTags.first,
         );
 
+  /// The show's own picture on the server, for a season or an episode.
+  String? _showBackdrop(AggregatedItem item) {
+    final showId = item.parentBackdropItemId;
+    final tags = item.parentBackdropImageTags;
+    if (showId == null || tags.isEmpty) return null;
+    return _vm.imageApi.getBackdropImageUrl(
+      showId,
+      maxWidth: 1920,
+      tag: tags.first,
+    );
+  }
+
+  /// How many seasons there are to pick from. The server also lists seasons
+  /// with nothing in them, and the specials.
+  int get _seasonCount {
+    final numbers = _vm.seriesEpisodesLoaded
+        ? {for (final episode in _vm.seriesEpisodes) ?episode.parentIndexNumber}
+        : {
+            for (final season in _vm.seasons)
+              if (season.childCount != 0) ?season.indexNumber,
+          };
+    numbers.remove(0);
+    return numbers.isEmpty ? _vm.seasons.length : numbers.length;
+  }
+
   /// EmbX's picture, as BK's and Silo's: in the corner beside the text, melting
   /// into a page of its own dark tint, and scrolling away with the first
   /// screen. Darkened only by the viewer's own setting.
@@ -1326,7 +1359,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     _loadRatings(item);
     // Until TMDB has answered there is no picture rather than the server's, so
     // its overlay never flashes up first.
-    final url = _cleanUrl ?? (_cleanResolved ? _serverBackdrop(item) : null);
+    final url =
+        _cleanUrl ??
+        (_cleanResolved ? _serverBackdrop(item) ?? _showBackdrop(item) : null);
     _loadTint(url);
     final shade = detailBackdropAmount(widget.prefs) / 25 * 0.5;
     final picture = Stack(
