@@ -23,7 +23,7 @@ Future<UserPreferences> _prefs() async {
 }
 
 /// What each built-in drew when the app checked theme ids. A null title color
-/// or font means the theme's text was left as Flutter's default.
+/// means Flutter's default, and a null font the app's own, Inter.
 class _Look {
   final Color? titleColor;
   final bool titleBold;
@@ -103,7 +103,7 @@ void main() {
 
       final base = ThemeData(
         brightness: Brightness.dark,
-        fontFamily: spec.fontFamily,
+        fontFamily: spec.fontFamily ?? 'Inter',
       ).textTheme;
       final text = ui.AppTheme.buildTheme(spec).textTheme;
       final title = text.titleLarge!;
@@ -162,7 +162,10 @@ void main() {
         {'color': '#66FF0000', 'blurRadius': 6},
       ];
     final spec = ThemeSpec.fromJson(json);
-    final base = ThemeData(brightness: Brightness.dark).textTheme;
+    final base = ThemeData(
+      brightness: Brightness.dark,
+      fontFamily: 'Inter',
+    ).textTheme;
     final text = ui.AppTheme.buildTheme(spec).textTheme;
 
     expect(text.titleLarge!.shadows, isNotEmpty);
@@ -213,7 +216,9 @@ void main() {
           ),
         ),
       );
-      expect(tester.widget<Text>(find.text('Test Movie')).style?.color, title);
+      // Artwork that is missing has the title on it too, above the label.
+      final label = tester.widget<Text>(find.text('Test Movie').last);
+      expect(label.style?.color, title);
     });
   }
 }

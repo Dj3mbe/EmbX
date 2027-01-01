@@ -153,9 +153,15 @@ void main() {
       'children': ['actions', block],
     };
 
-    test('Seerr comes as separate blocks, each a focus stop', () {
+    test('reviews are a block of their own and a focus stop', () {
+      final result = parseScreenLayout(tree('reviews'), detailsLayoutBlocks);
+      expect(result.errors, isEmpty);
+      expect(detailsLayoutBlocks.focusable, contains('reviews'));
+    });
+
+    test('the blocks that needed Seerr are refused', () {
       for (final id in [
-        'reviews',
+        'seerr',
         'seerrFacts',
         'seerrTags',
         'streaming',
@@ -163,14 +169,8 @@ void main() {
         'seerrRows',
       ]) {
         final result = parseScreenLayout(tree(id), detailsLayoutBlocks);
-        expect(result.errors, isEmpty, reason: id);
-        expect(detailsLayoutBlocks.focusable, contains(id));
+        expect(result.root, isNull, reason: id);
       }
-    });
-
-    test('a single Seerr block is refused', () {
-      final result = parseScreenLayout(tree('seerr'), detailsLayoutBlocks);
-      expect(result.root, isNull);
     });
   });
 
@@ -197,7 +197,7 @@ void main() {
           'person': {
             'global': {
               'type': 'column',
-              'children': ['crew', 'title'],
+              'children': ['filmography', 'title'],
             },
           },
         },
@@ -206,13 +206,11 @@ void main() {
         personLayoutBlocks,
       )!;
       expect(root.blocks.map((b) => b.id), [
-        'crew',
+        'filmography',
         'title',
         'info',
         'overview',
         'actions',
-        'filmography',
-        'appearances',
       ]);
     });
   });
