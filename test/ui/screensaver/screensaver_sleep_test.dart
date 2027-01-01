@@ -117,6 +117,8 @@ void main() {
   });
 
   group('on Apple TV', () {
+    setUp(() => prefs.set(UserPreferences.screensaverEnabled, true));
+
     void appleTv(void Function(FakeAsync async, ScreensaverController c) body) {
       idle((async, controller) {
         controller.handBackInsteadOfExit = true;

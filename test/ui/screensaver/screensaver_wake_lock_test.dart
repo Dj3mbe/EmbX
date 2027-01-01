@@ -76,7 +76,10 @@ void main() {
   });
 
   group('on the TV layout', () {
-    setUp(() => PlatformDetection.setTvMode(true));
+    setUp(() async {
+      PlatformDetection.setTvMode(true);
+      await prefs.set(UserPreferences.screensaverEnabled, true);
+    });
     tearDown(() => PlatformDetection.setTvMode(false));
 
     test('a refresh does not take a second wake lock', () {
