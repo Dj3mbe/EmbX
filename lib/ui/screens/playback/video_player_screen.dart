@@ -3268,9 +3268,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _hasDistinctQueueNextItem() &&
       outroRunsToEnd(skipTo, _state.duration);
 
-  bool get _upNextVideoInBox =>
-      !(isEmbxLab && _prefs.get(UserPreferences.labUpNextFullScreenVideo));
-
   /// The TV Finished screen, at the end of a movie or an episode with nothing
   /// after it.
   bool _shouldShowFinished() {
@@ -5427,7 +5424,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       ),
                       // Under the video, so the video shows in its box with
                       // nothing drawn over it.
-                      if (_showNextUp && _tvUpNextScreen && _upNextVideoInBox)
+                      if (_showNextUp && _tvUpNextScreen)
                         TvUpNextBackdrop(
                           imageUrl: _upNextArtUrl(),
                           box: _upNextVideoBox,
@@ -5630,7 +5627,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             onDeck: _onDeck,
                             onDeckArt: _onDeckArt,
                             onPickOnDeck: _playOnDeck,
-                            videoInBox: _upNextVideoInBox,
                             timeoutMs: _prefs.get(
                               UserPreferences.nextUpTimeout,
                             ),
@@ -5786,7 +5782,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// rebuilt, and playback carries on untouched.
   Widget _videoSlot(Widget video) {
     final box =
-        _showNextUp && _tvUpNextScreen && _upNextVideoInBox && !_isInPiP
+        _showNextUp && _tvUpNextScreen && !_isInPiP
         ? _upNextVideoBox
         : null;
     if (box == null) return Positioned.fill(child: video);

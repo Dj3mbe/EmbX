@@ -4549,13 +4549,6 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
-  /// EmbX Lab: the TV Up Next screen keeps the video full screen and dark
-  /// instead of shrinking it into its box, to compare the two on a TV.
-  static final labUpNextFullScreenVideo = Preference(
-    key: 'embx_lab_up_next_full_screen_video',
-    defaultValue: false,
-  );
-
   /// EmbX Lab: the TV player's new controls. Off brings back the ones the
   /// release has.
   static final labNewPlayerControls = Preference(

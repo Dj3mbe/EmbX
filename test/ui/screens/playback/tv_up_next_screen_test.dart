@@ -74,7 +74,6 @@ void main() {
             endedEarly: endedEarly,
             stillWatching: endedEarly,
             openedByViewer: openedByViewer,
-            videoInBox: false,
             timeoutMs: 5000,
             primaryFocus: focus,
             onPlayNext: () {},

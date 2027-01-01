@@ -128,7 +128,6 @@ class TvUpNextScreen extends StatefulWidget {
     super.key,
     required this.next,
     required this.videoEnded,
-    required this.videoInBox,
     required this.timeoutMs,
     required this.primaryFocus,
     required this.onKeepWatching,
@@ -162,9 +161,6 @@ class TvUpNextScreen extends StatefulWidget {
 
   /// The video ran out before the episode's end, which the screen says.
   final bool endedEarly;
-
-  /// False keeps the video full screen and dark behind the screen.
-  final bool videoInBox;
 
   /// The countdown with auto-play on once the video has ended; 0 shows none.
   final int timeoutMs;
@@ -382,10 +378,6 @@ class _TvUpNextScreenState extends State<TvUpNextScreen>
 
   void _reportVideoBox() {
     if (!mounted) return;
-    if (!widget.videoInBox) {
-      widget.onVideoBox(null);
-      return;
-    }
     final pane = _paneKey.currentContext?.findRenderObject() as RenderBox?;
     final root = context.findRenderObject() as RenderBox?;
     if (pane == null || root == null || !pane.hasSize) return;
@@ -417,20 +409,6 @@ class _TvUpNextScreenState extends State<TvUpNextScreen>
         final geometry = _paneGeometry(size);
         return Stack(
           children: [
-            // The video stays full screen: darker where the text sits.
-            if (!widget.videoInBox)
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0x8C000000), Color(0xE6000000)],
-                        stops: [0.2, 0.55],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             Positioned(
               left: geometry.pad,
               right: geometry.pad,

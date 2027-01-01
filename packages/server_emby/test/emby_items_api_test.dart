@@ -40,6 +40,32 @@ void main() {
     expect(request()?.queryParameters['Fields'], 'PrimaryImageAspectRatio');
   });
 
+  test('filters list the parental ratings the older answer leaves out', () async {
+    final dio = Dio()
+      ..interceptors.add(
+        _FakeServer(
+          (options, handler) => handler.resolve(
+            Response(
+              requestOptions: options,
+              data: switch (options.path) {
+                '/OfficialRatings' => {
+                  'Items': [
+                    {'Name': 'PG-13'},
+                    {'Name': 'TV-MA'},
+                  ],
+                },
+                _ => const <String, dynamic>{},
+              },
+            ),
+          ),
+        ),
+      );
+
+    final filters = await EmbyItemsApi(dio, () => 'user-1').getQueryFilters();
+
+    expect(filters.officialRatings, ['PG-13', 'TV-MA']);
+  });
+
   test('resume items send MediaTypes instead of a type list', () async {
     final (dio, request) = _recordingDio();
 

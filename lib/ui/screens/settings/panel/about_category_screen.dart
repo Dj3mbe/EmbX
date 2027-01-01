@@ -92,12 +92,6 @@ class _AboutCategoryScreen extends StatelessWidget {
                   icon: Icons.timer_outlined,
                 ),
                 SwitchPreferenceTile(
-                  preference: UserPreferences.labUpNextFullScreenVideo,
-                  title: 'Up Next: full-screen video',
-                  subtitle: 'Dark behind Up Next, not shrunk into the box',
-                  icon: Icons.fit_screen_outlined,
-                ),
-                SwitchPreferenceTile(
                   preference: UserPreferences.labNewPlayerControls,
                   title: 'New player controls',
                   subtitle: 'Off brings back the old ones on the TV',

@@ -169,7 +169,7 @@ class EmbyItemsApi implements ItemsApi, AudioLanguageApi {
       if (includeItemTypes != null && includeItemTypes.isNotEmpty)
         'IncludeItemTypes': includeItemTypes.join(','),
     };
-    final (older, genres) = await (
+    final (older, genres, ratings) = await (
       readQueryFilters(
         _dio,
         userId: _getUserId(),
@@ -177,10 +177,14 @@ class EmbyItemsApi implements ItemsApi, AudioLanguageApi {
         includeItemTypes: includeItemTypes,
       ),
       _listNames('/Genres', query),
+      _listNames('/OfficialRatings', query),
     ).wait;
     // Current Emby servers list these one by one; the older combined answer
     // fills in whatever they leave out.
-    return QueryFilterValues(genres: genres).mergedWith(older);
+    return QueryFilterValues(
+      genres: genres,
+      officialRatings: ratings,
+    ).mergedWith(older);
   }
 
   static final _languageCode = RegExp(r'^[a-z]{2,3}(-[a-z0-9]+)*$');
