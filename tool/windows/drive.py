@@ -148,7 +148,7 @@ def do(step):
             for c in text: code = user32.VkKeyScanW(ord(c)); press(code & 0xFF, bool(code & 0x100))
         case ('move', x, y): move(x, y)
         case ('press', text):
-            if at := find(text): do(('click', *at))
+            if at := find(text): print(f'   presses "{text}" at {at[0]:.2f}, {at[1]:.2f}', flush=True); do(('click', *at))
         case ('calendar',): close(); fill_calendar(); start()
         case ('kids', on): close(); kids(on); start()
         case ('lights', name, x, y): lights(name, x, y)

@@ -19,12 +19,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: again
-            walk: again
+          - name: large
+            walk: again large
             run: '53059857074'
             file: windows-exe
-          - name: again-in-the-app
-            walk: again in the app
+          - name: large-in-the-app
+            walk: again large in the app
             run: '53059857074'
             file: windows-exe
     name: ${{ matrix.name }}
@@ -125,7 +125,7 @@ jobs:
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
             exit $LASTEXITCODE
           }
-          if ($env:WALK -in 'subtitles', 'remembered', 'again', 'again in the app') {
+          if ($env:WALK -in 'subtitles', 'remembered', 'again', 'again in the app', 'again large', 'again large in the app') {
             choco install ffmpeg -y --no-progress | Out-Null
             python tool/windows/subtitled.py art
           }

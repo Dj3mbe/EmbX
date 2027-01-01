@@ -235,7 +235,13 @@ def again_with(restart): return [
     *opens('nine'), *pick('English'), ('lines', 'picked by hand', False), *leave(), restart, ('wait', 8), *PLAIN, *again('opened again'),
     ('second', '107', 4), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), *pick('Off'), *leave(), ('reopen',), ('wait', 8), *PLAIN, *again('after Off'),
 ]
+def large(restart): return [
+    *opens('nine'), *pick('English'), *appearance(('Size', 'XL')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('lines', 'picked by hand', False), *leave(), restart, ('wait', 8), *PLAIN,
+    *opens('nine'), *kinds('XL, opened again'), *leave(), ('reopen',), ('wait', 8), *PLAIN, *opens('nine'), *pick('English'), ('lines', 'XL, from Spanish', False), *leave(), ('reopen',), ('wait', 8), *PLAIN, *again('XL, once more'),
+]
 STEPS = {
+    'again large': [*SIGN_IN, *PLAIN, *large(('reopen',))],
+    'again large in the app': [*SIGN_IN, *PLAIN, *large(('set', 'video_renderer', 'inApp'))],
     'again': [*SIGN_IN, *PLAIN, *again_with(('reopen',))],
     'again in the app': [*SIGN_IN, *PLAIN, *again_with(('set', 'video_renderer', 'inApp'))],
     'pages': [*SIGN_IN, *PLAIN, *PAGES],
