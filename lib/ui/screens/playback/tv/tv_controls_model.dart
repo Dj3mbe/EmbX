@@ -1,23 +1,18 @@
 import 'package:flutter/foundation.dart';
 
-/// The buttons under the timeline, in their order from the left.
-enum TvControlsButton {
-  playPause,
-  returnToTitle,
-  subtitles,
-  audio,
-  playback,
-  nextEpisode,
-}
+/// The buttons under the timeline, in their order from the left. Those of a
+/// menu stand at the right.
+enum TvControlsButton { playPause, returnToTitle, subtitles, audio, playback }
 
-/// The rows under the buttons, in their order from the top.
+/// The rows that come up from under the buttons.
 enum TvControlsRow { chapters, episodes, info }
 
 enum TvControlsPart {
   timeline,
   buttons,
 
-  /// The button at the right that comes by itself: Skip Intro or Return to.
+  /// The button over the end of the timeline that comes by itself: Skip Intro
+  /// or Return to.
   corner,
   rows,
 }
@@ -46,8 +41,8 @@ class TvControlsModel extends ChangeNotifier {
 
   List<TvControlsButton> get buttons => _buttons;
   List<TvControlsRow> get rows => [
-    for (final row in TvControlsRow.values)
-      if ((_rows[row] ?? 0) > 0) row,
+    for (final MapEntry(key: row, value: count) in _rows.entries)
+      if (count > 0) row,
   ];
 
   TvControlsPart get part => _part;
@@ -70,7 +65,7 @@ class TvControlsModel extends ChangeNotifier {
   bool isOn(TvControlsButton button) =>
       _part == TvControlsPart.buttons && _button == button;
 
-  /// The open row, or the one that shows under the buttons.
+  /// The open row, or the one that opens first.
   TvControlsRow? get rowInView => rowsOpen ? _row : rows.firstOrNull;
 
   /// The card of [row] that has focus, or that will when the row opens.
@@ -80,27 +75,29 @@ class TvControlsModel extends ChangeNotifier {
     return (_cards[row] ?? firstCard?.call(row) ?? 0).clamp(0, count - 1);
   }
 
-  /// What is there now. A spot that has gone gives way to the nearest one.
+  /// What is there now, the rows from the top. A spot that has gone gives way
+  /// to the nearest one.
   /// It tells nobody, since it runs while the controls are being built.
   void update({
     required List<TvControlsButton> buttons,
     required Map<TvControlsRow, int> rows,
     required bool hasCorner,
   }) {
+    final below = [..._rows.keys].reversed.takeWhile((r) => r != _row).toSet();
     _buttons = buttons;
     _rows = rows;
     _hasCorner = hasCorner;
     if (!buttons.contains(_button)) _button = buttons.first;
     if (_part == TvControlsPart.corner && !hasCorner) {
       _part = TvControlsPart.buttons;
+      _button = buttons.first;
     }
-    final row = _row;
-    if (_part == TvControlsPart.rows && (_rows[row] ?? 0) == 0) {
+    if (_part == TvControlsPart.rows && (_rows[_row] ?? 0) == 0) {
       final left = this.rows;
       if (left.isEmpty) {
         _part = TvControlsPart.buttons;
       } else {
-        _row = left.where((r) => r.index > row!.index).firstOrNull ?? left.last;
+        _row = left.where(below.contains).firstOrNull ?? left.last;
       }
     }
   }
@@ -110,7 +107,8 @@ class TvControlsModel extends ChangeNotifier {
     _go(TvControlsPart.buttons);
   }
 
-  void focusButtons() => _go(TvControlsPart.buttons);
+  /// To Pause, so that coming back to the buttons never opens a menu.
+  void focusButtons() => focusButton(_buttons.first);
 
   void focusTimeline() => _go(TvControlsPart.timeline);
 
@@ -122,19 +120,23 @@ class TvControlsModel extends ChangeNotifier {
     switch (_part) {
       case TvControlsPart.timeline:
         if (!_picking) focusCorner();
-      case TvControlsPart.buttons || TvControlsPart.corner:
+      case TvControlsPart.corner:
+        return;
+      case TvControlsPart.buttons:
         _go(TvControlsPart.timeline);
       case TvControlsPart.rows:
         final at = rows.indexOf(_row!);
-        at <= 0 ? _go(TvControlsPart.buttons) : _openRow(rows[at - 1]);
+        at <= 0 ? focusButtons() : _openRow(rows[at - 1]);
     }
   }
 
   void down() {
     switch (_part) {
       case TvControlsPart.timeline:
-        if (!_picking) _go(TvControlsPart.buttons);
-      case TvControlsPart.buttons || TvControlsPart.corner:
+        if (!_picking) focusButtons();
+      case TvControlsPart.corner:
+        _go(TvControlsPart.timeline);
+      case TvControlsPart.buttons:
         if (rows.firstOrNull case final first?) _openRow(first);
       case TvControlsPart.rows:
         final next = rows.indexOf(_row!) + 1;
@@ -146,17 +148,11 @@ class TvControlsModel extends ChangeNotifier {
   /// the ends. The timeline takes those keys itself.
   void side(int direction) {
     switch (_part) {
-      case TvControlsPart.timeline:
+      case TvControlsPart.timeline || TvControlsPart.corner:
         return;
-      case TvControlsPart.corner:
-        if (direction < 0) {
-          _button = _buttons.last;
-          _go(TvControlsPart.buttons);
-        }
       case TvControlsPart.buttons:
         final next = _buttons.indexOf(_button) + direction;
-        if (next >= _buttons.length) return focusCorner();
-        if (next < 0) return;
+        if (next < 0 || next >= _buttons.length) return;
         _button = _buttons[next];
         notifyListeners();
       case TvControlsPart.rows:
@@ -182,8 +178,7 @@ class TvControlsModel extends ChangeNotifier {
     _cards.clear();
     _row = null;
     _picking = false;
-    _button = _buttons.first;
-    _go(TvControlsPart.buttons);
+    focusButtons();
   }
 
   void _openRow(TvControlsRow row) {

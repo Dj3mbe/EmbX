@@ -152,12 +152,11 @@ class TvPlayerMenuPanel extends StatefulWidget {
     required this.menuLabel,
     required this.onClose,
     required this.onSide,
-    this.left,
+    this.overTimeline = false,
   });
 
-  /// Where the button that opened it starts, for a menu that stands above it
-  /// over the timeline. At the right just above the buttons without one.
-  final double? left;
+  /// Stands over the timeline of the new TV controls, not on the buttons.
+  final bool overTimeline;
 
   /// Left (-1) or Right (1) on the root level.
   final ValueChanged<int> onSide;
@@ -275,33 +274,25 @@ class _TvPlayerMenuPanelState extends State<TvPlayerMenuPanel> {
       width = TvPlayerChrome.menuWidth;
       body = _buildPage((level as TvMenuPageBuilder)(), level);
     }
-    final left = widget.left;
-    const side = TvControlsMetrics.side;
+    final overTimeline = widget.overTimeline;
     return Padding(
-      padding: left == null
-          ? const EdgeInsets.only(
-              top: TvPlayerChrome.menuTopInset,
-              right: TvPlayerChrome.sideInset,
-              bottom: TvPlayerChrome.menuBottomInset,
-            )
-          : EdgeInsets.only(
-              top: TvPlayerChrome.menuTopInset,
-              left: left.clamp(
-                side,
-                MediaQuery.sizeOf(context).width - side - width,
-              ),
-              bottom: TvControlsMetrics.menuBottom,
-            ),
+      padding: EdgeInsets.only(
+        top: TvPlayerChrome.menuTopInset,
+        right: overTimeline ? TvControlsMetrics.side : TvPlayerChrome.sideInset,
+        bottom: overTimeline
+            ? TvControlsMetrics.menuBottom
+            : TvPlayerChrome.menuBottomInset,
+      ),
       child: Align(
-        alignment: left == null ? Alignment.bottomRight : Alignment.bottomLeft,
+        alignment: Alignment.bottomRight,
         child: FocusTraversalGroup(
           child: Container(
             width: width,
-            constraints: left == null
-                ? null
-                : const BoxConstraints(
+            constraints: overTimeline
+                ? const BoxConstraints(
                     maxHeight: TvControlsMetrics.menuMaxHeight,
-                  ),
+                  )
+                : null,
             decoration: TvPlayerChrome.panel(
               color: level is TvMenuPicker ? TvPlayerChrome.card : null,
             ),

@@ -612,11 +612,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _tvControls,
     _clockTick,
   ]);
-  final _tvFrameKey = GlobalKey();
-  final _tvButtonKeys = {
-    for (final button in TvControlsButton.values) button: GlobalKey(),
-  };
-  double _tvMenuLeft = 0;
 
   /// The menu request whose tracks are still being read.
   int? _tvMenuOpening;

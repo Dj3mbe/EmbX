@@ -7,8 +7,7 @@ import 'tv_controls.dart';
 import 'tv_controls_model.dart';
 import 'tv_player_chrome.dart';
 
-/// The rows under the buttons, one in view at a time. It always has the
-/// height of an open row, so nothing is laid out again while it opens.
+/// The rows under the buttons, one on screen at a time.
 class TvControlsShelf extends StatefulWidget {
   const TvControlsShelf({
     super.key,
@@ -26,14 +25,7 @@ class TvControlsShelf extends StatefulWidget {
   /// Null for a single card as wide as the screen.
   final double? Function(TvControlsRow row) cardWidthOf;
 
-  /// A card. [pictures] stays false until its row has been opened, so the
-  /// rows that only show their top never load any.
-  final Widget Function(
-    TvControlsRow row,
-    int index, {
-    required bool pictures,
-  })
-  cardBuilder;
+  final Widget Function(TvControlsRow row, int index) cardBuilder;
 
   @override
   State<TvControlsShelf> createState() => _TvControlsShelfState();
@@ -45,7 +37,6 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     vsync: this,
     value: _at.toDouble(),
   );
-  final _opened = <TvControlsRow>{};
   late TvControlsRow? _shown = widget.model.rowInView;
   TvControlsRow? _leaving;
 
@@ -58,16 +49,15 @@ class _TvControlsShelfState extends State<TvControlsShelf>
   void initState() {
     super.initState();
     widget.model.addListener(_onModel);
-    _noteOpened();
   }
 
   @override
   void didUpdateWidget(TvControlsShelf oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.model.rowsOpen) return;
     // A row can come or go above the one in view.
     if (!_scroll.isAnimating) _scroll.value = _at.toDouble();
     _shown = widget.model.rowInView;
-    _noteOpened();
   }
 
   @override
@@ -77,18 +67,11 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     super.dispose();
   }
 
-  bool _noteOpened() {
-    final row = widget.model.rowInView;
-    return widget.model.rowsOpen && row != null && _opened.add(row);
-  }
-
   void _onModel() {
+    // The row that closes stays until the controls are down again.
+    if (!widget.model.rowsOpen) return;
     final row = widget.model.rowInView;
-    final opened = _noteOpened();
-    if (row == _shown) {
-      if (opened) setState(() {});
-      return;
-    }
+    if (row == _shown) return;
     setState(() {
       _leaving = _shown;
       _shown = row;
@@ -106,31 +89,24 @@ class _TvControlsShelfState extends State<TvControlsShelf>
 
   @override
   Widget build(BuildContext context) {
-    final rows = widget.model.rows;
-    final at = _shown == null ? 0 : rows.indexOf(_shown!);
     return SizedBox(
       height: TvControlsMetrics.shelfOpen,
       child: ClipRect(
         child: Stack(
           children: [
-            for (final (i, row) in rows.indexed)
-              if ((i - at).abs() <= 1 || row == _leaving)
+            for (final (i, row) in widget.model.rows.indexed)
+              if (row == _shown || row == _leaving)
                 AnimatedBuilder(
                   key: ValueKey(row),
                   animation: _scroll,
                   builder: (context, child) => Transform.translate(
                     offset: Offset(
                       0,
-                      (i - _scroll.value) * TvControlsMetrics.rowHeight,
+                      (i - _scroll.value) * TvControlsMetrics.shelfOpen,
                     ),
                     child: child,
                   ),
-                  child: RepaintBoundary(
-                    child: SizedBox(
-                      height: TvControlsMetrics.rowHeight,
-                      child: _row(row, built: i == at || row == _leaving),
-                    ),
-                  ),
+                  child: RepaintBoundary(child: _row(row)),
                 ),
           ],
         ),
@@ -138,8 +114,7 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     );
   }
 
-  /// Under an open row only the next one's title shows, so its cards wait.
-  Widget _row(TvControlsRow row, {required bool built}) => Column(
+  Widget _row(TvControlsRow row) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
@@ -156,39 +131,30 @@ class _TvControlsShelfState extends State<TvControlsShelf>
         ),
       ),
       const SizedBox(height: 4.8),
-      if (built)
-        if (widget.cardWidthOf(row) case final cardWidth?)
-          Expanded(
-            child: _ShelfCards(
-              // Opens where the film is by then, not where it was when the
-              // row was first laid out, or both places load their pictures.
-              key: ValueKey(_opened.contains(row)),
-              model: widget.model,
-              row: row,
-              count: widget.countOf(row),
-              cardWidth: cardWidth,
-              builder: (index) => widget.cardBuilder(
-                row,
-                index,
-                pictures: _opened.contains(row),
-              ),
-            ),
-          )
-        else
-          // Its words line up with the title, and its edge goes past it.
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TvControlsMetrics.side - TvInfoCard.reach,
-            ),
-            child: widget.cardBuilder(row, 0, pictures: false),
+      if (widget.cardWidthOf(row) case final cardWidth?)
+        Expanded(
+          child: _ShelfCards(
+            model: widget.model,
+            row: row,
+            count: widget.countOf(row),
+            cardWidth: cardWidth,
+            builder: (index) => widget.cardBuilder(row, index),
           ),
+        )
+      else
+        // Its words line up with the title, and its edge goes past it.
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TvControlsMetrics.side - TvInfoCard.reach,
+          ),
+          child: widget.cardBuilder(row, 0),
+        ),
     ],
   );
 }
 
 class _ShelfCards extends StatefulWidget {
   const _ShelfCards({
-    super.key,
     required this.model,
     required this.row,
     required this.count,

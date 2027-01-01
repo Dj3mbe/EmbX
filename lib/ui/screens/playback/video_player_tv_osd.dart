@@ -496,8 +496,8 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
       controller: _tvMenu,
       menuLabel: _tvMenuLabel(menu),
       onClose: _closeTvMenu,
-      onSide: _newTvControls ? (_) {} : _tvSideMenu,
-      left: _newTvControls ? _tvMenuLeft : null,
+      onSide: _newTvControls ? _tvStepButtons : _tvSideMenu,
+      overTimeline: _newTvControls,
     );
   }
 
@@ -533,8 +533,7 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
     if (menu != TvPlayerMenu.info) {
       _tvMenuOpening = request;
       try {
-        if (_newTvControls) await _tvAnchorMenu(menu);
-        if (!mounted) return;
+        if (_newTvControls) _tvFocusMenuButton(menu);
         // The track lists are read once per opening, so the menu is complete
         // the moment it shows.
         final l10n = AppLocalizations.of(context);
@@ -664,20 +663,19 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
         ),
       TvMenuSection(
         header: 'Timing',
-        items: [_tvAudioDelayItem(l10n, delay)],
+        items: [
+          TvMenuItem(
+            label: l10n.audioDelay,
+            value: delay == null
+                ? 'Unavailable'
+                : TrackPicker.formatDelay(l10n, delay),
+            enabled: delay != null,
+            onSelect: () => unawaited(_tvOpenDelay(audio: true)),
+          ),
+        ],
       ),
     ];
   }
-
-  TvMenuItem _tvAudioDelayItem(AppLocalizations l10n, double? delay) =>
-      TvMenuItem(
-        label: l10n.audioDelay,
-        value: delay == null
-            ? 'Unavailable'
-            : TrackPicker.formatDelay(l10n, delay),
-        enabled: delay != null,
-        onSelect: () => unawaited(_tvOpenDelay(audio: true)),
-      );
 
   /// Keeps the menu up while the delay box gets ready (the subtitle lines
   /// can take a moment), then swaps the menu for the box in one step, focus
@@ -1071,14 +1069,11 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
   List<TvMenuSection> _tvPlaybackPage({bool withEpisodes = true}) {
     final l10n = AppLocalizations.of(context);
     final item = _queue.currentItem;
-    // The new controls have a row for them, and no Audio button for one track.
+    // The new controls have a row for them.
     final hasChapters =
         !_newTvControls &&
         item is AggregatedItem &&
         _playingChapters(item).isNotEmpty;
-    final audioDelay = _newTvControls && _tvAudioTracks < 2
-        ? TrackPicker.currentDelay(_manager, audio: true)
-        : null;
     final hasEpisodes = withEpisodes && _canBrowseEpisodes(item);
     final cap = _manager.maxBitrateOverrideMbps;
     final sleep = GetIt.instance<SleepTimerController>();
@@ -1197,7 +1192,6 @@ extension _TvPlayerOsd on _VideoPlayerScreenState {
               ),
             ),
           ),
-          if (audioDelay != null) _tvAudioDelayItem(l10n, audioDelay),
           TvMenuItem(
             label: 'Skip intros',
             value: switch (intro) {

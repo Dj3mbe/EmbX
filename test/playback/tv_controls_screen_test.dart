@@ -297,8 +297,13 @@ void main() {
       tester
           .widgetList<TvControlsButtonView>(find.byType(TvControlsButtonView))
           .map((button) => button.label),
-      ['Pause', 'Audio', 'Playback', 'Next Episode'],
+      ['Pause', 'Audio', 'Playback'],
     );
+    double edge(String label) =>
+        tester.getTopRight(find.widgetWithText(TvControlsButtonView, label)).dx;
+    expect(edge('Pause'), lessThan(300));
+    expect(edge('Playback'), closeTo(1150 - TvControlsMetrics.side, 1));
+    expect(find.byType(TvControlsShelf), findsNothing);
     expect(find.text('Harbor Nine'), findsOneWidget);
     expect(find.textContaining('Part 1'), findsOneWidget);
   });
@@ -343,6 +348,10 @@ void main() {
   ) async {
     await press(tester, [down]);
     expect(focusedButton(tester), isNull);
+    expect(find.text('Next Episodes'), findsOneWidget);
+    expect(find.text('Chapters'), findsNothing);
+    await press(tester, [down]);
+    expect(find.text('Next Episodes'), findsNothing);
     expect(
       tester
           .widgetList<TvTextCard>(find.byType(TvTextCard))
@@ -353,6 +362,7 @@ void main() {
     );
     await press(tester, [back]);
     expect(focusedButton(tester), 'Pause');
+    expect(find.byType(TvControlsShelf), findsNothing);
     await press(tester, [back]);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(TvControlsFrame), findsNothing);
@@ -362,7 +372,7 @@ void main() {
     tester,
   ) async {
     await press(tester, [ok]);
-    await press(tester, [down, right, right, ok]);
+    await press(tester, [down, down, right, right, ok]);
     expect(manager.seeks.single, const Duration(minutes: 20));
     expect(manager.resumes, 1);
     await tester.pump(const Duration(milliseconds: 300));
@@ -399,7 +409,7 @@ void main() {
     tester,
   ) async {
     await tester.pump(const Duration(seconds: 4));
-    await press(tester, [down, down, right, right, ok]);
+    await press(tester, [down, right, right, ok]);
     expect(manager.played.single.$1, 'e4');
   });
 
@@ -407,7 +417,7 @@ void main() {
     tester,
   ) async {
     await tester.pump(const Duration(seconds: 4));
-    await press(tester, [down, down, ok]);
+    await press(tester, [down, ok]);
     expect(manager.played.single.$1, 'e2');
     await press(tester, [ok]);
     expect(find.text('Return to E1'), findsOneWidget);
@@ -461,9 +471,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     await press(tester, [ok]);
-    expect(find.byType(TvPictureCard), findsWidgets);
+    expect(find.byType(TvPictureCard), findsNothing);
     expect(client.imageApi.chapters, isEmpty);
     await press(tester, [down]);
+    expect(find.byType(TvPictureCard), findsWidgets);
     expect(client.imageApi.chapters, contains(11));
     expect(client.imageApi.chapters.length, lessThan(9));
   });
@@ -474,33 +485,48 @@ void main() {
     expect(client.itemsApi.asked, isEmpty);
     await tester.pump(const Duration(seconds: 4));
     expect(client.itemsApi.asked, ['s1']);
-    await press(tester, [down, down]);
+    await press(tester, [down]);
     expect(find.byType(TvEpisodeCard), findsNWidgets(5));
     await tester.pump(const Duration(seconds: 30));
     expect(client.itemsApi.asked, ['s1']);
   });
 
-  playerTest('a menu opens above its button on OK and closes back to it', (
-    tester,
-  ) async {
-    await press(tester, [right, right]);
+  playerTest('a menu opens when its button is reached, and Left closes it '
+      'beside Pause', (tester) async {
+    await press(tester, [right]);
+    expect(find.byType(TvPlayerMenuPanel), findsOneWidget);
+    expect(focusedButton(tester), 'Audio');
+    final timeline = tester.getTopLeft(find.byType(TvTimelineBar)).dy;
+    final menu = find
+        .descendant(
+          of: find.byType(TvPlayerMenuPanel),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getBottomRight(menu).dy, lessThan(timeline));
+    final edge = tester.getBottomRight(menu);
+    await press(tester, [right]);
+    expect(focusedButton(tester), 'Playback');
+    expect(tester.getBottomRight(menu), edge);
+    await press(tester, [left]);
+    await press(tester, [left]);
     expect(find.byType(TvPlayerMenuPanel), findsNothing);
-    await press(tester, [ok]);
-    final button = tester.getTopLeft(
-      find.widgetWithText(TvControlsButtonView, 'Playback'),
-    );
-    final menu = tester.getTopLeft(
-      find
-          .descendant(
-            of: find.byType(TvPlayerMenuPanel),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect(menu.dx, closeTo(button.dx, 1));
+    expect(focusedButton(tester), 'Pause');
+  });
+
+  playerTest('two quick presses reach the second menu', (tester) async {
+    await press(tester, [right, right]);
+    expect(focusedButton(tester), 'Playback');
+    expect(find.byType(TvPlayerMenuPanel), findsOneWidget);
+  });
+
+  playerTest('Back closes a menu and stays on its button', (tester) async {
+    await press(tester, [right]);
     await press(tester, [back]);
     expect(find.byType(TvPlayerMenuPanel), findsNothing);
-    expect(focusedButton(tester), 'Playback');
+    expect(focusedButton(tester), 'Audio');
+    await press(tester, [down]);
+    expect(find.byType(TvControlsShelf), findsOneWidget);
   });
 
   playerTest('Info opens from its row and closes back to it', (tester) async {

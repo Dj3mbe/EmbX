@@ -8,7 +8,6 @@ const _all = [
   TvControlsButton.subtitles,
   TvControlsButton.audio,
   TvControlsButton.playback,
-  TvControlsButton.nextEpisode,
 ];
 
 TvControlsModel _model({
@@ -34,15 +33,15 @@ void main() {
       expect(_model().isOn(TvControlsButton.playPause), isTrue);
     });
 
-    test('Up from the buttons is the timeline, and Down goes back to the '
-        'button it came from', () {
+    test('Up from the buttons is the timeline, and Down goes back to Pause, '
+        'so no menu is under it', () {
       final model = _model()
         ..side(1)
         ..side(1)
         ..up();
       expect(model.onTimeline, isTrue);
       model.down();
-      expect(model.isOn(TvControlsButton.audio), isTrue);
+      expect(model.isOn(TvControlsButton.playPause), isTrue);
     });
 
     test('the buttons stop at both ends', () {
@@ -51,16 +50,34 @@ void main() {
       for (var i = 0; i < 9; i++) {
         model.side(1);
       }
-      expect(model.isOn(TvControlsButton.nextEpisode), isTrue);
+      expect(model.isOn(TvControlsButton.playback), isTrue);
     });
 
-    test('Right from the last button reaches the corner, when there is one', () {
+    test('the corner is above the timeline, when there is one', () {
       final model = _model(hasCorner: true)
-        ..focusButton(TvControlsButton.nextEpisode)
-        ..side(1);
+        ..up()
+        ..up();
       expect(model.onCorner, isTrue);
-      model.side(-1);
-      expect(model.isOn(TvControlsButton.nextEpisode), isTrue);
+      model.down();
+      expect(model.onTimeline, isTrue);
+      expect((_model()..up()..up()).onTimeline, isTrue);
+    });
+
+    test('the rows come in the order they are given', () {
+      final model = _model()
+        ..update(
+          buttons: _all,
+          rows: const {
+            TvControlsRow.episodes: 2,
+            TvControlsRow.chapters: 8,
+            TvControlsRow.info: 1,
+          },
+          hasCorner: false,
+        )
+        ..down();
+      expect(model.rowInView, TvControlsRow.episodes);
+      model.down();
+      expect(model.rowInView, TvControlsRow.chapters);
     });
 
     test('Down walks the rows in order and stops at the last', () {
@@ -134,7 +151,7 @@ void main() {
   group('what goes away', () {
     test('a button that goes gives way to Pause', () {
       final model = _model()
-        ..focusButton(TvControlsButton.nextEpisode)
+        ..focusButton(TvControlsButton.audio)
         ..update(
           buttons: const [TvControlsButton.playPause, TvControlsButton.playback],
           rows: const {TvControlsRow.info: 1},

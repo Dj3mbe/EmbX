@@ -21,22 +21,23 @@ abstract final class TvControlsMetrics {
   static const timeline = TvPlayerChrome.timelineHeight + timesHeight;
   static const timesHeight = 19.0;
 
-  /// How much of the rows shows under the buttons, and with one open.
-  static const shelfPeek = 70.8;
-  static const shelfOpen = 225.6;
-  static const shelfRise = shelfOpen - shelfPeek;
-  static const shelfSpacing = 12.0;
-  static const rowHeight = 210.0;
-  static const buttonsBottom = shelfPeek + shelfSpacing;
+  static const buttonsBottom = 33.6;
+
+  /// The space for a row, and how far the controls rise to make it. Their gap
+  /// leaves nothing of a row on screen until they do.
+  static const shelfOpen = 218.4;
+  static const shelfSpacing = 28.8;
+  static const shelfRise = shelfOpen + shelfSpacing - buttonsBottom;
 
   /// The top of the timeline.
   static const dock = buttonsBottom + buttonHeight + buttonSpacing + timeline;
-  static const menuBottom = 195.6;
+  static const menuBottom = dock + 9.6;
   static const menuMaxHeight = 348.0;
 
   /// The timeline by itself, after a skip over the picture.
   static const peekBottom = 60.0;
   static const peekHeight = 120.0;
+  static const cornerOverDock = dock + 14.4;
   static const cornerRest = 67.2;
   static const cornerOverPeek = peekBottom + 72;
 
@@ -296,8 +297,8 @@ class _TvControlsFadeState extends State<TvControlsFade>
 }
 
 /// The controls of the TV player: the title and the clock at the top, the
-/// timeline and the buttons at the bottom, and rows of chapters, episodes and
-/// details that rise from under them.
+/// timeline and the buttons at the bottom, and one row at a time of episodes,
+/// chapters or details that lifts them.
 class TvControlsFrame extends StatefulWidget {
   const TvControlsFrame({
     super.key,
@@ -315,7 +316,7 @@ class TvControlsFrame extends StatefulWidget {
 
   final TvControlsModel model;
 
-  /// A menu stands over the title, the timeline and the end of the buttons.
+  /// A menu stands over the end of the timeline.
   final bool menuOpen;
   final Widget header;
   final Widget clock;
@@ -346,6 +347,7 @@ class _TvControlsFrameState extends State<TvControlsFrame>
     curve: TvControlsMetrics.curve,
     reverseCurve: TvControlsMetrics.curve.flipped,
   );
+  late final Listenable _shelfMoves = Listenable.merge([widget.model, _rise]);
 
   @override
   void initState() {
@@ -432,6 +434,16 @@ class _TvControlsFrameState extends State<TvControlsFrame>
             child: RepaintBoundary(child: _lower()),
           ),
         ),
+        if (widget.corner case final corner? when !widget.menuOpen)
+          Positioned(
+            right: m,
+            bottom: TvControlsMetrics.cornerOverDock,
+            child: TvSelect<bool>(
+              listenable: widget.model,
+              select: () => widget.model.picking || widget.model.rowsOpen,
+              builder: (context, away) => _gone(away, corner),
+            ),
+          ),
       ],
     );
   }
@@ -461,22 +473,22 @@ class _TvControlsFrameState extends State<TvControlsFrame>
               children: [
                 _gone(picking, widget.buttons),
                 if (picking)
-                  Text(widget.pickHint, style: TvControlsType.button)
-                else if (!widget.menuOpen)
-                  if (widget.corner case final corner?)
-                    Align(alignment: Alignment.centerRight, child: corner),
+                  Text(widget.pickHint, style: TvControlsType.button),
               ],
             ),
           ),
         ),
       ),
       const SizedBox(height: TvControlsMetrics.shelfSpacing),
-      RepaintBoundary(
+      // Nothing of it is built until a row opens.
+      SizedBox(
+        height: TvControlsMetrics.shelfOpen,
         child: TvSelect<bool>(
-          listenable: widget.model,
-          select: () => widget.model.picking,
-          builder: (context, picking) =>
-              _gone(picking || widget.menuOpen, widget.shelf),
+          listenable: _shelfMoves,
+          select: () => widget.model.rowsOpen || _rise.value > 0,
+          builder: (context, up) => up
+              ? RepaintBoundary(child: widget.shelf)
+              : const SizedBox.shrink(),
         ),
       ),
     ],
@@ -626,7 +638,6 @@ class TvControlsButtonView extends StatelessWidget {
     required this.label,
     required this.focused,
     required this.onPressed,
-    this.open = false,
     this.prominent = false,
     this.fill,
   });
@@ -635,9 +646,6 @@ class TvControlsButtonView extends StatelessWidget {
   final String label;
   final bool focused;
   final VoidCallback onPressed;
-
-  /// Its menu is open.
-  final bool open;
 
   /// Stands out from the picture, for a button that comes by itself.
   final bool prominent;
@@ -679,8 +687,6 @@ class TvControlsButtonView extends StatelessWidget {
             child: ColoredBox(
               color: lit
                   ? TvPlayerChrome.paper
-                  : open
-                  ? TvPlayerChrome.openMenuFill
                   : prominent
                   ? const Color(0xCC000000)
                   : TvPlayerChrome.buttonRest,

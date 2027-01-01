@@ -1,8 +1,8 @@
 part of 'video_player_screen.dart';
 
-/// The new controls on a TV, after BK's (Silo's TvPlayerControls): the title
-/// at the top, named buttons under the timeline, and rows of chapters,
-/// episodes and details under those. [_TvPlayerOsd] draws the ones before.
+/// The new controls on a TV: the title at the top, named buttons at the
+/// bottom under the timeline, and rows of episodes, chapters and details that
+/// Down brings up one at a time. [_TvPlayerOsd] draws the ones before.
 ///
 /// The player itself keeps the keyboard focus. Where the remote is stands in
 /// [_tvControls], so a quick press never waits for a widget to be there.
@@ -24,28 +24,29 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   // What is there
   // ---------------------------------------------------------------------------
 
-  int get _tvAudioTracks => _currentPlaybackMediaStreams()
-      .where((s) => s['Type'] == 'Audio')
-      .length;
-
   /// The one button in the corner: a skip prompt goes before Return to.
   bool get _tvHasCorner => _isSkipSegmentButtonVisible || _tvReturnTo != null;
 
+  bool get _tvPlaysEpisode {
+    final item = _queue.currentItem;
+    return item is AggregatedItem && item.type == 'Episode';
+  }
+
   void _tvSyncControls() {
-    _tvUpcoming = _tvNextEpisodes();
+    _tvUpcoming = _tvNextTitles();
+    final episodesFirst = _tvPlaysEpisode;
     _tvControls.update(
       buttons: [
         TvControlsButton.playPause,
         if (_tvTitleReturn != null) TvControlsButton.returnToTitle,
         if (_hasSubtitleChoices) TvControlsButton.subtitles,
-        if (_tvAudioTracks > 1) TvControlsButton.audio,
+        TvControlsButton.audio,
         TvControlsButton.playback,
-        if (!_showNextUp && _nextUpCandidate() != null)
-          TvControlsButton.nextEpisode,
       ],
       rows: {
+        if (episodesFirst) TvControlsRow.episodes: _tvUpcoming.length,
         TvControlsRow.chapters: _chapters.length,
-        TvControlsRow.episodes: _tvUpcoming.length,
+        if (!episodesFirst) TvControlsRow.episodes: _tvUpcoming.length,
         TvControlsRow.info: 1,
       },
       hasCorner: _tvHasCorner,
@@ -64,11 +65,12 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   }
 
   /// The episodes that follow in the season that plays, or only what the queue
-  /// plays next where that is something else.
-  List<AggregatedItem> _tvNextEpisodes() {
+  /// plays next where that is something else, as after a film.
+  List<AggregatedItem> _tvNextTitles() {
     final item = _queue.currentItem;
-    if (item is! AggregatedItem || item.type != 'Episode') return const [];
+    if (item is! AggregatedItem) return const [];
     final next = _nextUpCandidate();
+    if (!_tvPlaysEpisode) return [?next];
     final season = _episodeBrowser?.seasonOf(item) ?? const [];
     final at = season.indexWhere((episode) => episode.id == item.id);
     final after = at < 0 ? const <AggregatedItem>[] : season.sublist(at + 1);
@@ -123,7 +125,6 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
     final l10n = AppLocalizations.of(context);
     final (title, line) = _tvControlsTitle(l10n);
     return TvControlsFrame(
-      key: _tvFrameKey,
       model: _tvControls,
       menuOpen: _tvControlMenuOpen,
       header: TvControlsHeader(title: title, line: line),
@@ -157,12 +158,13 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
             : const SizedBox.shrink(),
       ),
       buttons: Row(
-        mainAxisSize: MainAxisSize.min,
+        spacing: TvControlsMetrics.buttonGap,
         children: [
-          for (final (i, button) in _tvControls.buttons.indexed) ...[
-            if (i > 0) const SizedBox(width: TvControlsMetrics.buttonGap),
-            _tvControlsButton(l10n, button),
-          ],
+          for (final button in _tvControls.buttons)
+            if (_tvMenuOf(button) == null) _tvControlsButton(l10n, button),
+          const Spacer(),
+          for (final button in _tvControls.buttons)
+            if (_tvMenuOf(button) != null) _tvControlsButton(l10n, button),
         ],
       ),
       pickHint: l10n.playerPickHint,
@@ -171,7 +173,8 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         model: _tvControls,
         titleOf: (row) => switch (row) {
           TvControlsRow.chapters => l10n.chapters,
-          TvControlsRow.episodes => l10n.playerNextEpisodes,
+          TvControlsRow.episodes =>
+            _tvPlaysEpisode ? l10n.playerNextEpisodes : l10n.upNext,
           TvControlsRow.info => l10n.playerInfo,
         },
         countOf: (row) => switch (row) {
@@ -305,21 +308,16 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         Icons.undo_rounded,
         l10n.playerReturnTo(_tvReturnName(l10n)),
       ),
-      TvControlsButton.nextEpisode => (
-        Icons.skip_next_rounded,
-        _nextUpCandidate()?.type == 'Episode' ? l10n.nextEpisode : l10n.upNext,
-      ),
       _ => (_tvMenuIcon(menu!), _tvMenuLabel(menu)),
     };
     return TvSelect<bool>(
-      key: _tvButtonKeys[button],
+      key: ValueKey(button),
       listenable: _tvControls,
-      select: () => _tvControls.isOn(button) && !_tvControlMenuOpen,
+      select: () => _tvControls.isOn(button),
       builder: (_, focused) => TvControlsButtonView(
         icon: icon,
         label: label,
         focused: focused,
-        open: menu != null && menu == _tvOpenMenu,
         onPressed: () => _tvPress(button),
       ),
     );
@@ -392,7 +390,7 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   // Rows
   // ---------------------------------------------------------------------------
 
-  Widget _tvCard(TvControlsRow row, int index, {required bool pictures}) {
+  Widget _tvCard(TvControlsRow row, int index) {
     final l10n = AppLocalizations.of(context);
     bool focused() =>
         _tvControls.rowsOpen &&
@@ -405,9 +403,7 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         final start = Duration(milliseconds: chapter['startMs'] as int);
         final time = formatPlaybackDuration(start);
         final withPicture = _tvChaptersHavePictures;
-        final picture = pictures && withPicture
-            ? _tvChapterPicture(index, start)
-            : null;
+        final picture = withPicture ? _tvChapterPicture(index, start) : null;
         void onPressed() => _tvPlayChapter(index);
         return TvSelect<(bool, bool)>(
           listenable: _tvCardTicks,
@@ -434,13 +430,11 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         );
       case TvControlsRow.episodes:
         final episode = _tvUpcoming[index];
-        final url = pictures
-            ? episodeStillUrl(
-                _clientForItem(episode).imageApi,
-                episode,
-                maxWidth: 360,
-              )
-            : null;
+        final url = episodeStillUrl(
+          _clientForItem(episode).imageApi,
+          episode,
+          maxWidth: 360,
+        );
         final runtime = episode.runtime;
         return TvSelect<bool>(
           listenable: _tvControls,
@@ -699,11 +693,15 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   /// unless the viewer is in the middle of something.
   void _tvFocusPrompt() {
     _scheduleHide();
-    if (_tvMenuOpen || _tvControls.picking || _tvSeekRate != 0) return;
+    if (_tvMenuOpen ||
+        _tvMenuIsOpening ||
+        _tvControls.picking ||
+        _tvSeekRate != 0) {
+      return;
+    }
     _tvSyncControls();
     _tvControls.focusCorner();
   }
-
 
   void _tvLiftSubtitles() {
     final backend = _activeMedia3Backend;
@@ -734,26 +732,34 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
     if (_controlsVisible && _newTvControls) _tvLiftSubtitles();
   }
 
-  /// Puts the menu above its own button. A track menu with no button, such
-  /// as Audio for a single track, opens above Playback.
-  Future<void> _tvAnchorMenu(TvPlayerMenu menu) async {
+  bool get _tvMenuIsOpening => _tvMenuOpening == _tvMenuRequest;
+
+  /// Left and Right among the buttons. A menu opens as soon as its button is
+  /// reached, and closes again beside the first.
+  void _tvStepButtons(int direction) {
+    final from = _tvControls.button;
+    _tvControls.side(direction);
+    final to = _tvControls.button;
+    if (to == from) return;
+    if (_tvMenuOf(to) case final menu?) {
+      unawaited(_openTvMenu(menu));
+      return;
+    }
+    // One that is still reading its tracks no longer shows.
+    _tvMenuRequest++;
+    _closeTvMenu();
+  }
+
+  /// Lights the button of [menu], or Playback for a menu without one.
+  void _tvFocusMenuButton(TvPlayerMenu menu) {
     if (!_controlsVisible) _showControls();
     _tvSyncControls();
-    final button = _tvControls.buttons.firstWhere(
-      (b) => _tvMenuOf(b) == menu,
-      orElse: () => TvControlsButton.playback,
+    _tvControls.focusButton(
+      _tvControls.buttons.firstWhere(
+        (button) => _tvMenuOf(button) == menu,
+        orElse: () => TvControlsButton.playback,
+      ),
     );
-    _tvControls.focusButton(button);
-    final key = _tvButtonKeys[button]!;
-    if (key.currentContext == null) {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
-    final box = key.currentContext?.findRenderObject();
-    final frame = _tvFrameKey.currentContext?.findRenderObject();
-    _tvMenuLeft = box is RenderBox && box.hasSize && frame != null
-        ? box.localToGlobal(Offset.zero, ancestor: frame).dx
-        : TvControlsMetrics.side;
   }
 
   // ---------------------------------------------------------------------------
@@ -798,7 +804,10 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
       return KeyEventResult.ignored;
     }
     // A menu reads its tracks before it shows, and these are meant for it.
-    if (_tvMenuOpen || _tvMenuOpening == _tvMenuRequest) {
+    if (_tvMenuOpen || _tvMenuIsOpening) {
+      if (side && event is KeyDownEvent) {
+        _tvStepButtons(key.isLeftKey ? -1 : 1);
+      }
       return KeyEventResult.handled;
     }
     if (_tvSeekRate != 0) return _tvSeekKey(event);
@@ -812,7 +821,12 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
       if (seeks || event is KeyUpEvent && _tvSeekPressKey == key) {
         return _tvSeekKey(event);
       }
-      if (event is! KeyUpEvent) _tvControls.side(key.isLeftKey ? -1 : 1);
+      if (event is! KeyUpEvent) {
+        final direction = key.isLeftKey ? -1 : 1;
+        _tvControls.part == TvControlsPart.buttons
+            ? _tvStepButtons(direction)
+            : _tvControls.side(direction);
+      }
       return KeyEventResult.handled;
     }
     // Up, Down and OK count once per press, so the one that opened the
@@ -875,8 +889,6 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         _showControls();
       case TvControlsButton.returnToTitle:
         unawaited(_tvReturnToTitle());
-      case TvControlsButton.nextEpisode:
-        _presentNextUpOverlay(manual: true);
       default:
         unawaited(_openTvMenu(_tvMenuOf(button)!));
     }
