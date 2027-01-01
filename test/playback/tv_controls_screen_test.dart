@@ -86,6 +86,17 @@ class _Items extends Fake implements ItemsApi {
   final asked = <String?>[];
 
   @override
+  Future<List<Map<String, dynamic>>> getMediaSegments(String itemId) async => [
+    {
+      'Id': 'intro',
+      'ItemId': itemId,
+      'Type': 'Intro',
+      'StartTicks': 12 * 60 * 10000000,
+      'EndTicks': 13 * 60 * 10000000,
+    },
+  ];
+
+  @override
   Future<Map<String, dynamic>> getEpisodes(
     String seriesId, {
     String? seasonId,
@@ -265,7 +276,7 @@ void main() {
   const left = LogicalKeyboardKey.arrowLeft;
   const right = LogicalKeyboardKey.arrowRight;
   const ok = LogicalKeyboardKey.select;
-  const back = LogicalKeyboardKey.goBack;
+  const back = LogicalKeyboardKey.escape;
 
   playerTest('opens on Pause with the named buttons in order', (tester) async {
     expect(focusedButton(tester), 'Pause');
@@ -273,7 +284,7 @@ void main() {
       tester
           .widgetList<TvControlsButtonView>(find.byType(TvControlsButtonView))
           .map((button) => button.label),
-      ['Pause', 'Subtitles', 'Audio', 'Playback', 'Next Episode'],
+      ['Pause', 'Audio', 'Playback', 'Next Episode'],
     );
     expect(find.text('Harbor Nine'), findsOneWidget);
     expect(find.textContaining('Part 1'), findsOneWidget);
@@ -391,6 +402,29 @@ void main() {
     expect(manager.played.last, ('e1', const Duration(minutes: 11)));
   });
 
+  playerTest('a skip prompt over open controls takes the remote in the corner', (
+    tester,
+  ) async {
+    manager.state.setPosition(const Duration(minutes: 12, seconds: 1));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(TvControlsFrame), findsOneWidget);
+    expect(focusedButton(tester), 'Skip Intro');
+    await press(tester, [ok]);
+    expect(manager.seeks.single, const Duration(minutes: 13));
+    expect(focusedButton(tester), 'Pause');
+  });
+
+  playerTest('a skip prompt over the picture wins OK', (tester) async {
+    await hide(tester);
+    manager.state.setPosition(const Duration(minutes: 12, seconds: 1));
+    await tester.pump();
+    await tester.pump();
+    await press(tester, [ok]);
+    expect(manager.seeks.single, const Duration(minutes: 13));
+    expect(find.byType(TvControlsFrame), findsNothing);
+  });
+
   playerTest('the season is asked for once, after the play has started', (
     tester,
   ) async {
@@ -406,7 +440,7 @@ void main() {
   playerTest('a menu opens above its button on OK and closes back to it', (
     tester,
   ) async {
-    await press(tester, [right, right, right]);
+    await press(tester, [right, right]);
     expect(find.byType(TvPlayerMenuPanel), findsNothing);
     await press(tester, [ok]);
     final button = tester.getTopLeft(
