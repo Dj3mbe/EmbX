@@ -26,8 +26,12 @@ enum CornerFade {
 
   /// How far out of the corner a title page's picture is whole, and where it
   /// has gone.
-  static const _whole = 0.29;
+  static const _whole = 0.15;
   static const _bottom = 0.97;
+
+  /// How much of the fade is a straight ramp, the rest eased: more gives more
+  /// shades between the picture and the page, and a firmer start and end.
+  static const _straight = 0.25;
 
   /// How much of the picture shows [x] across and [y] down it.
   double shown(double x, double y) {
@@ -39,7 +43,8 @@ enum CornerFade {
         .pow(math.pow(1 - x, 3) + math.pow(y / _bottom, 3), 1 / 3)
         .toDouble();
     final t = ((1 - out) / (1 - _whole)).clamp(0.0, 1.0);
-    return t * t * (3 - 2 * t);
+    final eased = t * t * (3 - 2 * t);
+    return eased + (t - eased) * _straight;
   }
 }
 
