@@ -302,6 +302,17 @@ class AggregatedItem {
     return result;
   }
 
+  /// The id [provider] has for the title, however the server cases its name.
+  String? providerId(String provider) {
+    final name = provider.toLowerCase();
+    for (final MapEntry(:key, :value) in providerIds.entries) {
+      if (key.toLowerCase() != name) continue;
+      final id = value.trim();
+      return id.isEmpty ? null : id;
+    }
+    return null;
+  }
+
   String? get tmdbId => providerIds['Tmdb'] ?? providerIds['tmdb'] ?? providerIds['TMDB'];
   String? get imdbId => providerIds['Imdb'] ?? providerIds['imdb'] ?? providerIds['IMDB'];
 

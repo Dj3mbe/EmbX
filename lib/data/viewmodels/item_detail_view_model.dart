@@ -122,6 +122,29 @@ class ParentCollection {
       );
 }
 
+/// The collection BK gives a film its own row for: its series, a TMDB
+/// collection with at least one other film, the one TMDB names for the film
+/// when the server has that. Lists the server builds itself, which carry no
+/// TMDB id (charts, holidays), stay under Also in.
+ParentCollection? filmSeriesOf(
+  AggregatedItem item,
+  List<ParentCollection> collections,
+) {
+  if (item.type != 'Movie') return null;
+  final own = item.providerId('TmdbCollection');
+  ParentCollection? best;
+  for (final collection in collections) {
+    if (collection.items.length < 2) continue;
+    final tmdb = collection.boxSetItem.providerId('Tmdb');
+    if (tmdb == null) continue;
+    if (tmdb == own) return collection;
+    if (best == null || collection.items.length < best.items.length) {
+      best = collection;
+    }
+  }
+  return best;
+}
+
 /// What reading the contents of the collections found for a title showed.
 class CollectionChecks {
   /// The most titles in one of them.
@@ -2747,16 +2770,17 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// filter collections by member is asked about every one of them, unless
   /// [scanAll] is off: the row then stays out.
   ///
-  /// Without [seriesContents] a show's collections come as the server lists
-  /// them, and their titles wait for [loadParentCollectionContents].
+  /// Without [contents] the collections come as the server lists them, and
+  /// their titles wait for [loadParentCollectionContents]. A film's series has
+  /// a row of its own, so that one is read first.
   Future<void> loadParentCollections({
     bool scanAll = true,
-    bool seriesContents = true,
-  }) => _behindThePage(() => _loadParentCollections(scanAll, seriesContents));
+    bool contents = true,
+  }) => _behindThePage(() => _loadParentCollections(scanAll, contents));
 
   Future<void> _loadParentCollections(
     bool scanAll,
-    bool seriesContents,
+    bool contents,
   ) async {
     final item = _item;
     // Waits for the full item, so the card copy doesn't start a scan that
@@ -2775,8 +2799,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     LabTimer.start('alsoIn');
     try {
       // Candidates in a stable order (ancestors, then by name), so the rows
-      // don't shuffle around between opens. Each is checked against its own
-      // list below, which is the request the row needs anyway.
+      // don't shuffle around between opens.
       final candidates = <String, Map<String, dynamic>>{};
       void addCandidate(Map<String, dynamic> raw) {
         final id = raw['Id']?.toString();
@@ -2809,17 +2832,26 @@ class ItemDetailViewModel extends ChangeNotifier {
 
       final entries = candidates.entries.toList(growable: false);
       final foundIn = LabTimer.elapsed('alsoIn');
-      if (!seriesContents && item.type == 'Series' && listed != null) {
+      if (!contents && listed != null) {
+        final checks = CollectionChecks();
+        final read = await _readFilmSeries(entries, item, checks);
+        if (!_isParentCollectionsLoadCurrent(load)) return;
         _parentCollections = [
           for (final entry in entries)
-            _parentCollectionOf(entry, item, const []),
+            if (read.containsKey(entry.key))
+              ?read[entry.key]
+            else
+              _parentCollectionOf(entry, item, const []),
         ];
-        if (foundIn != null) {
+        final readIn = LabTimer.elapsed('alsoIn');
+        if (foundIn != null && readIn != null) {
           LabTimer.note(
             alsoInLine(
-              shown: entries.length,
+              shown: _parentCollections.length,
               found: entries.length,
               foundIn: foundIn,
+              checks: read.isEmpty ? null : checks,
+              checkedIn: read.isEmpty ? null : readIn - foundIn,
             ),
           );
         }
@@ -2858,6 +2890,39 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   static const _boxSetCardFields =
       'BasicSyncInfo,PrimaryImageAspectRatio,ImageTags,ProviderIds';
+
+  /// Reads the collections that can be a film's series, by id: the one TMDB
+  /// names for it alone when that holds another film, else every TMDB one.
+  /// Null for one that turns out not to hold the film.
+  Future<Map<String, ParentCollection?>> _readFilmSeries(
+    List<MapEntry<String, Map<String, dynamic>>> boxSets,
+    AggregatedItem item,
+    CollectionChecks checks,
+  ) async {
+    final read = <String, ParentCollection?>{};
+    if (item.type != 'Movie') return read;
+    Future<void> readAll(Iterable<ParentCollection> collections) =>
+        Future.wait([
+          for (final collection in collections)
+            () async {
+              read[collection.id] = await _parentCollection(
+                MapEntry(collection.id, collection.boxSetItem.rawData),
+                item,
+                checks,
+              );
+            }(),
+        ]);
+
+    final tmdb = [
+      for (final boxSet in boxSets) _parentCollectionOf(boxSet, item, const []),
+    ].where((c) => c.boxSetItem.providerId('Tmdb') != null).toList();
+    final own = item.providerId('TmdbCollection');
+    await readAll(tmdb.where((c) => c.boxSetItem.providerId('Tmdb') == own));
+    if (filmSeriesOf(item, [...read.values.nonNulls]) == null) {
+      await readAll(tmdb.where((c) => !read.containsKey(c.id)).toList());
+    }
+    return read;
+  }
 
   /// The collection's row, or null when neither [item] nor another copy of it
   /// is one of its own entries.
