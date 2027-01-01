@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const accent = Color(0xFF5CC8FF);
+  const accent = Color(0xFFFEFEFE);
 
   setUp(() => AppColorScheme.accentOverride = accent);
   tearDown(() {
@@ -15,10 +15,9 @@ void main() {
     expect(AccentRing.all(color: accent), isNot(isA<AccentRing>()));
     AppColorScheme.accentIsRainbow = true;
     expect(AccentRing.all(color: accent), isA<AccentRing>());
-    expect(
-      AccentRing.all(color: const Color(0x00000000)),
-      isNot(isA<AccentRing>()),
-    );
+    for (final other in const [Color(0x00000000), Color(0xFFFFFFFF)]) {
+      expect(AccentRing.all(color: other), isNot(isA<AccentRing>()));
+    }
   });
 
   testWidgets('it draws on rounded, square and round boxes', (tester) async {

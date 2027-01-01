@@ -783,7 +783,7 @@ class _UpNextPillState extends State<_UpNextPill> {
             style: TextStyle(
               fontSize: 15 * u,
               fontWeight: FontWeight.w500,
-              color: lit ? AppColorScheme.onAccent : AppColorScheme.onSurface,
+              color: lit ? AppColorScheme.inkOnAccent : AppColorScheme.onSurface,
             ),
           ),
         ),
@@ -1008,7 +1008,7 @@ class _AutoPlayPillState extends State<_AutoPlayPill> {
               fontSize: 12 * u,
               fontWeight: FontWeight.w500,
               color: lit
-                  ? AppColorScheme.onAccent
+                  ? AppColorScheme.inkOnAccent
                   : AppColorScheme.onSurface.withValues(alpha: 0.54),
             ),
           ),

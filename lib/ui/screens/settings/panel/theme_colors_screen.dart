@@ -673,7 +673,9 @@ class _PreviewTab extends StatelessWidget {
       _PreviewTabState.selected => (
         AppColorScheme.selectedFill,
         AppColorScheme.selectedContent,
-        AppColorScheme.selectedStroke.withValues(alpha: 0.55),
+        AppColorScheme.accentIsRainbow
+            ? AppColorScheme.accent
+            : AppColorScheme.selectedStroke.withValues(alpha: 0.55),
       ),
       _PreviewTabState.focused => (
         Colors.white,
@@ -806,10 +808,7 @@ class _ThemePreview extends StatelessWidget {
               SizedBox(
                 width: 26,
                 height: 26,
-                child: EmbxSpinner(
-                  color: AppColorScheme.accent,
-                  strokeWidth: 2.4,
-                ),
+                child: const EmbxSpinner(strokeWidth: 2.4),
               ),
             ],
           ),

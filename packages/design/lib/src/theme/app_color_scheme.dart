@@ -105,6 +105,11 @@ class AppColorScheme {
   static Color get accent =>
       accentOverride ?? ThemeRegistry.active.colors.accent;
   static Color get onAccent => ThemeRegistry.active.colors.onAccent;
+
+  /// Text and icons on a fill of [accent]: dark on the lightest ones, where
+  /// [onAccent] can't be read.
+  static Color get inkOnAccent =>
+      accent.computeLuminance() > 0.6 ? const Color(0xFF111318) : onAccent;
   static Color get accentSecondary =>
       ThemeRegistry.active.colors.accentSecondary;
 

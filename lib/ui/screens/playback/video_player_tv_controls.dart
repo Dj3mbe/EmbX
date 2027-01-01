@@ -891,8 +891,8 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
     return KeyEventResult.handled;
   }
 
-  /// A key over the bare picture: OK answers what is up there or opens the
-  /// controls, as Up and Down do; Left and Right seek.
+  /// A key over the bare picture: OK answers what is up there, else pauses or
+  /// plays on; Up and Down open the controls; Left and Right seek.
   KeyEventResult _onTvPictureKey(KeyEvent event, bool select, bool side) {
     if (side) return _tvSeekKey(event);
     if (_quickSubtitleUp(event)) return KeyEventResult.handled;
@@ -901,10 +901,19 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
       _skipCurrentSegment();
     } else if (select && _tvReturnTo != null) {
       _tvReturnToPlace();
+    } else if (select && !_waitsForPicture) {
+      _tvPauseOrPlayOn();
     } else {
       _openOnControls();
     }
     return KeyEventResult.handled;
+  }
+
+  /// Pauses under the controls, or plays on without them.
+  void _tvPauseOrPlayOn() {
+    final playsOn = !_state.isPlaying;
+    _togglePlayPause();
+    playsOn ? _tvHideControls() : _openOnControls();
   }
 
   void _tvPressFocused() {
@@ -935,8 +944,7 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   void _tvPress(TvControlsButton button) {
     switch (button) {
       case TvControlsButton.playPause:
-        _togglePlayPause();
-        _showControls();
+        _tvPauseOrPlayOn();
       case TvControlsButton.returnToTitle:
         unawaited(_tvReturnToTitle());
       default:

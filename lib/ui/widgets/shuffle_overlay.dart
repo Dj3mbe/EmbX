@@ -789,7 +789,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
     FocusNode? focusNode,
   }) {
     final foreground = primary
-        ? AppColorScheme.onAccent
+        ? AppColorScheme.inkOnAccent
         : AppColorScheme.onSurface;
     return FocusableWrapper(
       focusNode: focusNode,
@@ -935,7 +935,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
               child: Icon(
                 Icons.check_rounded,
                 size: tv ? 22 : 16,
-                color: AppColorScheme.onAccent,
+                color: AppColorScheme.inkOnAccent,
               ),
             ),
           ),
@@ -1229,7 +1229,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
                 ? Icon(
                     Icons.check_rounded,
                     size: 20,
-                    color: AppColorScheme.onAccent,
+                    color: AppColorScheme.inkOnAccent,
                   )
                 : Text(
                     '${index + 1}',

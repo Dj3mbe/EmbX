@@ -338,7 +338,7 @@ void main() {
     expect(find.textContaining('Part 1'), findsOneWidget);
   });
 
-  for (final (name, key) in [('OK', ok), ('Up', up), ('Down', down)]) {
+  for (final (name, key) in [('Up', up), ('Down', down)]) {
     playerTest('$name over the picture only opens the controls', (
       tester,
     ) async {
@@ -352,6 +352,22 @@ void main() {
       expect(manager.pauses, 0);
     });
   }
+
+  playerTest('OK over the picture pauses under the controls, however long it is '
+      'held, and OK again plays on without them', (tester) async {
+    await hide(tester);
+    await tester.sendKeyDownEvent(ok);
+    await tester.sendKeyRepeatEvent(ok);
+    await tester.sendKeyRepeatEvent(ok);
+    await tester.sendKeyUpEvent(ok);
+    await tester.pump(const Duration(seconds: 1));
+    expect((manager.pauses, manager.resumes), (1, 0));
+    expect(focusedButton(tester), 'Play');
+    await press(tester, [ok]);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect((manager.pauses, manager.resumes), (1, 1));
+    expect(find.byType(TvControlsFrame), findsNothing);
+  });
 
   playerTest('OK on Pause pauses', (tester) async {
     await press(tester, [ok]);

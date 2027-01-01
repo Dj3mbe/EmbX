@@ -30,8 +30,9 @@ enum AccentPreset {
   lime('Lime', 0xFFA6F23C),
   graphite('Graphite', 0xFF6B6F76),
 
-  /// Outlines and spinners in every color; the rest of the accent in this one.
-  rainbow('Rainbow', 0xFF5CC8FF),
+  /// Outlines and spinners in every color, the rest of the accent in white. A
+  /// hair off pure white, or every white outline would be taken for the accent.
+  rainbow('Rainbow', 0xFFFEFEFE),
 
   // No longer offered. Kept so that a saved one still draws.
   mustard('Mustard', 0xFFBB9B00, retired: true),

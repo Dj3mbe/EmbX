@@ -263,6 +263,8 @@ def picked(name, **look):
         time.sleep(2); key(right); key(ok); time.sleep(2); key(right, 2); time.sleep(1); shot(f'{name}-avatars')
 start('tv', '1920x1080', 320, prefs={'embx_accent_color': 'rainbow', 'embx_selected_color': 'graphite'})
 shot('tv-rainbow-home'); page('/item/201', 'tv-rainbow-show'); page('/library/4?name=Movies&kind=movies', 'tv-rainbow-library')
+page('/settings', 'tv-rainbow-settings')
+if tap('Appearance', 'text') and tap('Theme Colors', 'text'): time.sleep(2); shot('tv-rainbow-colors')
 if want('selected'):
     picked('tv-white', color='white')
     picked('tv-navy', color='navy')
