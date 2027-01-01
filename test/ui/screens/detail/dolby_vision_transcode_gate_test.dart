@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Regression tests for the completed-download early return in the Android TV
 /// Dolby Vision transcode gate: a finished local copy must play as-is instead
 /// of being swapped for a server transcode, which used to stream from the
-/// server even in offline playback.
+/// server even in offline playback. It counts only while downloads are on.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -113,7 +113,8 @@ void main() {
         [dvItem()],
       );
 
-      expect(forceTranscode, isFalse);
+      // With downloads off the saved copy isn't played, so it doesn't count.
+      expect(forceTranscode, !PlatformDetection.supportsOfflineDownloads);
 
       debugDefaultTargetPlatformOverride = null;
     },
