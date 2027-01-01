@@ -1208,7 +1208,7 @@ class _ShufflePickerState extends State<_ShufflePicker> {
             ? AppColorScheme.accent.withValues(alpha: 0.14)
             : AppColorScheme.onSurface.withValues(alpha: 0.04),
         borderRadius: AppRadius.circular(16),
-        border: Border.all(
+        border: AccentRing.all(
           color: isCurrent ? AppColorScheme.accent : Colors.transparent,
           width: 2,
         ),

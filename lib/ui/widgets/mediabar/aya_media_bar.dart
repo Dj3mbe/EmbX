@@ -385,7 +385,7 @@ class _AyaMediaBarState extends State<AyaMediaBar> {
                         borderRadius: AppRadius.circular(
                           AyaMediaBar._cornerRadius + AyaMediaBar._focusInset,
                         ),
-                        border: Border.fromBorderSide(
+                        border: AccentRing.of(
                           borders.focusBorder.copyWith(
                             color: borderColor,
                             width: AyaMediaBar._focusBorderWidth,

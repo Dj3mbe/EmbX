@@ -638,7 +638,7 @@ class _AlphaLetterButtonState extends State<AlphaLetterButton>
             decoration: BoxDecoration(
               borderRadius: AppRadius.circular(4),
               border: showFocusBorder
-                  ? Border.fromBorderSide(
+                  ? AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: focusColor,
                         width: 1.5,

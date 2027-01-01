@@ -740,7 +740,7 @@ class _PremiereSectionState extends State<_PremiereSection> {
         decoration: BoxDecoration(color: fill, borderRadius: radius),
         foregroundDecoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(color: border, width: 2),
+          border: AccentRing.all(color: border, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

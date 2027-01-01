@@ -10663,7 +10663,7 @@ class _ChapterTileState extends State<_ChapterTile> {
               ? AppColorScheme.selectedFill
               : Colors.transparent,
           borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
-          border: Border.all(
+          border: AccentRing.all(
             color: focused ? AppColorScheme.accent : Colors.transparent,
             width: TvPlayerChrome.focusBorder,
           ),

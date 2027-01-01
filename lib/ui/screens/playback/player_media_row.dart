@@ -101,7 +101,7 @@ class _PlayerMediaRowState extends State<PlayerMediaRow> {
                   borderRadius: AppRadius.circular(12),
                   // The focus ring is the only outline. The playing row shows
                   // its Now playing pill instead, so the two never read alike.
-                  border: Border.all(
+                  border: AccentRing.all(
                     color: highlighted ? focusColor : Colors.transparent,
                     width: 2,
                   ),

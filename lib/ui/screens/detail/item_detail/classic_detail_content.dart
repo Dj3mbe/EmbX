@@ -544,7 +544,7 @@ class _DetailContentState extends State<_DetailContent> {
     final avatar = Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: focusColor, width: 3.0),
+        border: AccentRing.all(color: focusColor, width: 3.0),
       ),
       child: CircleAvatar(
         radius: avatarRadius,

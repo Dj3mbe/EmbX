@@ -1516,6 +1516,18 @@ abstract class AppLocalizations {
   /// **'Try Again'**
   String get tryAgain;
 
+  /// Shown over the spinner when a page takes long to load
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection is slow'**
+  String get slowConnection;
+
+  /// Under slowConnection
+  ///
+  /// In en, this message translates to:
+  /// **'Still loading. You can wait or try again.'**
+  String get slowConnectionHint;
+
   /// Title of the row of other titles in progress on the TV Up Next screen
   ///
   /// In en, this message translates to:

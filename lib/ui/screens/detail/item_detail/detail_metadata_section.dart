@@ -70,7 +70,7 @@ class _MetadataChipState extends State<_MetadataChip> with FocusStateMixin {
               // Border width and font weight are kept constant across focus so
               // the chip's footprint never changes. Only color and fill react
               // to focus, which keeps the wrap from reflowing as focus moves.
-              border: Border.all(
+              border: AccentRing.all(
                 color: showFocusBorder
                     ? focusColor
                     : (AppColorScheme.outlinePanels
@@ -177,7 +177,7 @@ class _MetadataGroupCellState extends State<_MetadataGroupCell>
           color: showCellBorder
               ? focusColor.withValues(alpha: 0.10)
               : Colors.transparent,
-          border: Border.all(
+          border: AccentRing.all(
             color: showCellBorder ? focusColor : Colors.transparent,
             width: 1.5,
           ),

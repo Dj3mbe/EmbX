@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:embx_design/embx_design.dart' show AppColorScheme;
+import 'package:embx_design/embx_design.dart'
+    show AppColorScheme, rainbowSweep;
 
 import '../../util/platform_detection.dart';
 
@@ -66,6 +67,7 @@ class _EmbxSpinnerState extends State<EmbxSpinner>
         painter: _SpinnerPainter(
           progress: _progress,
           color: widget.color ?? AppColorScheme.accent,
+          rainbow: widget.color == null && AppColorScheme.accentIsRainbow,
           strokeWidth: widget.strokeWidth,
         ),
       ),
@@ -116,12 +118,27 @@ class _SpinnerPainter extends CustomPainter {
   _SpinnerPainter({
     required this.progress,
     required this.color,
+    required this.rainbow,
     required this.strokeWidth,
   }) : super(repaint: progress);
 
   final Animation<double> progress;
   final Color color;
+  final bool rainbow;
   final double strokeWidth;
+
+  Size? _shadedSize;
+  Shader? _shader;
+
+  /// Made once per size, not every frame.
+  Shader? _shaderFor(Size size) {
+    if (!rainbow) return null;
+    if (_shadedSize != size) {
+      _shadedSize = size;
+      _shader = rainbowSweep.createShader(Offset.zero & size);
+    }
+    return _shader;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -142,7 +159,8 @@ class _SpinnerPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeCap = StrokeCap.round
-          ..color = color,
+          ..color = color
+          ..shader = _shaderFor(size),
       )
       ..restore();
   }
@@ -150,6 +168,7 @@ class _SpinnerPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SpinnerPainter old) =>
       old.color != color ||
+      old.rainbow != rainbow ||
       old.strokeWidth != strokeWidth ||
       old.progress != progress;
 }

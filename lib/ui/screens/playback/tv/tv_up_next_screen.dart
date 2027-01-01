@@ -770,7 +770,7 @@ class _UpNextPillState extends State<_UpNextPill> {
                 ? AppColorScheme.accent
                 : AppColorScheme.onSurface.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(height / 2),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit
                   ? AppColorScheme.accent
                   : AppColorScheme.onSurface.withValues(alpha: 0.24),
@@ -880,7 +880,7 @@ class _OnDeckCardState extends State<_OnDeckCard> {
                 foregroundDecoration: BoxDecoration(
                   borderRadius: radius,
                   border: lit
-                      ? Border.all(
+                      ? AccentRing.all(
                           color: AppColorScheme.accent,
                           width: TvPlayerChrome.focusBorder,
                         )
@@ -997,7 +997,7 @@ class _AutoPlayPillState extends State<_AutoPlayPill> {
           decoration: BoxDecoration(
             color: lit ? AppColorScheme.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit ? AppColorScheme.accent : Colors.transparent,
               width: TvPlayerChrome.focusBorder,
             ),

@@ -139,7 +139,7 @@ class _TvSkipPillState extends State<TvSkipPill>
                     // Drawn over the fill, so it adds nothing to the pill's size.
                     foregroundDecoration: BoxDecoration(
                       borderRadius: shape,
-                      border: Border.all(
+                      border: AccentRing.all(
                         color: lit
                             ? AppColorScheme.accent
                             : onSurface.withValues(alpha: 0.25),

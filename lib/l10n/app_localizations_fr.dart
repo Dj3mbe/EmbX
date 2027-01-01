@@ -855,6 +855,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tryAgain => 'Réessayer';
 
   @override
+  String get slowConnection => 'Your connection is slow';
+
+  @override
+  String get slowConnectionHint => 'Still loading. You can wait or try again.';
+
+  @override
   String get upNextOnDeck => 'On Deck';
 
   @override

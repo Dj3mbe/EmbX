@@ -5,16 +5,7 @@ import 'package:get_it/get_it.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
 
-const rainbowBarGradient = LinearGradient(
-  colors: [
-    Color(0xFFFF3B30),
-    Color(0xFFFF9500),
-    Color(0xFFFFD60A),
-    Color(0xFF30D158),
-    Color(0xFF0A84FF),
-    Color(0xFFAF52DE),
-  ],
-);
+const rainbowBarGradient = LinearGradient(colors: rainbowColors);
 
 /// How far a title has been watched, along the foot of its card: in the accent
 /// colour, or the rainbow of the player's bar when that is on.

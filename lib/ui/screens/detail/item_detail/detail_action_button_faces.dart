@@ -457,7 +457,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06)),
           borderRadius: AppRadius.circular(height / 2),
-          border: Border.all(
+          border: AccentRing.all(
             color: showHighlight
                 ? focusColor
                 : (accentPrimary
@@ -548,7 +548,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: containerColor,
-                border: Border.all(
+                border: AccentRing.all(
                   color: borderColor,
                   width: showHighlight ? 2.5 : 1.5,
                 ),
@@ -605,7 +605,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
       decoration: BoxDecoration(
         borderRadius: AppRadius.circular(height / 2),
         color: containerColor,
-        border: Border.all(
+        border: AccentRing.all(
           color: borderColor,
           width: showHighlight ? 2.5 : 1.5,
         ),
@@ -938,7 +938,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                                     ? Colors.transparent
                                     : Colors.white.withValues(alpha: 0.08)),
                           border: showHighlight
-                              ? Border.fromBorderSide(
+                              ? AccentRing.of(
                                   ThemeRegistry.active.borders.focusBorder
                                       .copyWith(
                                         color: focusColor,

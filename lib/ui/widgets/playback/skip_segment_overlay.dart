@@ -280,7 +280,7 @@ class _SkipSegmentOverlayState extends State<SkipSegmentOverlay> {
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: AppRadius.circular(effectiveRadius),
-                              border: Border.fromBorderSide(
+                              border: AccentRing.of(
                                 borders.focusBorder.copyWith(
                                   color: AppColorScheme.accent,
                                 ),

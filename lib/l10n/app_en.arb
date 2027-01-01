@@ -1032,6 +1032,10 @@
   "@tryAgain": {
     "description": "Button to retry a failed operation"
   },
+  "slowConnection": "Your connection is slow",
+  "@slowConnection": {"description": "Shown over the spinner when a page takes long to load"},
+  "slowConnectionHint": "Still loading. You can wait or try again.",
+  "@slowConnectionHint": {"description": "Under slowConnection"},
   "upNextOnDeck": "On Deck",
   "@upNextOnDeck": {"description": "Title of the row of other titles in progress on the TV Up Next screen"},
   "upNextPlayNow": "Play Next Up",

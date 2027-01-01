@@ -134,7 +134,7 @@ class ProfileAvatar extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: ringColor!, width: ring),
+                          border: AccentRing.all(color: ringColor!, width: ring),
                         ),
                       ),
                     ),

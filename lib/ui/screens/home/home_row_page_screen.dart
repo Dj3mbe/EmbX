@@ -28,6 +28,7 @@ import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/pc_scrollbar.dart';
+import '../../widgets/slow_connection.dart';
 import '../../widgets/top_toolbar.dart';
 import '../detail/detail_layout_metrics.dart';
 import '../detail/item_detail_screen.dart' show filmographyLabels;
@@ -279,7 +280,11 @@ class _HomeRowPageScreenState extends State<HomeRowPageScreen> {
     final l10n = AppLocalizations.of(context);
     final error = _error;
     if (_titles == null && error == null) {
-      return const PageSpinner();
+      return SlowConnection(
+        loading: true,
+        onRetry: () => unawaited(_load()),
+        child: const PageSpinner(),
+      );
     }
     return Center(
       child: Column(

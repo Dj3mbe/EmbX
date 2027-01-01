@@ -454,7 +454,7 @@ class _EmbxSettingsRowState extends State<EmbxSettingsRow> {
                 ? EmbxSettingsMetrics.focusedFill
                 : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit
                   ? AppColorScheme.accent
                   : EmbxSettingsMetrics.hairline,
@@ -571,7 +571,7 @@ Future<void> showEmbxStepperBox(
                 borderRadius: BorderRadius.circular(
                   EmbxSettingsMetrics.rowRadius,
                 ),
-                border: Border.all(color: AppColorScheme.accent, width: 2),
+                border: AccentRing.all(color: AppColorScheme.accent, width: 2),
               ),
               child: PlatformDetection.isPc
                   ? _PcStepper(
@@ -719,7 +719,7 @@ class EmbxPcBack extends StatelessWidget {
               color: lit
                   ? EmbxSettingsMetrics.focusedFill
                   : rest ?? EmbxSettingsMetrics.railSelected,
-              border: Border.all(
+              border: AccentRing.all(
                 color: lit
                     ? AppColorScheme.accent
                     : EmbxSettingsMetrics.specular,
@@ -996,7 +996,7 @@ class _EmbxPickerOptionState extends State<EmbxPickerOption> {
                 ? AppColorScheme.selectedShine
                 : null,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowRadius),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2,
             ),
@@ -1143,7 +1143,7 @@ class _EmbxControlButtonState extends State<EmbxControlButton> {
                     ? EmbxSettingsMetrics.focusedFill
                     : Colors.white.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(
+                border: AccentRing.all(
                   color: lit
                       ? AppColorScheme.accent
                       : Colors.white.withValues(alpha: 0.10),
@@ -1231,7 +1231,7 @@ class _EmbxPageButtonState extends State<EmbxPageButton> {
                     ? EmbxSettingsMetrics.focusedFill
                     : Colors.white.withValues(alpha: widget.active ? 0.18 : 0.05),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
+                border: AccentRing.all(
                   color: lit ? AppColorScheme.accent : Colors.transparent,
                   width: 2,
                 ),

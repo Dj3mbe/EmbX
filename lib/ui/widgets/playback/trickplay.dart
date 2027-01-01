@@ -98,7 +98,7 @@ class _TrickplayTileChrome extends StatelessWidget {
               color: Colors.black,
               borderRadius: AppRadius.circular(8),
               border: active
-                  ? Border.all(color: AppColorScheme.accent, width: 2)
+                  ? AccentRing.all(color: AppColorScheme.accent, width: 2)
                   : Border.fromBorderSide(borderTokens.cardBorder),
               boxShadow: active && borderTokens.focusGlow.isNotEmpty
                   ? borderTokens.focusGlow

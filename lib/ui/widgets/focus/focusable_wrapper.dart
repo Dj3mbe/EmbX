@@ -292,7 +292,7 @@ class _FocusableWrapperState extends State<FocusableWrapper>
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: AppRadius.circular(effectiveRadius),
-                  border: Border.fromBorderSide(
+                  border: AccentRing.of(
                     borders.focusBorder.copyWith(
                       color: color,
                       width: borderWidth,

@@ -1108,7 +1108,7 @@ class _SearchScreenState extends State<SearchScreen>
               color: isListening
                   ? const Color(0xFF8B1A1A)
                   : (hasFocus ? AppColorScheme.buttonFocused : null),
-              border: Border.all(
+              border: AccentRing.all(
                 color: hasFocus
                     ? AppColorScheme.accent
                     : borders.chipBorder.color,

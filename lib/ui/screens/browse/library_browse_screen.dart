@@ -68,6 +68,7 @@ import 'library_letter_rail.dart';
 import '../../widgets/local_search_field.dart';
 import '../../widgets/sliding_pill_tabs.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
+import '../../widgets/slow_connection.dart';
 import '../../widgets/top_toolbar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
@@ -465,7 +466,7 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
 
   bool get _retryShown => _retryFocus.context?.mounted ?? false;
 
-  /// A list that failed puts focus on the button that asks again, unless the
+  /// A list that failed or takes long puts focus on the button that asks again, unless the
   /// viewer has gone on to the letters, the page buttons or the top bar.
   void _focusRetryAfterFailure() {
     if (!_usesBkTvLayout) return;
@@ -1992,14 +1993,24 @@ class _LibraryBrowseScreenState extends State<LibraryBrowseScreen>
           ),
         Expanded(
           child: switch (_vm.state) {
-            LibraryBrowseState.loading when _vm.items.isEmpty =>
-              SkeletonLibraryGrid(
+            LibraryBrowseState.loading when _vm.items.isEmpty => SlowConnection(
+              loading: true,
+              retryFocusNode: _retryFocus,
+              onShown: _focusRetryAfterFailure,
+              onUp: _bkFirstPillFocus.requestFocus,
+              onRetry: () {
+                if (_usesBkTvLayout) _bkFirstPillFocus.requestFocus();
+                unawaited(_vm.load());
+              },
+              child: SkeletonLibraryGrid(
                 cardWidth: _cardWidth(),
                 aspectRatio: _gridBaseAspectRatio(),
-                isHorizontal: _vm.scrollDirection == LibraryScrollDirection.horizontal,
+                isHorizontal:
+                    _vm.scrollDirection == LibraryScrollDirection.horizontal,
                 minColumns: _minColumns(MediaQuery.sizeOf(context).width),
                 sidePadding: _usesPhoneLayout ? 16 : null,
               ),
+            ),
             LibraryBrowseState.error when _usesBkTvLayout => LibraryLoadFailed(
               error: _vm.error!,
               retryFocusNode: _retryFocus,
@@ -3887,7 +3898,7 @@ class _DialogRadioTileState extends State<_DialogRadioTile> with FocusStateMixin
                   height: 18,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: widget.selected
                             ? effectiveAccent
@@ -3983,7 +3994,7 @@ class _DialogCheckboxTileState extends State<_DialogCheckboxTile> with FocusStat
                   height: 18,
                   decoration: BoxDecoration(
                     borderRadius: AppRadius.circular(4),
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: widget.checked ? widget.accent : color.withValues(alpha: 0.5),
                         width: 2,

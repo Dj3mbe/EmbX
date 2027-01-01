@@ -171,7 +171,7 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
                   duration: const Duration(milliseconds: 120),
                   foregroundDecoration: BoxDecoration(
                     borderRadius: AppRadius.circular(14),
-                    border: Border.all(
+                    border: AccentRing.all(
                       color: _highlighted
                           ? (widget.embx
                                 ? AppColorScheme.accent

@@ -552,7 +552,7 @@ class _MobileCell extends StatelessWidget {
               ? AppColorScheme.accent.withValues(alpha: 0.22)
               : Colors.transparent,
           border: today
-              ? Border.all(color: AppColorScheme.accent, width: 1.5)
+              ? AccentRing.all(color: AppColorScheme.accent, width: 1.5)
               : null,
           borderRadius: AppRadius.circular(10),
         ),
@@ -658,7 +658,7 @@ class _WideCell extends StatelessWidget {
           // Drawn over the cell, so today keeps the room the other days have.
           foregroundDecoration: today
               ? BoxDecoration(
-                  border: Border.all(color: AppColorScheme.accent, width: 1.5),
+                  border: AccentRing.all(color: AppColorScheme.accent, width: 1.5),
                   borderRadius: AppRadius.circular(10),
                 )
               : null,

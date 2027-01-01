@@ -70,7 +70,7 @@ BoxDecoration _homeSectionTileDecoration(
         ? AppColorScheme.onSurface
         : colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
     borderRadius: AppRadius.circular(_kHomeSectionTileRadius),
-    border: Border.fromBorderSide(
+    border: AccentRing.of(
       (focused ? borderTokens.focusBorder : borderTokens.cardBorder).copyWith(
         color: focused
             ? AppColorScheme.accent.withValues(alpha: 0.72)

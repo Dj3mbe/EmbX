@@ -1192,7 +1192,7 @@ class _EmbxSetupScreenState extends State<EmbxSetupScreen> {
         foregroundDecoration: i == 0
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: accent, width: 3),
+                border: AccentRing.all(color: accent, width: 3),
               )
             : null,
         clipBehavior: Clip.antiAlias,
@@ -1276,7 +1276,7 @@ class _SetupTileState extends State<_SetupTile> {
               ? const Color(0x1FFFFFFF)
               : EmbxSettingsMetrics.restingFill,
           borderRadius: BorderRadius.circular(widget.radius),
-          border: Border.all(
+          border: AccentRing.all(
             color: _focused
                 ? widget.accent ?? AppColorScheme.accent
                 : EmbxSettingsMetrics.hairline,

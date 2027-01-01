@@ -251,7 +251,7 @@ class _GenreGridCardState extends State<GenreGridCard> with FocusStateMixin {
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: borders.cardRadius + AppRadius.circular(1.0),
-                          border: Border.fromBorderSide(
+                          border: AccentRing.of(
                             borders.focusBorder.copyWith(
                               color: borderColor,
                               width: 2.4,

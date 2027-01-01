@@ -140,7 +140,7 @@ class _SearchKeyGridState extends State<SearchKeyGrid> {
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: current ? 0.16 : 0.08),
             borderRadius: BorderRadius.circular(tvPx(12)),
-            border: Border.all(
+            border: AccentRing.all(
               color: current ? AppColorScheme.accent : Colors.transparent,
               width: tvPx(4),
             ),

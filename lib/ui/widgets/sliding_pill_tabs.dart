@@ -442,7 +442,7 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         // The ring sits outside the pill, as BK draws it.
-                        boxShadow: focused
+                        boxShadow: focused && !AppColorScheme.accentIsRainbow
                             ? [BoxShadow(color: ring, spreadRadius: 2)]
                             : null,
                         color: focused
@@ -461,6 +461,17 @@ class _SlidingPillTabsState extends State<SlidingPillTabs> {
                           width: selected && !focused ? 1 : 0.75,
                         ),
                       ),
+                      foregroundDecoration:
+                          focused && AppColorScheme.accentIsRainbow
+                          ? BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: AccentRing.all(
+                                color: ring,
+                                width: 2,
+                                strokeAlign: BorderSide.strokeAlignOutside,
+                              ),
+                            )
+                          : null,
                       child: Text(
                         widget.labels[i],
                         maxLines: 1,

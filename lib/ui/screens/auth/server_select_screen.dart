@@ -885,7 +885,7 @@ class _FocusableTileState extends State<_FocusableTile> {
             duration: const Duration(milliseconds: 120),
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(
+              border: AccentRing.all(
                 color: _focused ? _kAccent : Colors.transparent,
                 width: 2,
               ),

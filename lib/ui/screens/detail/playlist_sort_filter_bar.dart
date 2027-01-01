@@ -871,7 +871,7 @@ class _DialogRadioRowState extends State<_DialogRadioRow> with FocusStateMixin {
                   height: 18,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: widget.selected
                             ? effectiveAccent
@@ -975,7 +975,7 @@ class _DialogCheckboxRowState extends State<_DialogCheckboxRow>
                   height: 18,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: widget.checked
                             ? effectiveAccent

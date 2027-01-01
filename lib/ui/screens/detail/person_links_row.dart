@@ -244,7 +244,7 @@ class _PersonLinkButtonState extends State<_PersonLinkButton> {
                 color: highlighted
                     ? AppColorScheme.buttonFocused
                     : Colors.white.withValues(alpha: 0.06),
-                border: Border.all(
+                border: AccentRing.all(
                   color: highlighted
                       ? focusColor
                       : AppColorScheme.onSurface.withValues(alpha: 0.35),

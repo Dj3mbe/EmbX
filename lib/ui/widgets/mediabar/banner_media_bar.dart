@@ -239,7 +239,7 @@ class BannerFrame extends StatelessWidget {
     duration: const Duration(milliseconds: 180),
     decoration: BoxDecoration(
       borderRadius: AppRadius.circular(16),
-      border: Border.all(
+      border: AccentRing.all(
         color: focused ? AppColorScheme.accent : Colors.transparent,
         width: 2.5,
       ),

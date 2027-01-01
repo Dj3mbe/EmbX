@@ -7836,7 +7836,7 @@ class _PreviewCardShell extends StatelessWidget {
                   height: width / aspectRatio,
                   decoration: BoxDecoration(
                     borderRadius: AppRadius.circular(8),
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: focusColor,
                         width: 2,

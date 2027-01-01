@@ -178,7 +178,7 @@ class _EmbxRailRowState extends State<_EmbxRailRow> {
                 ? EmbxSettingsMetrics.railSelected
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(_EmbxSettingsRail._rowRadius),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit
                   ? AppColorScheme.accent
                   : widget.selected

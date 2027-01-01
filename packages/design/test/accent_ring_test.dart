@@ -1,0 +1,50 @@
+import 'package:embx_design/embx_design.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const accent = Color(0xFF5CC8FF);
+
+  setUp(() => AppColorScheme.accentOverride = accent);
+  tearDown(() {
+    AppColorScheme.accentOverride = null;
+    AppColorScheme.accentIsRainbow = false;
+  });
+
+  test('only the accent is a rainbow, and only while it is picked', () {
+    expect(AccentRing.all(color: accent), isNot(isA<AccentRing>()));
+    AppColorScheme.accentIsRainbow = true;
+    expect(AccentRing.all(color: accent), isA<AccentRing>());
+    expect(
+      AccentRing.all(color: const Color(0x00000000)),
+      isNot(isA<AccentRing>()),
+    );
+  });
+
+  testWidgets('it draws on rounded, square and round boxes', (tester) async {
+    AppColorScheme.accentIsRainbow = true;
+    final ring = AccentRing.all(color: accent, width: 3);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            for (final decoration in [
+              BoxDecoration(border: ring),
+              BoxDecoration(
+                border: ring,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              BoxDecoration(border: ring, shape: BoxShape.circle),
+            ])
+              SizedBox.square(
+                dimension: 40,
+                child: DecoratedBox(decoration: decoration),
+              ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

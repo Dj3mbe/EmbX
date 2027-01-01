@@ -517,7 +517,7 @@ class _BreadcrumbChipState extends State<_BreadcrumbChip> {
                     ? AppColorScheme.accent.withAlpha(35)
                     : AppColorScheme.onSurface.withAlpha(15)),
             borderRadius: AppRadius.circular(8),
-            border: Border.all(
+            border: AccentRing.all(
               color: _isFocused
                   ? focusColor
                   : (widget.isLast

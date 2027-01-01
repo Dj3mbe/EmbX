@@ -179,7 +179,7 @@ class _TreeButtonState extends State<_TreeButton> {
             color: fill,
             borderRadius: AppRadius.circular(radius),
             border: widget.focused
-                ? Border.fromBorderSide(
+                ? AccentRing.of(
                     ThemeRegistry.active.borders.focusBorder,
                   )
                 : null,

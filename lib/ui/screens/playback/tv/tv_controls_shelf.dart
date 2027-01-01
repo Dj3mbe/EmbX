@@ -452,7 +452,7 @@ class TvPictureCard extends StatelessWidget {
       DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: color, width: width),
+          border: AccentRing.all(color: color, width: width),
         ),
       );
 }
@@ -470,7 +470,7 @@ BoxDecoration _cardFill({required bool focused, bool current = false}) =>
 BoxDecoration _cardEdge({required bool focused, bool current = false}) =>
     BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(
+      border: AccentRing.all(
         color: focused
             ? AppColorScheme.accent
             : Colors.white.withValues(alpha: current ? 0.4 : 0.14),
@@ -670,7 +670,7 @@ class TvInfoCard extends StatelessWidget {
           foregroundDecoration: focused
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+                  border: AccentRing.all(
                     color: AppColorScheme.accent,
                     width: TvPlayerChrome.focusBorder,
                   ),

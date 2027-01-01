@@ -85,7 +85,7 @@ class _GridButtonCardState extends State<GridButtonCard> with FocusStateMixin {
             color: color,
             borderRadius: borders.cardRadius,
             border: effectiveFocused
-                ? Border.fromBorderSide(
+                ? AccentRing.of(
                     borders.focusBorder.copyWith(color: focusedBorderColor),
                   )
                 : Border.fromBorderSide(borders.cardBorder),

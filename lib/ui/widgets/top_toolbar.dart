@@ -1448,7 +1448,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: (avatarFocusVisible && !PlatformDetection.isTV)
-                  ? Border.all(color: AppColorScheme.accent, width: 2.5)
+                  ? AccentRing.all(color: AppColorScheme.accent, width: 2.5)
                   : null,
             ),
             child: ClipOval(
@@ -1864,7 +1864,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           color: _toolbarSurfaceColor(),
           borderRadius: AppRadius.circular(_kPillRadius),
           border: edgeGlow
-              ? Border.fromBorderSide(
+              ? AccentRing.of(
                   ThemeRegistry.active.borders.chipBorder.copyWith(
                     color: AppColorScheme.accent,
                     width: 1.0,
@@ -2266,7 +2266,7 @@ class _LibraryPanel extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xF2121216),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColorScheme.accent, width: 1.5),
+          border: AccentRing.all(color: AppColorScheme.accent, width: 1.5),
         ),
         child: IntrinsicWidth(
           child: Column(
@@ -2616,7 +2616,7 @@ class _ToolbarLibraryLabelButtonState
                     gradient: widget.isOpen && !showFocus
                         ? AppColorScheme.selectedShine
                         : null,
-                    border: Border.all(
+                    border: AccentRing.all(
                       color: showFocus
                           ? AppColorScheme.accent
                           : Colors.transparent,
@@ -2649,7 +2649,7 @@ class _ToolbarLibraryLabelButtonState
                     color: bgColor,
                     borderRadius: AppRadius.circular(22),
                     border: isLeanback
-                        ? Border.all(color: AppColorScheme.accent, width: 1.5)
+                        ? AccentRing.all(color: AppColorScheme.accent, width: 1.5)
                         : null,
                   )
                 : null,
@@ -3175,7 +3175,7 @@ class _TablinePillState extends State<_TablinePill> {
         // Drawn over the pill, so the thicker focus ring doesn't widen it.
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(
+          border: AccentRing.all(
             color: lit
                 ? AppColorScheme.accent
                 : Colors.white.withValues(alpha: 0.28),

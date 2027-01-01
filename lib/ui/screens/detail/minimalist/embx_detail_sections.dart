@@ -609,7 +609,7 @@ class _ExploreAllCardState extends State<_ExploreAllCard> {
           decoration: BoxDecoration(
             color: onSurface.withValues(alpha: ringed ? 0.16 : 0.08),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
+            border: AccentRing.all(
               color: ringed ? widget.focusColor : Colors.transparent,
               width: 3,
             ),
@@ -749,7 +749,7 @@ class _TrailerCardState extends State<_TrailerCard> {
                 height: _TrailersRow._cardHeight,
                 foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
+                  border: AccentRing.all(
                     color: ringed ? widget.focusColor : Colors.transparent,
                     width: 3,
                   ),
@@ -948,7 +948,7 @@ class _DetailsTable extends StatelessWidget {
       // Drawn over the table, so focus doesn't move its text.
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
+        border: AccentRing.all(
           color: focused ? focusColor : Colors.transparent,
           width: 3,
         ),

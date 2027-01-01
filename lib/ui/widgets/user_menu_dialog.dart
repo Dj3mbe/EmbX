@@ -748,7 +748,7 @@ class _CircleActionButtonState extends State<_CircleActionButton> {
                         ? widget.focusColor.withValues(alpha: 0.16)
                         : AppColorScheme.onSurface.withValues(alpha: 0.06))
                   : AppColorScheme.onSurface.withValues(alpha: 0.04),
-              border: Border.fromBorderSide(
+              border: AccentRing.of(
                 _focused
                     ? focusBorder.copyWith(color: widget.focusColor)
                     : baseBorder.copyWith(
@@ -858,7 +858,7 @@ class _ActionButtonState extends State<_ActionButton> {
                         : AppColorScheme.onSurface.withValues(alpha: 0.06))
                   : AppColorScheme.onSurface.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(999),
-              border: Border.fromBorderSide(
+              border: AccentRing.of(
                 enabled
                     ? (_focused
                           ? focusBorder.copyWith(color: widget.focusColor)

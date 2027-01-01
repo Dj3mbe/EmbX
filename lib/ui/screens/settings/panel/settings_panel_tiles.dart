@@ -224,7 +224,7 @@ class _DoubleSliderTileState extends State<_DoubleSliderTile> {
                 ? AppColorScheme.onSurface
                 : colorScheme.surfaceContainerLow,
             borderRadius: AppRadius.circular(12),
-            border: Border.fromBorderSide(
+            border: AccentRing.of(
               (_outerFocused
                       ? ThemeRegistry.active.borders.focusBorder
                       : ThemeRegistry.active.borders.cardBorder)

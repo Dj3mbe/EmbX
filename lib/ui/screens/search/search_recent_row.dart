@@ -494,7 +494,7 @@ class _SearchChipState extends State<SearchChip> {
             // Over the chip, so its size stays the same as focus comes and goes.
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
+              border: AccentRing.all(
                 color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),

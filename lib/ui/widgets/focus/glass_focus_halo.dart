@@ -67,7 +67,7 @@ class GlassFocusHalo extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.10)
             : AppColorScheme.accent.withValues(alpha: 0.18));
 
-    final border = Border.all(
+    final border = AccentRing.all(
       color: focused ? ring : Colors.transparent,
       width: _borderWidth,
     );

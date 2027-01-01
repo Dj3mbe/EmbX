@@ -800,7 +800,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
       decoration: BoxDecoration(
         color: _fg(0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: focused ? accent : _fg(0.10)),
+        border: AccentRing.all(color: focused ? accent : _fg(0.10)),
         boxShadow: focused
             ? [
                 BoxShadow(
@@ -1123,7 +1123,7 @@ class _ChoiceCardState extends State<_ChoiceCard> {
               ? accent.withValues(alpha: 0.12)
               : _fg(lit ? 0.06 : 0.035),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _focused ? accent : _fg(lit ? 0.14 : 0.07)),
+          border: AccentRing.all(color: _focused ? accent : _fg(lit ? 0.14 : 0.07)),
           boxShadow: _focused
               ? [
                   BoxShadow(

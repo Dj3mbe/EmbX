@@ -30,6 +30,9 @@ enum AccentPreset {
   lime('Lime', 0xFFA6F23C),
   graphite('Graphite', 0xFF6B6F76),
 
+  /// Outlines and spinners in every color; the rest of the accent in this one.
+  rainbow('Rainbow', 0xFF5CC8FF),
+
   // No longer offered. Kept so that a saved one still draws.
   mustard('Mustard', 0xFFBB9B00, retired: true),
   oldGold('Old Gold', 0xFFC9A227, retired: true),
@@ -76,6 +79,7 @@ enum AccentPreset {
 /// for the outlines, a deeper one for the fills. A null [selected] makes
 /// Selected follow the accent.
 enum ThemeLook {
+  rainbow('Rainbow', AccentPreset.rainbow, AccentPreset.graphite),
   aurora('Aurora', AccentPreset.freshMint, AccentPreset.purple),
   neon('Neon', AccentPreset.cyan, AccentPreset.hotPink),
   volt('Volt', AccentPreset.lime, AccentPreset.purple),

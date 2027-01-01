@@ -212,7 +212,7 @@ BoxDecoration settingsTileDecoration(
         ? AppColorScheme.buttonFocused
         : colorScheme.surfaceContainerLow.withValues(alpha: 0.82),
     borderRadius: AppRadius.circular(_kSettingsTileRadius),
-    border: Border.fromBorderSide(
+    border: AccentRing.of(
       (focused ? borderTokens.focusBorder : borderTokens.cardBorder).copyWith(
         color: focused
             ? AppColorScheme.accent.withValues(alpha: 0.72)

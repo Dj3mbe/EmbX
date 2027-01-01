@@ -311,7 +311,7 @@ class _TvTransportButtonState extends State<TvTransportButton> {
             ),
             foregroundDecoration: BoxDecoration(
               borderRadius: shape,
-              border: Border.all(
+              border: AccentRing.all(
                 color: focused ? AppColorScheme.accent : TvPlayerChrome.buttonRing,
                 width: ringWidth,
               ),

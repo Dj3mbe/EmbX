@@ -674,7 +674,7 @@ class TvControlsButtonView extends StatelessWidget {
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: shape,
-            border: Border.all(
+            border: AccentRing.all(
               color: focused
                   ? AppColorScheme.accent
                   : prominent

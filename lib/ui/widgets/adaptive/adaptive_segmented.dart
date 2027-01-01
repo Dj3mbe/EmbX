@@ -81,7 +81,7 @@ class _CustomSegmentItemState<T extends Object> extends State<_CustomSegmentItem
           color: _isFocused
               ? accent.withValues(alpha: 0.12)
               : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-          border: Border.all(
+          border: AccentRing.all(
             color: _isFocused ? accent : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
             width: _isFocused ? 2.0 : 1.0,
           ),

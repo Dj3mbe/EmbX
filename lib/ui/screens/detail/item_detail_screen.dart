@@ -128,6 +128,7 @@ import '../../widgets/focus/focusable_button.dart';
 import '../../widgets/focus/menu_action_row.dart';
 import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/overlay_sheet.dart';
+import '../../widgets/slow_connection.dart';
 import '../../../playback/external_player_policy.dart';
 import '../../../playback/buffering_quality_watcher.dart' show isUltraHd;
 import '../../../playback/dolby_vision_notice.dart';
@@ -895,7 +896,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context) => SlowConnection(
+    loading:
+        _viewModel.state == ItemDetailState.loading || _viewModel.isCardCopy,
+    onRetry: _viewModel.load,
+    child: _buildState(context),
+  );
+
+  Widget _buildState(BuildContext context) {
     return switch (_viewModel.state) {
       ItemDetailState.loading when _screen == DetailScreen.embxPerson =>
         const PageSpinner(),

@@ -305,7 +305,7 @@ class _DropdownRowState extends State<_DropdownRow> {
                   ? EmbxSettingsMetrics.focusedFill
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
+              border: AccentRing.all(
                 color: lit ? AppColorScheme.accent : Colors.transparent,
                 width: 2,
               ),

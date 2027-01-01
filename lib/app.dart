@@ -195,12 +195,15 @@ class _EmbxAppState extends State<EmbxApp> {
       _ => selectedChoice.color!,
     };
     final glass = _prefs.get(UserPreferences.selectedGlass);
+    final rainbow = accentChoice == AccentPreset.rainbow;
     if (AppColorScheme.accentOverride == accent &&
+        AppColorScheme.accentIsRainbow == rainbow &&
         AppColorScheme.selectedBase == selected &&
         AppColorScheme.selectedGlass == glass) {
       return;
     }
     AppColorScheme.accentOverride = accent;
+    AppColorScheme.accentIsRainbow = rainbow;
     AppColorScheme.selectedBase = selected;
     AppColorScheme.selectedGlass = glass;
     if (PlatformDetection.useMobileUi &&

@@ -96,7 +96,7 @@ class EpisodeGapCard extends StatelessWidget {
     final stillHeight = width * 9 / 16;
     final focusBorder = BoxDecoration(
       borderRadius: AppRadius.circular(_radius),
-      border: Border.all(
+      border: AccentRing.all(
         color: isFocused ? AppColorScheme.accent : Colors.transparent,
         width: 3,
       ),

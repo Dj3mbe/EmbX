@@ -390,7 +390,7 @@ class _ExpandableBiographyState extends State<ExpandableBiography> {
                 decoration: canToggle
                     ? BoxDecoration(
                         borderRadius: AppRadius.circular(12),
-                        border: Border.all(
+                        border: AccentRing.all(
                           color: _focused
                               ? focusColor
                               : Colors.white.withValues(alpha: 0.08),

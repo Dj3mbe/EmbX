@@ -322,7 +322,7 @@ class MosaicNav extends StatelessWidget {
         foregroundDecoration: current && !focused
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(radius),
-                border: Border.all(color: AppColorScheme.accent, width: 2.5),
+                border: AccentRing.all(color: AppColorScheme.accent, width: 2.5),
               )
             : null,
         child: ClipRRect(
@@ -541,7 +541,7 @@ class MosaicNav extends StatelessWidget {
                   : Colors.white.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(12 * s),
               border: e.current && !focused
-                  ? Border.all(color: AppColorScheme.accent, width: 2)
+                  ? AccentRing.all(color: AppColorScheme.accent, width: 2)
                   : null,
             ),
             child: Column(

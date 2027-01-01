@@ -59,8 +59,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
     final Enum? inUse = switch (part) {
       _PanelPart.rainbow || _PanelPart.glass => null,
       _PanelPart.looks =>
-        ThemeLook.values.where((look) => _inUse(prefs, look)).firstOrNull ??
-            ThemeLook.values.first,
+        _looks.where((look) => _inUse(prefs, look)).firstOrNull ??
+            _looks.first,
       _PanelPart.accent => prefs.get(UserPreferences.accentPreset),
       _PanelPart.selected => prefs.get(UserPreferences.selectedPreset),
     };
@@ -71,6 +71,11 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
 
   /// The player's bar is only drawn this way with a remote or a mouse.
   static bool get _hasRainbow => !PlatformDetection.useMobileUi;
+
+  static List<ThemeLook> get _looks => [
+    for (final look in ThemeLook.values)
+      if (_hasRainbow || look != ThemeLook.rainbow) look,
+  ];
 
   bool _switchArrow(_PanelPart part, LogicalKeyboardKey key) {
     if (key.isDownKey) {
@@ -97,8 +102,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
       );
       return true;
     }
-    return key.isLeftKey && look == ThemeLook.values.first ||
-        key.isRightKey && look == ThemeLook.values.last;
+    return key.isLeftKey && look == _looks.first ||
+        key.isRightKey && look == _looks.last;
   }
 
   bool _listArrow(
@@ -124,7 +129,10 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
   /// The colors on offer, and [current] while it is one no longer offered.
   static List<AccentPreset> _presets(AccentPreset current) => [
     for (final preset in AccentPreset.values)
-      if (preset.color != null && (!preset.retired || preset == current)) preset,
+      if (preset.color != null &&
+          (!preset.retired || preset == current) &&
+          (_hasRainbow || preset != AccentPreset.rainbow))
+        preset,
   ];
 
   Widget _list(
@@ -237,7 +245,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                         child: Row(
                           spacing: 7,
                           children: [
-                            for (final look in ThemeLook.values)
+                            for (final look in _looks)
                               _LookTile(
                                 look: look,
                                 current: _inUse(prefs, look),
@@ -260,7 +268,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                               title: 'Accent',
                               rows: [
                                 for (final preset in _presets(accentChoice))
-                                  _ColorRow(preset.label, preset.color, preset),
+                                  _ColorRow.preset(preset),
                                 _ColorRow.custom(
                                   active: accentChoice == AccentPreset.custom,
                                   color: Color(
@@ -291,7 +299,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                                   AccentPreset.match,
                                 ),
                                 for (final preset in _presets(selectedChoice))
-                                  _ColorRow(preset.label, preset.color, preset),
+                                  if (preset != AccentPreset.rainbow)
+                                    _ColorRow.preset(preset),
                                 _ColorRow.custom(
                                   active: selectedChoice == AccentPreset.custom,
                                   color: Color(
@@ -399,7 +408,7 @@ class _PanelTileState extends State<_PanelTile> {
                 ? EmbxSettingsMetrics.focusedFill
                 : Colors.white.withValues(alpha: widget.current ? 0.12 : 0.05),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2,
             ),
@@ -413,11 +422,16 @@ class _PanelTileState extends State<_PanelTile> {
   }
 }
 
-Widget _colorDot(Color color, {double size = 22}) => Container(
+Color? _dotColor(AccentPreset preset) =>
+    preset == AccentPreset.rainbow ? null : preset.color;
+
+/// A dot in [color], or in every color without one.
+Widget _colorDot(Color? color, {double size = 22}) => Container(
   width: size,
   height: size,
   decoration: BoxDecoration(
     color: color,
+    gradient: color == null ? rainbowSweep : null,
     shape: BoxShape.circle,
     border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
   ),
@@ -459,9 +473,9 @@ class _LookTile extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _colorDot((look.selected ?? look.accent).color!, size: 14),
+                    _colorDot(_dotColor(look.selected ?? look.accent), size: 14),
                     const SizedBox(width: 5),
-                    _colorDot(look.accent.color!, size: 14),
+                    _colorDot(_dotColor(look.accent), size: 14),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -518,10 +532,13 @@ class _SwitchTile extends StatelessWidget {
   }
 }
 
-/// One row of a colour list. A null [color] on the custom row draws the
-/// rainbow until a custom colour is in use.
+/// One row of a colour list. A null [color] draws the rainbow, as the custom
+/// row does until a custom colour is in use.
 class _ColorRow {
   const _ColorRow(this.label, this.color, this.preset, {this.note});
+
+  _ColorRow.preset(AccentPreset preset)
+    : this(preset.label, _dotColor(preset), preset);
 
   _ColorRow.custom({required bool active, required Color color})
     : label = 'Custom…',
@@ -555,18 +572,6 @@ class _ColorList extends StatelessWidget {
   final ValueChanged<AccentPreset> onFocused;
   final bool Function(int index, LogicalKeyboardKey key) onArrow;
   final bool autofocus;
-
-  static const _rainbow = SweepGradient(
-    colors: [
-      Color(0xFFFF4D4D),
-      Color(0xFFFFB84D),
-      Color(0xFFFFEB4D),
-      Color(0xFF4DDB7A),
-      Color(0xFF4DB8FF),
-      Color(0xFF9B6BFF),
-      Color(0xFFFF4D4D),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -616,20 +621,7 @@ class _ColorList extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              if (row.color case final color?)
-                _colorDot(color)
-              else
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: _rainbow,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ),
+              _colorDot(row.color),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -704,7 +696,7 @@ class _PreviewTab extends StatelessWidget {
             ? AppColorScheme.selectedShine
             : null,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
+        border: AccentRing.all(
           color: border,
           width: state == _PreviewTabState.focused ? 2 : 1,
         ),
@@ -793,7 +785,7 @@ class _ThemePreview extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: AppColorScheme.accent, width: 2),
+                  border: AccentRing.all(color: AppColorScheme.accent, width: 2),
                 ),
               ),
               const SizedBox(width: 12),

@@ -257,7 +257,7 @@ class _CastPersonCardState extends State<_CastPersonCard> with FocusStateMixin {
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       ThemeRegistry.active.borders.focusBorder.copyWith(
                         color: showFocusBorder
                             ? focusColor
@@ -722,7 +722,7 @@ class _ChapterListCardState extends State<_ChapterListCard>
                     decoration: BoxDecoration(
                       borderRadius: AppRadius.circular(10),
                       border: showFocusBorder
-                          ? Border.fromBorderSide(
+                          ? AccentRing.of(
                               ThemeRegistry.active.borders.focusBorder.copyWith(
                                 color: focusColor,
                                 width: 2,

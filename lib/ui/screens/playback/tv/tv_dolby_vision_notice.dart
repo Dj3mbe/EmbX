@@ -211,7 +211,7 @@ class _RememberSwitchState extends State<_RememberSwitch> {
                 ? EmbxSettingsMetrics.focusedFill
                 : EmbxSettingsMetrics.restingFill,
             borderRadius: BorderRadius.circular(EmbxSettingsMetrics.rowHeight),
-            border: Border.all(
+            border: AccentRing.all(
               color: _focused
                   ? AppColorScheme.accent
                   : EmbxSettingsMetrics.hairline,

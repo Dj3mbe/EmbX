@@ -642,7 +642,7 @@ class _TvMenuRowState extends State<TvMenuRow> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
               border: focused
-                  ? Border.all(
+                  ? AccentRing.all(
                       color: AppColorScheme.accent,
                       width: TvPlayerChrome.focusBorder,
                     )

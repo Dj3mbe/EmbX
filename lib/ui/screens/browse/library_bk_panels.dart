@@ -371,7 +371,7 @@ class _LibraryBkPillState extends State<LibraryBkPill> {
             // pill's, moving the grid as focus comes and goes.
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
+              border: AccentRing.all(
                 color: lit
                     ? AppColorScheme.accent
                     : Colors.white.withValues(alpha: 0.06),
@@ -1295,7 +1295,7 @@ class _PanelRowState extends State<_PanelRow> {
           decoration: BoxDecoration(
             color: lit ? fill : Colors.transparent,
             borderRadius: BorderRadius.circular(9.6),
-            border: Border.all(
+            border: AccentRing.all(
               color: lit ? AppColorScheme.accent : Colors.transparent,
               width: 2.4,
             ),

@@ -23,7 +23,7 @@ class FocusTheme {
       color: backgroundColor,
       borderRadius: AppRadius.circular(effectiveRadius),
       border: isFocused && color != null
-          ? Border.fromBorderSide(
+          ? AccentRing.of(
               borders.focusBorder.copyWith(color: color),
             )
           : null,
@@ -45,7 +45,7 @@ class FocusTheme {
       borderRadius: AppRadius.circular(radius),
       // The border is always there so the content doesn't shift by a pixel
       // when focus arrives.
-      border: Border.fromBorderSide(
+      border: AccentRing.of(
         active
             ? borders.focusBorder.copyWith(width: 1)
             : const BorderSide(color: Colors.transparent, width: 1),

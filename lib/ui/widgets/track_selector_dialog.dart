@@ -389,7 +389,7 @@ class _TrackRowState extends State<_TrackRow> {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(TvPlayerChrome.rowCorner),
-            border: Border.all(
+            border: AccentRing.all(
               color: _isFocused ? AppColorScheme.accent : Colors.transparent,
               width: TvPlayerChrome.focusBorder,
             ),

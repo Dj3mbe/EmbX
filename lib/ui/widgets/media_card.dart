@@ -1079,7 +1079,7 @@ class _CardImage extends StatelessWidget {
                         ? AppRadius.circular(radius + _focusRingInset)
                         : borders.cardRadius +
                               AppRadius.circular(_focusRingInset),
-                    border: Border.fromBorderSide(
+                    border: AccentRing.of(
                       borders.focusBorder.copyWith(
                         color: borderColor,
                         // Cards never draw thinner than the 3 px ring they

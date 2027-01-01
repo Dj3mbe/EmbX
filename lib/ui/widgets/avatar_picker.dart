@@ -696,7 +696,7 @@ class _AvatarTile extends StatelessWidget {
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
+                  border: AccentRing.all(
                     color: selected ? accent : Colors.transparent,
                     width: 3,
                   ),

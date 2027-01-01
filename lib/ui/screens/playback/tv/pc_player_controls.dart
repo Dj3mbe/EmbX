@@ -175,7 +175,7 @@ class PcPlayerBack extends StatelessWidget {
                     color: lit
                         ? TvPlayerChrome.paper
                         : TvPlayerChrome.buttonRest,
-                    border: Border.all(
+                    border: AccentRing.all(
                       color: lit
                           ? AppColorScheme.accent
                           : TvPlayerChrome.buttonRing,

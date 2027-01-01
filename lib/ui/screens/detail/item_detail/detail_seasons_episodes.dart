@@ -520,14 +520,14 @@ class _EpisodeListCardState extends State<_EpisodeListCard>
                         decoration: BoxDecoration(
                           borderRadius: AppRadius.circular(8),
                           border: showFocusBorder
-                              ? Border.fromBorderSide(
+                              ? AccentRing.of(
                                   ThemeRegistry.active.borders.focusBorder
                                       .copyWith(
                                         color: focusColor,
                                         width: 1.5,
                                       ),
                                 )
-                              : Border.fromBorderSide(
+                              : AccentRing.of(
                                   ThemeRegistry.active.borders.focusBorder
                                       .copyWith(
                                         color: AppColorScheme.edgeGlow
@@ -761,7 +761,7 @@ class DetailNextUpCardState extends State<DetailNextUpCard>
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: AppRadius.circular(8),
-                          border: Border.fromBorderSide(
+                          border: AccentRing.of(
                             ThemeRegistry.active.borders.focusBorder.copyWith(
                               color: focusColor,
                               width: 1.5,
@@ -1121,14 +1121,14 @@ class DetailEpisodeCardState extends State<DetailEpisodeCard>
                         decoration: BoxDecoration(
                           borderRadius: AppRadius.circular(8),
                           border: showFocusBorder
-                              ? Border.fromBorderSide(
+                              ? AccentRing.of(
                                   ThemeRegistry.active.borders.focusBorder
                                       .copyWith(
                                         color: focusColor,
                                         width: 1.5,
                                       ),
                                 )
-                              : Border.fromBorderSide(
+                              : AccentRing.of(
                                   ThemeRegistry.active.borders.focusBorder
                                       .copyWith(
                                         color: AppColorScheme.edgeGlow

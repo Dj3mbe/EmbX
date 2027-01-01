@@ -307,7 +307,7 @@ class _Carousel extends StatelessWidget {
                   height: size + 2 * (_ringGap + _ringWidth),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(
+                    border: AccentRing.all(
                       width: _ringWidth,
                       color: lit
                           ? AppColorScheme.accent
@@ -409,7 +409,7 @@ class _Strip extends StatelessWidget {
                     height: size + 2 * _ringRoom,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
+                      border: AccentRing.all(
                         width: 2,
                         color: AppColorScheme.accent,
                       ),

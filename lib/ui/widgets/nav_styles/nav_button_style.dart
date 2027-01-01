@@ -109,11 +109,14 @@ class TablineTabLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rainbow = AppColorScheme.accentIsRainbow;
     final Color fill;
     final Color border;
     if (selected) {
       fill = AppColorScheme.selectedFill;
-      border = focused ? AppColorScheme.accent : AppColorScheme.selectedStroke;
+      border = focused || rainbow
+          ? AppColorScheme.accent
+          : AppColorScheme.selectedStroke;
     } else if (focused) {
       fill = Colors.white.withValues(alpha: 0.08);
       border = AppColorScheme.accent;
@@ -140,7 +143,11 @@ class TablineTabLabel extends StatelessWidget {
         // tab's, moving the whole bar as focus comes and goes.
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(kTablinePillHeight / 2),
-          border: Border.all(color: border, width: focused ? 2.5 : 1.5),
+          // The open tab has the rainbow too, so focus shows as a thicker one.
+          border: AccentRing.all(
+            color: border,
+            width: !focused ? 1.5 : rainbow ? 4 : 2.5,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

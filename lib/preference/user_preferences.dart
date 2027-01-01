@@ -1440,6 +1440,7 @@ class UserPreferences extends ChangeNotifier {
     await set(themeLook, look);
     await set(accentPreset, look.accent);
     await set(selectedPreset, look.selected ?? AccentPreset.match);
+    if (look == ThemeLook.rainbow) await set(rainbowProgressBar, true);
   }
 
   /// Switches the passthrough mode. Entering manual seeds any toggle that was

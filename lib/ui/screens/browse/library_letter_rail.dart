@@ -181,7 +181,7 @@ class _LibraryLetterRailState extends State<LibraryLetterRail> {
         gradient: selected && !focused ? AppColorScheme.selectedShine : null,
         borderRadius: BorderRadius.circular(entry.isEmpty ? 999 : tvPx(16)),
         border: focused
-            ? Border.all(color: AppColorScheme.accent, width: 2.4)
+            ? AccentRing.all(color: AppColorScheme.accent, width: 2.4)
             : null,
       ),
       child: FittedBox(

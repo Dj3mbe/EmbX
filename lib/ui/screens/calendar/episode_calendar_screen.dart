@@ -844,7 +844,7 @@ class _ArrowFace extends StatelessWidget {
         shape: BoxShape.circle,
         color: focused ? fill : ink.withValues(alpha: 0.08),
         border: focused
-            ? Border.all(color: userFocusColor(), width: _ringWidth)
+            ? AccentRing.all(color: userFocusColor(), width: _ringWidth)
             : null,
       ),
       child: Icon(
@@ -884,7 +884,7 @@ class _PillFace extends StatelessWidget {
             ? AppColorScheme.selectedFill
             : restFill ?? ink.withValues(alpha: 0.08),
         borderRadius: AppRadius.circular(100),
-        border: Border.all(
+        border: AccentRing.all(
           color: focused ? userFocusColor() : Colors.transparent,
           width: _ringWidth,
         ),
@@ -941,7 +941,7 @@ class _DayFace extends StatelessWidget {
             ? AppColorScheme.selectedFill
             : onSurface.withValues(alpha: 0.05),
         borderRadius: AppRadius.circular(tvPx(12)),
-        border: Border.all(
+        border: AccentRing.all(
           color: focused
               ? userFocusColor()
               : selected
@@ -1275,7 +1275,7 @@ class _EpisodeCard extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius + AppRadius.circular(_ringInset),
-                  border: Border.all(
+                  border: AccentRing.all(
                     color: userFocusColor(),
                     width: math.max(
                       3,

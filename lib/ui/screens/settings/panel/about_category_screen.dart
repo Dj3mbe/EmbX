@@ -165,7 +165,7 @@ class _SupportGroupState extends State<_SupportGroup> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(
+      border: AccentRing.all(
         color: lit ? AppColorScheme.accent : Colors.white,
         width: 3.6,
       ),

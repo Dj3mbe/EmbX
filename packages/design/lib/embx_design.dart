@@ -18,6 +18,7 @@ export 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
         VelocitySpringBuilder;
 
 export 'src/tokens.dart';
+export 'src/theme/accent_ring.dart';
 export 'src/theme/app_colors.dart';
 export 'src/theme/color_alpha.dart';
 export 'src/theme/app_color_scheme.dart';
