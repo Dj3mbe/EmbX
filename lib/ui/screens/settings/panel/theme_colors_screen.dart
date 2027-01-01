@@ -431,11 +431,32 @@ Widget _colorDot(Color? color, {double size = 22}) => Container(
   height: size,
   decoration: BoxDecoration(
     color: color,
-    gradient: color == null ? rainbowSweep : null,
     shape: BoxShape.circle,
     border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
   ),
+  child: color == null ? const CustomPaint(painter: _RainbowDot()) : null,
 );
+
+/// A dot in slices of plain color. The preview's spinner has the panel drawn
+/// again every frame, and a round gradient in it brought graphics drivers down.
+class _RainbowDot extends CustomPainter {
+  const _RainbowDot();
+
+  static const _slices = 24;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const slice = 2 * math.pi / _slices;
+    final paint = Paint();
+    for (var i = 0; i < _slices; i++) {
+      paint.color = rainbowAt((i + 0.5) / _slices);
+      canvas.drawArc(Offset.zero & size, i * slice, slice * 1.1, true, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RainbowDot old) => false;
+}
 
 class _LookTile extends StatelessWidget {
   const _LookTile({
