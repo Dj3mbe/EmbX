@@ -65,6 +65,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   final MultiServerRepository _multiServerRepo;
   final String _ownerUserId;
   final HomeRowCacheStore _cacheStore;
+  final Duration _dailyRefreshDelay;
   final Set<String> _inFlightPagingRowIds = {};
   final Map<String, int> _rowOffsets = {};
   final Set<String> _rowsPagedThisLoad = {};
@@ -283,12 +284,15 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     required MediaBarViewModel mediaBarViewModel,
     required MultiServerRepository multiServerRepo,
     HomeRowCacheStore? cacheStore,
+    @visibleForTesting
+    Duration dailyRefreshDelay = const Duration(seconds: 15),
   }) : _dataSource = dataSource,
        _prefs = prefs,
        _client = client,
        _mediaBarViewModel = mediaBarViewModel,
        _multiServerRepo = multiServerRepo,
        _cacheStore = cacheStore ?? HomeRowCacheStore(),
+       _dailyRefreshDelay = dailyRefreshDelay,
        _ownerUserId = client.userId ?? '';
 
   /// Whether a section whose load threw keeps what is already on screen.
@@ -3042,12 +3046,12 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
     unawaited(() async {
       try {
-        // Let the initial home load settle before this network sweep and its
-        // follow-up load() run.
-        await Future.delayed(const Duration(seconds: 15));
+        // Let the initial home load settle before this network sweep.
+        await Future.delayed(_dailyRefreshDelay);
         if (_client.userId != _ownerUserId) return;
 
         final futures = <Future<void>>[];
+        final refreshed = <HomeSectionConfig>[];
 
         final customService = GetIt.instance<CustomExternalListsService>();
         final configs = _prefs.homeSectionsConfig;
@@ -3055,7 +3059,11 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           if (config.pluginSource == HomeSectionPluginSource.custom && config.enabled) {
             futures.add(() async {
               try {
-                await customService.fetchCustomRow(config, forceRefresh: true);
+                final items = await customService.fetchCustomRow(
+                  config,
+                  forceRefresh: true,
+                );
+                if (items.isNotEmpty) refreshed.add(config);
               } catch (e) {
                 debugPrint('[DailyRefresh] Failed to refresh custom row ${config.pluginSection}: $e');
               }
@@ -3063,15 +3071,38 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
           }
         }
 
-        if (futures.isNotEmpty) {
-          await Future.wait(futures);
-          debugPrint('[DailyRefresh] Background cache refresh complete. Reloading HomeViewModel rows...');
-          await load(preserveExisting: true);
-        }
+        await Future.wait(futures);
+        if (_client.userId != _ownerUserId) return;
+        await _reloadRows(refreshed);
       } catch (e) {
         debugPrint('[DailyRefresh] Error during background refresh: $e');
       }
     }());
+  }
+
+  /// Loads the rows of [configs] again in place and leaves every other row
+  /// alone. One still waiting to be scrolled near loads then anyway.
+  Future<void> _reloadRows(List<HomeSectionConfig> configs) async {
+    if (configs.isEmpty) return;
+    while (_isLoading) {
+      await _loadDone;
+    }
+    final loadSection = _loadDeferredSection;
+    if (loadSection == null) return;
+    final shown = <HomeSectionConfig>[];
+    var missing = false;
+    for (final cfg in configs) {
+      if (_deferredSections.containsKey(cfg.stableId)) continue;
+      if (_rows.any((row) => _rowBelongsToConfig(row, cfg))) {
+        shown.add(cfg);
+      } else {
+        missing = true;
+      }
+    }
+    await mapBounded<HomeSectionConfig, void>(shown, 3, loadSection);
+    _saveRowCache();
+    // A list that was empty until now has no row to replace.
+    if (missing) await load(preserveExisting: true, newSectionsOnly: true);
   }
 }
 
