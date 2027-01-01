@@ -5,6 +5,7 @@ from ctypes import wintypes
 import numpy
 from PIL import Image, ImageChops, ImageGrab, ImageOps, ImageStat
 from steps import STEPS
+import pages
 
 user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
@@ -199,6 +200,48 @@ def do(step):
         case ('starts', times): starts(times)
         case ('sound', *what): sound(*what)
         case ('hdr', *state): pretend_hdr(*state)
+        case ('lines', name, up): lines(name, up)
+        case ('open', link): close(); start(link)
+        case ('maximize',): user32.ShowWindow(window(), 3)
+        case ('page', name, *after): page(name, *after)
+        case ('second', film, stream): close(); add_second(film, stream); start()
+
+
+last_page = None
+
+
+def page(name, after=False):
+    """A title's page in numbers, and what scrolling moved since the last one."""
+    global last_page
+    picture = grab(); print(f'== {name}: {picture.width}x{picture.height} {pages.measure(picture)}', flush=True)
+    if after: print(f'   went up by {pages.moved(last_page, picture)}', flush=True)
+    for row in pages.grid(picture): print('   ' + row, flush=True)
+    print('   reads ' + ' / '.join(f'{y:.2f} {text}' for text, _, y in read(picture)), flush=True); last_page = picture
+
+
+def add_second(film, stream):
+    """A second subtitle picked for a film earlier, as a phone or tablet can."""
+    for file in pathlib.Path(os.environ['APPDATA']).rglob('shared_preferences.json'):
+        saved = json.loads(file.read_text(encoding='utf-8'))
+        who = f"{saved['flutter.pref_last_server_id']}_{saved['flutter.pref_last_user_id']}"
+        saved['flutter.pref_secondary_subtitles_enabled'] = True
+        saved[f'flutter.pref_item_secondary_subtitle_selection_{who}_{film}'] = json.dumps({'index': stream, 'ordinal': stream - 1, 'identity': {'Language': 'fre', 'DisplayTitle': 'French (SRT)', 'Codec': 'srt', 'IsExternal': False, 'IsForced': False}})
+        file.write_text(json.dumps(saved), encoding='utf-8'); print(f'{file.parent.name}: French second for {film}', flush=True)
+
+
+def lines(name, up):
+    """Where each color of subtitle sits, with the controls up or away."""
+    move(.5, .45) if up else time.sleep(7)
+    seen, first = {}, None
+    for turn in range(9):
+        if up: move(.45 + turn % 2 / 50, .4)
+        picture = grab(); data = numpy.asarray(picture).astype(int); first = picture if turn == 4 else first
+        for color, rgb in (('text', (0, 255, 0)), ('styled', (255, 255, 0)), ('picture', (0, 0, 255)), ('second', (255, 0, 255))):
+            rows = numpy.where((numpy.abs(data - rgb).sum(axis=2) < 110).sum(axis=1) > 5)[0]
+            if len(rows): seen[color] = f'{rows[0] / len(data):.3f}-{(rows[-1] + 1) / len(data):.3f}'
+        time.sleep(.25)
+    foot = [f'{y:.2f} {text}' for text, _, y in read(first) if y > .35]
+    print(f'== {name}, controls {"up" if up else "away"}: ' + (' '.join(f'{color} {at}' for color, at in seen.items()) or 'no subtitle') + f' | film window {film()} | reads: ' + ' / '.join(foot), flush=True)
 
 
 def sound(*what):
@@ -455,9 +498,9 @@ def bar():
     print(f'   title bar {ImageGrab.grab((middle, top, middle + 1, top + 1)).convert("RGB").getpixel((0, 0))}', flush=True)
 
 
-def start():
+def start(*link):
     global app
-    app = subprocess.Popen([sys.argv[1]]); began = time.time()
+    app = subprocess.Popen([sys.argv[1], *link]); began = time.time()
     while not (window() and user32.IsWindowVisible(window())):
         if app.poll() is not None: sys.exit(f'EmbX closed itself while starting, code {app.returncode}')
         if time.time() - began > 60: sys.exit('no window after 60 seconds')

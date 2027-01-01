@@ -4,7 +4,7 @@ name: Windows check
 # the made-up server. Builds and publishes nothing.
 on:
   push:
-    branches: [windows]
+    branches: [windows-erl7w5]
     paths: ['tool/windows/**', '.github/workflows/windows-check.yml']
 
 permissions:
@@ -19,9 +19,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: pages
+            walk: pages
+            run: '53059857074'
+            file: windows-exe
           - name: subtitles
             walk: subtitles
-            run: '53025292302'
+            run: '53059857074'
             file: windows-exe
     name: ${{ matrix.name }}
     steps:
@@ -121,11 +125,9 @@ jobs:
             python tool/windows/player.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" art/surround.mkv downmix
             exit $LASTEXITCODE
           }
-          if ($env:WALK -eq 'subtitles') {
+          if ($env:WALK -in 'subtitles', 'remembered') {
             choco install ffmpeg -y --no-progress | Out-Null
-            python -u -X faulthandler tool/windows/subtitles.py "$env:LOCALAPPDATA\Programs\EmbX\libmpv-2.dll" subtitled 2>&1 | Out-Host
-            $code = $LASTEXITCODE; Write-Host "ended with $code"
-            exit $code
+            python tool/windows/subtitled.py art
           }
           $cert = New-SelfSignedCertificate -DnsName www.youtube.com, api.github.com, github.com, embx-helper.dddrumzzz.workers.dev -CertStoreLocation Cert:\LocalMachine\My
           Export-Certificate -Cert $cert -FilePath youtube.cer | Out-Null

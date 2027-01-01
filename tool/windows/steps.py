@@ -201,7 +201,37 @@ LOOKS = [
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Show title art'), ('wait', 1), *timeline('the player'),
     *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('press', 'Rainbow Progress Bar'), ('wait', 2), ('show', 'the rainbow on'), ('saved', 'rainbow'), ('key', 'esc'), ('wait', 2), *timeline('the player with the rainbow'),
 ]
+# Subtitles of each kind against the controls. The Beekeeper's Map fills the
+# window, Nine Lanterns has black bars.
+def pick(name, x=.68, y=.91): return *on(x, y), ('wait', 1.5), ('key', 'enter'), ('wait', 1.5), ('press', name), ('wait', 4)
+def both(name): return ('lines', name, False), ('lines', name, True)
+def kinds(film): return [step for language, kind in (('English', 'text'), ('German', 'styled'), ('Spanish', 'picture')) for step in (*pick(language), *both(f'{film}, {kind}'))]
+def appearance(*choices): return *on(.68, .91), ('wait', 1.5), ('press', 'Appearance'), ('wait', 1.5), *(step for row, choice in choices for step in (*((('move', .8, .6), ('wheel', -10), ('wait', 1)) if row == 'Position' else ()), ('press', row), ('wait', 1.5), ('press', choice), ('wait', 1.5)))
+SUBTITLES = [
+    *opens('beekeeper'), *kinds('fills the window'),
+    *pick('English'), ('type', 'f'), ('wait', 3), *both('full screen, text'), *pick('Spanish', .78, .947), *both('full screen, picture'), ('type', 'f'), ('wait', 3), *pick('English'),
+    ('client', 1000, 640), ('wait', 3), *both('1000x640'), ('client', 801, 563), ('wait', 3), *both('801x563'), *PLAIN,
+    *appearance(('Size', 'XL')), ('show', 'a bigger size'), ('lines', 'bigger, the menu still open', True), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('bigger'),
+    *appearance(('Position', 'Higher')), ('show', 'the position'), ('lines', 'Higher, the menu still open', True), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('Higher'), *pick('German'), *both('Higher, styled'), *pick('English'),
+    *appearance(('Position', 'Bottom')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *both('Bottom again'), *over(.5, .5), ('key', 'esc'), ('wait', 5), ('title',),
+    *opens('nine'), *pick('English'), ('lines', 'the next film', False), *leave(),
+    ('second', '107', 4), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), ('show', 'two'), *both('two at once'), *pick('Off'), *both('only the second'), *leave(),
+    ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *opens('nine'), *kinds('drawn in the app'), *leave(),
+]
+# A title's page of each type, from its top to its end.
+SIZES = (('1366', ('client', 1366, 705)), ('1920', ('maximize',)), ('1000', ('client', 1000, 640)), ('801', ('client', 801, 563)))
+def scrolled(name): return ('wheel', 40), ('wait', 2), ('move', .995, .995), ('wait', 1), ('page', f'{name}, top'), ('move', .5, .6), ('wheel', -1), ('wait', 2), ('page', f'{name}, one notch', True), ('wheel', -2), ('wait', 2), ('page', f'{name}, three notches', True), ('wheel', -30), ('wait', 3), ('page', f'{name}, its end')
+PAGES = [step for name, item in (('movie', '101'), ('dark movie', '103'), ('show', '201'), ('season', '201s1'), ('episode', '201s1e2')) for step in (
+    ('open', f'embx://item?id={item}'), ('wait', 14), *(part for wide, size in SIZES for part in (('restore',), size, ('wait', 3), ('move', .5, .6), *scrolled(f'{name} at {wide}'))))]
+# The subtitle picked last time, on the first film after opening the app.
+REMEMBERED = [
+    *opens('nine'), *pick('English'), *appearance(('Size', 'XL')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('lines', 'picked by hand', False), *leave(), ('second', '107', 4), ('wait', 8), *PLAIN,
+    ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *(step for n in range(1, 9) for step in (*opens('nine'), ('lines', f'remembered, start {n}', False), *leave(), ('reopen',), ('wait', 8), *PLAIN)),
+]
 STEPS = {
+    'pages': [*SIGN_IN, *PLAIN, *PAGES],
+    'remembered': [*SIGN_IN, *PLAIN, *REMEMBERED],
+    'subtitles': [*SIGN_IN, *PLAIN, *SUBTITLES],
     'starts': [*SIGN_IN, *PLAIN, ('starts', 60)],
     'looks': [*SIGN_IN, *PLAIN, *LOOKS],
     'search': [*SIGN_IN, *PLAIN, *SEARCH],

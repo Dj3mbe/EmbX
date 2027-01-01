@@ -1,8 +1,10 @@
 """Where the app's own player library puts subtitles when it's asked to move them.
 $1: the player library, $2: a folder to make the films in."""
-import ctypes, os, struct, subprocess, sys, time
+import ctypes, sys, time
 
 import numpy as np
+
+from subtitled import films
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 library = ctypes.CDLL(sys.argv[1])
@@ -61,53 +63,6 @@ def bands(picture, color=(255, 255, 255)):
         if found and y - found[-1][1] < 12: found[-1][1] = y
         else: found.append([y, y])
     return ' '.join(f'{top / len(picture):.3f}-{(bottom + 1) / len(picture):.3f}' for top, bottom in found) or 'none'
-
-
-def clock(seconds, mark): return f'{seconds // 3600:02}:{seconds // 60 % 60:02}:{seconds % 60:02}{mark}'
-
-
-def picture_subtitle(path, width, height, top):
-    w, h = width // 2, height // 12; x = (width - w) // 2; line = b''
-    for color, run in ((1, w // 3), (0, w // 3), (1, w - w // 3 * 2)): line += bytes([0, (0xC0 if color else 0x40) | run >> 8, run & 255]) + (b'\1' if color else b'')
-    body, data = struct.pack('>HH', w, h) + (line + b'\0\0') * h, b''
-    for number, start in enumerate(range(1, 118, 5)):
-        for shown, at in ((1, start), (0, start + 4)):
-            def part(kind, inside): return b'PG' + struct.pack('>IIBH', at * 90000, 0, kind, len(inside)) + inside
-            data += part(0x16, struct.pack('>HHBHBBBB', width, height, 0x10, number * 2 + 1 - shown, 0x80, 0, 0, shown) + (struct.pack('>HBBHH', 0, 0, 0, x, top) if shown else b''))
-            data += part(0x17, struct.pack('>BBHHHH', 1, 0, x, top, w, h))
-            if shown: data += part(0x14, bytes([0, 0, 1, 235, 128, 128, 255])) + part(0x15, struct.pack('>HBB', 0, 0, 0xC0) + struct.pack('>I', len(body))[1:] + body)
-            data += part(0x80, b'')
-    with open(path, 'wb') as file: file.write(data)
-
-
-STYLED = '''[Script Info]
-ScriptType: v4.00+
-PlayResX: 1280
-PlayResY: 720
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: D,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,30,1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-'''
-
-
-def films(folder):
-    os.makedirs(folder, exist_ok=True); at = lambda name: os.path.join(folder, name)
-    for name, text in (('one.srt', 'Subtitle line one\nand line two'), ('two.srt', 'Second language')):
-        with open(at(name), 'w') as file:
-            for number, start in enumerate(range(1, 118, 5), 1): file.write(f"{number}\n{clock(start, ',000')} --> {clock(start + 4, ',000')}\n{text}\n\n")
-    with open(at('styled.ass'), 'w') as file:
-        file.write(STYLED)
-        for start in range(1, 118, 5):
-            for text in ('Styled line one\\Nand line two', '{\\an8\\1c&H00FFFF&}Top line', '{\\pos(300,360)\\1c&HFFFF00&\\fs30}SIGN', '{\\pos(1000,680)\\1c&HFF00FF&\\fs30}SIGN LOW'):
-                file.write(f"Dialogue: 0,{clock(start, '.00')},{clock(start + 4, '.00')},D,,0,0,0,,{text}\n")
-    for name, height in (('tall', 1080), ('wide', 804)):
-        picture_subtitle(at(f'{name}.sup'), 1920, height, height * 17 // 20)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s=1920x{height}:r=24:d=120,eq=brightness=-0.5:contrast=0.5', '-i', at('one.srt'), '-i', at('styled.ass'), '-i', at(f'{name}.sup'), '-i', at('two.srt'), *(part for n in range(5) for part in ('-map', str(n))), '-c:v', 'libx264', '-preset', 'ultrafast', '-c:s', 'copy', at(f'{name}.mkv')], check=True)
-    return at('tall.mkv'), at('wide.mkv')
 
 
 tall, wide = films(sys.argv[2])
