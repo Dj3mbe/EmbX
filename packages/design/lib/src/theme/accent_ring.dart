@@ -33,6 +33,15 @@ Color rainbowAt(double turn) {
   )!;
 }
 
+/// The upper and the lower half of an outline, from left to right. They hold
+/// the colors of [rainbowSweep] and meet at the sides.
+final _upperHalf = LinearGradient(
+  colors: [for (var i = 0; i <= 8; i++) rainbowAt(0.5 + i / 16)],
+);
+final _lowerHalf = LinearGradient(
+  colors: [for (var i = 0; i <= 8; i++) rainbowAt(0.5 - i / 16)],
+);
+
 /// An outline that is a rainbow. [all] and [of] give one for the accent while
 /// the viewer's accent is the rainbow, and a plain [Border] otherwise.
 class AccentRing extends Border {
@@ -68,10 +77,19 @@ class AccentRing extends Border {
       ),
       BoxShape.rectangle => (borderRadius ?? BorderRadius.zero).toRRect(rect),
     };
-    canvas.drawDRRect(
-      outline.inflate(top.strokeOutset),
-      outline.deflate(top.strokeInset),
-      Paint()..shader = rainbowSweep.createShader(rect),
-    );
+    final outer = outline.inflate(top.strokeOutset);
+    final inner = outline.deflate(top.strokeInset);
+    final bounds = outer.outerRect;
+    final middle = bounds.center.dy.roundToDouble();
+    for (final (half, colors) in [
+      (Rect.fromLTRB(bounds.left, bounds.top, bounds.right, middle), _upperHalf),
+      (Rect.fromLTRB(bounds.left, middle, bounds.right, bounds.bottom), _lowerHalf),
+    ]) {
+      canvas
+        ..save()
+        ..clipRect(half, doAntiAlias: false)
+        ..drawDRRect(outer, inner, Paint()..shader = colors.createShader(bounds))
+        ..restore();
+    }
   }
 }
