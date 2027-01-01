@@ -28,6 +28,7 @@ enum AccentPreset {
   freshMint('Fresh Mint', 0xFF4DF7B4),
   emerald('Emerald', 0xFF12D15E),
   lime('Lime', 0xFFA6F23C),
+  graphite('Graphite', 0xFF6B6F76),
 
   // No longer offered. Kept so that a saved one still draws.
   mustard('Mustard', 0xFFBB9B00, retired: true),
@@ -52,7 +53,6 @@ enum AccentPreset {
   deepSea('Deep Sea', 0xFF01303F, retired: true),
   teal('Teal', 0xFF29B0A3, retired: true),
   green('Green', 0xFF2FB376, retired: true),
-  graphite('Graphite', 0xFF6B6F76, retired: true),
   slate('Slate', 0xFF5F6B7C, retired: true),
   charcoal('Charcoal', 0xFF3C4048, retired: true);
 
@@ -88,6 +88,7 @@ enum ThemeLook {
   ember('Ember', AccentPreset.tangerine, AccentPreset.cherry),
   ice('Ice', AccentPreset.cyan, AccentPreset.electricBlue),
   flash('Flash', AccentPreset.lemon, AccentPreset.electricBlue),
+  greyAndGold('Grey & Gold', AccentPreset.gold, AccentPreset.graphite),
   gold('Gold', AccentPreset.gold, null),
   fire('Fire', AccentPreset.fireRed, null),
   ocean('Ocean', AccentPreset.ocean, null),
