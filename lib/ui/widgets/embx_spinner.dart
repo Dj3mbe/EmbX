@@ -127,8 +127,8 @@ class _SpinnerPainter extends CustomPainter {
   final bool rainbow;
   final double strokeWidth;
 
-  /// The rainbow is drawn in pieces this long, in turns, each in one color: a
-  /// gradient redrawn every frame stopped the app on some graphics drivers.
+  /// The rainbow is drawn in pieces this long, in turns, each in one color, so
+  /// no gradient is redrawn every frame.
   static const _piece = 1 / 36;
 
   @override
