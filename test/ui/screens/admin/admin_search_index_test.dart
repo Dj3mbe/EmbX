@@ -3,7 +3,7 @@ import 'package:embx/ui/screens/admin/admin_search_index.dart';
 import 'package:server_core/server_core.dart';
 
 void main() {
-  test('a page's rows are the ones Emby has', () {
+  test("a page's rows are the ones Emby has", () {
     const jellyfinRows = {
       'branding.SplashscreenEnabled',
       'settings.QuickConnectAvailable',

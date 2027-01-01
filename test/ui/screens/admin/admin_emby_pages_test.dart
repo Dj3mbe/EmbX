@@ -142,7 +142,7 @@ void main() {
     expect(find.text(l10n.adminSyncJobsEmpty), findsNWidgets(2));
   });
 
-  test('a search finds the rows of Emby's own pages', () {
+  test("a search finds the rows of Emby's own pages", () {
     const embyRows = {
       'transcoding.HardwareAccelerationMode',
       'networking.WanDdns',
