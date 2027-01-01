@@ -846,7 +846,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       if (!mounted) {
         return;
       }
-      _showThrottledPlaybackError(error.toString());
+      _showThrottledPlaybackError(
+        describeError(error, AppLocalizations.of(context)),
+      );
     }
   }
 

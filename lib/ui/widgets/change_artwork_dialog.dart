@@ -709,7 +709,10 @@ class _ChangeArtworkDialogState extends State<ChangeArtworkDialog> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _categoryErrors[category] = e.toString();
+          _categoryErrors[category] = describeError(
+            e,
+            AppLocalizations.of(context),
+          );
           _loadingCategories[category] = false;
         });
       }

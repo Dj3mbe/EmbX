@@ -880,6 +880,54 @@ void main() {
       expect(pick(streams, SubtitleMode.forced), 6);
     });
   });
+  group('full tracks in a language nobody chose', () {
+    const french = {'Index': 1, 'Language': 'fra', 'IsDefault': true};
+    const untagged = {'Index': 2, 'IsDefault': true};
+    const english = {'Index': 3, 'Language': 'eng'};
+
+    int? pick(
+      List<Map<String, dynamic>> streams,
+      SubtitleMode mode, {
+      String language = 'deu',
+      String fallback = '',
+    }) => computeEffectiveSubtitleIndex(
+      subtitleStreams: streams,
+      selectedSubtitleIndex: null,
+      activePlaybackSubtitleIndex: null,
+      subtitleMode: mode,
+      preferredLanguage: language,
+      fallbackLanguage: fallback,
+      preferSdh: false,
+      pgsDirectPlay: true,
+      assDirectPlay: true,
+      preferredAudioLanguage: '',
+      activeAudioLanguage: 'eng',
+    );
+
+    for (final mode in [SubtitleMode.flagged, SubtitleMode.always]) {
+      test('stay off in ${mode.name}, marked as default or not', () {
+        expect(pick([french], mode), -1);
+      });
+
+      test('still start in ${mode.name} without a language, or untagged', () {
+        expect(pick([french], mode, language: ''), 1);
+        expect(pick([untagged], mode), 2);
+      });
+
+      test('the fallback and English still count in ${mode.name}', () {
+        expect(pick([french], mode, fallback: 'fra'), 1);
+        expect(pick([french, english], mode), 3);
+      });
+    }
+
+    test('a default one does not stand in for the chosen language', () {
+      expect(
+        pick([french, english], SubtitleMode.flagged, language: 'eng'),
+        -1,
+      );
+    });
+  });
+
   group('mapSubtitleResultToStreamIndex', () {
     test('returns -1 when result is 0 (None selected)', () {
       expect(mapSubtitleResultToStreamIndex(0, streams), -1);

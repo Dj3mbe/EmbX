@@ -185,19 +185,36 @@ int? computeEffectiveSubtitleIndex({
     return readableLanguages.any((l) => matchLang(language, l));
   }
 
+  // With a language chosen, a full track in any other one only gets in the
+  // way, marked as default or not. English stays as the last resort.
+  final chosenLanguages = [preferredLanguage, fallbackLanguage].where((l) {
+    final normalized = normalizeLanguage(l);
+    return normalized.isNotEmpty && normalized != 'none';
+  }).toList();
+  bool fullLanguageFits(Map<String, dynamic> stream) {
+    final language = normalizeLanguage(stream['Language'] as String?);
+    if (language.isEmpty || language == 'und' || chosenLanguages.isEmpty) {
+      return true;
+    }
+    return matchLang(language, 'eng') ||
+        chosenLanguages.any((l) => matchLang(language, l));
+  }
+
   final candidates = <Map<String, dynamic>>[];
   for (final stream in subtitleStreams) {
     if (stream['Index'] == null) continue;
+    final fits = isForcedSubtitleStream(stream)
+        ? forcedLanguageFits(stream)
+        : fullLanguageFits(stream);
+    if (!fits) continue;
     if (subtitleMode == SubtitleMode.forced) {
-      if (isForcedSubtitleStream(stream) && forcedLanguageFits(stream)) {
+      if (isForcedSubtitleStream(stream)) {
         candidates.add(stream);
       }
     } else if (subtitleMode == SubtitleMode.flagged) {
-      final keep = isForcedSubtitleStream(stream)
-          ? forcedLanguageFits(stream)
-          : stream['IsDefault'] == true ||
-                (bothUnavailable && matchLang(stream['Language'], 'eng'));
-      if (keep) {
+      if (isForcedSubtitleStream(stream) ||
+          stream['IsDefault'] == true ||
+          (bothUnavailable && matchLang(stream['Language'], 'eng'))) {
         candidates.add(stream);
       }
     } else {
