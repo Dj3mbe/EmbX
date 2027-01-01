@@ -1,8 +1,8 @@
 part of 'video_player_screen.dart';
 
-/// The new controls on a TV, after BK's (Silo's TvPlayerControls): the title at the top,
-/// named buttons under the timeline, and rows of chapters, episodes and
-/// details under those. [_TvPlayerOsd] draws the ones before them.
+/// The new controls on a TV, after BK's (Silo's TvPlayerControls): the title
+/// at the top, named buttons under the timeline, and rows of chapters,
+/// episodes and details under those. [_TvPlayerOsd] draws the ones before.
 ///
 /// The player itself keeps the keyboard focus. Where the remote is stands in
 /// [_tvControls], so a quick press never waits for a widget to be there.

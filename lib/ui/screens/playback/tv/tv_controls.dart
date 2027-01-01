@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../../widgets/offline_aware_image.dart';
 import 'tv_controls_model.dart';

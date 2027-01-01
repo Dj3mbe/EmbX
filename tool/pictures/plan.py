@@ -266,7 +266,8 @@ if want('selected'):
     picked('tv-white', color='white')
     picked('tv-navy', color='navy')
     picked('tv-white-solid', color='white', glass=False)
-start('tv', '1920x1080', 320)
+NEW_CONTROLS = 'embx_lab_new_player_controls'
+start('tv', '1920x1080', 320, prefs={NEW_CONTROLS: False})
 shot('tv-home')
 def row(name):
     """Along the row and to one below: title artwork that is ready by then, on bright pictures and dark ones."""
@@ -307,3 +308,36 @@ def tv_menu(rights, name):
 tv_menu(3, 'tv-player-audio'); sh('input keyevent KEYCODE_BACK'); time.sleep(14)
 tv_menu(5, 'tv-player-playback'); sh('input keyevent KEYCODE_BACK'); time.sleep(14)
 tv_menu(4, 'tv-player-subtitle-tracks'); sh('input keyevent KEYCODE_BACK'); time.sleep(2); shot('tv-player-subtitles')
+# The player's new controls
+start('tv', '1920x1080', 320, prefs={NEW_CONTROLS: True})
+def keys(*names):
+    for n in names: sh(f'input keyevent KEYCODE_{n}'); time.sleep(.3)
+def controls_at(name, *names, quiet=7):
+    """Brings the controls up from the bare picture and walks to a place in them."""
+    time.sleep(quiet); keys('DPAD_DOWN', *names); time.sleep(1); shot(f'tv-new-player{name}')
+UP, DOWN, LEFT, RIGHT, OK = ('DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER')
+def play(route, label):
+    do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
+    do('push', route=route); time.sleep(3); do('settle', seconds=6)
+    tap(label, 'text', exact=False); time.sleep(24)
+play('/item/106', 'Resume')
+controls_at('-film')
+controls_at('-chapters', DOWN)
+controls_at('-chapters-moved', DOWN, RIGHT, RIGHT, RIGHT)
+controls_at('-info', DOWN, DOWN)
+controls_at('-info-open', DOWN, DOWN, OK); keys('BACK', 'BACK', 'BACK')
+controls_at('-timeline', UP)
+time.sleep(7); keys(RIGHT); time.sleep(.6); shot('tv-new-player-peek')
+controls_at('-pick', UP, OK, RIGHT, RIGHT, RIGHT)
+keys(OK); time.sleep(1); shot('tv-new-player-return')
+keys(DOWN, DOWN, LEFT, LEFT, OK); time.sleep(1); shot('tv-new-player-return-picture')
+controls_at('-subtitles', RIGHT, OK, quiet=10); keys('BACK')
+time.sleep(7); keys('MENU'); time.sleep(1.5); shot('tv-new-player-playback'); keys('BACK', 'BACK')
+play('/item/201s1e4', 'Resume')
+controls_at('')
+controls_at('-audio', RIGHT, RIGHT, OK); keys('BACK')
+controls_at('-episodes', DOWN)
+keys(RIGHT, OK); time.sleep(14)
+controls_at('-return-title', RIGHT)
+play('/item/101', 'Resume')
+controls_at('-chapters-plain', DOWN)

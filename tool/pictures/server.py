@@ -43,7 +43,7 @@ common = lambda y, r, g, o, s: {'ProductionYear': y, 'OfficialRating': r, 'Genre
 for n, (i, name, y, k, p, f, r, m, g, o) in enumerate(MOVIES):
     add({'Id': str(i), 'Name': name, 'Type': 'Movie', 'MediaType': 'Video', 'IsFolder': False, 'ParentId': '4', 'RunTimeTicks': m * MIN, 'Width': 1920, 'Height': 1080,
          'PremiereDate': f'{y}-{n % 12 + 1:02d}-14T00:00:00.0000000Z', 'DateCreated': f'2025-12-{24 - n:02d}T10:00:00.0000000Z', 'Container': 'mkv',
-         'MediaSources': [source(i, m)], 'MediaStreams': streams(), 'Chapters': [{'Name': f'Chapter {c + 1}', 'StartPositionTicks': c * 12 * MIN} for c in range(8)],
+         'MediaSources': [source(i, m)], 'MediaStreams': streams(), 'Chapters': [{'Name': f'Chapter {c + 1}', 'StartPositionTicks': c * 12 * MIN, **({'ImageTag': 'c'} if i == 106 else {})} for c in range(8)],
          'RemoteTrailers': [], 'LocalTrailerCount': 0, **common(y, r, g, o, 7.1 + (n * 7 % 17) / 10), **img(i)})
 for n, (i, name, y, k, p, f, r, m, g, o) in enumerate(SHOWS):
     add({'Id': str(i), 'Name': name, 'Type': 'Series', 'IsFolder': True, 'ParentId': '7756', 'RunTimeTicks': m * MIN, 'Status': 'Continuing', 'ChildCount': 2, 'RecursiveItemCount': 16,
@@ -194,7 +194,7 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r'/Items/([^/]+)/Images/(\w+)', p)
         if m:
             i, t = m[1], m[2]; i = str(101 + (int(i) - 10000) * 7 % 12) if i in BIG else i; ep = re.match(r'(\d+)s\d+e(\d+)$', i); base = re.match(r'\d+', i)
-            n = f'{ep[1]}-e{ep[2]}.jpg' if ep and t in ('Primary', 'Thumb') else f"{base[0] if base else i}-{ {'Primary': 'poster.jpg', 'Backdrop': 'backdrop.jpg', 'Logo': 'logo.png', 'Thumb': 'backdrop.jpg'}.get(t, 'none') }"
+            n = f'{ep[1]}-e{ep[2]}.jpg' if ep and t in ('Primary', 'Thumb') else f"{base[0] if base else i}-{ {'Primary': 'poster.jpg', 'Backdrop': 'backdrop.jpg', 'Logo': 'logo.png', 'Thumb': 'backdrop.jpg', 'Chapter': 'backdrop.jpg'}.get(t, 'none') }"
             f = os.path.join(ART, n)
             return self.file(f, 'image/png' if n.endswith('png') else 'image/jpeg') if os.path.exists(f) else self.out({}, 404)
         if re.match(r'/Videos/[^/]+/.*(stream|\.mkv|\.mp4|\.m3u8)', p, re.I) and '/Subtitles/' not in p: return self.file(VIDEO, 'video/x-matroska')

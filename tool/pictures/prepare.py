@@ -27,6 +27,9 @@ if (app / logos).exists() and '_findUrl' in (app / logos).read_text():
          ('      prefs.effectiveTmdbApiKey.isNotEmpty &&\n', ''),
          (known, known + '    return shotsLogo(item);\n'),
          (find, find.replace('    final art =', '    return shotsLogo(item);\n    final art =')))
+build = 'lib/util/embx_build.dart'
+if 'offersNewTvControls' in (app / build).read_text():
+    edit(build, ('bool offersNewTvControls = isEmbxLab;', 'bool offersNewTvControls = true;'))
 edit('lib/data/services/error_report_sender.dart', ('https://embx-reports.dddrumzzz.workers.dev', 'http://10.0.2.2:8096/none'))
 edit('android/app/build.gradle.kts',
      ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf("x86_64")'),
