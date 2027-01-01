@@ -259,6 +259,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
     if (_logo == null && _openingTimer == null) {
       _logo = HeroLogos.enabled(_prefs) ? HeroLogos.ready(widget.item) : null;
     }
+    if (isEmbxLab && PlatformDetection.isTV) _noteTitle();
     setState(() {});
   }
 
@@ -760,7 +761,7 @@ class _InfoAreaContentState extends State<_InfoAreaContent> {
   Timer? _openingTimer;
 
   void _noteTitle() => LabTimer.note(
-    'Title art: ${_logo != null ? 'shown' : HeroLogos.missing(widget.item, _prefs)}',
+    'Title art: ${_logo != null && HeroLogos.enabled(_prefs) ? 'shown' : HeroLogos.missing(widget.item, _prefs)}',
     replacing: 'Title art:',
   );
 

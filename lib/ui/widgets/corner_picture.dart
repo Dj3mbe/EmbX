@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,42 +9,38 @@ import '../../util/platform_detection.dart';
 
 /// How a [CornerPicture] fades into the page.
 enum CornerFade {
-  /// Home's, as BK's.
+  /// Home's, as BK's: a straight fade across and one down.
   home(across: 0.68, until: 0.58),
 
-  /// A title page's, as BK's and Silo's TvDetailHero.
-  title(across: 0.68, until: 0.38);
+  /// A title page's: one rounded fade out of the top right corner. Two straight
+  /// ones leave the edges of a box on a bright, plain picture.
+  title(across: 1, until: 0);
 
   const CornerFade({required this.across, required this.until});
 
-  /// From here on the picture is whole, as a share of its width.
+  /// From here on the picture doesn't fade across, as a share of its width.
   final double across;
 
-  /// Down to here it is whole, as a share of its height.
+  /// Down to here it doesn't fade down, as a share of its height.
   final double until;
 
-  static const _titleDown = [
-    (0.38, 1.0),
-    (0.52, 0.88),
-    (0.68, 0.58),
-    (0.81, 0.24),
-    (0.9, 0.0),
-    (1.0, 0.0),
-  ];
-
-  double _down(double y) {
-    if (this == home) return ((1 - y) / (1 - until)).clamp(0.0, 1.0);
-    if (y <= until) return 1;
-    for (var i = 1; i < _titleDown.length; i++) {
-      final (to, end) = _titleDown[i];
-      final (from, start) = _titleDown[i - 1];
-      if (y <= to) return start + (end - start) * (y - from) / (to - from);
-    }
-    return 0;
-  }
+  /// How far out of the corner a title page's picture is whole, and where it
+  /// has gone.
+  static const _whole = 0.38;
+  static const _bottom = 0.97;
 
   /// How much of the picture shows [x] across and [y] down it.
-  double shown(double x, double y) => (x / across).clamp(0.0, 1.0) * _down(y);
+  double shown(double x, double y) {
+    if (this == home) {
+      return (x / across).clamp(0.0, 1.0) *
+          ((1 - y) / (1 - until)).clamp(0.0, 1.0);
+    }
+    final out = math
+        .pow(math.pow(1 - x, 3) + math.pow(y / _bottom, 3), 1 / 3)
+        .toDouble();
+    final t = ((1 - out) / (1 - _whole)).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
 }
 
 /// BK's backdrop: in the screen's top right corner, fading out into the page on
@@ -149,10 +146,14 @@ class _CornerFadePainter extends CustomPainter {
     }
     final xs = [
       for (var i = 0; i <= _across; i++) fade.across * i / _across,
-      for (var i = 1; i <= 4; i++) fade.across + (1 - fade.across) * i / 4,
+      if (fade.across < 1)
+        for (var i = 1; i <= 4; i++) fade.across + (1 - fade.across) * i / 4,
     ];
     final ys = [
-      for (var i = 0; i <= 4; i++) fade.until * i / 4,
+      if (fade.until == 0)
+        0.0
+      else
+        for (var i = 0; i <= 4; i++) fade.until * i / 4,
       for (var i = 1; i <= _down; i++)
         fade.until + (1 - fade.until) * i / _down,
     ];
@@ -169,7 +170,10 @@ class _CornerFadePainter extends CustomPainter {
           y,
           size,
         ).withValues(alpha: 1 - fade.shown(x, y)).toARGB32();
-        if (column > 0 && row > 0 && (column <= _across || row > 4)) {
+        // The cell's corner nearest the page shows the least of the picture.
+        if (column > 0 &&
+            row > 0 &&
+            fade.shown(xs[column - 1], y) < 1) {
           final above = at - xs.length;
           indices.addAll([above - 1, above, at - 1, above, at, at - 1]);
         }

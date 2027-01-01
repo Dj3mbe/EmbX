@@ -39,7 +39,7 @@ SHOWS = [
      'On a street where everyone knows everyone, nobody knows who lives at number nine.'),
     (205, 'Nightferry', 2025, 'sea', 'night', 'Rajdhani', 'TV-MA', 50, ['Thriller', 'Mystery'],
      'The last crossing of the day takes on passengers who never seem to get off.'),
-    (206, 'Red Kettle Pass', 2021, 'desert', 'fire', 'Archivo', 'TV-14', 49, ['Western', 'Drama'],
+    (206, 'Red Kettle Pass', 2021, 'plain', 'noon', 'Archivo', 'TV-14', 49, ['Western', 'Drama'],
      'A new sheriff, an old map and a town that would rather have neither.'),
 ]
 

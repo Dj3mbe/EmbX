@@ -433,14 +433,25 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => unawaited(openHomeSections(context)),
           ),
+          ],
+        ),
+        const _SectionHeader('Title Art'),
+        adaptiveListSection(
+          children: [
           if (HeroLogos.available(prefs))
             EmbxSwitchRow(
-              title: 'Show title art on Home',
+              title: 'On Home',
               caption: 'Show logo artwork instead of plain text.',
               value: prefs.get(UserPreferences.homeTitleArt),
               onChanged: (show) =>
                   unawaited(prefs.set(UserPreferences.homeTitleArt, show)),
             ),
+          EmbxSwitchRow(
+            title: 'On movie and show pages',
+            caption: 'Show logo artwork instead of plain text.',
+            value: _showsTitleArt(prefs),
+            onChanged: (show) => unawaited(_setTitleArt(show)),
+          ),
           ],
         ),
         const _SectionHeader('Cards'),
@@ -478,12 +489,6 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
         const _SectionHeader('Title Pages'),
         adaptiveListSection(
           children: [
-          EmbxSwitchRow(
-            title: 'Show title art',
-            caption: 'Show logo artwork instead of plain text.',
-            value: _showsTitleArt(prefs),
-            onChanged: (show) => unawaited(_setTitleArt(show)),
-          ),
           if (_themeMusicRows)
             _EmbxOptionsRow<_ThemeMusicMode>(
               title: l10n.themeMusic,

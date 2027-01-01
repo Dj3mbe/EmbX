@@ -49,11 +49,12 @@ for n, (i, name, y, k, p, f, r, m, g, o) in enumerate(SHOWS):
     add({'Id': str(i), 'Name': name, 'Type': 'Series', 'IsFolder': True, 'ParentId': '7756', 'RunTimeTicks': m * MIN, 'Status': 'Continuing', 'ChildCount': 2, 'RecursiveItemCount': 16,
          'PremiereDate': f'{y}-03-02T00:00:00.0000000Z', 'DateCreated': f'2025-12-{23 - n:02d}T10:00:00.0000000Z', 'RemoteTrailers': [], **common(y, r, g, o, 7.8 + (n * 5 % 13) / 10), **img(i)})
     ITEMS[str(i)]['UserData'] = {'PlaybackPositionTicks': 0, 'PlayCount': 0, 'IsFavorite': n == 0, 'Played': False, 'UnplayedItemCount': 13}
-    for s in (1, 2):
+    # The plain one has a single episode, so nothing lies under its picture
+    for s in (1,) if k == 'plain' else (1, 2):
         sid = f'{i}s{s}'
         add({'Id': sid, 'Name': f'Season {s}', 'Type': 'Season', 'IsFolder': True, 'SeriesId': str(i), 'SeriesName': name, 'ParentId': str(i), 'IndexNumber': s, 'ChildCount': 8,
              'ProductionYear': y + s - 1, 'SeriesPrimaryImageTag': f'p{i}', 'ParentBackdropItemId': str(i), 'ParentBackdropImageTags': [f'b{i}'], **img(i, False), 'BackdropImageTags': []})
-        for e, t in enumerate(EPISODES, 1):
+        for e, t in enumerate(EPISODES[:1] if k == 'plain' else EPISODES, 1):
             add({'Id': f'{i}s{s}e{e}', 'Name': t, 'Type': 'Episode', 'MediaType': 'Video', 'IsFolder': False, 'SeriesId': str(i), 'SeriesName': name, 'SeasonId': sid, 'SeasonName': f'Season {s}',
                  'ParentId': sid, 'IndexNumber': e, 'ParentIndexNumber': s, 'RunTimeTicks': (m - e % 4) * MIN, 'PremiereDate': f'{y + s - 1}-0{e}-09T00:00:00.0000000Z', 'ProductionYear': y + s - 1,
                  'Overview': f'{t}: a storm warning comes in an hour late, and the crew has to choose which call to answer first.', 'OfficialRating': r, 'CommunityRating': 8.0 + e / 10,
@@ -92,7 +93,7 @@ def prog(i, frac, day):
     ITEMS[i]['UserData'] = {'PlaybackPositionTicks': int(ITEMS[i]['RunTimeTicks'] * frac), 'PlayedPercentage': frac * 100, 'PlayCount': 1, 'IsFavorite': False, 'Played': False, 'LastPlayedDate': f'2025-12-{day}T20:00:00.0000000Z'}
 prog('201s1e4', .42, 24); prog('106', .61, 23); prog('204s2e2', .18, 22); prog('101', .3, 21)
 for i in ('201s1e1', '201s1e2', '201s1e3', '103', '110'): ITEMS[i]['UserData'] = {'PlaybackPositionTicks': 0, 'PlayCount': 1, 'IsFavorite': i == '103', 'Played': True, 'LastPlayedDate': '2025-12-20T20:00:00.0000000Z'}
-RESUME, NEXTUP = ['201s1e4', '106', '204s2e2', '101'], ['205s1e3', '203s2e1', '202s1e5', '206s1e2']
+RESUME, NEXTUP = ['201s1e4', '106', '204s2e2', '101'], ['205s1e3', '203s2e1', '202s1e5', '206s1e1']
 POLICY = {'IsAdministrator': False, 'IsDisabled': False, 'EnableAllFolders': True, 'EnableMediaPlayback': True, 'EnableAudioPlaybackTranscoding': True, 'EnableVideoPlaybackTranscoding': True,
           'EnablePlaybackRemuxing': True, 'EnableContentDownloading': False, 'EnableLiveTvAccess': False, 'EnableRemoteAccess': True, 'EnableSubtitleManagement': False}
 USER = {'Id': UID, 'Name': 'Sam', 'ServerId': SID, 'HasPassword': True, 'HasConfiguredPassword': True, 'Policy': POLICY,

@@ -84,6 +84,19 @@ void main() {
     }
   }
 
+  test('a title page has no corner where its two fades meet', () {
+    const fade = CornerFade.title;
+    expect(fade.shown(1, 0), 1);
+    for (var i = 0; i <= 10; i++) {
+      expect(fade.shown(0, i / 10), 0);
+      expect(fade.shown(i / 10, 1), 0);
+    }
+    // A box would still show here, halfway along both of its edges' fades.
+    expect(fade.shown(0.25, 0.75), lessThan(0.06));
+    // As far up and across, the picture is there.
+    expect(fade.shown(0.6, 0.3), greaterThan(0.9));
+  });
+
   test('a page takes BK\'s tint from its picture', () {
     Color of(int r, int g, int b) => BackdropTint.fromPixels(
       Uint8List.fromList([for (var i = 0; i < 16; i++) ...[r, g, b, 255]]),

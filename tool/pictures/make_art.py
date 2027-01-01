@@ -37,6 +37,15 @@ def ridge(w, rng, base, amp, rough=6, sharp=0.0):
     return base - amp * y
 
 def scene(kind, pal, w, h, seed, horizon=0.62):
+    if kind == 'plain':
+        # A portrait on a bright studio wall: nothing in it hides where it fades
+        yy, xx = np.mgrid[0:h, 0:w].astype(float)
+        glow = np.exp(-((xx / w - .78) ** 2 + (yy / h - .35) ** 2) * 3)[..., None]
+        im = Image.fromarray((np.array([95, 150, 215]) * (1 - glow) + np.array([165, 215, 255]) * glow).astype('uint8')); d = ImageDraw.Draw(im)
+        cx, s = w * .3, h * .3
+        d.ellipse([cx - s * 1.3, h * .82, cx + s * 1.3, h * 1.5], fill='#22304a'); d.rectangle([cx - s * .3, h * .6, cx + s * .3, h * .9], fill='#d9a585')
+        d.ellipse([cx - s * .72, h * .1, cx + s * .72, h * .7], fill='#2a1a14'); d.ellipse([cx - s * .6, h * .18, cx + s * .6, h * .78], fill='#e0b08c')
+        return im
     rng = np.random.default_rng(seed)
     top, hor, far, near, light = map(rgb, PAL[pal])
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
