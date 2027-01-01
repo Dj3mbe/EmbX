@@ -546,17 +546,19 @@ void main() {
   testWidgets('the prompt fits a narrow phone', (tester) async {
     // The test font is far wider than the one the app draws with, and this is
     // about what fits.
-    final inter = FontLoader('Inter');
-    for (final weight in ['regular', 'medium', 'semibold', 'bold']) {
-      inter.addFont(
-        Future.value(
-          ByteData.sublistView(
-            File('assets/fonts/Inter-$weight.otf').readAsBytesSync(),
+    await tester.runAsync(() {
+      final inter = FontLoader('Inter');
+      for (final weight in ['regular', 'medium', 'semibold', 'bold']) {
+        inter.addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/Inter-$weight.otf').readAsBytesSync(),
+            ),
           ),
-        ),
-      );
-    }
-    await tester.runAsync(inter.load);
+        );
+      }
+      return inter.load();
+    });
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;

@@ -672,7 +672,7 @@ void main() {
       users.user = _fixture();
       await pump(tester);
       await openTab(tester, l10n.permissions);
-      expect(find.text(l10n.adminAllowMediaConversion), findsNothing);
+      expect(find.text(l10n.adminAllowCameraUpload), findsNothing);
       expect(find.text(l10n.adminStreamingStreamLimit), findsNothing);
     });
   });

@@ -99,7 +99,10 @@ void main() {
   testWidgets('no splash screen is offered, as Emby has none', (tester) async {
     await pump(tester);
 
-    expect(find.text(l10n.adminBrandingSectionWebClient), findsOneWidget);
+    expect(
+      find.text(l10n.adminBrandingSectionWebClient.toUpperCase()),
+      findsOneWidget,
+    );
     expect(find.text(l10n.adminBrandingEnableSplash), findsNothing);
     expect(find.text(l10n.adminBrandingSplashUpload), findsNothing);
   });
