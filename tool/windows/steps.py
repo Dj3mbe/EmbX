@@ -228,7 +228,16 @@ REMEMBERED = [
     *opens('nine'), *pick('English'), *appearance(('Size', 'XL')), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), ('lines', 'picked by hand', False), *leave(), ('second', '107', 4), ('wait', 8), *PLAIN,
     ('set', 'video_renderer', 'inApp'), ('wait', 8), *PLAIN, *(step for n in range(1, 9) for step in (*opens('nine'), ('lines', f'remembered, start {n}', False), *leave(), ('reopen',), ('wait', 8), *PLAIN)),
 ]
+# The language already on, picked once more after opening the app again, first
+# as it is and then after a film left with its subtitles off.
+def again(name): return *opens('nine'), ('lines', f'{name}, nothing pressed', False), *on(.68, .91), ('wait', 1.5), ('show', f'{name}, the menu'), ('key', 'enter'), ('wait', 1.5), ('show', f'{name}, the languages'), ('press', 'English'), ('wait', 4), *both(f'{name}, picked again'), *on(.68, .91), ('wait', 1.5), ('key', 'enter'), ('wait', 1.5), ('show', f'{name}, the languages after'), ('key', 'esc'), ('wait', 1), ('key', 'esc'), ('wait', 1), *leave()
+def again_with(restart): return [
+    *opens('nine'), *pick('English'), ('lines', 'picked by hand', False), *leave(), restart, ('wait', 8), *PLAIN, *again('opened again'),
+    ('second', '107', 4), ('wait', 8), *PLAIN, *opens('beekeeper'), *pick('English'), *pick('Off'), *leave(), ('reopen',), ('wait', 8), *PLAIN, *again('after Off'),
+]
 STEPS = {
+    'again': [*SIGN_IN, *PLAIN, *again_with(('reopen',))],
+    'again in the app': [*SIGN_IN, *PLAIN, *again_with(('set', 'video_renderer', 'inApp'))],
     'pages': [*SIGN_IN, *PLAIN, *PAGES],
     'remembered': [*SIGN_IN, *PLAIN, *REMEMBERED],
     'subtitles': [*SIGN_IN, *PLAIN, *SUBTITLES],

@@ -19,12 +19,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: pages
-            walk: pages
+          - name: again
+            walk: again
             run: '53059857074'
             file: windows-exe
-          - name: subtitles
-            walk: subtitles
+          - name: again-in-the-app
+            walk: again in the app
             run: '53059857074'
             file: windows-exe
     name: ${{ matrix.name }}
