@@ -310,15 +310,14 @@ void main() {
     await pump(tester);
     await openTab(tester, l10n.adminLibraryTabOptions);
 
-    expect(find.text(l10n.adminLibEnableLibrary), findsOneWidget);
+    expect(find.text(l10n.adminLibRealtimeMonitor), findsOneWidget);
     expect(find.text(l10n.adminLibTrickplayExtraction), findsOneWidget);
-    expect(find.text(l10n.adminLibAutoAddToCollection), findsOneWidget);
     expect(find.text(l10n.adminLibLufsScan), findsNothing);
-    // Extras titles show only while embedded titles are on.
-    expect(find.text(l10n.adminLibEmbeddedExtrasTitles), findsNothing);
+    // Emby can't turn a library off or title its extras.
+    expect(find.text(l10n.adminLibEnableLibrary), findsNothing);
     await tester.tap(find.text(l10n.adminLibEmbeddedTitles));
     await tester.pump();
-    expect(find.text(l10n.adminLibEmbeddedExtrasTitles), findsOneWidget);
+    expect(find.text(l10n.adminLibEmbeddedExtrasTitles), findsNothing);
 
     await tester.tap(find.text(l10n.adminLibRefreshNever));
     await tester.pumpAndSettle();
@@ -326,7 +325,7 @@ void main() {
     expect(find.text(l10n.adminLibRefreshDays(120)), findsNothing);
   });
 
-  testWidgets('a music library edits its tag delimiters as characters', (
+  testWidgets('a music library saves lyrics and leaves its tag delimiters alone', (
     tester,
   ) async {
     await setUpServer(type: 'music');
@@ -335,19 +334,12 @@ void main() {
 
     expect(find.text(l10n.adminLibTrickplayExtraction), findsNothing);
     expect(find.text(l10n.adminLibrarySectionSubtitles), findsNothing);
-    final delimiters = find.descendant(
-      of: find.ancestor(
-        of: find.text(l10n.adminLibCustomTagDelimiters),
-        matching: find.byType(Padding),
-      ).first,
-      matching: find.byType(EditableText),
-    );
-    await tester.enterText(delimiters, ';|');
+    expect(find.text(l10n.adminLibCustomTagDelimiters), findsNothing);
     await tester.tap(find.text(l10n.adminLibSaveLyricsWithMedia));
     await tester.pump();
 
     await AdminDraft.active.value!.save();
-    expect(api.posted.single['CustomTagDelimiters'], [';', '|']);
+    expect(api.posted.single['CustomTagDelimiters'], ['/']);
     expect(api.posted.single['SaveLyricsWithMedia'], isTrue);
   });
 

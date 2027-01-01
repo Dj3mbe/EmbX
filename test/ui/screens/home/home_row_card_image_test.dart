@@ -179,18 +179,18 @@ void main() {
       expect(lookups.single.useSeriesThumbs, isTrue);
     });
 
-    test('a Seerr filter row keeps its wide Classic cards', () async {
+    test('a row of an outside list has posters like the rest', () async {
       final prefs = await createPreferences(HomeRowsStyle.v2);
-      const seerrStudios = HomeRow(
-        id: 'seerr_studios',
-        title: 'Studios',
+      const chart = HomeRow(
+        id: 'tmdb_popular_movies',
+        title: 'Popular Movies',
         rowType: HomeRowType.pluginDynamic,
       );
-      final card = image(seerrStudios, _item('s1', 'Studio'), prefs);
+      final card = image(chart, _item('m1', 'Movie'), prefs);
 
-      expect(card.aspectRatio, 16 / 9);
-      expect(lookups.single.imageType, ImageType.thumb);
-      expect(lookups.single.height, closeTo(110 * 0.8, 0.001));
+      expect(card.aspectRatio, 2 / 3);
+      expect(lookups.single.imageType, ImageType.poster);
+      expect(lookups.single.height, closeTo(150 * 0.8, 0.001));
     });
 
     test('My Media asks for posters as a My Media row', () async {

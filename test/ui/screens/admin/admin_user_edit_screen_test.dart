@@ -336,20 +336,15 @@ void main() {
   });
 
   testWidgets('each control type posts its value', (tester) async {
+    users.user = _embyUser();
     final keys = users.policy.keys.toSet();
     await pump(tester);
     await openTab(tester, l10n.permissions);
 
     await toggle(tester, l10n.adminAllowLiveTvAccess);
     await tester.enterText(field(l10n.adminRemoteBitrateLimitMbps), '8.5');
-    await tester.enterText(field(l10n.adminMaxActiveSessions), '');
-    await tester.enterText(field(l10n.adminLoginAttemptsBeforeLockout), '');
+    await tester.enterText(field(l10n.adminAutoRemoteQuality), '');
     await tester.pump();
-    await pick(
-      tester,
-      find.byType(DropdownButtonFormField<String>).last,
-      l10n.adminSyncPlayNone,
-    );
 
     await openTab(tester, l10n.access);
     await toggle(tester, l10n.adminEnableAllLibraryAccess);
@@ -368,13 +363,11 @@ void main() {
     final p = users.postedPolicies.single;
     expect(p['EnableLiveTvAccess'], isFalse);
     expect(p['RemoteClientBitrateLimit'], 8500000);
-    // The server's ints aren't nullable, so empty fields post 0.
-    expect(p['MaxActiveSessions'], 0);
-    expect(p['LoginAttemptsBeforeLockout'], 0);
-    expect(p['SyncPlayAccess'], 'None');
+    // The server's ints aren't nullable, so an empty field posts 0.
+    expect(p['AutoRemoteQuality'], 0);
     expect(p['EnableAllFolders'], isFalse);
     expect(p['EnabledFolders'], ['movies-id']);
-    expect(p['AllowedTags'], ['kids']);
+    expect(p['BlockedTags'], ['kids']);
     expect(p['BlockUnratedItems'], ['Movie']);
     expect(p.keys.toSet(), keys);
   });
@@ -471,7 +464,7 @@ void main() {
   testWidgets('parental control shows what the server has', (tester) async {
     users.user['Policy'] = {
       ...users.policy,
-      'AllowedTags': ['kids'],
+      'BlockedTags': ['kids'],
       'BlockUnratedItems': ['Movie'],
       'AccessSchedules': [
         {'DayOfWeek': 'Monday', 'StartHour': 8.5, 'EndHour': 20},
@@ -675,12 +668,11 @@ void main() {
       expect(find.text(l10n.adminEmbyConnectNotFound), findsOneWidget);
     });
 
-    testWidgets('Jellyfin has no Emby rows', (tester) async {
+    testWidgets('what the server leaves out has no row', (tester) async {
       users.user = _fixture();
       await pump(tester);
-      expect(find.text(l10n.adminEmbyConnect.toUpperCase()), findsNothing);
       await openTab(tester, l10n.permissions);
-      expect(find.text(l10n.adminAllowMediaConversion), findsNothing);
+      expect(find.text(l10n.adminAllowCameraUpload), findsNothing);
       expect(find.text(l10n.adminStreamingStreamLimit), findsNothing);
     });
   });

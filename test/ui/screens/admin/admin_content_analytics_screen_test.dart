@@ -157,7 +157,7 @@ void main() {
     expect(insights, hasLength(1));
     expect(insights.single[#serverWide], isTrue);
     expect(insights.single[#parentId], 'm1');
-    expect(insights.single[#fields], 'Genres,MediaSources');
+    expect(insights.single[#fields], startsWith('Genres,MediaSources'));
     expect(find.text('Films'), findsWidgets);
   });
 

@@ -5,7 +5,6 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/settings/settings_side_panel.dart';
-import 'package:embx/ui/widgets/settings/preference_tiles.dart';
 import 'package:embx/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,48 +41,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  const mergeTitle = 'Merge Movie and TV Show Libraries';
-
-  SwitchPreferenceTile mergeTile(WidgetTester tester) => tester.widget(
-    find.ancestor(
-      of: find.text(mergeTitle),
-      matching: find.byType(SwitchPreferenceTile),
-    ),
-  );
-
-  testWidgets('is off and disabled until multi-server libraries are on', (
-    tester,
-  ) async {
+  testWidgets('the Libraries page offers neither multi-server libraries nor '
+      'merging them', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
     await pump(tester);
 
-    expect(prefs.get(UserPreferences.enableMultiServerLibraries), isFalse);
-    expect(prefs.get(UserPreferences.mergeLibrariesByType), isFalse);
-    expect(mergeTile(tester).enabled, isFalse);
-
-    await tester.tap(find.text(mergeTitle));
-    await tester.pumpAndSettle();
-
-    expect(prefs.get(UserPreferences.mergeLibrariesByType), isFalse);
-    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.libraryVisibility), findsOneWidget);
+    expect(find.text(l10n.libraryOrder), findsOneWidget);
+    expect(find.text(l10n.multiServerLibraries), findsNothing);
+    expect(find.text(l10n.mergeLibrariesByType), findsNothing);
   });
 
-  testWidgets('is enabled with multi-server libraries, and keeps its value '
-      'when they are turned off', (tester) async {
-    await pump(tester);
+  test('merging only counts with multi-server libraries, and keeps its value '
+      'when they are turned off', () async {
+    expect(prefs.get(UserPreferences.enableMultiServerLibraries), isFalse);
+    expect(prefs.get(UserPreferences.mergeLibrariesByType), isFalse);
+
+    await prefs.set(UserPreferences.mergeLibrariesByType, true);
+    expect(prefs.effectiveMergeLibrariesByType, isFalse);
 
     await prefs.set(UserPreferences.enableMultiServerLibraries, true);
-    await tester.pumpAndSettle();
-    expect(mergeTile(tester).enabled, isTrue);
+    expect(prefs.effectiveMergeLibrariesByType, isTrue);
 
-    await tester.tap(find.text(mergeTitle));
-    await tester.pumpAndSettle();
-    expect(prefs.get(UserPreferences.mergeLibrariesByType), isTrue);
-
-    // Its value is kept for when multi-server libraries are turned on again.
     await prefs.set(UserPreferences.enableMultiServerLibraries, false);
-    await tester.pumpAndSettle();
-    expect(mergeTile(tester).enabled, isFalse);
+    expect(prefs.effectiveMergeLibrariesByType, isFalse);
     expect(prefs.get(UserPreferences.mergeLibrariesByType), isTrue);
-    expect(tester.takeException(), isNull);
   });
 }

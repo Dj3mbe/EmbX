@@ -159,6 +159,13 @@ void main() {
     await tester.pump();
   }
 
+  /// The looks for other copies and chapter pictures that the player puts off
+  /// until it has settled still come due after it closed, and do nothing then.
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }
+
   Future<void> tap(WidgetTester tester, String command) async {
     await repository.handleRemoteCommandForTest(
       GeneralCommandMessage(name: command),
@@ -215,7 +222,7 @@ void main() {
       );
       await tap(tester, 'Select');
       expect(manager.pauses, 1);
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.android,
@@ -241,7 +248,7 @@ void main() {
       await tap(tester, 'Select');
       expect(manager.advances, 1);
       expect(manager.pauses, 0);
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.android,
@@ -274,7 +281,7 @@ void main() {
         isFalse,
         reason: 'the episode ends on its own once the card is dismissed',
       );
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.android,
@@ -317,7 +324,7 @@ void main() {
       manager.state.setPlaying(true);
       await remote('play');
       expect(manager.resumes, 1, reason: 'already playing');
-      await tester.pumpWidget(const SizedBox());
+      await close(tester);
     },
   );
 }

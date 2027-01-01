@@ -7,23 +7,19 @@ import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/detail/item_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-AggregatedItem _track({
+AggregatedItem _item({
   required String name,
-  String? artist,
-  int? year,
+  Map<String, Object> extra = const {},
   int? runtimeSeconds,
 }) => AggregatedItem(
-  id: 'track-1',
+  id: 'item-1',
   serverId: 'server-1',
   rawData: {
-    'Id': 'track-1',
+    'Id': 'item-1',
     'Name': name,
-    'Type': 'Audio',
-    'MediaType': 'Audio',
-    'IndexNumber': 1,
-    if (artist != null) 'Artists': [artist],
-    if (year != null) 'ProductionYear': year,
+    'Type': 'Movie',
     if (runtimeSeconds != null) 'RunTimeTicks': runtimeSeconds * 10000000,
+    ...extra,
   },
 );
 
@@ -59,53 +55,53 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
-  testWidgets('the runtime sits on the artist line', (tester) async {
-    await _pump(
-      tester,
-      _track(
-        name: 'Just The Way You Are',
-        artist: 'Billy Joel',
-        runtimeSeconds: 290,
-      ),
+  testWidgets('an episode\'s number, name and runtime share a line', (
+    tester,
+  ) async {
+    final episode = _item(
+      name: 'Pilot',
+      runtimeSeconds: 52 * 60,
+      extra: {
+        'Type': 'Episode',
+        'SeriesName': 'Fringe',
+        'ParentIndexNumber': 1,
+        'IndexNumber': 1,
+      },
     );
+    await _pump(tester, episode);
 
-    expect(find.text('Billy Joel • 4:50'), findsOneWidget);
+    expect(find.text('Fringe'), findsOneWidget);
+    expect(
+      find.text('${episode.seasonEpisodeCode} - Pilot • 52m'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the year never reaches the row', (tester) async {
     await _pump(
       tester,
-      _track(
-        name: 'My Life',
-        artist: 'Billy Joel',
-        year: 2003,
-        runtimeSeconds: 283,
+      _item(
+        name: 'Heat',
+        runtimeSeconds: 170 * 60,
+        extra: {'ProductionYear': 1995},
       ),
     );
 
-    expect(
-      find.textContaining('2003'),
-      findsNothing,
-      reason: 'every track on an album repeats the same year',
-    );
+    expect(find.textContaining('1995'), findsNothing);
   });
 
-  testWidgets('a track with no artist still shows its runtime', (tester) async {
-    await _pump(tester, _track(name: 'Untitled', runtimeSeconds: 125));
+  testWidgets('a film shows its runtime alone', (tester) async {
+    await _pump(tester, _item(name: 'Heat', runtimeSeconds: 170 * 60));
 
-    expect(find.text('2:05'), findsOneWidget);
+    expect(find.text('2h 50m'), findsOneWidget);
   });
 
   testWidgets('the row plays without a separate play button', (tester) async {
     var taps = 0;
-    await _pump(
-      tester,
-      _track(name: 'My Life', artist: 'Billy Joel'),
-      onTap: () => taps++,
-    );
+    await _pump(tester, _item(name: 'Heat'), onTap: () => taps++);
 
     expect(find.byIcon(Icons.play_arrow), findsNothing);
-    await tester.tap(find.text('My Life'));
+    await tester.tap(find.text('Heat'));
     expect(taps, 1);
   });
 }

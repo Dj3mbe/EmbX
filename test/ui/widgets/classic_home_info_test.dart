@@ -156,7 +156,8 @@ void main() {
           ),
         ),
       );
-      return tester.widget<Text>(find.text('The Long Orbit')).style;
+      // Artwork that is missing has the title on it too, above the label.
+      return tester.widget<Text>(find.text('The Long Orbit').last).style;
     }
 
     testWidgets('classic home cards use the canvas sizes', (tester) async {

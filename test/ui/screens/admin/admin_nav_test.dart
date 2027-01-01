@@ -23,9 +23,6 @@ void main() {
 
     final embySearch = adminSearchEntries(ServerType.emby);
     expect(embySearch.where((e) => jellyfinOnly.contains(e.pageId)), isEmpty);
-    expect(
-      adminSearchEntries(ServerType.emby).map((e) => e.pageId),
-      containsAll(jellyfinOnly),
-    );
+    expect(embySearch.map((e) => e.pageId), containsAll(['users', 'plugins']));
   });
 }

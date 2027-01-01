@@ -120,18 +120,10 @@
               "extras",
               "chapters",
               "collections",
-              "collection",
-              "seerrRows"
+              "collection"
             ]
           },
-          {
-            "type": "row",
-            "gap": "large",
-            "children": [
-              "seerrFacts",
-              "streaming"
-            ]
-          }
+          "reviews"
         ]
       },
       "desktop": {
@@ -292,9 +284,7 @@
               }
             ]
           },
-          "filmography",
-          "appearances",
-          "crew"
+          "filmography"
         ]
       },
       "global": {

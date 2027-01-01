@@ -30,6 +30,10 @@ void main() {
     final prefs = UserPreferences(store);
     await prefs.set(UserPreferences.pluginSyncEnabled, false);
     await prefs.set(
+      UserPreferences.mediaBarMode,
+      UserPreferences.mediaBarModeEmbx,
+    );
+    await prefs.set(
       UserPreferences.mediaBarSourceType,
       UserPreferences.mediaBarSourceRecentlyAdded,
     );

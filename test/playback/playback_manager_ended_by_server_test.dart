@@ -231,7 +231,7 @@ void main() {
     await playMovie();
     expect(backend.playing, isTrue);
 
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 10));
     await tester.pump();
 
     expect(service.progressReports, 1);
@@ -271,7 +271,7 @@ void main() {
     );
     service.hold = true;
     await playMovie();
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 10));
     expect(service.held, hasLength(1));
 
     // Retired by the viewer with the item still queued, as Next is before
@@ -301,7 +301,7 @@ void main() {
       await manager.playItems(items);
       final gate = Completer<void>();
       backend.stopGate = gate;
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 10));
       expect(manager.pendingStop, isNotNull);
       return gate;
     }
@@ -425,7 +425,7 @@ void main() {
     managerWith(StateError('offline'));
     await playMovie();
 
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 10));
     await tester.pump();
 
     expect(service.progressReports, 1);

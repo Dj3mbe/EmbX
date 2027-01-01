@@ -18,10 +18,10 @@ class _MockClient extends Mock implements MediaServerClient {}
 
 class _MockMutations extends Mock implements ItemMutationRepository {}
 
-/// An ItemsApi without Silo's server-side Home hides.
+/// An ItemsApi without hides of its own for Home cards.
 class _ItemsApi extends Mock implements ItemsApi {}
 
-AggregatedItem _episode() => AggregatedItem(
+AggregatedItem _episode({bool started = true}) => AggregatedItem(
   id: 'ep-1',
   serverId: 'server-1',
   rawData: {
@@ -29,7 +29,10 @@ AggregatedItem _episode() => AggregatedItem(
     'Type': 'Episode',
     'Name': 'Pilot',
     'SeriesId': 'series-1',
-    'UserData': {'PlaybackPositionTicks': 6000000000, 'Played': false},
+    'UserData': {
+      'PlaybackPositionTicks': started ? 6000000000 : 0,
+      'Played': false,
+    },
   },
 );
 
@@ -58,8 +61,8 @@ void main() {
 
     final client = _MockClient();
     when(() => client.serverType).thenReturn(ServerType.emby);
-    // The menu asks the item's server whether it hides Home cards itself
-    // (Silo), and Emby doesn't.
+    // The menu asks the item's server whether it hides Home cards itself, and
+    // Emby doesn't.
     when(() => client.baseUrl).thenReturn('https://emby.example');
     when(() => client.itemsApi).thenReturn(_ItemsApi());
 
@@ -87,10 +90,10 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
-  Future<ItemContextAction> action(
+  Future<List<ItemContextAction>> actionsFor(
     WidgetTester tester,
-    String label, {
-    AggregatedItem? item,
+    AggregatedItem item, {
+    bool isContinueWatchingOrNextUp = true,
   }) async {
     late List<ItemContextAction> actions;
     await tester.pumpWidget(
@@ -99,22 +102,61 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
-            actions = contextActionsFor(context, item ?? _episode());
+            actions = contextActionsFor(
+              context,
+              item,
+              isContinueWatchingOrNextUp: isContinueWatchingOrNextUp,
+            );
             return const SizedBox.shrink();
           },
         ),
       ),
     );
-    return actions.firstWhere((a) => a.label == label);
+    return actions;
   }
 
-  group('Hide from Continue Watching', () {
+  Future<ItemContextAction> action(
+    WidgetTester tester,
+    String label, {
+    AggregatedItem? item,
+  }) async => (await actionsFor(
+    tester,
+    item ?? _episode(),
+  )).firstWhere((a) => a.label == label);
+
+  Iterable<String> removals(List<ItemContextAction> actions) =>
+      actions.map((a) => a.label).where((label) => label.startsWith('Remove from '));
+
+  testWidgets('a card gets one removal, named after the list it came from', (
+    tester,
+  ) async {
+    expect(removals(await actionsFor(tester, _episode())), [
+      'Remove from Continue Watching',
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    expect(removals(await actionsFor(tester, _episode(started: false))), [
+      'Remove from Next Up',
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    expect(
+      removals(
+        await actionsFor(
+          tester,
+          _episode(),
+          isContinueWatchingOrNextUp: false,
+        ),
+      ),
+      isEmpty,
+    );
+  });
+
+  group('Remove from Continue Watching', () {
     testWidgets('on Emby hides it on the server too and keeps the progress', (
       tester,
     ) async {
       when(() => mutations.hideFromResume('ep-1')).thenAnswer((_) async => true);
 
-      await (await action(tester, 'Hide from Continue Watching')).onSelect();
+      await (await action(tester, 'Remove from Continue Watching')).onSelect();
 
       verify(() => mutations.hideFromResume('ep-1')).called(1);
       verifyNever(
@@ -128,7 +170,7 @@ void main() {
 
       await (await action(
         tester,
-        'Hide from Continue Watching',
+        'Remove from Continue Watching',
         item: _audiobookChapter(),
       )).onSelect();
 
@@ -143,7 +185,7 @@ void main() {
         () => mutations.hideFromResume('ep-1'),
       ).thenAnswer((_) async => false);
 
-      await (await action(tester, 'Hide from Continue Watching')).onSelect();
+      await (await action(tester, 'Remove from Continue Watching')).onSelect();
 
       verify(() => mutations.setPlayed('ep-1', isPlayed: false)).called(1);
       expect(prefs.getHiddenContinueWatchingItems().keys, ['series-1']);
@@ -156,7 +198,7 @@ void main() {
         () => mutations.hideFromResume('ep-1'),
       ).thenThrow(Exception('offline'));
 
-      await (await action(tester, 'Hide from Continue Watching')).onSelect();
+      await (await action(tester, 'Remove from Continue Watching')).onSelect();
 
       verifyNever(
         () => mutations.setPlayed(any(), isPlayed: any(named: 'isPlayed')),
@@ -165,31 +207,32 @@ void main() {
     });
   });
 
-  group('Hide from Next Up', () {
-    testWidgets('on Emby flags the episode instead of resetting it', (
+  group('Remove from Next Up', () {
+    testWidgets('takes the show off both lists and leaves the server alone', (
       tester,
     ) async {
-      when(() => mutations.hideFromResume('ep-1')).thenAnswer((_) async => true);
+      await (await action(
+        tester,
+        'Remove from Next Up',
+        item: _episode(started: false),
+      )).onSelect();
 
-      await (await action(tester, 'Hide from Next Up')).onSelect();
-
-      verify(() => mutations.hideFromResume('ep-1')).called(1);
+      verifyNever(() => mutations.hideFromResume(any()));
       verifyNever(
         () => mutations.setPlayed(any(), isPlayed: any(named: 'isPlayed')),
       );
       expect(prefs.getHiddenNextUpSeries().keys, ['series-1']);
+      expect(prefs.getHiddenContinueWatchingItems().keys, ['series-1']);
     });
 
-    testWidgets('without server support still resets as before', (
+    testWidgets('a started card takes its show off Next Up too', (
       tester,
     ) async {
-      when(
-        () => mutations.hideFromResume('ep-1'),
-      ).thenAnswer((_) async => false);
+      when(() => mutations.hideFromResume('ep-1')).thenAnswer((_) async => true);
 
-      await (await action(tester, 'Hide from Next Up')).onSelect();
+      await (await action(tester, 'Remove from Continue Watching')).onSelect();
 
-      verify(() => mutations.setPlayed('ep-1', isPlayed: false)).called(1);
+      expect(prefs.getHiddenNextUpSeries().keys, ['series-1']);
     });
   });
 }

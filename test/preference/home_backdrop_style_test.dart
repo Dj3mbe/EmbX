@@ -18,11 +18,11 @@ void main() {
     return UserPreferences(store);
   }
 
-  test('settings from before the style keep a full screen backdrop', () async {
+  test('settings without a style keep the backdrop in the corner', () async {
     final on = await prefsWith({'pref_show_home_backdrop': true});
     final off = await prefsWith({'pref_show_home_backdrop': false});
 
-    expect(on.resolveHomeBackdropStyle(), UserPreferences.homeBackdropFullScreen);
+    expect(on.resolveHomeBackdropStyle(), UserPreferences.homeBackdropCorner);
     expect(off.resolveHomeBackdropStyle(), UserPreferences.homeBackdropOff);
   });
 

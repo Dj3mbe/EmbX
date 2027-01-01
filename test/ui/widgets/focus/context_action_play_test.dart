@@ -219,12 +219,13 @@ void main() {
         userData: {'PlaybackPositionTicks': 6000000000},
         runTimeTicks: 5000000000,
       ),
+      isContinueWatchingOrNextUp: true,
     );
     final labels = built.actions.map((a) => a.label);
     expect(labels, contains('Restart'));
     expect(
       labels,
-      contains('Hide from Continue Watching'),
+      contains('Remove from Continue Watching'),
       reason: 'the server still lists it in Continue Watching',
     );
   });

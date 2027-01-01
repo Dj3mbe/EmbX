@@ -331,11 +331,11 @@ void main() {
     test('reach a player that takes them live, without a reopen', () {
       final resolver = _ExpiringResolver();
       _withPlayback(resolver, (async, manager, backend, service) {
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
         expect(backend.credentialUpdates, isEmpty);
 
         resolver.token = 't2';
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
 
         expect(
           backend.credentialUpdates.single.requestHeaders['Authorization'],
@@ -349,7 +349,7 @@ void main() {
         expect(backend.playStarts, hasLength(1));
 
         // Handed over once, not on every tick after.
-        async.elapse(const Duration(seconds: 15));
+        async.elapse(const Duration(seconds: 30));
         expect(backend.credentialUpdates, hasLength(1));
       });
     });
@@ -360,7 +360,7 @@ void main() {
       _withPlayback(resolver, (async, manager, backend, service) {
         backend.takesCredentialsLive = false;
         resolver.token = 't2';
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
 
         final request = resolver.requests.single;
         expect(request.reason, ReplanReason.trackChange);
@@ -377,16 +377,16 @@ void main() {
         ..expiresAt = DateTime(2026, 10, 30, 20, 12);
       _withPlayback(resolver, (async, manager, backend, service) {
         backend.takesCredentialsLive = false;
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
 
         resolver
           ..token = 't2'
           ..expiresAt = DateTime(2026, 10, 30, 21, 12);
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
         expect(resolver.requests, isEmpty);
 
         // t1 lapses at 20:12, so the reopen runs at 20:10:30.
-        async.elapse(const Duration(minutes: 10, seconds: 19));
+        async.elapse(const Duration(minutes: 10, seconds: 9));
         expect(resolver.requests, isEmpty);
         async.elapse(const Duration(seconds: 1));
 
@@ -402,11 +402,11 @@ void main() {
         ..expiresAt = DateTime(2026, 10, 30, 20, 12);
       _withPlayback(resolver, (async, manager, backend, service) {
         backend.takesCredentialsLive = false;
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
         resolver
           ..token = 't2'
           ..expiresAt = DateTime(2026, 10, 30, 21, 12);
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
 
         unawaited(manager.seekTo(const Duration(minutes: 45)));
         async.flushMicrotasks();
@@ -422,7 +422,7 @@ void main() {
       _withPlayback(resolver, (async, manager, backend, service) {
         backend.takesCredentialsLive = false;
         resolver.token = 't2';
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
         expect(resolver.requests, isEmpty);
 
         unawaited(manager.seekTo(const Duration(minutes: 45)));
@@ -444,7 +444,7 @@ void main() {
       _withPlayback(resolver, (async, manager, backend, service) {
         backend.takesCredentialsLive = false;
         resolver.token = 't2';
-        async.elapse(const Duration(seconds: 5));
+        async.elapse(const Duration(seconds: 10));
 
         unawaited(manager.seekTo(const Duration(minutes: 45)));
         unawaited(manager.seekTo(const Duration(minutes: 50)));

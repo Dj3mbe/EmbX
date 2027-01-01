@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:embx/data/models/aggregated_item.dart';
+import 'package:embx/data/models/episode_gap.dart';
 import 'package:embx/data/viewmodels/item_detail_view_model.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -52,7 +53,7 @@ void main() {
         rawData: {'Id': 'show', 'Type': 'Series'},
       ),
     );
-    when(() => vm.nextUp).thenAnswer((_) => nextUp);
+    when(() => vm.playEpisode).thenAnswer((_) => nextUp);
     when(() => vm.imageApi).thenReturn(_ImageApi());
   });
 
@@ -79,13 +80,13 @@ void main() {
     await tester.pump();
   }
 
-  LockedFocusRowState<AggregatedItem> rail(WidgetTester tester) =>
-      tester.state(find.byType(LockedFocusRow<AggregatedItem>));
+  LockedFocusRowState<EpisodeRailEntry> rail(WidgetTester tester) =>
+      tester.state(find.byType(LockedFocusRow<EpisodeRailEntry>));
 
   double railOffset(WidgetTester tester) => tester
       .state<ScrollableState>(
         find.descendant(
-          of: find.byType(LockedFocusRow<AggregatedItem>),
+          of: find.byType(LockedFocusRow<EpisodeRailEntry>),
           matching: find.byType(Scrollable),
         ),
       )
@@ -137,11 +138,11 @@ void main() {
     nextUp = _episode(2, 5);
     await pumpRail(tester);
     final items = tester
-        .widget<LockedFocusRow<AggregatedItem>>(
-          find.byType(LockedFocusRow<AggregatedItem>),
+        .widget<LockedFocusRow<EpisodeRailEntry>>(
+          find.byType(LockedFocusRow<EpisodeRailEntry>),
         )
         .items;
-    expect(items.first.id, 'ep-1-1');
+    expect((items.first as EpisodeEntry).episode.id, 'ep-1-1');
     expect(railOffset(tester), 0);
   });
 }

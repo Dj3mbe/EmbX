@@ -203,7 +203,7 @@ void main() {
       final manager = _manager(_TestBackend(), _TestResolver(), service);
 
       await manager.playItems(<dynamic>[_channel]);
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 10));
       expect(service.progressRequests, hasLength(1));
 
       expect(await manager.stopForBackground(_channel), isTrue);

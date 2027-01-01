@@ -285,7 +285,7 @@ void main() {
       expect(reason, equals('displayReportsNoHdr'));
     });
 
-    test('identifies dolbyVisionFallbackPreferenceTranscode when user preference is transcode', () async {
+    test('a saved transcode preference gives no reason', () async {
       final prefs = await _createPrefs({
         'dolby_vision_fallback_behavior': 'transcode',
       });
@@ -304,7 +304,7 @@ void main() {
         supportsAnyHdr: true,
       );
 
-      expect(reason, equals('dolbyVisionFallbackPreferenceTranscode'));
+      expect(reason, isNull);
     });
   });
 

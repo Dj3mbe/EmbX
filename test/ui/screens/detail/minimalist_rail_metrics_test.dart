@@ -33,14 +33,13 @@ void main() {
 
   group('the Minimalist rail card width', () {
     test('keeps the designed size on the TV canvas', () {
-      // Every TV normalizes to 1324, where the rail is designed to sit at
-      // 266. Landing anywhere else there would be a redesign, not a fix.
-      expect(landscapeCard(1324), closeTo(266, 10));
+      // Every TV normalizes to 1150, where BK's card is 216 wide.
+      expect(landscapeCard(1150), 216);
     });
 
-    test('shrinks rather than overflowing a narrower canvas', () {
+    test('keeps its size on a narrower canvas and still fits three', () {
       final narrow = landscapeCard(960);
-      expect(narrow, lessThan(landscapeCard(1324)));
+      expect(narrow, landscapeCard(1150));
 
       final visible = (960 - _kInset) / (narrow + minimalistEpisodeRail.gap);
       expect(visible, greaterThan(3.0));
@@ -82,7 +81,7 @@ void main() {
       // card that paints a fraction wider walks the row out of step.
       for (final scale in DesktopUiScale.values) {
         await prefs.set(UserPreferences.desktopUiScale, scale);
-        for (final canvas in [960.0, 1324.0, 1920.0, 3440.0]) {
+        for (final canvas in [960.0, 1150.0, 1920.0, 3440.0]) {
           final width = landscapeCard(canvas);
           expect(width, width.roundToDouble());
         }
@@ -92,7 +91,7 @@ void main() {
     test('is smaller in the compact rail than the landscape one', () {
       expect(
         minimalistEpisodeCardWidth(390, landscape: false, prefs: prefs),
-        lessThan(landscapeCard(1324)),
+        lessThan(landscapeCard(1150)),
       );
     });
 

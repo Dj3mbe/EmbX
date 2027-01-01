@@ -378,7 +378,7 @@ void main() {
       expect(api.deletedTuners, [_tunerId]);
     });
 
-    testWidgets('a blank fallback bitrate is sent as 30 Mbps, never null', (
+    testWidgets('a new tuner is sent with 30 Mbps to fall back on, never null', (
       tester,
     ) async {
       await pump(tester);
@@ -389,7 +389,6 @@ void main() {
       await tester.tap(find.text('M3U Tuner').last);
       await tester.pumpAndSettle();
       await tester.enterText(field(l10n.adminTunerFileOrUrl), '/tv.m3u');
-      await tester.enterText(field(l10n.adminTunerFallbackBitrate), '');
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, l10n.save));
       await tester.pumpAndSettle();

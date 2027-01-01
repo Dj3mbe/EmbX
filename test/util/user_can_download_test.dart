@@ -32,9 +32,9 @@ void main() {
 
   tearDown(() => GetIt.instance.reset());
 
-  test('a user the server allows to download may download', () {
+  test('a user the server allows may not either, as EmbX has no downloads', () {
     users.setCurrentUser(_user(canDownload: true));
-    expect(userCanDownload(), isTrue);
+    expect(userCanDownload(), isFalse);
   });
 
   test('a user the server forbids may not, whatever the screen offers', () {

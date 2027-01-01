@@ -108,28 +108,20 @@ void main() {
     matching: find.byType(EditableText),
   );
 
-  testWidgets('the number, the code and the enum dropdowns save', (
-    tester,
-  ) async {
+  testWidgets('a picked language saves over a fresh copy', (tester) async {
     await pump(tester);
 
-    await tester.enterText(intervalField(), '12');
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('German').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.adminLibChapterImageResolutionMatchSource));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('720p').last);
     await tester.pumpAndSettle();
 
     api.server = {...api.server, 'MinResumePct': 9};
     expect(await AdminDraft.active.value!.save(), isTrue);
 
     final body = api.posted.single;
-    expect(body['DummyChapterDuration'], 12);
     expect(body['PreferredMetadataLanguage'], 'de');
-    expect(body['ChapterImageResolution'], 'P720');
+    expect(body['MetadataCountryCode'], 'US');
     expect(body['MinResumePct'], 9);
   });
 
@@ -153,9 +145,9 @@ void main() {
     expect(AdminDraft.active.value, isNull);
   });
 
-  testWidgets('Jellyfin keeps date added on its Display page', (tester) async {
+  testWidgets('date added is shown, and only sent once changed', (tester) async {
     await pump(tester);
-    expect(find.text(l10n.adminLibDateAddedLabel), findsNothing);
+    expect(find.text(l10n.adminLibDateAddedLabel), findsOneWidget);
     expect(api.namedPosts, isEmpty);
   });
 

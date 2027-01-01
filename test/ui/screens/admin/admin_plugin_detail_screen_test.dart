@@ -116,13 +116,13 @@ void main() {
     expect(api.pageLookups, 1);
     expect(find.text(l10n.settings), findsOneWidget);
     expect(find.text(l10n.adminPluginDetailEnablePlugin), findsNothing);
-    expect(find.text(l10n.uninstall), findsNothing);
+    expect(find.text(l10n.uninstall), findsOneWidget);
   });
 
   testWidgets('no configuration page means no Settings entry', (tester) async {
     await pump(tester, _moonbase.id);
 
-    expect(find.text(l10n.adminPluginDetailEnablePlugin), findsOneWidget);
+    expect(find.text(l10n.uninstall), findsOneWidget);
     expect(find.text(l10n.settings), findsNothing);
   });
 

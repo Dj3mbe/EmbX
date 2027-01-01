@@ -20,6 +20,7 @@ void main() {
     final store = PreferenceStore();
     await store.init();
     prefs = UserPreferences(store);
+    await prefs.set(UserPreferences.screensaverEnabled, true);
     manager = PlaybackManager();
   });
 

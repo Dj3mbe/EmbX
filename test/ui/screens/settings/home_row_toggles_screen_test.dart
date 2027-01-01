@@ -73,26 +73,44 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  final toggles = {
-    'Display Collections Rows': UserPreferences.displayCollectionsRows,
-    'Display Favorites Rows': UserPreferences.displayFavoritesRows,
-    'Display Genres Rows': UserPreferences.displayGenresRows,
-    'Display Playlist Rows': UserPreferences.displayPlaylistsRows,
+  // Home Sections shows and hides the rows themselves, so a family's options
+  // are only here while one of its rows is on Home.
+  final families = {
+    'Collections Row Sorting': (
+      shown: UserPreferences.displayCollectionsRows,
+      sortBy: UserPreferences.collectionsRowSortBy,
+    ),
+    'Favorites Row Sorting': (
+      shown: UserPreferences.displayFavoritesRows,
+      sortBy: UserPreferences.favoritesRowSortBy,
+    ),
+    'Genres Row Sorting': (
+      shown: UserPreferences.displayGenresRows,
+      sortBy: UserPreferences.genresRowSortBy,
+    ),
+    'Playlist Row Sorting': (
+      shown: UserPreferences.displayPlaylistsRows,
+      sortBy: UserPreferences.playlistsRowSortBy,
+    ),
   };
 
-  for (final MapEntry(key: title, value: preference) in toggles.entries) {
-    testWidgets('$title reloads Home when turned on and off', (tester) async {
-      await prefs.set(preference, false);
+  for (final MapEntry(key: title, value: family) in families.entries) {
+    testWidgets('$title is offered while its rows are on, and reloads Home', (
+      tester,
+    ) async {
+      await prefs.set(family.shown, false);
+      await pump(tester);
+      expect(find.text(title), findsNothing);
+
+      await prefs.set(family.shown, true);
+      await tester.pumpWidget(const SizedBox());
       await pump(tester);
 
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
-      expect(prefs.get(preference), isTrue);
-      verify(() => home.load(preserveExisting: false)).called(1);
-
-      await tester.tap(find.text(title));
+      await tester.tap(find.text('Random').last);
       await tester.pumpAndSettle();
-      expect(prefs.get(preference), isFalse);
+      expect(prefs.get(family.sortBy), LibrarySortBy.random);
       verify(() => home.load(preserveExisting: false)).called(1);
     });
   }
@@ -101,7 +119,7 @@ void main() {
     await prefs.set(UserPreferences.hideWatchedInRecentRows, false);
     await pump(tester);
 
-    expect(find.text('RECENTLY ADDED AND RELEASED'), findsOneWidget);
+    expect(find.text('Recently Added and Released'), findsOneWidget);
 
     await tester.tap(find.text('Hide Watched'));
     await tester.pumpAndSettle();

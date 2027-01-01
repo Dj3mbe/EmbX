@@ -49,7 +49,7 @@ void main() {
 
     final dirs = await service.getRemovableDownloadDirs();
 
-    expect(dirs.map((d) => d.path), ['${card.path}/Moonfin']);
+    expect(dirs.map((d) => d.path), ['${card.path}/EmbX']);
   });
 
   test('offers nothing on a device with only built-in storage', () async {
@@ -66,7 +66,7 @@ void main() {
 
     await service.getRemovableDownloadDirs();
 
-    expect(Directory('${card.path}/Moonfin').existsSync(), isFalse);
+    expect(Directory('${card.path}/EmbX').existsSync(), isFalse);
   });
 
   test('skips a volume that is no longer mounted', () async {
@@ -102,7 +102,7 @@ void main() {
       ]);
 
       expect(
-        await service.isOnRemovableStorage('${card.path}/Moonfin/TV/ep.mkv'),
+        await service.isOnRemovableStorage('${card.path}/EmbX/TV/ep.mkv'),
         isTrue,
       );
     });

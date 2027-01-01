@@ -96,24 +96,15 @@ void main() {
     });
   });
 
-  testWidgets('the splash switch saves at once and stays out of the draft', (
-    tester,
-  ) async {
+  testWidgets('no splash screen is offered, as Emby has none', (tester) async {
     await pump(tester);
-    await tester.enterText(field(l10n.adminBrandingLoginDisclaimer), 'Welcome');
-    await tester.pump();
 
-    await tester.tap(find.text(l10n.adminBrandingEnableSplash));
-    await tester.pumpAndSettle();
-
-    // Only the switch went out, not the unsaved disclaimer.
-    expect(api.posted.single['SplashscreenEnabled'], isTrue);
-    expect(api.posted.single['LoginDisclaimer'], 'Hello');
-
-    final draft = AdminDraft.active.value!;
-    await draft.save();
-    expect(api.posted.last['SplashscreenEnabled'], isTrue);
-    expect(api.posted.last['LoginDisclaimer'], 'Welcome');
+    expect(
+      find.text(l10n.adminBrandingSectionWebClient.toUpperCase()),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.adminBrandingEnableSplash), findsNothing);
+    expect(find.text(l10n.adminBrandingSplashUpload), findsNothing);
   });
 
   testWidgets('upload and delete are off while the splash screen is off', (

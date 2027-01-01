@@ -81,7 +81,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('a phone with Seerr and reminders gets every setting', (
+  testWidgets('a phone with reminders gets every setting', (
     tester,
   ) async {
     await prefs.set(UserPreferences.calendarStyle, CalendarStyle.countdown);
@@ -101,15 +101,14 @@ void main() {
       l10n.calendarSettingsImageType,
       l10n.calendarSettingsSpoilerSafe,
       l10n.calendarSettingsSelectAction,
-      l10n.calendarSettingsRequestButton,
       l10n.calendarSettingsReminders,
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
   });
 
-  testWidgets('Request needs Seerr and Reminders need a phone and a server '
-      'that sends them', (tester) async {
+  testWidgets('Reminders need a phone and a server that sends them, and '
+      'nothing can be requested', (tester) async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     await pump(tester);
     expect(find.text(l10n.calendarSettingsRequestButton), findsNothing);

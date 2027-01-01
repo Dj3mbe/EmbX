@@ -142,10 +142,7 @@ void main() {
     expect(find.text(l10n.adminSyncJobsEmpty), findsNWidgets(2));
   });
 
-  test('the Emby page rows only show up in an Emby search', () {
-    Set<String?> anchors(ServerType server) => {
-      for (final entry in adminSearchEntries(server)) entry.anchor,
-    };
+  test("a search finds the rows of Emby's own pages", () {
     const embyRows = {
       'transcoding.HardwareAccelerationMode',
       'networking.WanDdns',
@@ -154,13 +151,11 @@ void main() {
     };
     const jellyfinRows = {'transcoding.EncoderPreset', 'networking.BaseUrl'};
 
-    final emby = anchors(ServerType.emby);
+    final emby = {
+      for (final entry in adminSearchEntries(ServerType.emby)) entry.anchor,
+    };
     expect(emby, containsAll(embyRows));
     expect(emby.intersection(jellyfinRows), isEmpty);
     expect(emby, contains('streaming.RemoteClientBitrateLimit'));
-
-    final jellyfin = anchors(ServerType.emby);
-    expect(jellyfin, containsAll(jellyfinRows));
-    expect(jellyfin.intersection(embyRows), isEmpty);
   });
 }

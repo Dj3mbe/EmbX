@@ -30,34 +30,33 @@ class _LoopbackOverrides extends HttpOverrides {
 }
 
 void main() {
-  late HttpServer jellyfin;
+  late HttpServer emby;
   late ServerRepository repo;
   final hostHeaders = <String>[];
 
   setUp(() async {
     hostHeaders.clear();
     repo = ServerRepository(_AuthStore(), _ClientFactory());
-    jellyfin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    jellyfin.listen((request) {
+    emby = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    emby.listen((request) {
       hostHeaders.add(request.headers.value(HttpHeaders.hostHeader) ?? '');
       request.response
         ..headers.contentType = ContentType.json
         ..write(
           jsonEncode({
             'ServerName': 'Books',
-            'Version': '10.11.0',
-            'ProductName': 'Jellyfin Server',
+            'Version': '4.9.1.90',
           }),
         )
         ..close();
     });
   });
 
-  tearDown(() => jellyfin.close(force: true));
+  tearDown(() => emby.close(force: true));
 
   Future<Server?> add(String typed) => HttpOverrides.runWithHttpOverrides(
     () => repo.addServer(typed),
-    _LoopbackOverrides(jellyfin.port),
+    _LoopbackOverrides(emby.port),
   );
 
   test(

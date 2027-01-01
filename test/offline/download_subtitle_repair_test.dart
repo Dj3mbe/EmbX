@@ -145,7 +145,7 @@ void main() {
 
     expect(requests, [
       '/Videos/movie-1/source-1/Subtitles/2/0/Stream.srt',
-      '/Videos/movie-1/source-1/Subtitles/5/0/Stream.pgssub',
+      '/Videos/movie-1/source-1/Subtitles/5/0/Stream.sup',
     ]);
     expect(
       await File('${tempDir.path}/Movie_sub_2.srt').readAsString(),

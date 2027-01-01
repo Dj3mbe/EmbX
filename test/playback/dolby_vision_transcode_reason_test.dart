@@ -113,16 +113,13 @@ void main() {
     expect(dolbyVisionTranscodeReason(_dolbyVisionWithEl(), prefs), isNull);
   });
 
-  test('the transcode preference names itself', () async {
+  test('a saved transcode preference plays the HDR10 picture', () async {
     PlatformDetection.setDisplayHdrTypes(const <String>['HDR10']);
     await prefs.set(
       UserPreferences.dolbyVisionFallbackBehavior,
       DolbyVisionFallbackBehavior.transcode,
     );
-    expect(
-      dolbyVisionTranscodeReason(_dolbyVisionWithEl(), prefs),
-      'dolbyVisionFallbackPreferenceTranscode',
-    );
+    expect(dolbyVisionTranscodeReason(_dolbyVisionWithEl(), prefs), isNull);
   });
 
   test('an HDR10 fallback on a display without HDR10 names itself', () async {

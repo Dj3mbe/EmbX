@@ -271,7 +271,7 @@ void main() {
     await playEpisode();
     backend.currentDuration = end;
     backend.emitPosition(credits);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 10));
     expect(service.progressRequests, hasLength(1));
 
     await manager.stopAsFinished();

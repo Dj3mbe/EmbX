@@ -95,28 +95,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('installed filters use filter-specific empty states', (
+  testWidgets('an empty list says none are installed, with nothing to filter', (
     tester,
   ) async {
     await pumpScreen(tester, installedPlugins: const []);
 
     expect(find.text(l10n.adminPluginsNoneInstalled), findsOneWidget);
 
-    await tester.tap(find.text(l10n.adminPluginsActive));
-    await tester.pumpAndSettle();
-
-    expect(find.text(l10n.adminPluginsNoneActive), findsOneWidget);
-
-    await tester.tap(find.text(l10n.adminPluginsRestartRequired));
-    await tester.pumpAndSettle();
-
-    expect(find.text(l10n.all), findsOneWidget);
-    expect(find.text(l10n.adminPluginsActive), findsOneWidget);
-    expect(find.text(l10n.adminPluginsRestartRequired), findsOneWidget);
-    expect(find.text(l10n.adminPluginsNoneRequireRestart), findsOneWidget);
+    expect(find.text(l10n.adminPluginsActive), findsNothing);
+    expect(find.text(l10n.adminPluginsRestartRequired), findsNothing);
   });
 
-  testWidgets('only removable plugins offer enable and disable', (
+  testWidgets('every plugin has a menu, whether or not it says it can go', (
     tester,
   ) async {
     await pumpScreen(
@@ -132,11 +122,10 @@ void main() {
       ],
     );
 
-    // The bundled plugin has nothing to offer, so it has no menu.
-    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    expect(find.byType(PopupMenuButton<String>), findsNWidgets(2));
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.adminPluginsDisable), findsOneWidget);
+    expect(find.text(l10n.adminPluginsDisable), findsNothing);
     expect(find.text(l10n.uninstall), findsOneWidget);
   });
 
