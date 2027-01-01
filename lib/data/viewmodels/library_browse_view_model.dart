@@ -775,6 +775,21 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   bool _userDataStale = false;
   bool _syncingUserData = false;
 
+  /// [UserDataSync.changeCount] when the grid was last in step.
+  int _userDataSyncedAt = userDataSync.changeCount;
+
+  /// Titles asked about only after a change of their own: the server names
+  /// them, and an episode names its show. Anything else, such as a collection,
+  /// can move with a title inside it, so it is asked about after every change.
+  static const _namedInChanges = {
+    'Movie',
+    'Series',
+    'Season',
+    'Episode',
+    'Video',
+    'MusicVideo',
+  };
+
   void _onUserDataChanged() {
     if (_disposed) return;
     final patched = userDataSync.applyAll(_items);
@@ -792,19 +807,53 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       return;
     }
     _syncingUserData = true;
+    final startedAt = userDataSync.changeCount;
+    var complete = false;
     try {
-      final idsByClient = <MediaServerClient, List<String>>{};
+      final changed = userDataSync.changedSince(_userDataSyncedAt);
+      final heldByClient = <MediaServerClient, List<AggregatedItem>>{};
       for (final item in _items) {
-        idsByClient.putIfAbsent(_clientFor(item), () => []).add(item.id);
+        heldByClient.putIfAbsent(_clientFor(item), () => []).add(item);
       }
-      await Future.wait([
-        for (final MapEntry(key: client, value: ids) in idsByClient.entries)
-          userDataSync.refreshFromServer(client, ids),
+      final answers = await Future.wait([
+        for (final MapEntry(key: client, value: held) in heldByClient.entries)
+          _syncUserData(client, held, changed),
       ]);
+      complete = answers.every((answered) => answered);
     } finally {
       _syncingUserData = false;
-      _userDataStale = false;
+      if (complete) {
+        _userDataSyncedAt = startedAt;
+        // A change that landed meanwhile still has to be asked about.
+        _userDataStale = userDataSync.changeCount != startedAt;
+      }
     }
+  }
+
+  /// Asks [client] about what [changed] of the titles in [held], and about the
+  /// shows the changed episodes belong to. Returns whether it answered.
+  Future<bool> _syncUserData(
+    MediaServerClient client,
+    List<AggregatedItem> held,
+    Set<String> changed,
+  ) async {
+    final heldIds = {for (final item in held) item.id};
+    final elsewhere = held.any((item) => item.type == 'Series')
+        ? changed.difference(heldIds)
+        : const <String>{};
+    final everything = elsewhere.length > UserDataSync.refreshChunkSize;
+    final asked = {
+      for (final item in held)
+        if (everything ||
+            changed.contains(item.id) ||
+            !_namedInChanges.contains(item.type))
+          item.id,
+      if (!everything) ...elsewhere,
+    };
+    final answer = await userDataSync.refreshFromServer(client, asked);
+    final shows = answer.seriesIds.intersection(heldIds).difference(asked);
+    if (!answer.complete || shows.isEmpty) return answer.complete;
+    return (await userDataSync.refreshFromServer(client, shows)).complete;
   }
 
   void _onPrefsChanged() {

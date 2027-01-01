@@ -6,6 +6,10 @@ import 'package:server_core/server_core.dart';
 
 import '../models/aggregated_item.dart';
 
+/// What a [UserDataSync.refreshFromServer] brought: whether the server answered
+/// for every item, and the shows those items belong to.
+typedef UserDataAnswer = ({bool complete, Set<String> seriesIds});
+
 /// The newest watched state, resume position and favourite flag this client
 /// knows about, for every item a screen is still holding.
 ///
@@ -21,7 +25,7 @@ import '../models/aggregated_item.dart';
 class UserDataSync extends ChangeNotifier {
   /// Ids travel in the query string, so a whole paged-in library goes up in
   /// batches this size.
-  static const _refreshChunkSize = 100;
+  static const refreshChunkSize = 100;
 
   /// Enough for every list a session realistically keeps alive, and bounded so
   /// a long browse can't grow this without end.
@@ -31,8 +35,21 @@ class UserDataSync extends ChangeNotifier {
   final Map<String, int> _itemRevisions = {};
   final Map<String, bool> _pendingFavorites = {};
   final Map<String, bool> _confirmedFavorites = {};
+  final Map<String, int> _changes = {};
   int _revision = 0;
   int get revision => _revision;
+
+  /// Counts the changes made here or reported by the server. Reading items
+  /// again with [refreshFromServer] isn't one.
+  int get changeCount => _changeCount;
+  int _changeCount = 0;
+
+  /// The items changed since [changeCount] stood at [count].
+  Set<String> changedSince(int count) => {
+    for (final MapEntry(key: id, value: at) in _changes.entries)
+      if (at > count) id,
+  };
+
   int revisionFor(String itemId) => _itemRevisions[itemId] ?? 0;
 
   /// Bumped by [reset], so work queued for one user can tell it is stale.
@@ -92,6 +109,18 @@ class UserDataSync extends ChangeNotifier {
   void publishAll(
     Map<String, Map<String, dynamic>> changes, {
     bool replace = false,
+  }) {
+    for (final MapEntry(key: id, value: patch) in changes.entries) {
+      if (id.isEmpty || patch.isEmpty) continue;
+      _changes.remove(id);
+      _changes[id] = ++_changeCount;
+    }
+    _publish(changes, replace: replace);
+  }
+
+  void _publish(
+    Map<String, Map<String, dynamic>> changes, {
+    required bool replace,
   }) {
     if (changes.isEmpty) return;
     var changed = false;
@@ -160,10 +189,12 @@ class UserDataSync extends ChangeNotifier {
 
   /// Asks the server what it now holds for [itemIds]. Covers the ancestors the
   /// socket never mentions, and changes that landed while the socket was down.
-  Future<void> refreshFromServer(
+  Future<UserDataAnswer> refreshFromServer(
     MediaServerClient client,
     Iterable<String> itemIds,
   ) async {
+    var complete = true;
+    final seriesIds = <String>{};
     final all = <String>{
       for (final id in itemIds)
         if (id.isNotEmpty) id,
@@ -174,12 +205,10 @@ class UserDataSync extends ChangeNotifier {
     final ids = api is UserDataRefreshScope
         ? (api as UserDataRefreshScope).userDataMayHaveChanged(all)
         : all;
-    if (ids.isEmpty) return;
-
-    for (var start = 0; start < ids.length; start += _refreshChunkSize) {
+    for (var start = 0; start < ids.length; start += refreshChunkSize) {
       final chunk = ids.sublist(
         start,
-        min(start + _refreshChunkSize, ids.length),
+        min(start + refreshChunkSize, ids.length),
       );
       try {
         final data = await client.itemsApi.getItems(
@@ -189,20 +218,24 @@ class UserDataSync extends ChangeNotifier {
           limit: chunk.length,
           enableTotalRecordCount: false,
         );
-        final changes = <String, Map<String, dynamic>>{};
+        final read = <String, Map<String, dynamic>>{};
         for (final raw in (data['Items'] as List? ?? const [])) {
           if (raw is! Map) continue;
+          final seriesId = raw['SeriesId']?.toString() ?? '';
+          if (seriesId.isNotEmpty) seriesIds.add(seriesId);
           final id = raw['Id']?.toString();
           final userData = raw['UserData'];
           if (id == null || id.isEmpty || userData is! Map) continue;
-          changes[id] = Map<String, dynamic>.from(userData);
+          read[id] = Map<String, dynamic>.from(userData);
         }
-        publishAll(changes, replace: true);
+        _publish(read, replace: true);
       } catch (_) {
         // A dropped connection or a library the user lost access to. The next
         // visit asks again.
+        complete = false;
       }
     }
+    return (complete: complete, seriesIds: seriesIds);
   }
 
   /// Follows the session websocket for the signed-in user. Safe to call again
@@ -237,6 +270,7 @@ class UserDataSync extends ChangeNotifier {
     _socketSubscription?.cancel();
     _socketSubscription = null;
     _session++;
+    _changes.clear();
     if (_userData.isEmpty && _pendingFavorites.isEmpty) return;
     _userData.clear();
     _itemRevisions.clear();
@@ -247,6 +281,12 @@ class UserDataSync extends ChangeNotifier {
   }
 
   void _evictOverflow() {
+    if (_changes.length > _maxTrackedItems) {
+      _changes.keys
+          .take(_changes.length - _maxTrackedItems)
+          .toList()
+          .forEach(_changes.remove);
+    }
     if (_userData.length <= _maxTrackedItems) return;
     // Insertion ordered, so the front is what has gone longest without a
     // change. Anything still on screen is refreshed on the next visit.
