@@ -74,6 +74,34 @@ void main() {
     );
   });
 
+  test('errors at the same moment each keep their report', () async {
+    final service = CrashReportService(await _prefs(), _Sender().call);
+
+    await Future.wait([
+      service.record('one', 't'),
+      service.record('two', 't'),
+      service.record('three', 't'),
+    ]);
+
+    expect(await _storedSignatures(), ['one', 'two', 'three']);
+  });
+
+  test('an error while a report is being sent is kept', () async {
+    final sender = _Sender()..gate = Completer<void>();
+    final service = CrashReportService(await _prefs(), sender.call);
+    await service.record('first', 'the first');
+
+    final flush = service.flushPending();
+    await pumpEventQueue();
+    sender.refuses = true;
+    final second = service.record('second', 'the second');
+    sender.gate!.complete();
+    await Future.wait([flush, second]);
+
+    expect(sender.sent, ['the first']);
+    expect(await _storedSignatures(), ['second']);
+  });
+
   test('record truncates an oversize report', () async {
     final service = CrashReportService(await _prefs(), _Sender().call);
 

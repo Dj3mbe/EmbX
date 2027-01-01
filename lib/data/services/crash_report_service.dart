@@ -35,6 +35,7 @@ class CrashReportService {
   final Set<String> _capturedThisRun = <String>{};
   bool _lastSeenUploadEnabled = true;
   bool _flushing = false;
+  Future<void> _lastChange = Future<void>.value();
 
   bool get _uploadEnabled => _prefs.get(UserPreferences.crashReportsEnabled);
 
@@ -66,15 +67,18 @@ class CrashReportService {
     final text = reportText.length > _maxReportChars
         ? reportText.substring(0, _maxReportChars)
         : reportText;
-    final reports = await _load();
-    reports.removeWhere((r) => r.signature == signature);
-    reports.add(
-      _PendingReport(signature: signature, time: DateTime.now(), text: text),
+    final report = _PendingReport(
+      signature: signature,
+      time: DateTime.now(),
+      text: text,
     );
-    while (reports.length > _maxStoredReports) {
-      reports.removeAt(0);
-    }
-    await _save(reports);
+    await _change((reports) {
+      reports.removeWhere((r) => r.signature == signature);
+      reports.add(report);
+      while (reports.length > _maxStoredReports) {
+        reports.removeAt(0);
+      }
+    });
   }
 
   /// Files a problem that isn't a crash, once a run, and sends it now.
@@ -98,21 +102,29 @@ class CrashReportService {
         } catch (_) {
           break;
         }
-        // Read again, since another error may have been kept meanwhile.
-        await _save([
-          for (final kept in await _load())
-            if (kept.signature != report.signature || kept.time != report.time)
-              kept,
-        ]);
+        await _change(
+          (reports) => reports.removeWhere(
+            (r) => r.signature == report.signature && r.time == report.time,
+          ),
+        );
       }
     } finally {
       _flushing = false;
     }
   }
 
-  Future<void> clearPending() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(storageKey);
+  Future<void> clearPending() => _change((reports) => reports.clear());
+
+  /// Applies [edit] to the stored reports once the change before it is saved,
+  /// so errors at the same moment can't overwrite each other's report.
+  Future<void> _change(void Function(List<_PendingReport> reports) edit) {
+    final change = _lastChange.then((_) async {
+      final reports = await _load();
+      edit(reports);
+      await _save(reports);
+    });
+    _lastChange = change.catchError((Object _) {});
+    return change;
   }
 
   Future<List<_PendingReport>> _load() async {
