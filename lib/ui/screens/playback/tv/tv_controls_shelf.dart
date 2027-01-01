@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:embx_design/embx_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -38,7 +40,14 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     value: _at.toDouble(),
   );
   late TvControlsRow? _shown = widget.model.rowInView;
-  TvControlsRow? _leaving;
+
+  /// The rows seen since this opened, and the next one. They stay built, so
+  /// no slide has to wait for cards or their pictures.
+  late final _built = {?_shown};
+
+  /// How long a row stands still before the next one is made ready.
+  static const _rest = Duration(milliseconds: 400);
+  Timer? _next;
 
   int get _at {
     final row = widget.model.rowInView;
@@ -49,6 +58,7 @@ class _TvControlsShelfState extends State<TvControlsShelf>
   void initState() {
     super.initState();
     widget.model.addListener(_onModel);
+    _readyNext();
   }
 
   @override
@@ -57,14 +67,31 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     if (!widget.model.rowsOpen) return;
     // A row can come or go above the one in view.
     if (!_scroll.isAnimating) _scroll.value = _at.toDouble();
-    _shown = widget.model.rowInView;
+    _show(widget.model.rowInView);
   }
 
   @override
   void dispose() {
     widget.model.removeListener(_onModel);
+    _next?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _show(TvControlsRow? row) {
+    _shown = row;
+    if (row != null) _built.add(row);
+  }
+
+  void _readyNext() {
+    _next?.cancel();
+    _next = Timer(_rest, () {
+      final rows = widget.model.rows;
+      final next = rows.elementAtOrNull(rows.indexOf(_shown ?? rows.first) + 1);
+      if (next != null && !_built.contains(next)) {
+        setState(() => _built.add(next));
+      }
+    });
   }
 
   void _onModel() {
@@ -72,19 +99,13 @@ class _TvControlsShelfState extends State<TvControlsShelf>
     if (!widget.model.rowsOpen) return;
     final row = widget.model.rowInView;
     if (row == _shown) return;
-    setState(() {
-      _leaving = _shown;
-      _shown = row;
-    });
-    _scroll
-        .animateTo(
-          _at.toDouble(),
-          duration: TvControlsMetrics.open,
-          curve: TvControlsMetrics.curve,
-        )
-        .whenComplete(() {
-          if (mounted && _leaving != null) setState(() => _leaving = null);
-        });
+    setState(() => _show(row));
+    _readyNext();
+    _scroll.animateTo(
+      _at.toDouble(),
+      duration: TvControlsMetrics.open,
+      curve: TvControlsMetrics.curve,
+    );
   }
 
   @override
@@ -95,7 +116,7 @@ class _TvControlsShelfState extends State<TvControlsShelf>
         child: Stack(
           children: [
             for (final (i, row) in widget.model.rows.indexed)
-              if (row == _shown || row == _leaving)
+              if (_built.contains(row))
                 AnimatedBuilder(
                   key: ValueKey(row),
                   animation: _scroll,

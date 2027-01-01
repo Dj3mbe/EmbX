@@ -341,6 +341,8 @@ class _TvControlsFrameState extends State<TvControlsFrame>
     vsync: this,
     duration: TvControlsMetrics.open,
     value: widget.model.rowsOpen ? 1 : 0,
+    // With the TV's animations turned off too, as the rows do.
+    animationBehavior: AnimationBehavior.preserve,
   );
   late final _risen = CurvedAnimation(
     parent: _rise,

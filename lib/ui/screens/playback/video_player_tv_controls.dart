@@ -47,6 +47,7 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         if (episodesFirst) TvControlsRow.episodes: _tvUpcoming.length,
         TvControlsRow.chapters: _chapters.length,
         if (!episodesFirst) TvControlsRow.episodes: _tvUpcoming.length,
+        TvControlsRow.onDeck: _tvUpcoming.isEmpty ? _onDeck.length : 0,
         TvControlsRow.info: 1,
       },
       hasCorner: _tvHasCorner,
@@ -79,25 +80,30 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
         : after;
   }
 
-  /// Asks for the episodes of the season once per play, a few seconds after
-  /// its first picture, so the start never waits on it.
-  Future<void> _loadTvSeason() async {
+  /// Asks for the episodes of the season, or for On Deck where nothing follows,
+  /// once per play and a few seconds after its first picture, so the start
+  /// never waits on it.
+  Future<void> _loadTvRows() async {
     final item = _queue.currentItem;
     if (!_newTvControls ||
+        _manager.isOfflinePlayback ||
         item is! AggregatedItem ||
-        !_canBrowseEpisodes(item) ||
-        _tvSeasonItemId == item.id) {
+        _tvRowsItemId == item.id) {
       return;
     }
-    _tvSeasonItemId = item.id;
+    _tvRowsItemId = item.id;
+    bool left() =>
+        !mounted || _itemIdForQueueItem(_queue.currentItem) != item.id;
     do {
       await Future<void>.delayed(const Duration(seconds: 3));
-      if (!mounted || _itemIdForQueueItem(_queue.currentItem) != item.id) {
-        return;
-      }
+      if (left()) return;
     } while (_waitsForPicture || _episodesOpen);
-    await _episodeBrowserFor(item).loadSeasonOf(item);
-    if (mounted) _refresh(() {});
+    if (_canBrowseEpisodes(item)) {
+      await _episodeBrowserFor(item).loadSeasonOf(item);
+      if (left()) return;
+    }
+    if (_tvNextTitles().isEmpty) _prepareOnDeck();
+    _refresh(() {});
   }
 
   // ---------------------------------------------------------------------------
@@ -175,17 +181,20 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
           TvControlsRow.chapters => l10n.chapters,
           TvControlsRow.episodes =>
             _tvPlaysEpisode ? l10n.playerNextEpisodes : l10n.upNext,
+          TvControlsRow.onDeck => l10n.upNextOnDeck,
           TvControlsRow.info => l10n.playerInfo,
         },
         countOf: (row) => switch (row) {
           TvControlsRow.chapters => _chapters.length,
           TvControlsRow.episodes => _tvUpcoming.length,
+          TvControlsRow.onDeck => _onDeck.length,
           TvControlsRow.info => 1,
         },
         cardWidthOf: (row) => switch (row) {
           TvControlsRow.chapters =>
             _tvChaptersHavePictures ? TvPictureCard.width : TvTextCard.width,
-          TvControlsRow.episodes => TvEpisodeCard.width,
+          TvControlsRow.episodes ||
+          TvControlsRow.onDeck => TvEpisodeCard.width,
           TvControlsRow.info => null,
         },
         cardBuilder: _tvCard,
@@ -435,18 +444,24 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
           episode,
           maxWidth: 360,
         );
-        final runtime = episode.runtime;
-        return TvSelect<bool>(
-          listenable: _tvControls,
-          select: focused,
-          builder: (_, lit) => TvEpisodeCard(
-            mark: _tvEpisodeMark(l10n, episode),
-            title: episode.name,
-            runtime: runtime == null ? null : formatRuntimeShort(runtime),
-            picture: url == null ? null : TvCardImage(url: url),
-            focused: lit,
-            onPressed: () => unawaited(_tvPlayEpisode(episode)),
-          ),
+        return _tvTitleCard(
+          episode,
+          mark: _tvEpisodeMark(l10n, episode),
+          title: episode.name,
+          url: url,
+          focused: focused,
+          onPressed: () => unawaited(_tvPlayEpisode(episode)),
+        );
+      case TvControlsRow.onDeck:
+        final item = _onDeck[index];
+        final series = item.seriesName ?? '';
+        return _tvTitleCard(
+          item,
+          mark: item.type == 'Episode' ? item.seasonEpisodeLabel(l10n) : null,
+          title: series.isEmpty ? item.name : series,
+          url: _onDeckArt(item),
+          focused: focused,
+          onPressed: () => _tvPlayOnDeck(item),
         );
       case TvControlsRow.info:
         final info = _tvInfo();
@@ -471,6 +486,29 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
           ),
         );
     }
+  }
+
+  Widget _tvTitleCard(
+    AggregatedItem item, {
+    required String? mark,
+    required String title,
+    required String? url,
+    required bool Function() focused,
+    required VoidCallback onPressed,
+  }) {
+    final runtime = item.runtime;
+    return TvSelect<bool>(
+      listenable: _tvControls,
+      select: focused,
+      builder: (_, lit) => TvEpisodeCard(
+        mark: mark,
+        title: title,
+        runtime: runtime == null ? null : formatRuntimeShort(runtime),
+        picture: url == null ? null : TvCardImage(url: url),
+        focused: lit,
+        onPressed: onPressed,
+      ),
+    );
   }
 
   bool get _tvChaptersHavePictures {
@@ -562,6 +600,14 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
     if (mounted) _noteViewerActivity();
   }
 
+  /// Leaves this title at its place and plays [item].
+  void _tvPlayOnDeck(AggregatedItem item) {
+    if (_isStopping) return;
+    _tvHideControls();
+    _playAfterExit(item);
+    unawaited(_exitPlayback());
+  }
+
   // ---------------------------------------------------------------------------
   // Ways back
   // ---------------------------------------------------------------------------
@@ -643,6 +689,8 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   void _tvOnNewItem() {
     _tvControls.reset();
     _tvDropReturn();
+    _onDeckLoad++;
+    _onDeck = const [];
     if (!_isCurrentPreroll) {
       _tvTitleReturns.onItem(_itemIdForQueueItem(_queue.currentItem));
     }
@@ -876,6 +924,8 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
             _tvPlayChapter(card);
           case TvControlsRow.episodes:
             unawaited(_tvPlayEpisode(_tvUpcoming[card]));
+          case TvControlsRow.onDeck:
+            _tvPlayOnDeck(_onDeck[card]);
           case TvControlsRow.info:
             unawaited(_openTvMenu(TvPlayerMenu.info));
         }

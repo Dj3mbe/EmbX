@@ -480,7 +480,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// to keep watching and Back leaves.
   bool _nextUpVideoEnded = false;
 
-  /// The TV Up Next screen's On Deck row, and which fetch may fill it.
+  /// On Deck, for the TV's Up Next screen and its new controls, and which
+  /// fetch may fill it.
   List<AggregatedItem> _onDeck = const [];
   int _onDeckLoad = 0;
 
@@ -629,8 +630,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Timer? _tvTitleReturnTimer;
   List<AggregatedItem> _tvUpcoming = const [];
 
-  /// The item whose season was last asked for.
-  String? _tvSeasonItemId;
+  /// The item whose rows were last asked for.
+  String? _tvRowsItemId;
   Object? _tvMarksOf;
   (List<double>, List<TvTimelineBand>) _tvMarks = (const [], const []);
 
@@ -2082,7 +2083,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     unawaited(_ensureChaptersForCurrentItem());
     if (PlatformDetection.isTV) {
       unawaited(_loadVersionsForCurrentItem());
-      unawaited(_loadTvSeason());
+      unawaited(_loadTvRows());
     }
     await trickplayLoad;
     await _pushMedia3UiMetadata();
@@ -3311,7 +3312,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   /// Fills On Deck from Home's Continue Watching, already in memory, so it
-  /// normally costs no request. Without it, Emby is asked once Up Next is up.
+  /// normally costs no request. Without it, Emby is asked.
   void _prepareOnDeck() {
     final load = ++_onDeckLoad;
     final home = _homeContinueWatching();
@@ -3324,7 +3325,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (current is! AggregatedItem) return;
     unawaited(
       _fetchContinueWatching(current).then((pool) {
-        if (!mounted || load != _onDeckLoad || !_showNextUp) return;
+        if (!mounted ||
+            load != _onDeckLoad ||
+            (!_showNextUp && !_newTvControls)) {
+          return;
+        }
         setState(() => _onDeck = _pickOnDeck(pool));
       }),
     );
@@ -3419,11 +3424,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// it lands on its page, as the remote's Play button does.
   void _playOnDeck(AggregatedItem item) {
     if (_isStopping) return;
+    _playAfterExit(item);
+    _handleNextUpCancel();
+  }
+
+  void _playAfterExit(AggregatedItem item) {
     final router = GoRouter.of(context);
     _afterPop = () => router.push(
       Destinations.item(item.id, serverId: item.serverId, autoPlay: true),
     );
-    _handleNextUpCancel();
   }
 
   /// The soft art behind the TV Up Next screen: the next episode's still,

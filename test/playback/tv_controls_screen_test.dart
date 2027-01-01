@@ -109,12 +109,42 @@ class _Items extends Fake implements ItemsApi {
   }
 
   @override
+  Future<Map<String, dynamic>> getResumeItems({
+    String? parentId,
+    List<String>? includeItemTypes,
+    String? mediaTypes,
+    int? startIndex,
+    int? limit,
+    String? fields,
+    String? enableImageTypes,
+    int? imageTypeLimit,
+  }) async => {
+    'Items': [
+      for (final id in ['film', 'other'])
+        {
+          'Id': id,
+          'Type': 'Movie',
+          'Name': 'Title $id',
+          'BackdropImageTags': ['tag'],
+        },
+    ],
+  };
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       Future<Map<String, dynamic>>.value({'Items': <dynamic>[]});
 }
 
 class _Images extends Fake implements ImageApi {
   final chapters = <int>{};
+
+  @override
+  String getBackdropImageUrl(
+    String itemId, {
+    int? maxWidth,
+    int? index,
+    String? tag,
+  }) => '/none/$itemId.jpg';
 
   @override
   String getChapterImageUrl(
@@ -348,10 +378,11 @@ void main() {
   ) async {
     await press(tester, [down]);
     expect(focusedButton(tester), isNull);
-    expect(find.text('Next Episodes'), findsOneWidget);
-    expect(find.text('Chapters'), findsNothing);
+    expect(find.text('Next Episodes').hitTestable(), findsOneWidget);
+    expect(find.text('Chapters').hitTestable(), findsNothing);
     await press(tester, [down]);
-    expect(find.text('Next Episodes'), findsNothing);
+    expect(find.text('Next Episodes').hitTestable(), findsNothing);
+    expect(find.text('Chapters').hitTestable(), findsOneWidget);
     expect(
       tester
           .widgetList<TvTextCard>(find.byType(TvTextCard))
@@ -477,6 +508,55 @@ void main() {
     expect(find.byType(TvPictureCard), findsWidgets);
     expect(client.imageApi.chapters, contains(11));
     expect(client.imageApi.chapters.length, lessThan(9));
+  });
+
+  playerTest('a film has On Deck after its chapters, without itself', (
+    tester,
+  ) async {
+    manager.queueService.setQueue([
+      AggregatedItem(
+        id: 'film',
+        serverId: 'server',
+        rawData: {
+          'Type': 'Movie',
+          'Name': 'Landfall',
+          'Chapters': [
+            {'Name': 'Chapter 1', 'StartPositionTicks': 0},
+          ],
+        },
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    await press(tester, [ok]);
+    await press(tester, [down]);
+    expect(find.text('Chapters').hitTestable(), findsOneWidget);
+    await press(tester, [down]);
+    expect(find.text('On Deck').hitTestable(), findsOneWidget);
+    expect(find.text('Title other'), findsOneWidget);
+    expect(find.text('Title film'), findsNothing);
+    await press(tester, [down]);
+    expect(find.text('Info').hitTestable(), findsOneWidget);
+  });
+
+  playerTest('the next row is ready before Down, and both ways slide', (
+    tester,
+  ) async {
+    await tester.pump(const Duration(seconds: 4));
+    await tester.sendKeyEvent(down);
+    await tester.pump();
+    double top() => tester.getTopLeft(find.byType(TvTimelineBar)).dy;
+    final rest = top();
+    await tester.pump(const Duration(milliseconds: 100));
+    final between = top();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(between, lessThan(rest));
+    expect(between, greaterThan(top()));
+    expect(find.byType(TvTextCard), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.byType(TvTextCard), findsWidgets);
+    expect(find.byType(TvTextCard).hitTestable(), findsNothing);
   });
 
   playerTest('the season is asked for once, after the play has started', (

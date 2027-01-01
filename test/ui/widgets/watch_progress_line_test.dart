@@ -36,16 +36,12 @@ void main() {
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).gradient == rainbowBarGradient,
     );
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    expect(rainbow, findsNothing);
-
-    await prefs.set(UserPreferences.rainbowProgressBar, true);
-    await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.getSize(rainbow), const Size(80, 4));
 
     await prefs.set(UserPreferences.rainbowProgressBar, false);
     await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(rainbow, findsNothing);
   });
 }

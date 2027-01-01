@@ -130,9 +130,9 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowLeft);
       expect(_focused, 'rainbow');
 
-      expect(prefs.get(UserPreferences.rainbowProgressBar), isFalse);
-      await press(tester, LogicalKeyboardKey.enter);
       expect(prefs.get(UserPreferences.rainbowProgressBar), isTrue);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(prefs.get(UserPreferences.rainbowProgressBar), isFalse);
       expect(tester.takeException(), isNull);
 
       await press(tester, LogicalKeyboardKey.arrowRight);

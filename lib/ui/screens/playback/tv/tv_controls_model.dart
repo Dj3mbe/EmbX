@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 enum TvControlsButton { playPause, returnToTitle, subtitles, audio, playback }
 
 /// The rows that come up from under the buttons.
-enum TvControlsRow { chapters, episodes, info }
+enum TvControlsRow { chapters, episodes, onDeck, info }
 
 enum TvControlsPart {
   timeline,

@@ -2023,7 +2023,7 @@ class UserPreferences extends ChangeNotifier {
   /// accent.
   static final rainbowProgressBar = Preference(
     key: 'embx_rainbow_progress_bar',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   /// Ids of the shows whose seasons and episodes list newest first.
