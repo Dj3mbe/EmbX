@@ -113,13 +113,26 @@ class _Items extends Fake implements ItemsApi {
       Future<Map<String, dynamic>>.value({'Items': <dynamic>[]});
 }
 
-class _Images extends Fake implements ImageApi {}
+class _Images extends Fake implements ImageApi {
+  final chapters = <int>{};
+
+  @override
+  String getChapterImageUrl(
+    String itemId, {
+    required int index,
+    int? maxWidth,
+    String? tag,
+  }) {
+    chapters.add(index);
+    return '/none/$index.jpg';
+  }
+}
 
 class _Client extends Fake implements MediaServerClient {
   @override
   final _Items itemsApi = _Items();
   @override
-  final ImageApi imageApi = _Images();
+  final _Images imageApi = _Images();
   @override
   ServerType get serverType => ServerType.emby;
   @override
@@ -423,6 +436,36 @@ void main() {
     await press(tester, [ok]);
     expect(manager.seeks.single, const Duration(minutes: 13));
     expect(find.byType(TvControlsFrame), findsNothing);
+  });
+
+  playerTest('chapter pictures wait for their row, and only the cards on '
+      'screen ask for one', (tester) async {
+    manager.queueService.setQueue([
+      AggregatedItem(
+        id: 'film',
+        serverId: 'server',
+        rawData: {
+          'Type': 'Movie',
+          'Name': 'Landfall',
+          'Chapters': [
+            for (var i = 0; i < 30; i++)
+              {
+                'Name': 'Chapter ${i + 1}',
+                'StartPositionTicks': i * 60 * 10000000,
+                'ImageTag': 'tag',
+              },
+          ],
+        },
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    await press(tester, [ok]);
+    expect(find.byType(TvPictureCard), findsWidgets);
+    expect(client.imageApi.chapters, isEmpty);
+    await press(tester, [down]);
+    expect(client.imageApi.chapters, contains(11));
+    expect(client.imageApi.chapters.length, lessThan(9));
   });
 
   playerTest('the season is asked for once, after the play has started', (
