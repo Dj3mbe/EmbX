@@ -241,6 +241,7 @@ void main() {
       when(
         () => backgrounds.backgroundStream,
       ).thenAnswer((_) => const Stream.empty());
+      when(() => backgrounds.request).thenReturn(0);
       final users = _Users();
       when(
         () => users.currentUserStream,
