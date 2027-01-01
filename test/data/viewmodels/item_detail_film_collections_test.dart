@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:embx/data/repositories/item_mutation_repository.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
 import 'package:embx/data/repositories/tmdb_repository.dart';
@@ -25,6 +27,9 @@ class _ItemsApi extends Fake implements ItemsApi {
   final films = <String, List<String>>{};
   final read = <String>[];
 
+  /// Holds the list of collections back until it completes.
+  Future<void>? wait;
+
   /// Collections the server gives no answer for.
   final silent = <String>{};
 
@@ -48,15 +53,18 @@ class _ItemsApi extends Fake implements ItemsApi {
   Future<List<Map<String, dynamic>>?> getCollectionsContaining(
     String itemId, {
     String? fields,
-  }) async => [
-    for (final MapEntry(:key, :value) in collections.entries)
-      {
-        'Id': key,
-        'Name': key,
-        'Type': 'BoxSet',
-        if (value != null) 'ProviderIds': {'Tmdb': value},
-      },
-  ];
+  }) async {
+    await wait;
+    return [
+      for (final MapEntry(:key, :value) in collections.entries)
+        {
+          'Id': key,
+          'Name': key,
+          'Type': 'BoxSet',
+          if (value != null) 'ProviderIds': {'Tmdb': value},
+        },
+    ];
+  }
 
   @override
   dynamic noSuchMethod(Invocation call) {
@@ -105,15 +113,19 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  Future<ItemDetailViewModel> open(String id) async {
+  ItemDetailViewModel viewModel(String id) {
     final tmdb = TmdbRepository(client);
-    final vm = ItemDetailViewModel(
+    return ItemDetailViewModel(
       itemId: id,
       client: client,
       mutations: ItemMutationRepository(client),
       mdbListRepository: MdbListRepository(client, tmdb),
       tmdbRepository: tmdb,
     );
+  }
+
+  Future<ItemDetailViewModel> open(String id) async {
+    final vm = viewModel(id);
     await vm.load();
     await vm.loadParentCollections(scanAll: false, contents: false);
     return vm;
@@ -238,6 +250,78 @@ void main() {
       await vm.loadParentCollections(scanAll: false, contents: false);
       expect(api.read, ['Saga', 'Trending', 'Saga']);
       expect(vm.parentCollections.first.items, hasLength(3));
+    });
+  });
+
+  group('a page opened again', () {
+    late Completer<void> answer;
+
+    /// The page as it is drawn before the server answers, and then after.
+    Future<(ItemDetailViewModel, Future<void>)> openAgain() async {
+      answer = Completer<void>();
+      api.wait = answer.future;
+      final vm = viewModel('one');
+      addTearDown(vm.dispose);
+      unawaited(vm.load());
+      final asked = vm.loadParentCollections(scanAll: false, contents: false);
+      await pumpEventQueue();
+      return (vm, asked);
+    }
+
+    setUp(
+      () => api
+        ..collections = {'Trending': null, 'Saga': '7'}
+        ..films.addAll({
+          'Trending': ['one', 'x', 'y'],
+          'Saga': ['one', 'two'],
+        }),
+    );
+
+    test('has both rows at once and asks again behind them', () async {
+      final first = await open('one');
+      await first.loadParentCollectionContents();
+      first.dispose();
+      api.read.clear();
+
+      final (vm, asked) = await openAgain();
+      expect(series(vm), 'Saga');
+      expect(names(vm), ['Trending', 'Saga']);
+      expect(vm.parentCollections.first.items, isEmpty);
+      expect(api.read, isEmpty);
+
+      api
+        ..collections = {'Oscars': null, 'Saga': '7'}
+        ..films['Saga'] = ['one', 'two', 'three'];
+      answer.complete();
+      await asked;
+      expect(names(vm), ['Oscars', 'Saga']);
+      expect(vm.parentCollections.last.items, hasLength(3));
+      expect(api.read, ['Saga']);
+    });
+
+    test('keeps its rows when the server gives no answer', () async {
+      (await open('one')).dispose();
+
+      final (vm, asked) = await openAgain();
+      answer.completeError('down');
+      await asked;
+      expect(series(vm), 'Saga');
+      expect(names(vm), ['Trending', 'Saga']);
+    });
+
+    test('drops them once the film is in none', () async {
+      (await open('one')).dispose();
+
+      final (vm, asked) = await openAgain();
+      var drawn = 0;
+      vm.addListener(() {
+        if (vm.parentCollections.isEmpty) drawn++;
+      });
+      api.collections = {};
+      answer.complete();
+      await asked;
+      expect(names(vm), isEmpty);
+      expect(drawn, isPositive);
     });
   });
 }

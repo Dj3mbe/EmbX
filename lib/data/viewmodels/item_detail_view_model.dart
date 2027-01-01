@@ -811,6 +811,9 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   bool _parentCollectionsRequested = false;
 
+  /// Whether they came as the server lists them, without their titles.
+  bool _parentCollectionsListed = false;
+
   /// A reload invalidates the membership scan.
   int _parentCollectionsLoad = 0;
   List<ParentCollection> get parentCollections => _parentCollections;
@@ -991,7 +994,21 @@ class ItemDetailViewModel extends ChangeNotifier {
       reviews: _reviews,
       upcomingEpisode: _upcomingEpisode,
       parentActors: _parentActors,
+      parentCollections: _collectionsToKeep(item),
     );
+  }
+
+  /// The collections with only the titles the page draws, those of a film's
+  /// series. The other lists can run to hundreds.
+  List<ParentCollection> _collectionsToKeep(AggregatedItem item) {
+    if (!_parentCollectionsListed) return const [];
+    final series = filmSeriesOf(item, _parentCollections);
+    return [
+      for (final collection in _parentCollections)
+        identical(collection, series)
+            ? collection
+            : collection.withItems(const []),
+    ];
   }
 
   /// Draws the page as it was left, with any watched marks made since. Not
@@ -1031,6 +1048,11 @@ class ItemDetailViewModel extends ChangeNotifier {
     _reviews = kept.reviews;
     _upcomingEpisode = kept.upcomingEpisode;
     _parentActors = kept.parentActors;
+    _parentCollections = [
+      for (final collection in kept.parentCollections)
+        collection.withItems(userDataSync.applyAll(collection.items)),
+    ];
+    _parentCollectionsListed = _parentCollections.isNotEmpty;
     _restoreTrackChoices();
     _drawnFromKept = true;
     _isCardCopy = false;
@@ -2836,7 +2858,9 @@ class ItemDetailViewModel extends ChangeNotifier {
         final checks = CollectionChecks();
         final read = await _readFilmSeries(entries, item, checks);
         if (!_isParentCollectionsLoadCurrent(load)) return;
+        _parentCollectionsListed = true;
         // Titles already here stay, so an open list of them doesn't empty.
+        final drawn = _parentCollections.isNotEmpty;
         final held = {for (final c in _parentCollections) c.id: c.items};
         _parentCollections = [
           for (final entry in entries)
@@ -2857,7 +2881,7 @@ class ItemDetailViewModel extends ChangeNotifier {
             ),
           );
         }
-        if (_parentCollections.isNotEmpty) notifyListeners();
+        if (drawn || _parentCollections.isNotEmpty) notifyListeners();
         return;
       }
       final checks = CollectionChecks();
@@ -3786,6 +3810,7 @@ class _KeptPage {
   final List<TmdbReview> reviews;
   final UpcomingEpisodeInfo? upcomingEpisode;
   final List<Map<String, dynamic>> parentActors;
+  final List<ParentCollection> parentCollections;
 
   const _KeptPage({
     required this.item,
@@ -3805,5 +3830,6 @@ class _KeptPage {
     required this.reviews,
     required this.upcomingEpisode,
     required this.parentActors,
+    required this.parentCollections,
   });
 }
