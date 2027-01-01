@@ -2836,12 +2836,14 @@ class ItemDetailViewModel extends ChangeNotifier {
         final checks = CollectionChecks();
         final read = await _readFilmSeries(entries, item, checks);
         if (!_isParentCollectionsLoadCurrent(load)) return;
+        // Titles already here stay, so an open list of them doesn't empty.
+        final held = {for (final c in _parentCollections) c.id: c.items};
         _parentCollections = [
           for (final entry in entries)
             if (read.containsKey(entry.key))
               ?read[entry.key]
             else
-              _parentCollectionOf(entry, item, const []),
+              _parentCollectionOf(entry, item, held[entry.key] ?? const []),
         ];
         final readIn = LabTimer.elapsed('alsoIn');
         if (foundIn != null && readIn != null) {
@@ -2893,7 +2895,8 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   /// Reads the collections that can be a film's series, by id: the one TMDB
   /// names for it alone when that holds another film, else every TMDB one.
-  /// Null for one that turns out not to hold the film.
+  /// Null for one that turns out not to hold the film; one that couldn't be
+  /// read is left out.
   Future<Map<String, ParentCollection?>> _readFilmSeries(
     List<MapEntry<String, Map<String, dynamic>>> boxSets,
     AggregatedItem item,
@@ -2905,11 +2908,15 @@ class ItemDetailViewModel extends ChangeNotifier {
         Future.wait([
           for (final collection in collections)
             () async {
-              read[collection.id] = await _parentCollection(
-                MapEntry(collection.id, collection.boxSetItem.rawData),
-                item,
-                checks,
-              );
+              try {
+                read[collection.id] = await _readParentCollection(
+                  MapEntry(collection.id, collection.boxSetItem.rawData),
+                  item,
+                  checks,
+                );
+              } catch (_) {
+                checks.failed++;
+              }
             }(),
         ]);
 
@@ -2917,47 +2924,57 @@ class ItemDetailViewModel extends ChangeNotifier {
       for (final boxSet in boxSets) _parentCollectionOf(boxSet, item, const []),
     ].where((c) => c.boxSetItem.providerId('Tmdb') != null).toList();
     final own = item.providerId('TmdbCollection');
-    await readAll(tmdb.where((c) => c.boxSetItem.providerId('Tmdb') == own));
+    bool isOwn(ParentCollection c) => c.boxSetItem.providerId('Tmdb') == own;
+    await readAll(tmdb.where(isOwn));
     if (filmSeriesOf(item, [...read.values.nonNulls]) == null) {
-      await readAll(tmdb.where((c) => !read.containsKey(c.id)).toList());
+      await readAll(tmdb.where((c) => !isOwn(c)));
     }
     return read;
   }
 
-  /// The collection's row, or null when neither [item] nor another copy of it
-  /// is one of its own entries.
-  /// Membership is a direct-children question: walking the tree would report
-  /// an episode as belonging to whatever collection holds its series.
+  /// [_readParentCollection], or null when the server didn't answer.
   Future<ParentCollection?> _parentCollection(
     MapEntry<String, Map<String, dynamic>> boxSet,
     AggregatedItem item,
     CollectionChecks checks,
   ) async {
     try {
-      // Not recursive and not filtered, same as the collection grid, so a
-      // collection made of episodes still shows its members here.
-      final data = await _client.itemsApi.getItems(
-        parentId: boxSet.key,
-        sortBy: 'PremiereDate,SortName',
-        sortOrder: 'Ascending',
-        fields: 'PrimaryImageAspectRatio,BasicSyncInfo,ProviderIds',
-      );
-      final items = _mapItems((data['Items'] as List?) ?? const []);
-      final isMember = items.any((e) => e.id == item.id || item.isCopyOf(e));
-      checks.largest = math.max(checks.largest, items.length);
-      if (!isMember) {
-        checks.notIn.add(boxSet.value['Name'].toString());
-        return null;
-      }
-      return _parentCollectionOf(
-        boxSet,
-        item,
-        _sortCollectionByReleaseOrder(items),
-      );
+      return await _readParentCollection(boxSet, item, checks);
     } catch (_) {
       checks.failed++;
       return null;
     }
+  }
+
+  /// The collection's row, or null when neither [item] nor another copy of it
+  /// is one of its own entries.
+  /// Membership is a direct-children question: walking the tree would report
+  /// an episode as belonging to whatever collection holds its series.
+  Future<ParentCollection?> _readParentCollection(
+    MapEntry<String, Map<String, dynamic>> boxSet,
+    AggregatedItem item,
+    CollectionChecks checks,
+  ) async {
+    // Not recursive and not filtered, same as the collection grid, so a
+    // collection made of episodes still shows its members here.
+    final data = await _client.itemsApi.getItems(
+      parentId: boxSet.key,
+      sortBy: 'PremiereDate,SortName',
+      sortOrder: 'Ascending',
+      fields: 'PrimaryImageAspectRatio,BasicSyncInfo,ProviderIds',
+    );
+    final items = _mapItems((data['Items'] as List?) ?? const []);
+    final isMember = items.any((e) => e.id == item.id || item.isCopyOf(e));
+    checks.largest = math.max(checks.largest, items.length);
+    if (!isMember) {
+      checks.notIn.add(boxSet.value['Name'].toString());
+      return null;
+    }
+    return _parentCollectionOf(
+      boxSet,
+      item,
+      _sortCollectionByReleaseOrder(items),
+    );
   }
 
   ParentCollection _parentCollectionOf(

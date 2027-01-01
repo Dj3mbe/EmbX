@@ -25,6 +25,9 @@ class _ItemsApi extends Fake implements ItemsApi {
   final films = <String, List<String>>{};
   final read = <String>[];
 
+  /// Collections the server gives no answer for.
+  final silent = <String>{};
+
   @override
   Future<Map<String, dynamic>> getItem(
     String itemId, {
@@ -63,6 +66,7 @@ class _ItemsApi extends Fake implements ItemsApi {
       return Future.value(<String, dynamic>{'Items': const []});
     }
     read.add(id!);
+    if (silent.contains(id)) return Future<Map<String, dynamic>>.error('down');
     return Future.value(<String, dynamic>{
       'Items': [
         for (final film in films[id]!)
@@ -77,6 +81,7 @@ void main() {
 
   late _Client client;
   late _ItemsApi api;
+  var viewers = 0;
 
   setUp(() async {
     await GetIt.instance.reset();
@@ -91,6 +96,8 @@ void main() {
     api = _ItemsApi();
     when(() => client.itemsApi).thenReturn(api);
     when(() => client.baseUrl).thenReturn('http://server');
+    // Pages are kept by user, so a viewer of its own starts each test fresh.
+    when(() => client.userId).thenReturn('user-${++viewers}');
   });
 
   tearDown(() async {
@@ -184,6 +191,53 @@ void main() {
       expect(api.read, isEmpty);
       expect(series(vm), isNull);
       expect(names(vm), ['Trending', 'Top 500']);
+    });
+
+    test('one that gives no answer stays under Also in', () async {
+      api
+        ..collections = {'Trending': null, 'Saga': '7'}
+        ..films['Saga'] = ['one', 'two']
+        ..silent.add('Saga');
+
+      final vm = await open('one');
+      addTearDown(vm.dispose);
+
+      expect(series(vm), isNull);
+      expect(names(vm), ['Trending', 'Saga']);
+    });
+
+    test('one TMDB lists that holds another film is left out', () async {
+      api
+        ..collections = {'Trending': null, 'Saga': '7'}
+        ..films['Saga'] = ['two', 'three'];
+
+      final vm = await open('one');
+      addTearDown(vm.dispose);
+
+      expect(names(vm), ['Trending']);
+    });
+
+    test('the rest are read once Collections is opened, and stay', () async {
+      api
+        ..collections = {'Trending': null, 'Saga': '7'}
+        ..films.addAll({
+          'Trending': ['one', 'x', 'y'],
+          'Saga': ['one', 'two'],
+        });
+      final vm = await open('one');
+      addTearDown(vm.dispose);
+      expect(api.read, ['Saga']);
+
+      await vm.loadParentCollectionContents();
+      await vm.loadParentCollectionContents();
+      expect(api.read, ['Saga', 'Trending']);
+      expect(vm.parentCollections.first.items, hasLength(3));
+      expect(series(vm), 'Saga');
+
+      await vm.load(keepPage: true);
+      await vm.loadParentCollections(scanAll: false, contents: false);
+      expect(api.read, ['Saga', 'Trending', 'Saga']);
+      expect(vm.parentCollections.first.items, hasLength(3));
     });
   });
 }
