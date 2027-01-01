@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -5,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.windows);
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   Future<UserPreferences> prefsWith(Map<String, Object> values) async {
     SharedPreferences.setMockInitialValues({
@@ -35,6 +39,17 @@ void main() {
 
     await prefs.set(UserPreferences.episodePreviewEnabled, false);
     expect(prefs.resolveMediaPreviewMode(), UserPreferences.mediaPreviewOff);
+  });
+
+  test('nothing plays on Android, whatever is saved', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    for (final mode in ['media', 'trailer']) {
+      final prefs = await prefsWith({
+        'episodePreviewEnabled': true,
+        'mediaPreviewMode': mode,
+      });
+      expect(prefs.resolveMediaPreviewMode(), UserPreferences.mediaPreviewOff);
+    }
   });
 
   test('the stored mode is brought in line with the switch', () async {

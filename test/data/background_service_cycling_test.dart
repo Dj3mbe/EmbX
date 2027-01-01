@@ -135,26 +135,17 @@ void main() {
     expect(shown(movie, ticks: 1), [urls[0], urls[1]]);
   });
 
-  test('browsing keeps 30 second server order whatever details uses', () async {
+  test('browsing stays on one picture whatever details uses', () async {
     await prefs.set(UserPreferences.detailsBackdropIntervalMs, 5000);
 
     expect(
       shown(
         movie,
         context: BlurContext.browsing,
-        slide: const Duration(seconds: 29),
-        ticks: 1,
+        slide: const Duration(seconds: 30),
+        ticks: 4,
       ),
       [urls[0]],
-    );
-    expect(
-      shown(
-        movie,
-        context: BlurContext.browsing,
-        slide: const Duration(seconds: 30),
-        ticks: 1,
-      ),
-      [urls[0], urls[1]],
     );
   });
 

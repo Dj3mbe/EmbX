@@ -147,6 +147,17 @@ class _TestCredentialStore extends Fake implements CredentialStore {
   }
 }
 
+class _BlockingCredentialStore extends _TestCredentialStore {
+  final token = Completer<String?>();
+  final started = Completer<void>();
+
+  @override
+  Future<String?> getToken(String serverId) {
+    started.complete();
+    return token.future;
+  }
+}
+
 class _TestSocketHandler extends Fake implements SocketHandler {
   @override
   void disconnect() {}
@@ -158,26 +169,7 @@ class _TestServerRepository extends Fake implements ServerRepository {
   _TestServerRepository(this.server);
 
   @override
-  Server? getServer(String id) => server;
-
-  @override
-  Future<Server> withCheckedType(Server server) async => server;
-}
-
-class _BlockingServerRepository extends _TestServerRepository {
-  _BlockingServerRepository(super.server);
-
-  final probe = Completer<Server>();
-  final started = Completer<void>();
-
-  @override
   Server? getServer(String id) => id == server.id ? server : null;
-
-  @override
-  Future<Server> withCheckedType(Server server) {
-    started.complete();
-    return probe.future;
-  }
 }
 
 class _TestUserRepository extends Fake implements UserRepository {
@@ -317,7 +309,7 @@ void main() {
       serverType: ServerType.emby,
       dateAdded: DateTime.utc(2026, 8, 21),
     );
-    final serverRepo = _BlockingServerRepository(server);
+    final credentials = _BlockingCredentialStore();
     final repo = SessionRepository(
       _TestAuthStore(
         PrivateUser(
@@ -329,10 +321,10 @@ void main() {
         ),
       ),
       _TestAuthPrefs(),
-      _TestCredentialStore(),
+      credentials,
       _TestClientFactory(),
       _TestSocketHandler(),
-      serverRepo,
+      _TestServerRepository(server),
       _TestUserRepository(),
       _TestPluginSyncService(),
     );
@@ -341,19 +333,19 @@ void main() {
       serverId: server.id,
       userId: 'user-1',
     );
-    final failedProbe = expectLater(firstSwitch, throwsStateError);
-    await serverRepo.started.future;
+    final failedSwitch = expectLater(firstSwitch, throwsStateError);
+    await credentials.started.future;
 
     expect(repo.accountSelectionGeneration, isNull);
     expect(
       await repo.switchCurrentSession(serverId: 'missing', userId: 'user-2'),
       isFalse,
     );
-    final generationWhileProbeWasPending = repo.accountSelectionGeneration;
-    serverRepo.probe.completeError(StateError('probe failed'));
-    await failedProbe;
+    final generationWhileSwitching = repo.accountSelectionGeneration;
+    credentials.token.completeError(StateError('no credentials'));
+    await failedSwitch;
 
-    expect(generationWhileProbeWasPending, isNull);
+    expect(generationWhileSwitching, isNull);
     expect(repo.accountSelectionGeneration, isNotNull);
     expect(repo.accountSelectionGeneration, isNot(originalGeneration));
   });

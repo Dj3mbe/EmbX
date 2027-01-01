@@ -45,15 +45,15 @@ void main() {
     expect(PlatformDetection.useDesktopUi, isFalse);
   });
 
-  test('offline downloads are supported on Android TV', () {
+  test('Android TV has no offline downloads', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     PlatformDetection.setTvMode(true);
 
     expect(PlatformDetection.isTV, isTrue);
-    expect(PlatformDetection.supportsOfflineDownloads, isTrue);
+    expect(PlatformDetection.supportsOfflineDownloads, isFalse);
   });
 
-  test('a desktop in the TV layout keeps offline downloads', () {
+  test('a desktop in the TV layout has no offline downloads', () {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
     for (final platform in [
       TargetPlatform.macOS,
@@ -64,7 +64,7 @@ void main() {
       expect(PlatformDetection.isTV, isTrue, reason: '$platform');
       expect(
         PlatformDetection.supportsOfflineDownloads,
-        isTrue,
+        isFalse,
         reason: '$platform',
       );
     }
