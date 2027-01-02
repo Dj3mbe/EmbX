@@ -1448,7 +1448,6 @@ class UserPreferences extends ChangeNotifier {
     await set(themeLook, look);
     await set(accentPreset, look.accent);
     await set(selectedPreset, look.selected ?? AccentPreset.match);
-    if (look == ThemeLook.rainbow) await set(rainbowProgressBar, true);
   }
 
   /// Switches the passthrough mode. Entering manual seeds any toggle that was
@@ -2028,11 +2027,12 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
-  /// Whether progress, in the player and on cards, is a rainbow and not the
-  /// accent.
-  static final rainbowProgressBar = Preference(
+  /// Whether the outlines, the open tab, spinners and progress are a rainbow,
+  /// over any accent. Under the key of the progress bar's own switch, so that
+  /// whoever turned that on keeps it. Not on phones.
+  static final rainbow = Preference(
     key: 'embx_rainbow_progress_bar',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   /// Ids of the shows whose seasons and episodes list newest first.

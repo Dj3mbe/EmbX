@@ -15,7 +15,9 @@ void main() {
 
   testWidgets("a card's progress follows the rainbow switch", (tester) async {
     PlatformDetection.setTvMode(true);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      UserPreferences.rainbow.key: true,
+    });
     final store = PreferenceStore();
     await store.init();
     final prefs = UserPreferences(store);
@@ -39,7 +41,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.getSize(rainbow), const Size(80, 4));
 
-    await prefs.set(UserPreferences.rainbowProgressBar, false);
+    await prefs.set(UserPreferences.rainbow, false);
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(rainbow, findsNothing);

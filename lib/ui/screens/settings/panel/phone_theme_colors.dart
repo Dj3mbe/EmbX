@@ -23,7 +23,7 @@ class _PhoneThemeColorsPage extends _EmbxRebuilding {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final look in _ThemeColorsPanelState._looks)
+              for (final look in ThemeLook.values)
                 _PhoneLook(
                   look: look,
                   current: _ThemeColorsPanelState._inUse(prefs, look),
@@ -67,7 +67,7 @@ class _PhoneThemeColorsPage extends _EmbxRebuilding {
                   AccentPreset.match,
                 ),
                 for (final preset in _ThemeColorsPanelState._presets(selected))
-                  if (preset != AccentPreset.rainbow) _ColorRow.preset(preset),
+                  _ColorRow.preset(preset),
                 _ColorRow.custom(
                   active: selected == AccentPreset.custom,
                   color: Color(prefs.get(UserPreferences.selectedCustomColor)),
@@ -177,9 +177,9 @@ class _PhoneLook extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _colorDot(_dotColor(look.selected ?? look.accent), size: 14),
+              _colorDot((look.selected ?? look.accent).color, size: 14),
               const SizedBox(width: 5),
-              _colorDot(_dotColor(look.accent), size: 14),
+              _colorDot(look.accent.color, size: 14),
               const SizedBox(width: 9),
               Text(
                 look.label,

@@ -8,7 +8,7 @@ import '../../util/platform_detection.dart';
 const rainbowBarGradient = LinearGradient(colors: rainbowColors);
 
 /// How far a title has been watched, along the foot of its card: in the accent
-/// colour, or the rainbow of the player's bar when that is on.
+/// colour, or the rainbow when that is on.
 class WatchProgressLine extends StatelessWidget {
   const WatchProgressLine({
     super.key,
@@ -39,7 +39,7 @@ class WatchProgressLine extends StatelessWidget {
       listenable: prefs,
       child: line,
       builder: (context, line) =>
-          prefs.get(UserPreferences.rainbowProgressBar)
+          prefs.get(UserPreferences.rainbow)
           ? Container(
               height: height,
               color: background,

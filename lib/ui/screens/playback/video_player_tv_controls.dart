@@ -254,7 +254,7 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
             focused: focused,
             scrubbing: _isSeeking,
             seekRate: _tvSeekRate,
-            rainbow: _prefs.get(UserPreferences.rainbowProgressBar),
+            rainbow: _prefs.get(UserPreferences.rainbow),
           ),
           Row(
             children: [
