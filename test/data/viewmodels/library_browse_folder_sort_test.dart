@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/util/platform_detection.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
 import 'package:embx/data/utils/genre_browse_utils.dart';
 import 'package:embx/data/viewmodels/folder_browse_view_model.dart';
@@ -163,6 +164,12 @@ Future<LibraryBrowseViewModel> _viewModel(
 }
 
 void main() {
+  // The choices a phone hasn't got are the desktop's.
+  setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop));
+  tearDown(
+    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('sorting a mixed library by name keeps shows and movies together', () async {

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gamepads/gamepads.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/util/focus/gamepad/gamepad_navigation_scope.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -41,6 +42,10 @@ Future<void> on(TargetPlatform platform, Future<void> Function() body) async {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late UserPreferences prefs;

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/repositories/item_mutation_repository.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
 import 'package:embx/data/repositories/tmdb_repository.dart';
@@ -21,6 +22,10 @@ class _Tmdb extends Mock implements TmdbRepository {}
 class _PluginSyncService extends Mock implements PluginSyncService {}
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test("a season's More Like This is its show's, from the engine the "

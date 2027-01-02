@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/media_bar_state.dart';
 import 'package:embx/data/repositories/media_bar_repository.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -53,6 +54,10 @@ class _Library {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   tearDown(() => GetIt.instance.reset());
 
   Future<(List<String>, List<String?>)> load(_Library library) async {

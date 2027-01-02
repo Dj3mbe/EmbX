@@ -1,3 +1,4 @@
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/services/row_data_source.dart';
 import 'package:embx/l10n/app_localizations.dart';
@@ -57,6 +58,10 @@ final _show = <String, dynamic>{
 };
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late _Items items;
   late RowDataSource source;
   late UserPreferences prefs;

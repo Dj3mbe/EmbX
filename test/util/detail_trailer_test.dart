@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/util/detail_trailer.dart';
@@ -26,6 +27,10 @@ AggregatedItem _item({
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   group('localTrailerCount', () {
     test('reads the count the server sent', () {
       expect(_item(localTrailerCount: 2).localTrailerCount, 2);
