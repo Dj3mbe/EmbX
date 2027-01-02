@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/home_row.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -8,6 +9,10 @@ import 'package:embx/ui/screens/home/home_row_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<UserPreferences> createPreferences({

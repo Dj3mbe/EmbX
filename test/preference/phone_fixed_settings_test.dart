@@ -53,7 +53,7 @@ void main() {
 
   test('a value this version doesn\'t know reads as EmbX\'s', () async {
     final prefs = await _prefs({
-      for (final pref in [
+      for (final Preference<Object?> pref in [
         UserPreferences.visualTheme,
         UserPreferences.detailScreenStyle,
         UserPreferences.navbarPosition,
@@ -97,7 +97,10 @@ void main() {
   test('every Home row looks the same, whatever each was set to', () async {
     final prefs = await _prefs();
     await prefs.setHomeRows(
-      const HomeRowsSettings(allType: HomeRowKind.classic),
+      const HomeRowsSettings(
+        allType: HomeRowKind.classic,
+        allDetails: false,
+      ),
     );
     expect(
       prefs.homeRowsSettings.encode(),

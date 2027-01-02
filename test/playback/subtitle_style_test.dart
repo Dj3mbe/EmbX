@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/playback/subtitle_style.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,10 @@ Future<UserPreferences> _prefs() async {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('a transcode is SDR on screen whatever the source was', () {

@@ -1,3 +1,4 @@
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -10,6 +11,10 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late UserPreferences prefs;
 
   /// Opens the setting with [saved] on the device, or nothing.

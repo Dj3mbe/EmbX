@@ -1,10 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Profile switch stale configuration race protection', () {

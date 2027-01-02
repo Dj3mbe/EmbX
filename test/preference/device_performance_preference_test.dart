@@ -4,6 +4,7 @@
 // still image even with the trailer switch left on.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/util/device_performance.dart';
@@ -18,6 +19,10 @@ Future<UserPreferences> _prefs([Map<String, Object> initial = const {}]) async {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const smallDevice = {'totalMem': 900000000};

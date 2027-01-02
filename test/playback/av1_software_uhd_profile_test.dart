@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/playback/aether_backend.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/util/platform_detection.dart';
@@ -32,6 +33,10 @@ bool _av1BlocksHdr10(Map<String, dynamic> profile) => _av1Conditions(profile)
     .any((c) => c['Value'].toString().split('|').contains('HDR10'));
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late UserPreferences prefs;

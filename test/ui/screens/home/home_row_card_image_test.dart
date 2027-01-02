@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/models/home_row.dart';
 import 'package:embx/preference/preference_constants.dart';
@@ -50,6 +51,10 @@ AggregatedItem _item(String id, String type, {Map<String, Object>? extra}) =>
     );
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<UserPreferences> createPreferences(

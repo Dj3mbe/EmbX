@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/theme/app_theme_controller.dart';
@@ -28,6 +29,10 @@ ThemeSpec _custom(String id, {Color accent = const Color(0xFFAA0000)}) {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() {

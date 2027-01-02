@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/theme/app_theme.dart' as theming;
@@ -22,6 +23,10 @@ Future<UserPreferences> _prefs() async {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() {

@@ -1050,7 +1050,9 @@ class UserPreferences extends ChangeNotifier {
   /// How every Home row looks for the active account. An account that hasn't
   /// been moved over yet reads its old settings.
   HomeRowsSettings get homeRowsSettings {
-    if (PlatformDetection.useMobileUi) return PhoneFixedSettings.homeRows;
+    if (PlatformDetection.useMobileUi && PhoneFixedSettings.enabled) {
+      return PhoneFixedSettings.homeRows;
+    }
     final raw = get(homeRows);
     if (raw.isNotEmpty) {
       if (raw != _homeRowsCacheRaw) {

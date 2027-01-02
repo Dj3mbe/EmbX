@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/navigation/route_lifecycle_observer.dart';
@@ -71,6 +72,10 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   setUp(() async {
     await GetIt.instance.reset();
     SharedPreferences.setMockInitialValues({});
@@ -228,6 +233,11 @@ void main() {
     testWidgets('the Docked bar raises the return-to-top button above it', (
       tester,
     ) async {
+      // A phone has no such button; a narrow desktop window does.
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
+      addTearDown(
+        () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+      );
       final controller = ScrollController();
       addTearDown(controller.dispose);
       final model = _model(_Calls());

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/playback/external_player_policy.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -17,6 +18,10 @@ bool _covers(List<String> types) =>
     ExternalPlayerPolicy.coversQueue(types.map(_item).toList());
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late UserPreferences prefs;
 
   setUp(() async {

@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/auth/models/user.dart';
 import 'package:embx/auth/repositories/user_repository.dart';
 import 'package:embx/data/models/aggregated_item.dart';
@@ -40,6 +41,10 @@ AggregatedItem _item(
 );
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {

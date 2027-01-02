@@ -1,3 +1,4 @@
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/models/home_row.dart';
 import 'package:embx/data/repositories/multi_server_repository.dart';
@@ -47,6 +48,10 @@ class _Items implements ItemsApi {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late UserPreferences prefs;

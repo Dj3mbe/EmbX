@@ -5,12 +5,13 @@ import 'package:embx/auth/repositories/server_user_repository.dart';
 import 'package:embx/auth/repositories/session_repository.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/playback/auto_bitrate_service.dart';
+import 'package:embx/playback/external_player_service.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/settings/settings_side_panel.dart';
 import 'package:embx/ui/widgets/settings/embx_settings_style.dart';
 import 'package:embx/util/platform_detection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -214,6 +215,7 @@ class _Bitrate extends Fake implements AutoBitrateService {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final l10n = lookupAppLocalizations(const Locale('en'));
   late UserPreferences prefs;
 
@@ -223,8 +225,14 @@ void main() {
     final store = PreferenceStore();
     await store.init();
     prefs = UserPreferences(store);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('embx/external_player'),
+          (_) async => null,
+        );
     GetIt.instance
       ..registerSingleton<PreferenceStore>(store)
+      ..registerSingleton<ExternalPlayerService>(const ExternalPlayerService())
       ..registerSingleton<UserPreferences>(prefs)
       ..registerSingleton<SessionRepository>(_Sessions())
       ..registerSingleton<ServerRepository>(_Servers())

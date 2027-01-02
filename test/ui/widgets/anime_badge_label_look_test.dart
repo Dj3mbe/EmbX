@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/repositories/anime_marker_repository.dart';
 import 'package:embx/data/repositories/poster_badge_repository.dart';
 import 'package:embx/l10n/app_localizations.dart';
@@ -15,6 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Client extends Mock implements MediaServerClient {}
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late PosterBadgeRepository labels;
   late UserPreferences prefs;
 

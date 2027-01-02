@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_library.dart';
 import 'package:embx/data/repositories/user_views_repository.dart';
 import 'package:embx/data/services/plugin_sync_service.dart';
@@ -27,6 +28,10 @@ AggregatedLibrary _library(String name, String type) => AggregatedLibrary(
 );
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late UserPreferences prefs;
   late _Sync sync;
   late AppLocalizations l10n;

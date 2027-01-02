@@ -44,6 +44,7 @@ void main() {
     late UserPreferences prefs;
 
     setUp(() async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
       await GetIt.instance.reset();
       SharedPreferences.setMockInitialValues({});
       final store = PreferenceStore();
@@ -52,7 +53,10 @@ void main() {
       GetIt.instance.registerSingleton<UserPreferences>(prefs);
     });
 
-    tearDown(() => GetIt.instance.reset());
+    tearDown(() {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+      return GetIt.instance.reset();
+    });
 
     Future<void> open(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1150, 647);

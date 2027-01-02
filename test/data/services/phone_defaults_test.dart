@@ -1,4 +1,5 @@
 import 'package:embx/data/services/phone_defaults.dart';
+import 'package:embx/preference/accent_preset.dart';
 import 'package:embx/preference/home_section_config.dart';
 import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -69,7 +70,9 @@ void main() {
     await PhoneDefaults.prepareColors(prefs);
     await PhoneDefaults.prepareHome(prefs);
     prefs.homeEdited();
+    await prefs.set(UserPreferences.mergeContinueWatchingNextUp, true);
     await prefs.set(UserPreferences.defaultThemeFollowed, false);
+    await prefs.set(UserPreferences.accentPreset, AccentPreset.cyan);
     await PhoneDefaults.prepareColors(prefs);
     await PhoneDefaults.prepareHome(prefs);
     expect(prefs.get(UserPreferences.defaultHomeFollowed), isFalse);

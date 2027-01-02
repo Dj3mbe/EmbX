@@ -1,4 +1,5 @@
 import 'package:custom_tv_text_field/custom_tv_text_field.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 
 import '../data/models/media_segment.dart';
@@ -11,8 +12,14 @@ import 'user_preferences.dart';
 /// whatever an older version or another device saved, so no one is left with a
 /// look they can't change back. What was saved stays where it is, for the TV.
 abstract final class PhoneFixedSettings {
+  /// Off only in tests of the older looks, which a desktop can still pick and
+  /// which are drawn at a phone's size there.
+  @visibleForTesting
+  static bool enabled = true;
+
   /// The value a phone uses for [pref], given what was [saved].
   static T resolve<T>(Preference<T> pref, T saved) {
+    if (!enabled) return saved;
     final key = pref.key;
     if (_fixed.containsKey(key)) return _fixed[key] as T;
     if (_perLibrary.any(key.startsWith)) return pref.defaultValue;

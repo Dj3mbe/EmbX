@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/l10n/app_localizations_en.dart';
 import 'package:embx/playback/appletv_subtitles.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -19,6 +20,10 @@ class _TrackManager extends PlaybackManager {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   test('native menu prefers secondary language and preserves track indexes', () async {
     final prefs = await testPrefs();
