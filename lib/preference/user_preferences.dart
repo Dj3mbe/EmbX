@@ -2029,10 +2029,10 @@ class UserPreferences extends ChangeNotifier {
 
   /// Whether the outlines, the open tab, spinners and progress are a rainbow,
   /// over any accent. Under the key of the progress bar's own switch, so that
-  /// whoever turned that on keeps it. Not on phones.
+  /// whoever turned that off keeps it off. Not on phones.
   static final rainbow = Preference(
     key: 'embx_rainbow_progress_bar',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   /// Ids of the shows whose seasons and episodes list newest first.
