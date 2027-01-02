@@ -43,6 +43,25 @@ class DisplayModeChooserTest {
     }
 
     @Test
+    fun `scale on tv never goes below 1080p`() {
+        val hd = mode(1, 1920, 1080, 60f)
+        val small = mode(2, 1280, 720, 60f)
+        fun choose(current: DisplayModeOption, display: DisplayModeOption) =
+            DisplayModeChooser.choose(
+                modes = listOf(hd, small),
+                currentMode = current,
+                contentFrameRate = 60f,
+                allowResolutionChange = true,
+                videoWidth = 1280,
+                videoHeight = 720,
+                displayMode = display,
+            )
+        assertEquals(1, choose(current = hd, display = hd)?.modeId)
+        // A TV the viewer runs at 720p stays there.
+        assertEquals(2, choose(current = small, display = small)?.modeId)
+    }
+
+    @Test
     fun `scale on device stays at 4K and reports no mode rather than guessing`() {
         val chosen = DisplayModeChooser.choose(
             modes = fourKOnly24AtHd,

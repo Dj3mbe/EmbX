@@ -18,8 +18,10 @@ internal data class DisplayModeOption(
  * television mode lists without an Android display.
  */
 internal object DisplayModeChooser {
-    private const val MIN_WIDTH = 1280
-    private const val MIN_HEIGHT = 720
+    // The TV is never taken below 1080p: some boxes then leave the picture
+    // small in a corner, in the wrong colors.
+    private const val MIN_WIDTH = 1920
+    private const val MIN_HEIGHT = 1080
 
     // 60 against 59.94 is 0.1% off, so this separates the 1000/1001 rates
     // from their integer siblings while still accepting a loosely stated rate.
