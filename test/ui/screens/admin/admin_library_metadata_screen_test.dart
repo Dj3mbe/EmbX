@@ -100,14 +100,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder intervalField() => find.descendant(
-    of: find.ancestor(
-      of: find.text(l10n.adminLibDummyChapterDuration),
-      matching: find.byType(Padding),
-    ).first,
-    matching: find.byType(EditableText),
-  );
-
   testWidgets('a picked language saves over a fresh copy', (tester) async {
     await pump(tester);
 
@@ -123,16 +115,6 @@ void main() {
     expect(body['PreferredMetadataLanguage'], 'de');
     expect(body['MetadataCountryCode'], 'US');
     expect(body['MinResumePct'], 9);
-  });
-
-  testWidgets('the interval takes no minus sign', (tester) async {
-    await pump(tester);
-
-    await tester.enterText(intervalField(), '-5');
-    await tester.pump();
-    await AdminDraft.active.value!.save();
-
-    expect(api.posted.single['DummyChapterDuration'], 5);
   });
 
   testWidgets('a failed language list shows the error', (

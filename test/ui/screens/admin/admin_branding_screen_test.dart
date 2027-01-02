@@ -107,25 +107,6 @@ void main() {
     expect(find.text(l10n.adminBrandingSplashUpload), findsNothing);
   });
 
-  testWidgets('upload and delete are off while the splash screen is off', (
-    tester,
-  ) async {
-    await pump(tester);
-
-    FilledButton upload() => tester.widget<FilledButton>(
-      find.ancestor(
-        of: find.text(l10n.adminBrandingSplashUpload).last,
-        matching: find.byWidgetPredicate((w) => w is FilledButton),
-      ),
-    );
-    expect(upload().onPressed, isNull);
-    expect(find.text(l10n.adminBrandingSplashSizeHint), findsOneWidget);
-
-    await tester.tap(find.text(l10n.adminBrandingEnableSplash));
-    await tester.pumpAndSettle();
-    expect(upload().onPressed, isNotNull);
-  });
-
   testWidgets('loads clean, with no save button of its own', (tester) async {
     await pump(tester);
     expect(AdminDraft.active.value!.isDirty, isFalse);

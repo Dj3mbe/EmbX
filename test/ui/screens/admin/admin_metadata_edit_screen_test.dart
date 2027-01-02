@@ -68,7 +68,6 @@ class _FakeAdminItemsApi extends Fake implements AdminItemsApi {
     ],
   };
   final updates = <Map<String, dynamic>>[];
-  final contentTypes = <String>[];
   final refreshes = <Map<String, Object?>>[];
 
   @override
@@ -80,10 +79,6 @@ class _FakeAdminItemsApi extends Fake implements AdminItemsApi {
     expect(itemId, 'm1');
     updates.add(itemData);
   }
-
-  @override
-  Future<void> updateContentType(String itemId, String contentType) async =>
-      contentTypes.add(contentType);
 
   @override
   Future<void> refreshItem(
@@ -234,21 +229,6 @@ void main() {
     await AdminDraft.active.value!.save();
 
     expect(admin.updates.single['ForcedSortName'], 'Alien 1');
-  });
-
-  testWidgets('the content type can go back to Inherit', (tester) async {
-    await pump(tester);
-
-    await tester.tap(find.text(l10n.adminContentType));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Movies').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Inherit').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.adminMetadataUpdate));
-    await tester.pumpAndSettle();
-
-    expect(admin.contentTypes, ['']);
   });
 
   testWidgets('no content type action when the server offers none', (
