@@ -139,10 +139,13 @@ if want('phone', 'title'):
     page('/item/501', 'phone-playlist'); side('phone-playlist'); back()
     page('/item/201s1e4', 'phone-episode'); side('phone-episode'); swipe(900); shot('phone-episode-s1'); back()
     long('phone')
+def tap_any(names, **how):
+    """The first of [names] on screen: what a page is called now, then what it was."""
+    return any(tap(name, 'text', **how) for name in names)
 def settings(device, search):
     page('/settings', f'{device}-settings'); side(f'{device}-settings'); back()
     # The older Settings had these in a strip along the top, and Subtitles under Playback
-    for name, older, inside in (('General', 'General', None), ('Appearance', 'Appearance', 'Home Screen'), ('Playback', 'Playback', 'Player'),
+    for name, older, inside in (('General', 'General', None), ('Appearance', 'Appearance', ('Home Sections', 'Home Screen')), ('Playback', 'Playback', ('Advanced', 'Player')),
                                 ('Subtitles', 'Playback', None), ('Account & Server', 'Account', None), ('Support & About', 'About', None)):
         do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
         if not tap(name, 'text', wait=4) and older != name:
@@ -150,7 +153,7 @@ def settings(device, search):
             if name == 'Subtitles': tap(name, 'text', wait=4)
         name = f"{device}-settings-{name.split(' ')[0].lower()}"
         time.sleep(1); shot(name); side(name)
-        if inside and tap(inside, 'text', wait=4): shot(f'{name}-inside'); side(f'{name}-inside')
+        if inside and tap_any(inside, wait=4): shot(f'{name}-inside'); side(f'{name}-inside')
         back()
     do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
     if not tap('Search settings', wait=3): tap_at(*search)
@@ -160,18 +163,24 @@ def settings(device, search):
 if want('phone', 'settings'):
     if ONLY: start('phone')
     settings('phone', (980, 160))
+    for label, name in (('Theme Colors', 'colors'), ('Bottom Bar Tabs', 'tabs'), ('Poster Size', 'posters')):
+        do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
+        if tap('Appearance', 'text', wait=4) and tap(label, 'text', wait=4):
+            time.sleep(1); shot(f'phone-settings-{name}'); side(f'phone-settings-{name}')
+        do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
     page('/calendar', 'phone-calendar'); side('phone-calendar'); back()
 def previews(device):
     """Settings with the live preview left on: none on plain pages, the right one on the pages that change a look."""
-    for path in (('General',), ('Appearance',), ('Appearance', 'Home Screen'), ('Appearance', 'Details Page'), ('Appearance', 'Libraries'), ('Playback', 'Player'), ('Subtitles', 'Subtitle Customization')):
+    for path in (('General',), ('Appearance',), ('Appearance', 'Home Sections|Home Screen'), ('Appearance', 'Theme Colors|Details Page'), ('Appearance', 'Bottom Bar Tabs|Libraries'), ('Playback', 'Advanced|Player'), ('Subtitles',)):
         do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
-        for label in path:
+        for labels in path:
+            labels = labels.split('|')
             for _ in range(5):
-                at = find(label, 'text')
+                at = next(filter(None, (find(label, 'text') for label in labels)), None)
                 if at and at[1] < 2000: break
                 swipe(600)
-            tap(label, 'text')
-        name = f"{device}-preview-{path[-1].split(' ')[0].lower()}"
+            tap_any(labels)
+        name = f"{device}-preview-{path[-1].split('|')[-1].split(' ')[0].lower()}"
         time.sleep(3); shot(name); side(name)
         do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
 if want('phone', 'previews'):
@@ -184,7 +193,8 @@ def small_pages(device):
     if tap('Trending', 'text'): shot(f'{device}-calendar-trending'); side(f'{device}-calendar-trending')
     back()
     do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
-    if tap('Appearance', 'text') and tap('Details Page', 'text'):
+    if tap('Appearance', 'text'):
+        tap('Details Page', 'text', wait=3)
         for _ in range(4):
             if find('Show Full Descriptions', 'text'): break
             swipe(700)
@@ -220,6 +230,12 @@ if want('phone', 'kept'):
     page('/library/4?name=Movies', 'phone-kept-library'); back()
     page('/item/101', 'phone-kept-movie'); back()
     page('/settings', 'phone-kept-settings'); back()
+    # Someone with an old look saved: a phone draws EmbX's over it
+    start('phone', prefs={'app_theme_id': 'eightbitHero', 'pref_detail_screen_style': 'nouveau', 'pref_navbar_position': 'left', 'pref_home_rows_style': 'v2', 'pref_library_style': 'modern'})
+    shot('phone-old-look-home'); side('phone-old-look-home')
+    page('/library/4?name=Movies', 'phone-old-look-library'); back()
+    page('/item/101', 'phone-old-look-movie'); back()
+    page('/settings', 'phone-old-look-settings'); back()
 if want('phone', 'home'):
     # Home over the brightest film there is
     hidden = json.dumps({i: '2030-01-01T00:00:00.000Z' for i in ('201s1e4', '106', '204s2e2')})

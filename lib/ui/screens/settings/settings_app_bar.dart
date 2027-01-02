@@ -72,7 +72,7 @@ PreferredSizeWidget? buildSettingsAppBar(
     );
   }
   // A page opened from one of EmbX's editors, over its background.
-  if (PlatformDetection.useMobileUi && EmbxSettingsScope.of(context)) {
+  if (embxSettingsRows(context) && PlatformDetection.useMobileUi) {
     return AppBar(
       title: title,
       actions: actions,
