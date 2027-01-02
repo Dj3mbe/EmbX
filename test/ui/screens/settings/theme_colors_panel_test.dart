@@ -134,12 +134,12 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowLeft);
       expect(_focused, 'rainbow');
 
-      expect(prefs.get(UserPreferences.rainbow), isTrue);
-      await press(tester, LogicalKeyboardKey.enter);
       expect(prefs.get(UserPreferences.rainbow), isFalse);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(prefs.get(UserPreferences.rainbow), isTrue);
       expect(prefs.get(UserPreferences.accentPreset), AccentPreset.gold);
       await prefs.applyThemeLook(ThemeLook.ocean);
-      expect(prefs.get(UserPreferences.rainbow), isFalse);
+      expect(prefs.get(UserPreferences.rainbow), isTrue);
       expect(tester.takeException(), isNull);
 
       await press(tester, LogicalKeyboardKey.arrowRight);
