@@ -28,7 +28,7 @@ import 'package:embx/ui/screens/playback/tv/tv_player_info_panel.dart';
 import 'package:embx/ui/screens/playback/tv/tv_player_menu.dart';
 import 'package:embx/ui/screens/playback/video_player_screen.dart';
 import 'package:embx/ui/screensaver/screensaver_controller.dart';
-import 'package:embx/util/embx_build.dart';
+import 'package:embx/ui/widgets/playback/tv_skip_pill.dart';
 import 'package:embx/util/platform_detection.dart';
 
 class _Manager extends PlaybackManager {
@@ -263,11 +263,9 @@ void main() {
     get.registerSingleton<ScreensaverController>(_Screensaver());
     get.registerSingleton<SleepTimerController>(SleepTimerController(manager));
     PlatformDetection.setTvMode(true);
-    offersNewTvControls = true;
   });
 
   tearDown(() async {
-    offersNewTvControls = false;
     PlatformDetection.setTvMode(false);
     manager.dispose();
     await GetIt.instance.reset();
@@ -479,7 +477,9 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(TvControlsFrame), findsOneWidget);
-    expect(focusedButton(tester), 'Skip Intro');
+    final pill = tester.widget<TvSkipCapsule>(find.byType(TvSkipCapsule));
+    expect((pill.label, pill.lit), ('Skip Intro', true));
+    expect(focusedButton(tester), isNull);
     await press(tester, [ok]);
     expect(manager.seeks.single, const Duration(minutes: 13));
     expect(focusedButton(tester), 'Pause');
@@ -643,10 +643,5 @@ void main() {
     await press(tester, [ok]);
     expect(find.byType(TvControlsFrame), findsNothing);
     expect(find.byType(TvTransportButton), findsWidgets);
-  });
-
-  test('the release keeps the old controls', () {
-    offersNewTvControls = isEmbxLab;
-    expect(offersNewTvControls, isFalse);
   });
 }

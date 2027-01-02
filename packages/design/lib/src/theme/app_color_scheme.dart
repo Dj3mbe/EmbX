@@ -54,8 +54,8 @@ class AppColorScheme {
   /// The viewer's own accent, which wins over the theme's.
   static Color? accentOverride;
 
-  /// The viewer's accent is the rainbow: outlines and spinners are drawn in it,
-  /// anything else in [accentOverride].
+  /// Rainbow is on: the accent's outlines and spinners are drawn in it,
+  /// anything else of the accent in its own color.
   static bool accentIsRainbow = false;
 
   /// The colour behind the current choice (the open tab, the chosen season),

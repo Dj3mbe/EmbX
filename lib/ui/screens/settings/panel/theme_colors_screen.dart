@@ -61,8 +61,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
     final Enum? inUse = switch (part) {
       _PanelPart.rainbow || _PanelPart.glass => null,
       _PanelPart.looks =>
-        _looks.where((look) => _inUse(prefs, look)).firstOrNull ??
-            _looks.first,
+        ThemeLook.values.where((look) => _inUse(prefs, look)).firstOrNull ??
+            ThemeLook.values.first,
       _PanelPart.accent => prefs.get(UserPreferences.accentPreset),
       _PanelPart.selected => prefs.get(UserPreferences.selectedPreset),
     };
@@ -71,13 +71,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
     node.requestFocus();
   }
 
-  /// The player's bar is only drawn this way with a remote or a mouse.
+  /// The rainbow is only drawn with a remote or a mouse.
   static bool get _hasRainbow => !PlatformDetection.useMobileUi;
-
-  static List<ThemeLook> get _looks => [
-    for (final look in ThemeLook.values)
-      if (_hasRainbow || look != ThemeLook.rainbow) look,
-  ];
 
   bool _switchArrow(_PanelPart part, LogicalKeyboardKey key) {
     if (key.isDownKey) {
@@ -104,8 +99,8 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
       );
       return true;
     }
-    return key.isLeftKey && look == _looks.first ||
-        key.isRightKey && look == _looks.last;
+    return key.isLeftKey && look == ThemeLook.values.first ||
+        key.isRightKey && look == ThemeLook.values.last;
   }
 
   bool _listArrow(
@@ -132,8 +127,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
   static List<AccentPreset> _presets(AccentPreset current) => [
     for (final preset in AccentPreset.values)
       if (preset.color != null &&
-          (!preset.retired || preset == current) &&
-          (_hasRainbow || preset != AccentPreset.rainbow))
+          (!preset.retired || preset == current))
         preset,
   ];
 
@@ -222,9 +216,9 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                           ),
                           if (_hasRainbow) ...[
                             _SwitchTile(
-                              label: 'Rainbow Progress Bar',
+                              label: 'Rainbow',
                               prefs: prefs,
-                              preference: UserPreferences.rainbowProgressBar,
+                              preference: UserPreferences.rainbow,
                               focusNode: _node(_PanelPart.rainbow, null),
                               onArrow: (key) =>
                                   _switchArrow(_PanelPart.rainbow, key),
@@ -247,7 +241,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                         child: Row(
                           spacing: 7,
                           children: [
-                            for (final look in _looks)
+                            for (final look in ThemeLook.values)
                               _LookTile(
                                 look: look,
                                 current: _inUse(prefs, look),
@@ -301,8 +295,7 @@ class _ThemeColorsPanelState extends State<_ThemeColorsPanel> {
                                   AccentPreset.match,
                                 ),
                                 for (final preset in _presets(selectedChoice))
-                                  if (preset != AccentPreset.rainbow)
-                                    _ColorRow.preset(preset),
+                                  _ColorRow.preset(preset),
                                 _ColorRow.custom(
                                   active: selectedChoice == AccentPreset.custom,
                                   color: Color(
@@ -424,9 +417,6 @@ class _PanelTileState extends State<_PanelTile> {
   }
 }
 
-Color? _dotColor(AccentPreset preset) =>
-    preset == AccentPreset.rainbow ? null : preset.color;
-
 /// A dot in [color], or in every color without one.
 Widget _colorDot(Color? color, {double size = 22}) => Container(
   width: size,
@@ -496,9 +486,9 @@ class _LookTile extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _colorDot(_dotColor(look.selected ?? look.accent), size: 14),
+                    _colorDot((look.selected ?? look.accent).color, size: 14),
                     const SizedBox(width: 5),
-                    _colorDot(_dotColor(look.accent), size: 14),
+                    _colorDot(look.accent.color, size: 14),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -561,7 +551,7 @@ class _ColorRow {
   const _ColorRow(this.label, this.color, this.preset, {this.note});
 
   _ColorRow.preset(AccentPreset preset)
-    : this(preset.label, _dotColor(preset), preset);
+    : this(preset.label, preset.color, preset);
 
   _ColorRow.custom({required bool active, required Color color})
     : label = 'Custom…',
@@ -765,7 +755,7 @@ class _ThemePreview extends StatelessWidget {
   Widget _progressBar() {
     if (PlatformDetection.useMobileUi) return const SizedBox.shrink();
     final rainbow = GetIt.instance<UserPreferences>().get(
-      UserPreferences.rainbowProgressBar,
+      UserPreferences.rainbow,
     );
     return Container(
       height: 6,

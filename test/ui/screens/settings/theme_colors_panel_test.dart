@@ -120,7 +120,7 @@ void main() {
       expect(_focused, 'looks ${ThemeLook.values.last.name}');
     });
 
-    testWidgets('the rainbow progress bar has its switch beside Glass', (
+    testWidgets('Rainbow has its switch beside Glass and leaves the colors alone', (
       tester,
     ) async {
       PlatformDetection.setTvMode(true);
@@ -134,9 +134,12 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowLeft);
       expect(_focused, 'rainbow');
 
-      expect(prefs.get(UserPreferences.rainbowProgressBar), isTrue);
+      expect(prefs.get(UserPreferences.rainbow), isTrue);
       await press(tester, LogicalKeyboardKey.enter);
-      expect(prefs.get(UserPreferences.rainbowProgressBar), isFalse);
+      expect(prefs.get(UserPreferences.rainbow), isFalse);
+      expect(prefs.get(UserPreferences.accentPreset), AccentPreset.gold);
+      await prefs.applyThemeLook(ThemeLook.ocean);
+      expect(prefs.get(UserPreferences.rainbow), isFalse);
       expect(tester.takeException(), isNull);
 
       await press(tester, LogicalKeyboardKey.arrowRight);

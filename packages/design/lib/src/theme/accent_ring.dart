@@ -29,7 +29,7 @@ Color rainbowAt(double turn) {
 }
 
 /// An outline that is a rainbow. [all] and [of] give one for the accent while
-/// the viewer's accent is the rainbow, and a plain [Border] otherwise.
+/// Rainbow is on, and a plain [Border] otherwise.
 class AccentRing extends Border {
   const AccentRing._(super.side) : super.fromBorderSide();
 

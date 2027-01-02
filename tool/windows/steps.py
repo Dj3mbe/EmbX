@@ -199,7 +199,7 @@ LOOKS = [
     *HOME, ('click', .08, .065), ('wait', 4), ('colors', (.5, .01), (.5, .1), (.5, .13), (.5, .3)),
     *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('show', 'Appearance'), ('press', 'Show title art'), ('wait', 1), *HOME, ('wait', 2), ('show', 'Home with no title art'), NAME,
     ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Show title art'), ('wait', 1), *timeline('the player'),
-    *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('press', 'Rainbow Progress Bar'), ('wait', 2), ('show', 'the rainbow on'), ('saved', 'rainbow'), ('key', 'esc'), ('wait', 2), *timeline('the player with the rainbow'),
+    *HOME, ('click', .945, .065), ('wait', 2), ('press', 'Settings'), ('wait', 4), ('press', 'Appearance'), ('wait', 2), ('press', 'Theme Colors'), ('wait', 3), ('show', 'Theme Colors'), ('press', 'Rainbow'), ('wait', 2), ('show', 'the rainbow on'), ('saved', 'rainbow'), ('key', 'esc'), ('wait', 2), *timeline('the player with the rainbow'),
 ]
 STEPS = {
     'starts': [*SIGN_IN, *PLAIN, ('starts', 60)],

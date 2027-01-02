@@ -183,9 +183,15 @@ class _EmbxAppState extends State<EmbxApp> {
 
   void _syncAccentFromPrefs() {
     final accentChoice = _prefs.get(UserPreferences.accentPreset);
-    final accent =
+    final rainbow =
+        !PlatformDetection.useMobileUi && _prefs.get(UserPreferences.rainbow);
+    var accent =
         accentChoice.color ??
         Color(_prefs.get(UserPreferences.accentCustomColor));
+    // A hair off pure white, or every white outline would be the accent's.
+    if (rainbow && accent == const Color(0xFFFFFFFF)) {
+      accent = const Color(0xFFFEFEFE);
+    }
     final selectedChoice = _prefs.get(UserPreferences.selectedPreset);
     final selected = switch (selectedChoice) {
       AccentPreset.match => accent,
@@ -195,7 +201,6 @@ class _EmbxAppState extends State<EmbxApp> {
       _ => selectedChoice.color!,
     };
     final glass = _prefs.get(UserPreferences.selectedGlass);
-    final rainbow = accentChoice == AccentPreset.rainbow;
     if (AppColorScheme.accentOverride == accent &&
         AppColorScheme.accentIsRainbow == rainbow &&
         AppColorScheme.selectedBase == selected &&

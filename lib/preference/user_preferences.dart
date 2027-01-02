@@ -1448,7 +1448,6 @@ class UserPreferences extends ChangeNotifier {
     await set(themeLook, look);
     await set(accentPreset, look.accent);
     await set(selectedPreset, look.selected ?? AccentPreset.match);
-    if (look == ThemeLook.rainbow) await set(rainbowProgressBar, true);
   }
 
   /// Switches the passthrough mode. Entering manual seeds any toggle that was
@@ -2028,9 +2027,10 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: true,
   );
 
-  /// Whether progress, in the player and on cards, is a rainbow and not the
-  /// accent.
-  static final rainbowProgressBar = Preference(
+  /// Whether the outlines, the open tab, spinners and progress are a rainbow,
+  /// over any accent. Under the key of the progress bar's own switch, so that
+  /// whoever turned that off keeps it off. Not on phones.
+  static final rainbow = Preference(
     key: 'embx_rainbow_progress_bar',
     defaultValue: true,
   );
@@ -4558,8 +4558,8 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
-  /// EmbX Lab: the TV player's new controls. Off brings back the ones the
-  /// release has.
+  /// The TV player's new controls. Only EmbX Lab has the switch, which brings
+  /// the old ones back.
   static final labNewPlayerControls = Preference(
     key: 'embx_lab_new_player_controls',
     defaultValue: true,
