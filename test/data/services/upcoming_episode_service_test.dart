@@ -6,15 +6,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/data/models/upcoming_episode_info.dart';
 import 'package:embx/data/services/upcoming_episode_service.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A build that comes with a TMDB key, as the released app does.
+class _WithKey extends UserPreferences {
+  _WithKey(super.store, this.builtIn);
+
+  final String builtIn;
+
+  @override
+  String get effectiveTmdbApiKey {
+    final own = get(UserPreferences.tmdbApiKey);
+    return own.isNotEmpty ? own : builtIn;
+  }
+}
+
 class _Server extends Mock implements MediaServerClient {}
 
 class _Answers implements HttpClientAdapter {
   final asked = <Uri>[];
+  final tokens = <Object?>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -23,6 +38,7 @@ class _Answers implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     asked.add(options.uri);
+    tokens.add(options.headers['Authorization']);
     return ResponseBody.fromString(
       jsonEncode({
         'next_episode_to_air': {
@@ -99,5 +115,48 @@ void main() {
     }
 
     expect(answers.asked.map((uri) => uri.path), ['/3/tv/95396']);
+  });
+
+  Future<void> buildWithKey(String key) async {
+    final store = PreferenceStore();
+    await store.init();
+    prefs = _WithKey(store, key);
+    GetIt.instance.unregister<UserPreferences>();
+    GetIt.instance.registerSingleton<UserPreferences>(prefs);
+  }
+
+  test('the built-in key answers the player, never a show page', () async {
+    await buildWithKey('built-in');
+    Future<UpcomingEpisodeInfo?> ask({required bool builtInKey}) =>
+        service.resolveUpcomingEpisode(
+          seriesId: 'show',
+          providerIds: const {'Tmdb': '95396'},
+          builtInKey: builtInKey,
+        );
+
+    expect(await ask(builtInKey: false), isNull);
+    expect(answers.asked, isEmpty);
+
+    // The page came first, and its empty answer isn't the player's.
+    expect((await ask(builtInKey: true))?.episodeNumber, 4);
+    expect((await ask(builtInKey: true))?.episodeNumber, 4);
+    expect(answers.asked.single.queryParameters['api_key'], 'built-in');
+
+    expect(await ask(builtInKey: false), isNull);
+    expect(service.getCached('show'), isNull);
+  });
+
+  test('a long TMDB token goes in the header, not the address', () async {
+    final token = 'x' * 200;
+    await buildWithKey(token);
+    final info = await service.resolveUpcomingEpisode(
+      seriesId: 'show',
+      providerIds: const {'Tmdb': '95396'},
+      builtInKey: true,
+    );
+
+    expect(info?.episodeNumber, 4);
+    expect(answers.asked.single.queryParameters, isEmpty);
+    expect(answers.tokens, ['Bearer $token']);
   });
 }

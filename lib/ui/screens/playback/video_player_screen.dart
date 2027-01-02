@@ -3147,10 +3147,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           .resolveUpcomingEpisode(
             seriesId: seriesId,
             providerIds: series.providerIds,
+            builtInKey: true,
           );
       if (!mounted || lookup != _nextAirDateLookup || info == null) return;
       if (info.hasAired ||
-          !info.follows(item.parentIndexNumber, item.indexNumber)) {
+          !info.follows(
+            item.parentIndexNumber,
+            item.indexNumberEnd ?? item.indexNumber,
+          )) {
         return;
       }
       final sync = GetIt.instance.isRegistered<PluginSyncService>()
@@ -3167,6 +3171,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _nextAirDateReminder = offerReminder
           ? upcomingEpisodeReminder(series, info)
           : null;
+      // The Finished screen may already be up, without the line.
+      if (_showNextUp) setState(() {});
     } catch (e) {
       debugPrint('[VideoPlayer] Next air date lookup failed: $e');
     }

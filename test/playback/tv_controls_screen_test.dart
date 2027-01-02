@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:embx/auth/repositories/user_repository.dart';
 import 'package:embx/data/models/aggregated_item.dart';
+import 'package:embx/data/models/upcoming_episode_info.dart';
 import 'package:embx/data/services/cast/cast_service.dart';
 import 'package:embx/data/services/cast/cast_target.dart';
 import 'package:embx/data/services/cast/native_airplay_channel.dart';
@@ -16,10 +19,12 @@ import 'package:embx/data/services/cast/native_cast_channel.dart';
 import 'package:embx/data/services/cast/native_dlna_channel.dart';
 import 'package:embx/data/services/media_server_client_factory.dart';
 import 'package:embx/data/services/theme_music_service.dart';
+import 'package:embx/data/services/upcoming_episode_service.dart';
 import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/platform/pip_service.dart';
 import 'package:embx/playback/playback_lifecycle_handler.dart';
 import 'package:embx/playback/sleep_timer_controller.dart';
+import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/playback/tv/tv_controls.dart';
 import 'package:embx/ui/screens/playback/tv/tv_controls_shelf.dart';
@@ -185,6 +190,32 @@ class _Cast extends Fake implements CastService {
   CastTargetKind? get activeKind => null;
 }
 
+class _AirDates extends Fake implements UpcomingEpisodeService {
+  Future<UpcomingEpisodeInfo?> answer = Future.value();
+  final asked = <({String seriesId, bool builtInKey})>[];
+
+  @override
+  Future<UpcomingEpisodeInfo?> resolveUpcomingEpisode({
+    required String seriesId,
+    required Map<String, String?> providerIds,
+    bool builtInKey = false,
+  }) {
+    asked.add((seriesId: seriesId, builtInKey: builtInKey));
+    return answer;
+  }
+}
+
+/// Episode [number] of season 1, three days from now.
+UpcomingEpisodeInfo _airsSoon(int number) {
+  final now = DateTime.now();
+  return UpcomingEpisodeInfo(
+    seasonNumber: 1,
+    episodeNumber: number,
+    airDate: DateTime(now.year, now.month, now.day + 3),
+    title: 'Part $number',
+  );
+}
+
 class _ThemeMusic extends Fake implements ThemeMusicService {
   @override
   void setExternalAudioActive(bool active) {}
@@ -197,7 +228,7 @@ class _Screensaver extends Fake implements ScreensaverController {
 
 class _Lifecycle extends Fake implements PlaybackLifecycleHandler {}
 
-AggregatedItem _episode(int number, {bool withStreams = false}) =>
+AggregatedItem _episode(int number, {bool withStreams = false, int? last}) =>
     AggregatedItem(
       id: 'e$number',
       serverId: 'server',
@@ -210,6 +241,7 @@ AggregatedItem _episode(int number, {bool withStreams = false}) =>
         'SeasonId': 's1',
         'ParentIndexNumber': 1,
         'IndexNumber': number,
+        'IndexNumberEnd': ?last,
         'RunTimeTicks': 30 * 60 * 10000000,
         if (withStreams) ...{
           'Chapters': [
@@ -231,6 +263,7 @@ void main() {
   late _Manager manager;
   late _Client client;
   late UserPreferences prefs;
+  late _AirDates airDates;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -246,6 +279,7 @@ void main() {
       ..setDuration(const Duration(minutes: 30))
       ..setPosition(const Duration(minutes: 11));
     client = _Client();
+    airDates = _AirDates();
     prefs = UserPreferences(store);
     final get = GetIt.instance;
     get.registerSingleton<PlaybackManager>(manager);
@@ -253,6 +287,7 @@ void main() {
     get.registerSingleton<UserRepository>(UserRepository());
     get.registerSingleton<MediaServerClient>(client);
     get.registerSingleton<MediaServerClientFactory>(_Factory());
+    get.registerSingleton<UpcomingEpisodeService>(airDates);
     get.registerSingleton<CastService>(_Cast());
     get.registerSingleton<NativeCastChannel>(NativeCastChannel());
     get.registerSingleton<NativeDlnaChannel>(NativeDlnaChannel());
@@ -643,5 +678,105 @@ void main() {
     await press(tester, [ok]);
     expect(find.byType(TvControlsFrame), findsNothing);
     expect(find.byType(TvTransportButton), findsWidgets);
+  });
+
+  group('at the end of the latest episode', () {
+    setUp(
+      () => manager.queueService.setQueue([
+        _episode(5),
+        _episode(6),
+      ], startIndex: 1),
+    );
+
+    Future<void> playToTheEnd(WidgetTester tester) async {
+      // The test font is far wider than the app's.
+      tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      manager.state.setPosition(const Duration(minutes: 29, seconds: 59));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('End of playback'), findsOneWidget);
+    }
+
+    final line = find.textContaining('Next episode: In 3 days (');
+
+    playerTest('no date is asked for while there is more to watch', (
+      tester,
+    ) async {
+      final before = airDates.asked.length;
+      manager.queueService.setQueue([_episode(5), _episode(6)]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(airDates.asked, hasLength(before));
+    });
+
+    playerTest('without a date the screen says nothing of one', (tester) async {
+      await playToTheEnd(tester);
+      expect(airDates.asked, [(seriesId: 'show', builtInKey: true)]);
+      expect(find.textContaining('Next episode:'), findsNothing);
+    });
+
+    group('known from the start', () {
+      setUp(() => airDates.answer = Future.value(_airsSoon(7)));
+
+      playerTest('the screen says when the next one airs', (tester) async {
+        await playToTheEnd(tester);
+        expect(line, findsOneWidget);
+        expect(airDates.asked, hasLength(1));
+      });
+    });
+
+    group('a later episode than the next', () {
+      setUp(() => airDates.answer = Future.value(_airsSoon(8)));
+
+      playerTest('is not called the next one', (tester) async {
+        await playToTheEnd(tester);
+        expect(find.textContaining('Next episode:'), findsNothing);
+      });
+
+      playerTest('is the next one after a double episode', (tester) async {
+        manager.queueService.setQueue([_episode(6, last: 7)]);
+        await tester.pump();
+        await playToTheEnd(tester);
+        expect(line, findsOneWidget);
+      });
+    });
+
+    group('known late', () {
+      late Completer<UpcomingEpisodeInfo?> answer;
+      setUp(() {
+        answer = Completer();
+        airDates.answer = answer.future;
+      });
+
+      playerTest('the line joins the open screen', (tester) async {
+        await playToTheEnd(tester);
+        expect(line, findsNothing);
+        answer.complete(_airsSoon(7));
+        await tester.pump();
+        await tester.pump();
+        expect(line, findsOneWidget);
+      });
+    });
+
+    group('on a phone', () {
+      setUp(() {
+        PlatformDetection.setTvMode(false);
+        PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+        airDates.answer = Future.value(_airsSoon(7));
+      });
+      tearDown(
+        () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+      );
+
+      playerTest('the card says when the next one airs', (tester) async {
+        manager.state.setPosition(const Duration(minutes: 29, seconds: 59));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('S1:E7'), findsOneWidget);
+        expect(find.textContaining('In 3 days ('), findsOneWidget);
+        expect(find.text('End of playback'), findsNothing);
+      });
+    });
   });
 }

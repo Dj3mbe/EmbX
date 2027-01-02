@@ -8,6 +8,7 @@ import '../../preference/user_preferences.dart';
 import '../models/aggregated_item.dart';
 import '../models/calendar_entry.dart';
 import '../models/upcoming_episode_info.dart';
+import 'clean_backdrop_service.dart';
 
 /// The calendar reminder for [info], the next episode of [series]. Null when
 /// the series has no TVDB id, since the server matches episode reminders by it.
@@ -59,7 +60,12 @@ class UpcomingEpisodeService {
   // TvdbId -> Earliest UpcomingEpisodeInfo
   static const _cacheDuration = Duration(minutes: 30);
 
+  UserPreferences get _prefs => GetIt.instance<UserPreferences>();
+
+  /// What a show's page may show at once. Like the page's own lookup, nothing
+  /// without a TMDB key of the viewer's.
   UpcomingEpisodeInfo? getCached(String seriesId) {
+    if (_prefs.get(UserPreferences.tmdbApiKey).isEmpty) return null;
     final entry = _seriesCache[seriesId];
     return _stillHolds(entry) ? entry!.info : null;
   }
@@ -72,18 +78,26 @@ class UpcomingEpisodeService {
     return !(entry.info?.hasAired ?? false);
   }
 
-  /// Resolves the upcoming episode for the given series.
+  /// Resolves the upcoming episode for the given series, with the viewer's own
+  /// TMDB key, or with [builtInKey] also the one EmbX comes with.
   Future<UpcomingEpisodeInfo?> resolveUpcomingEpisode({
     required String seriesId,
     required Map<String, String?> providerIds,
+    bool builtInKey = false,
   }) {
+    final apiKey = builtInKey
+        ? _prefs.effectiveTmdbApiKey
+        : _prefs.get(UserPreferences.tmdbApiKey);
+    // Not remembered, or a show's page would answer for the player.
+    if (apiKey.isEmpty) return Future.value();
+
     final entry = _seriesCache[seriesId];
     if (_stillHolds(entry)) return Future.value(entry!.info);
 
     final running = _inFlight[seriesId];
     if (running != null) return running;
 
-    final future = _resolve(seriesId, providerIds);
+    final future = _resolve(seriesId, providerIds, apiKey);
     _inFlight[seriesId] = future;
     return future.whenComplete(() => _inFlight.remove(seriesId));
   }
@@ -91,13 +105,14 @@ class UpcomingEpisodeService {
   Future<UpcomingEpisodeInfo?> _resolve(
     String seriesId,
     Map<String, String?> providerIds,
+    String apiKey,
   ) async {
     final now = DateTime.now();
 
     final tmdbIdStr = providerIds['Tmdb'] ?? providerIds['tmdb'];
     if (tmdbIdStr != null && tmdbIdStr.isNotEmpty) {
       try {
-        final info = await _fetchTmdbNextEpisode(tmdbIdStr);
+        final info = await _fetchTmdbNextEpisode(tmdbIdStr, apiKey);
         if (info != null) {
           _seriesCache[seriesId] = (info: info, at: now);
           return info;
@@ -112,15 +127,17 @@ class UpcomingEpisodeService {
     return null;
   }
 
-  Future<UpcomingEpisodeInfo?> _fetchTmdbNextEpisode(String tmdbId) async {
-    final apiKey = GetIt.instance<UserPreferences>().get(
-      UserPreferences.tmdbApiKey,
-    );
-    if (apiKey.isEmpty) return null;
-
+  Future<UpcomingEpisodeInfo?> _fetchTmdbNextEpisode(
+    String tmdbId,
+    String apiKey,
+  ) async {
+    final token = CleanBackdropService.isTmdbToken(apiKey);
     final response = await _dio.get(
       'https://api.themoviedb.org/3/tv/$tmdbId',
-      queryParameters: {'api_key': apiKey},
+      queryParameters: {if (!token) 'api_key': apiKey},
+      options: token
+          ? Options(headers: {'Authorization': 'Bearer $apiKey'})
+          : null,
     );
     final data = response.data;
     final next = data is Map ? data['next_episode_to_air'] : null;

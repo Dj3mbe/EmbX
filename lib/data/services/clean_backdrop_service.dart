@@ -348,12 +348,12 @@ class CleanBackdropService {
       final response = await _dio.get<Object?>(
         'https://api.themoviedb.org/3/$type/$tmdbId',
         queryParameters: {
-          if (!_isToken(apiKey)) 'api_key': apiKey,
+          if (!isTmdbToken(apiKey)) 'api_key': apiKey,
           'append_to_response': 'images',
           // Textless backdrops have no language; logos are English.
           'include_image_language': 'null,en',
         },
-        options: _isToken(apiKey)
+        options: isTmdbToken(apiKey)
             ? Options(headers: {'Authorization': 'Bearer $apiKey'})
             : null,
       );
@@ -412,8 +412,8 @@ class CleanBackdropService {
     try {
       final response = await _dio.get<Object?>(
         'https://api.themoviedb.org/3/$type/$tmdbId',
-        queryParameters: {if (!_isToken(apiKey)) 'api_key': apiKey},
-        options: _isToken(apiKey)
+        queryParameters: {if (!isTmdbToken(apiKey)) 'api_key': apiKey},
+        options: isTmdbToken(apiKey)
             ? Options(headers: {'Authorization': 'Bearer $apiKey'})
             : null,
       );
@@ -486,8 +486,8 @@ class CleanBackdropService {
     try {
       final response = await _dio.get<Object?>(
         'https://api.themoviedb.org/3/tv/$tmdbId/season/$season',
-        queryParameters: {if (!_isToken(apiKey)) 'api_key': apiKey},
-        options: _isToken(apiKey)
+        queryParameters: {if (!isTmdbToken(apiKey)) 'api_key': apiKey},
+        options: isTmdbToken(apiKey)
             ? Options(headers: {'Authorization': 'Bearer $apiKey'})
             : null,
       );
@@ -598,8 +598,8 @@ class CleanBackdropService {
   ]) async {
     final response = await _dio.get<Object?>(
       'https://api.themoviedb.org/3/$path',
-      queryParameters: {...query, if (!_isToken(apiKey)) 'api_key': apiKey},
-      options: _isToken(apiKey)
+      queryParameters: {...query, if (!isTmdbToken(apiKey)) 'api_key': apiKey},
+      options: isTmdbToken(apiKey)
           ? Options(headers: {'Authorization': 'Bearer $apiKey'})
           : null,
     );
@@ -639,5 +639,5 @@ class CleanBackdropService {
   }
 
   /// TMDB's long read-access token, sent as a header rather than a key.
-  static bool _isToken(String key) => key.length > 40;
+  static bool isTmdbToken(String key) => key.length > 40;
 }
