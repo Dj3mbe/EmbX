@@ -300,12 +300,8 @@ Future<void> _applyInterfaceLayoutOverride() async {
   try {
     final store = PreferenceStore();
     await store.init();
-    final saved = store.get(UserPreferences.interfaceLayout);
     PlatformDetection.setInterfaceLayout(
-      // Phones and tablets have one layout.
-      saved == InterfaceLayout.desktop && PlatformDetection.isAndroid
-          ? InterfaceLayout.automatic
-          : saved,
+      store.get(UserPreferences.interfaceLayout),
     );
   } catch (_) {}
 }
@@ -338,6 +334,10 @@ Future<void> _detectAndSetTvMode() async {
       final isTV = await channel.invokeMethod<bool>('isTvDevice');
       if (isTV != null) {
         PlatformDetection.setTvMode(isTV);
+        // A phone has no desktop layout.
+        if (!isTV && PlatformDetection.useDesktopUi) {
+          PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+        }
         if (isTV) {
           try {
             final touch =
