@@ -168,6 +168,17 @@
       "Buttons, menus and the picked letter are easier to read in every color",
       "The player's menus hold still, and Continue Watching fills in more reliably",
       "Windows is now the same version as the TV app, plus other small improvements"
+    ],
+    "EmbX Jan 1 v2": [
+      "New Rainbow look! Don't want it? Turn it off in Settings > Appearance > Theme Colors > Rainbow",
+      "New player controls on TV: clear buttons, with chapters, episodes and On Deck below them",
+      "OK pauses right away, and OK again plays on",
+      "720p videos no longer show small in a corner on some TV boxes",
+      "Movie pages show their film series sooner",
+      "Calendar has Following and Trending",
+      "Subtitles no longer start in a language you didn't choose",
+      "The app tells you when your connection is slow",
+      "Phones have a cleaner look and simpler settings, plus other small improvements"
     ]
   }
 }
