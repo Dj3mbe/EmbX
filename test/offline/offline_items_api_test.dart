@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/database/offline_database.dart';
 import 'package:embx/data/offline/offline_catalog.dart';
 import 'package:embx/data/offline/offline_items_api.dart';
@@ -26,6 +27,10 @@ class _FakeStoragePathService extends StoragePathService {
 }
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late OfflineDatabase db;
   late OfflineRepository repo;
   late OfflineCatalog catalog;

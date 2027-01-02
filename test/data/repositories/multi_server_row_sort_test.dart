@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/auth/models/server.dart';
 import 'package:embx/auth/models/user.dart';
 import 'package:embx/auth/repositories/session_repository.dart';
@@ -32,6 +33,10 @@ class _MockClientFactory extends Mock implements MediaServerClientFactory {}
 class _MockSessionRepository extends Mock implements SessionRepository {}
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   late Map<String, _MockItemsApi> itemsApis;
   late MultiServerRepository multiServer;
 

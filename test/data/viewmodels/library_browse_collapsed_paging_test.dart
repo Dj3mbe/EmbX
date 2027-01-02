@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:embx/util/platform_detection.dart';
 import 'package:embx/data/repositories/mdblist_repository.dart';
 import 'package:embx/data/viewmodels/library_browse_view_model.dart';
 import 'package:embx/preference/user_preferences.dart';
@@ -140,6 +141,12 @@ Future<LibraryBrowseViewModel> _viewModel(
 }
 
 void main() {
+  // The choices a phone hasn't got are the desktop's.
+  setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop));
+  tearDown(
+    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('a collapsed browse asks for big pages and counts only the first',

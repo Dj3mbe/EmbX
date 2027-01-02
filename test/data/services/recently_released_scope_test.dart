@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/aggregated_item.dart';
 import 'package:embx/data/models/home_row.dart';
 import 'package:embx/data/services/row_data_source.dart';
@@ -15,6 +16,10 @@ class _MockClient extends Mock implements MediaServerClient {}
 class _MockItemsApi extends Mock implements ItemsApi {}
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() => GetIt.instance.reset());

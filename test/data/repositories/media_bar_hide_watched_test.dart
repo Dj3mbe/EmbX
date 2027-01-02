@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:embx/preference/phone_fixed_settings.dart';
 import 'package:embx/data/models/media_bar_slide_item.dart';
 import 'package:embx/data/models/media_bar_state.dart';
 import 'package:embx/data/repositories/media_bar_repository.dart';
@@ -44,6 +45,10 @@ Map<String, dynamic> _series(String id) => {
 };
 
 void main() {
+  // The phone itself ignores these older looks.
+  setUp(() => PhoneFixedSettings.enabled = false);
+  tearDown(() => PhoneFixedSettings.enabled = true);
+
   tearDown(() => GetIt.instance.reset());
 
   Future<MediaBarRepository> buildRepo({
