@@ -292,3 +292,41 @@ List<_PhoneSetting> _searchPhoneSettings(AppLocalizations l10n, String query) {
         if (rank(row) == r) row,
   ];
 }
+
+/// A page of a phone's Settings and the rows the search says it has.
+typedef PhoneSettingsPage = ({String place, Widget page, List<String> rows});
+
+/// Every page the search can open, for the test that draws them.
+@visibleForTesting
+List<PhoneSettingsPage> phoneSettingsPagesForTesting(AppLocalizations l10n) {
+  final sections = {
+    for (final section in _SettingsSidePanelState._embxCategories(l10n))
+      section.title: section.screen,
+  };
+  final pages = <String, PhoneSettingsPage>{};
+  for (final row in _phoneSettings(l10n)) {
+    final build = row.page ?? sections[row.section]!;
+    pages
+        .putIfAbsent(
+          row.place,
+          () => (
+            place: row.place,
+            page: _PhoneSettingsFrame(child: build()),
+            rows: [],
+          ),
+        )
+        .rows
+        .add(row.title);
+  }
+  return pages.values.toList();
+}
+
+/// What the search answers, as "place: row".
+@visibleForTesting
+List<String> searchPhoneSettingsForTesting(
+  AppLocalizations l10n,
+  String query,
+) => [
+  for (final row in _searchPhoneSettings(l10n, query))
+    '${row.place}: ${row.title}',
+];

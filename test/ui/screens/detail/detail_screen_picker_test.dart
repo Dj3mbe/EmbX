@@ -161,13 +161,29 @@ void main() {
       );
       expect(
         pickDetailScreen(type: 'Movie', style: style, detailsTree: true),
-        DetailScreen.detailsTree,
+        DetailScreen.embx,
       );
+      for (final kidsMode in [false, true]) {
+        for (final (type, screen) in [
+          ('Episode', DetailScreen.embx),
+          ('BoxSet', DetailScreen.embx),
+          ('Person', DetailScreen.embxPerson),
+          ('Playlist', DetailScreen.phonePlaylist),
+        ]) {
+          expect(
+            pickDetailScreen(
+              type: type,
+              style: style,
+              kidsMode: kidsMode,
+              detailsTree: true,
+              personTree: true,
+            ),
+            screen,
+            reason: '$type in ${style.name}, Kids Mode $kidsMode',
+          );
+        }
+      }
     }
-    expect(
-      pickDetailScreen(type: 'Playlist', style: DetailScreenStyle.modern),
-      DetailScreen.modern,
-    );
   });
 
   test('Kids Mode keeps its own pages and never takes a tree', () {

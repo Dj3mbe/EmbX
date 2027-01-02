@@ -607,7 +607,9 @@ class _EmbxAppearancePage extends _EmbxRebuilding {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.groupItemsIntoCollectionsDialogTitle),
-        content: Text(l10n.groupItemsIntoCollectionsDialogMessage),
+        content: Text(
+          phoneWords(l10n.groupItemsIntoCollectionsDialogMessage),
+        ),
         actions: [
           TextButton(
             autofocus: true,

@@ -136,7 +136,7 @@ class PhoneUpNextCard extends StatelessWidget {
     required this.title,
     required this.closeLabel,
     required this.onClose,
-    this.detail,
+    this.details = const [],
     this.imageUrl,
     this.primary,
     this.closeFocus,
@@ -144,7 +144,9 @@ class PhoneUpNextCard extends StatelessWidget {
 
   final String eyebrow;
   final String title;
-  final String? detail;
+
+  /// A line each under [title].
+  final List<String> details;
   final String? imageUrl;
 
   /// Plays it, or null where there's nothing to play yet.
@@ -156,11 +158,11 @@ class PhoneUpNextCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageUrl = this.imageUrl;
-    final detail = this.detail;
     final primary = this.primary;
     return Container(
       constraints: const BoxConstraints(maxWidth: 340),
       padding: const EdgeInsets.all(14),
+      clipBehavior: Clip.antiAlias,
       decoration: TvPlayerChrome.panel(),
       child: Material(
         type: MaterialType.transparency,
@@ -208,7 +210,7 @@ class PhoneUpNextCard extends StatelessWidget {
                           color: TvPlayerChrome.paper,
                         ),
                       ),
-                      if (detail != null)
+                      for (final detail in details)
                         Text(
                           detail,
                           maxLines: 1,

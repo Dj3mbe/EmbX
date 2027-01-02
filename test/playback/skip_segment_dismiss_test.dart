@@ -30,6 +30,7 @@ void main() {
 
   tearDown(() async {
     PlatformDetection.setTvMode(false);
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
     await GetIt.instance.reset();
   });
 
@@ -112,6 +113,7 @@ void main() {
   testWidgets('the chip stays centered as the capsule changes width', (
     tester,
   ) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     final capsule = find.ancestor(
       of: find.textContaining('Skip'),
       matching: find.byType(InkWell),

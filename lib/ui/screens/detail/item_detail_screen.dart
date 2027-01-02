@@ -153,6 +153,7 @@ import '../../../util/filmography_sort.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/original_title.dart';
+import '../../../util/pc_words.dart';
 import '../../../util/signed_in_server_features.dart';
 import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';

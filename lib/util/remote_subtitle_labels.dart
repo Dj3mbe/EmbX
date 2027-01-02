@@ -4,6 +4,7 @@ import 'package:server_core/server_core.dart';
 
 import '../l10n/app_localizations.dart';
 import '../preference/user_preferences.dart';
+import 'pc_words.dart';
 
 /// The flags the provider sets on an upload - machine or AI translated,
 /// hearing impaired, forced, a hash match against this exact file.
@@ -100,7 +101,7 @@ String remoteSubtitleErrorMessage(
   if (error is DioException) {
     final status = error.response?.statusCode;
     if (status == 403) {
-      return l10n.remoteSubtitlePermissionError(action);
+      return phoneWords(l10n.remoteSubtitlePermissionError(action));
     }
     if (status == 404) {
       return l10n.remoteSubtitleNotFoundError(action);

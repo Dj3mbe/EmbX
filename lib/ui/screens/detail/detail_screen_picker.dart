@@ -74,7 +74,8 @@ bool detailPageDraws(String? type) =>
 /// this.
 ///
 /// - Kids Mode keeps its own pages and never takes a theme's trees.
-/// - A TV and a phone have one page, EmbX's, whatever [style] says.
+/// - A TV and a phone have one page, EmbX's, whatever [style] says, and a
+///   phone never takes a theme's trees.
 /// - Quick Look's drawer ([quickLook]) draws only what Stage does.
 /// - A person takes the theme's person tree when there's one
 ///   ([personTree]), and anything [detailPageTypes] holds takes its details
@@ -91,7 +92,13 @@ DetailScreen pickDetailScreen({
 }) {
   if (kidsMode) {
     if (type == 'Series' || type == 'Movie') return DetailScreen.kids;
-    return _styleScreen(DetailScreenStyle.minimalist, type);
+    if (!PlatformDetection.useMobileUi) {
+      return _styleScreen(DetailScreenStyle.minimalist, type);
+    }
+  }
+  if (PlatformDetection.useMobileUi) {
+    detailsTree = false;
+    personTree = false;
   }
   final ownPages = PlatformDetection.isTV || PlatformDetection.useMobileUi;
   if (!quickLook && !detailsTree && ownPages && detailPageDraws(type)) {

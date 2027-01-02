@@ -13,7 +13,13 @@ String forPhone(String text) => text
     .replaceAll('this TV', 'this device')
     .replaceAll('your TV', 'your screen')
     .replaceAll('Press OK to', 'Tap to')
-    .replaceAll('OK tests again', 'Tap to test again');
+    .replaceAll('OK tests again', 'Tap to test again')
+    .replaceAll('Jellyfin or Emby', 'Emby')
+    .replaceAll('Jellyfin', 'Emby');
+
+/// [forPhone] on a phone or tablet, and [text] as it is everywhere else.
+String phoneWords(String text) =>
+    PlatformDetection.useMobileUi ? forPhone(text) : text;
 
 /// [text] with a PC's words in place of a TV's.
 String forPc(String text) => text

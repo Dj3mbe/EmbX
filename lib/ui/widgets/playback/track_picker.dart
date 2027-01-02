@@ -7,6 +7,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../util/pc_words.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../data/models/aggregated_item.dart';
 import '../../../data/services/log_service.dart';
@@ -727,7 +728,7 @@ abstract final class TrackPicker {
       }
       final streamIndex = newStream?['Index'] as int?;
       if (newStream == null || streamIndex == null) {
-        PlayerNotice.done(l10n.subtitleDownloadedPending);
+        PlayerNotice.done(phoneWords(l10n.subtitleDownloadedPending));
         return;
       }
       // The pill keeps saying Downloading while the player switches to the

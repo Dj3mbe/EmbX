@@ -37,11 +37,11 @@ void main() {
     expect(prefs.get(UserPreferences.defaultHomeFollowed), isTrue);
   });
 
-  test('a picked accent keeps the colours, and Home still moves', () async {
+  test('a picked accent stays, over the colours every phone has', () async {
     final prefs = await _prefs({'embx_accent_color': 'teal'});
     await PhoneDefaults.prepareColors(prefs);
     await PhoneDefaults.prepareHome(prefs);
-    expect(prefs.get(UserPreferences.phoneTvColors), isFalse);
+    expect(prefs.get(UserPreferences.phoneTvColors), isTrue);
     expect(prefs.get(UserPreferences.defaultThemeFollowed), isFalse);
     expect(prefs.get(UserPreferences.defaultHomeFollowed), isTrue);
   });
@@ -55,13 +55,13 @@ void main() {
     expect(prefs.get(UserPreferences.defaultHomeFollowed), isFalse);
   });
 
-  test('changed row styles are kept', () async {
+  test('old row styles don\'t keep a phone from the default Home', () async {
     final prefs = await _prefs();
     await prefs.setHomeRows(
       prefs.homeRowsSettings.withAll(details: true),
     );
     await PhoneDefaults.prepareHome(prefs);
-    expect(prefs.get(UserPreferences.defaultHomeFollowed), isFalse);
+    expect(prefs.get(UserPreferences.defaultHomeFollowed), isTrue);
   });
 
   test('it is decided once, so later changes count as the viewer\'s', () async {

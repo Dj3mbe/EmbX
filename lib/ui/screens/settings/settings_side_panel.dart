@@ -823,7 +823,7 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel> {
   static const _aboutTitle = 'Support & About';
 
   /// EmbX's six sections, in the rail's order.
-  List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
+  static List<_SettingsCategory> _embxCategories(AppLocalizations l10n) => [
     _SettingsCategory(
       l10n.general,
       'Startup, language and clock',

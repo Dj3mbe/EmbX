@@ -40,6 +40,7 @@ void main() {
 
   tearDown(() async {
     PlatformDetection.setTvMode(false);
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
     ThemeRegistry.setActiveById(ThemeRegistry.embxId);
     await GetIt.instance.reset();
   });
@@ -77,6 +78,7 @@ void main() {
   testWidgets('SkipSegmentOverlay aligns focus border in EmbX theme', (
     tester,
   ) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
     ThemeRegistry.setActiveById(ThemeRegistry.embxId);
 
     await tester.pumpWidget(
@@ -117,6 +119,7 @@ void main() {
   testWidgets(
     'SkipSegmentOverlay collapses border radius to 0 in 8-bit hero theme',
     (tester) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
       ThemeRegistry.setActiveById(ThemeRegistry.eightbitHeroId);
 
       await tester.pumpWidget(

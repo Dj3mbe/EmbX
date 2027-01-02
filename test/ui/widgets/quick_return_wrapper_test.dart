@@ -64,7 +64,10 @@ Future<void> _tapStatusBar(WidgetTester tester) =>
     );
 
 void main() {
-  tearDown(() => PlatformDetection.setTvMode(false));
+  tearDown(() {
+    PlatformDetection.setTvMode(false);
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+  });
 
   setUp(() async {
     await GetIt.instance.reset();
@@ -186,7 +189,19 @@ void main() {
     });
   });
 
-  group('off TV', () {
+  testWidgets('a phone shows no floating button', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+    final controller = await _pumpWrapper(tester);
+    controller.jumpTo(500);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
+    expect(InlineBackInterceptor.handleBack(), isFalse);
+  });
+
+  group('on a desktop', () {
+    setUp(() => PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop));
+
     testWidgets('fades the button in once scrolled and returns on tap', (
       tester,
     ) async {
@@ -286,6 +301,7 @@ void main() {
     testWidgets('follows the notifier and calls back on return', (
       tester,
     ) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
       final isAtStart = ValueNotifier<bool>(true);
       addTearDown(isAtStart.dispose);
       var returned = 0;

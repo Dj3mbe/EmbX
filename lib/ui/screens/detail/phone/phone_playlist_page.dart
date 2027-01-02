@@ -79,7 +79,9 @@ class _PhonePlaylistPageState extends State<PhonePlaylistPage> {
 
   void _showMenu(int index, AggregatedItem title) {
     final l10n = AppLocalizations.of(context);
-    final managed = _vm.canManagePlaylistTracks;
+    final managed =
+        _vm.canManagePlaylistTracks &&
+        !widget.prefs.get(UserPreferences.kidsModeEnabled);
     unawaited(
       showPhoneMenu(
         context,

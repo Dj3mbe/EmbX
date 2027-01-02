@@ -5836,7 +5836,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       trySnackBar(
         messenger,
         SnackBar(
-          content: Text(AppLocalizations.of(context).subtitleDownloadedPending),
+          content: Text(
+            phoneWords(AppLocalizations.of(context).subtitleDownloadedPending),
+          ),
         ),
       );
     } catch (error) {

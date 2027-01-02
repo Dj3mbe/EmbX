@@ -562,9 +562,9 @@ class _NextUpOverlayState extends State<NextUpOverlay>
     final item = widget.nextItem;
     final airDate = widget.airDate;
     final episode = airDate != null
-        ? 'S${airDate.seasonNumber} E${airDate.episodeNumber}'
+        ? 'S${airDate.seasonNumber}:E${airDate.episodeNumber}'
         : item?.indexNumber != null
-        ? 'S${item!.parentIndexNumber ?? '?'} E${item.episodeNumberText}'
+        ? 'S${item!.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
         : null;
     final primary = item != null
         ? AnimatedBuilder(
@@ -589,11 +589,11 @@ class _NextUpOverlayState extends State<NextUpOverlay>
         : null;
     final card = PhoneUpNextCard(
       eyebrow: l10n.upNext,
-      title: [
+      title: item?.name ?? widget.airDateTitle ?? '',
+      details: [
         ?episode,
-        item?.name ?? widget.airDateTitle ?? '',
-      ].join(' · '),
-      detail: airDate == null ? null : _airsText(context, l10n, airDate),
+        if (airDate != null) _airsText(context, l10n, airDate),
+      ],
       imageUrl: widget.isMinimal ? null : widget.imageUrl,
       primary: primary,
       closeLabel: l10n.close,

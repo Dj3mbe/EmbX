@@ -10,6 +10,7 @@ import '../../l10n/current_app_localizations.dart';
 import '../../playback/headless_session_bootstrap.dart';
 import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/deep_link_navigator.dart';
+import '../../util/platform_detection.dart';
 import 'kids_ask.dart';
 
 /// iOS category tying the approve/decline buttons to Kids Mode asks.
@@ -22,7 +23,14 @@ const String generalNotificationChannelId = 'seerr_notifications';
 
 /// The Android channel for a notification [category], the same one the
 /// server names on the push, so each kind can be muted on its own.
-String notificationChannelFor(String? category) => switch (category) {
+String notificationChannelFor(String? category) {
+  final channel = _channelFor(category);
+  return PlatformDetection.useMobileUi && _notOnAPhone.contains(channel)
+      ? generalNotificationChannelId
+      : channel;
+}
+
+String _channelFor(String? category) => switch (category) {
   'request' ||
   'requestFailed' ||
   'requestAutoApproved' ||
@@ -52,6 +60,14 @@ Map<String, String> notificationChannelNames() {
     'moonfin_recordings': l10n.notificationChannelRecordings,
   };
 }
+
+/// Channels for requests and recordings, which a phone has neither of.
+const Set<String> _notOnAPhone = {
+  'moonfin_requests',
+  'moonfin_request_updates',
+  'moonfin_issues',
+  'moonfin_recordings',
+};
 
 /// Action ids shared with the plugin's push payloads.
 const String approveActionId = 'approve';
@@ -242,6 +258,11 @@ class LocalNotificationBootstrap {
               AndroidFlutterLocalNotificationsPlugin>();
       for (final MapEntry(key: id, value: name)
           in notificationChannelNames().entries) {
+        if (PlatformDetection.useMobileUi && _notOnAPhone.contains(id)) {
+          // Android lists a channel until it's taken away.
+          await android?.deleteNotificationChannel(channelId: id);
+          continue;
+        }
         await android?.createNotificationChannel(
           AndroidNotificationChannel(id, name, importance: Importance.high),
         );

@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:embx_design/embx_design.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../util/pc_words.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../l10n/app_localizations.dart';
 import '../util/error_message.dart';
@@ -579,7 +580,12 @@ class _ChangeArtworkDialogState extends State<ChangeArtworkDialog> {
             final libraryName = matchingFailedReport['LibraryName'] ?? 'Library';
             final l10n = AppLocalizations.of(context);
             await _showWriteAccessWarningDialog(
-              l10n.libraryWriteAccessProactiveBody(libraryName.toString(), matchingFailedPath ?? ''),
+              phoneWords(
+                l10n.libraryWriteAccessProactiveBody(
+                  libraryName.toString(),
+                  matchingFailedPath ?? '',
+                ),
+              ),
             );
           }
         }
@@ -614,7 +620,9 @@ class _ChangeArtworkDialogState extends State<ChangeArtworkDialog> {
 
     if (isLocalMetadataEnabled) {
       final l10n = AppLocalizations.of(context);
-      await _showWriteAccessWarningDialog(l10n.libraryWriteAccessReactiveBody);
+      await _showWriteAccessWarningDialog(
+        phoneWords(l10n.libraryWriteAccessReactiveBody),
+      );
     } else {
       final l10n = AppLocalizations.of(context);
       final detail = describeError(error, l10n);
@@ -652,7 +660,7 @@ class _ChangeArtworkDialogState extends State<ChangeArtworkDialog> {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text(l10n.libraryWriteAccessFixSteps),
+                Text(phoneWords(l10n.libraryWriteAccessFixSteps)),
               ],
             ),
           ),
