@@ -142,6 +142,12 @@ if want('phone', 'title'):
 def tap_any(names, **how):
     """The first of [names] on screen: what a page is called now, then what it was."""
     return any(tap(name, 'text', **how) for name in names)
+def scroll_to(names):
+    """Down the page until one of [names] is clear of its foot."""
+    for _ in range(5):
+        at = next(filter(None, (find(name, 'text') for name in names)), None)
+        if at and at[1] < 2000: return
+        swipe(600)
 def settings(device, search):
     page('/settings', f'{device}-settings'); side(f'{device}-settings'); back()
     # The older Settings had these in a strip along the top, and Subtitles under Playback
@@ -153,6 +159,7 @@ def settings(device, search):
             if name == 'Subtitles': tap(name, 'text', wait=4)
         name = f"{device}-settings-{name.split(' ')[0].lower()}"
         time.sleep(1); shot(name); side(name)
+        if inside: scroll_to(inside)
         if inside and tap_any(inside, wait=4): shot(f'{name}-inside'); side(f'{name}-inside')
         back()
     do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
@@ -175,10 +182,7 @@ def previews(device):
         do('push', route='/settings'); time.sleep(1); do('settle', seconds=8)
         for labels in path:
             labels = labels.split('|')
-            for _ in range(5):
-                at = next(filter(None, (find(label, 'text') for label in labels)), None)
-                if at and at[1] < 2000: break
-                swipe(600)
+            scroll_to(labels)
             tap_any(labels)
         name = f"{device}-preview-{path[-1].split('|')[-1].split(' ')[0].lower()}"
         time.sleep(3); shot(name); side(name)
@@ -199,10 +203,12 @@ def small_pages(device):
             if find('Show Full Descriptions', 'text'): break
             swipe(700)
         shot(f'{device}-details-settings')
-    do('go', route='/home'); time.sleep(1); do('push', route='/settings'); time.sleep(1); do('settle', seconds=6)
-    if tap('Account & Server', 'text') and tap('Change Avatar', 'text'):
+    for section in ('Appearance', 'Account & Server'):
+        do('go', route='/home'); time.sleep(1); do('push', route='/settings'); time.sleep(1); do('settle', seconds=6)
+        if not tap(section, 'text') or not tap('Change Avatar', 'text', wait=3): continue
         time.sleep(2); shot(f'{device}-avatars')
         sh('input swipe 800 900 250 900 150'); time.sleep(2); shot(f'{device}-avatars-swiped'); side(f'{device}-avatars')
+        break
     # Out of Settings, however deep
     do('go', route='/home'); time.sleep(1); do('settle', seconds=6)
     # Leaves the app on the form
