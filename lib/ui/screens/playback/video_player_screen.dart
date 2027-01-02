@@ -3010,6 +3010,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       focusNode: _tvSkipSegmentFocus,
       fillDuration: fill,
       fillElapsed: _newTvControls ? _tvPromptElapsed : Duration.zero,
+      // Level with the corner, so opening the controls only moves it up.
+      rightInset: _newTvControls ? TvControlsMetrics.side : 38.4,
       bottomInset: _controlsVisible
           ? (_bottomOverlayHeight ??
                     TrickplayPreviewLayout.verticalTravelBottomMargin) +

@@ -341,38 +341,55 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
 
   Widget? _tvCorner(AppLocalizations l10n) {
     if (!_tvHasCorner) return null;
-    final Key key;
-    final IconData icon;
-    final String label;
-    final Duration? stands;
-    final DateTime? since;
-    if (_isSkipSegmentButtonVisible) {
-      final segment = _skipSegment!;
-      stands = _tvPromptStands;
-      since = _tvPromptAt;
-      key = ValueKey('${segment.id}:$_skipIsUndo:${stands != null}');
-      icon = _skipIsUndo ? Icons.undo_rounded : Icons.skip_next_rounded;
-      label = _tvPromptLabel(l10n);
-    } else {
-      final to = _tvReturnTo!;
-      stands = _returnStands;
-      since = _tvReturnAt;
-      key = ValueKey(since);
-      icon = Icons.undo_rounded;
-      label = l10n.playerReturnTo(formatPlaybackDuration(to));
-    }
+    if (_isSkipSegmentButtonVisible) return _tvCornerSkip(l10n);
+    final to = _tvReturnTo!;
+    final since = _tvReturnAt;
     return TvSelect<bool>(
       listenable: _tvControls,
       select: () => _tvControls.onCorner,
       builder: (_, focused) => TvCornerButton(
-        key: key,
-        icon: icon,
-        label: label,
+        key: ValueKey(since),
+        icon: Icons.undo_rounded,
+        label: l10n.playerReturnTo(formatPlaybackDuration(to)),
         focused: focused,
-        stands: stands,
+        stands: _returnStands,
         elapsed: since == null ? Duration.zero : clock.now().difference(since),
         onPressed: _tvPressCorner,
       ),
+    );
+  }
+
+  /// The skip pill over the controls: the same one, moved up.
+  Widget _tvCornerSkip(AppLocalizations l10n) {
+    final undo = _skipIsUndo;
+    final fill = _tvPromptStands;
+    final elapsed = _tvPromptElapsed;
+    final pill = TvSelect<bool>(
+      listenable: _tvControls,
+      select: () => _tvControls.onCorner,
+      builder: (_, focused) => TvSkipCapsule(
+        key: ValueKey('${_skipSegment!.id}:$undo:${fill != null}'),
+        label: _tvPromptLabel(l10n),
+        caption: undo ? l10n.introSkipped : null,
+        lit: focused,
+        onTap: _tvPressCorner,
+        fillDuration: fill,
+        fillElapsed: elapsed,
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      // A prompt already on screen rises from where it stood.
+      tween: Tween(
+        begin: elapsed > TvControlsMetrics.open
+            ? TvControlsMetrics.cornerOverDock - TvControlsMetrics.cornerRest
+            : 0,
+        end: 0,
+      ),
+      duration: TvControlsMetrics.open,
+      curve: Curves.easeInOut,
+      builder: (_, drop, child) =>
+          Transform.translate(offset: Offset(0, drop), child: child),
+      child: pill,
     );
   }
 
