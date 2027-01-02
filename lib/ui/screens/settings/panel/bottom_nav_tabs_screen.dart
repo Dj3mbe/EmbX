@@ -1,7 +1,8 @@
 part of '../settings_side_panel.dart';
 
 const _bottomBarTabsNote =
-    'Pick up to 3. Everything else is in the menu behind your picture.';
+    'Pick your own and the bar holds Home, up to 3 of them, and You for '
+    'everything else.';
 
 /// Which tabs sit on a phone's bottom bar. Until the viewer pins their own the
 /// bar shows the TV's menu, and this screen starts from it.
