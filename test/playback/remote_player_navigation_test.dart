@@ -105,7 +105,10 @@ void main() {
   late SessionRepository repository;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // The older controls.
+    SharedPreferences.setMockInitialValues({
+      UserPreferences.labNewPlayerControls.key: false,
+    });
     final store = PreferenceStore();
     await store.init();
     manager = _Manager();

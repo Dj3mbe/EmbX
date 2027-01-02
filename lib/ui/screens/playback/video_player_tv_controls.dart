@@ -14,7 +14,6 @@ extension _TvPlayerControls on _VideoPlayerScreenState {
   static const _titleReturnLength = 18;
 
   bool get _newTvControls =>
-      offersNewTvControls &&
       PlatformDetection.isTV &&
       !PlatformDetection.isPc &&
       _prefs.get(UserPreferences.labNewPlayerControls) &&

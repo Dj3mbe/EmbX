@@ -4558,8 +4558,8 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
-  /// EmbX Lab: the TV player's new controls. Off brings back the ones the
-  /// release has.
+  /// The TV player's new controls. Only EmbX Lab has the switch, which brings
+  /// the old ones back.
   static final labNewPlayerControls = Preference(
     key: 'embx_lab_new_player_controls',
     defaultValue: true,
