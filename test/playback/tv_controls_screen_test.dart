@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +22,6 @@ import 'package:embx/l10n/app_localizations.dart';
 import 'package:embx/platform/pip_service.dart';
 import 'package:embx/playback/playback_lifecycle_handler.dart';
 import 'package:embx/playback/sleep_timer_controller.dart';
-import 'package:embx/preference/preference_constants.dart';
 import 'package:embx/preference/user_preferences.dart';
 import 'package:embx/ui/screens/playback/tv/tv_controls.dart';
 import 'package:embx/ui/screens/playback/tv/tv_controls_shelf.dart';
@@ -191,7 +188,10 @@ class _Cast extends Fake implements CastService {
 }
 
 class _AirDates extends Fake implements UpcomingEpisodeService {
-  Future<UpcomingEpisodeInfo?> answer = Future.value();
+  UpcomingEpisodeInfo? answer;
+
+  /// How long TMDB takes.
+  Duration delay = Duration.zero;
   final asked = <({String seriesId, bool builtInKey})>[];
 
   @override
@@ -199,8 +199,9 @@ class _AirDates extends Fake implements UpcomingEpisodeService {
     required String seriesId,
     required Map<String, String?> providerIds,
     bool builtInKey = false,
-  }) {
+  }) async {
     asked.add((seriesId: seriesId, builtInKey: builtInKey));
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     return answer;
   }
 }
@@ -717,7 +718,7 @@ void main() {
     });
 
     group('known from the start', () {
-      setUp(() => airDates.answer = Future.value(_airsSoon(7)));
+      setUp(() => airDates.answer = _airsSoon(7));
 
       playerTest('the screen says when the next one airs', (tester) async {
         await playToTheEnd(tester);
@@ -727,7 +728,7 @@ void main() {
     });
 
     group('a later episode than the next', () {
-      setUp(() => airDates.answer = Future.value(_airsSoon(8)));
+      setUp(() => airDates.answer = _airsSoon(8));
 
       playerTest('is not called the next one', (tester) async {
         await playToTheEnd(tester);
@@ -743,17 +744,16 @@ void main() {
     });
 
     group('known late', () {
-      late Completer<UpcomingEpisodeInfo?> answer;
       setUp(() {
-        answer = Completer();
-        airDates.answer = answer.future;
+        airDates
+          ..answer = _airsSoon(7)
+          ..delay = const Duration(seconds: 2);
       });
 
       playerTest('the line joins the open screen', (tester) async {
         await playToTheEnd(tester);
         expect(line, findsNothing);
-        answer.complete(_airsSoon(7));
-        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
         await tester.pump();
         expect(line, findsOneWidget);
       });
@@ -763,7 +763,7 @@ void main() {
       setUp(() {
         PlatformDetection.setTvMode(false);
         PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
-        airDates.answer = Future.value(_airsSoon(7));
+        airDates.answer = _airsSoon(7);
       });
       tearDown(
         () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
