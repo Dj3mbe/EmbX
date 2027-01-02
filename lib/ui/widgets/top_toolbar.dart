@@ -2520,9 +2520,9 @@ class _ToolbarLibraryLabelButtonState
     final Color fgColor;
     if (isLeanback) {
       final lit = _focused || pointed;
-      bgColor = lit ? AppColorScheme.accent : Colors.transparent;
+      bgColor = lit ? AppColorScheme.buttonFocused : Colors.transparent;
       fgColor = lit
-          ? readableOnFocusFill(AppColorScheme.accent)
+          ? readableOnFocusFill(AppColorScheme.buttonFocused)
           : Colors.white;
     } else {
       final focusColor = Color(
@@ -2609,7 +2609,7 @@ class _ToolbarLibraryLabelButtonState
                   ),
                   decoration: BoxDecoration(
                     color: showFocus
-                        ? AppColorScheme.accent
+                        ? AppColorScheme.buttonFocused
                         : widget.isOpen
                         ? AppColorScheme.selectedFill
                         : Colors.transparent,
@@ -2630,7 +2630,7 @@ class _ToolbarLibraryLabelButtonState
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: showFocus
-                          ? readableOnFocusFill(AppColorScheme.accent)
+                          ? readableOnFocusFill(AppColorScheme.buttonFocused)
                           : widget.isOpen
                           ? AppColorScheme.selectedContent
                           : Colors.white,
